@@ -177,9 +177,12 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
                               _openDocs(_selectedTemplate!.docsUrl),
                           icon: const Icon(Icons.open_in_new_rounded, size: 18),
                           label: Text(
-                            isZh
-                                ? '打开 ${localizedAiProviderTemplateDisplayName(_selectedTemplate!, isZh: isZh)} 官方文档'
-                                : 'Open ${localizedAiProviderTemplateDisplayName(_selectedTemplate!, isZh: isZh)} documentation',
+                            context.t.strings.aiServiceWizard.openTemplateDocs(
+                              name: localizedAiProviderTemplateDisplayName(
+                                _selectedTemplate!,
+                                t: context.t,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -410,7 +413,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
       _selectedTemplate = template;
       _nameController.text = localizedAiProviderTemplateDisplayName(
         template,
-        isZh: isZh,
+        t: context.t,
       );
       _baseUrlController.text = template.defaultBaseUrl;
       _headersController.text = _encodeHeaders(template.defaultHeaders);
@@ -504,7 +507,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
         templateId: template.templateId,
         adapterKind: template.adapterKind,
         displayName: _nameController.text.trim().isEmpty
-            ? localizedAiProviderTemplateDisplayName(template, isZh: isZh)
+            ? localizedAiProviderTemplateDisplayName(template, t: context.t)
             : _nameController.text.trim(),
         enabled: true,
         usesSharedProxy: _usesSharedProxy,
@@ -518,9 +521,9 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
       );
       toastMessage = modelDrafts.length == 1
           ? (context.t.strings.aiServiceWizard.serviceCreated)
-          : (isZh
-                ? '服务已创建，并添加了 ${modelDrafts.length} 个模型。'
-                : 'Service created with ${modelDrafts.length} models.');
+          : context.t.strings.aiServiceWizard.serviceCreatedWithModels(
+              count: modelDrafts.length,
+            );
     } else {
       targetService = matchingService.copyWith(
         usesSharedProxy: _usesSharedProxy,
@@ -532,13 +535,13 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
         (> 0, 0) =>
           addedCount == 1
               ? (context.t.strings.aiServiceWizard.modelAddedToExistingService)
-              : (isZh
-                    ? '已向现有服务添加 $addedCount 个模型。'
-                    : '$addedCount models added to existing service.'),
-        _ =>
-          isZh
-              ? '现有服务已同步：新增 $addedCount 个，更新 $updatedCount 个模型。'
-              : 'Existing service synced: $addedCount added, $updatedCount updated.',
+              : context.t.strings.aiServiceWizard.modelsAddedToExisting(
+                  count: addedCount,
+                ),
+        _ => context.t.strings.aiServiceWizard.existingServiceSynced(
+          added: addedCount,
+          updated: updatedCount,
+        ),
       };
     }
 
@@ -1050,7 +1053,7 @@ class _TemplatePicker extends StatelessWidget {
           if (normalizedQuery.isEmpty) return true;
           final localizedName = localizedAiProviderTemplateDisplayName(
             template,
-            isZh: isZh,
+            t: context.t,
           ).toLowerCase();
           return localizedName.contains(normalizedQuery) ||
               template.displayName.toLowerCase().contains(normalizedQuery) ||
@@ -1162,7 +1165,7 @@ class _CustomTemplateEntryCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final activeLabel = selectedTemplate == null
         ? (context.t.strings.aiServiceWizard.openaiCompatibleAnthropicGemini)
-        : localizedAiProviderTemplateDisplayName(selectedTemplate!, isZh: isZh);
+        : localizedAiProviderTemplateDisplayName(selectedTemplate!, t: context.t);
 
     return Material(
       color: Colors.transparent,
@@ -1295,8 +1298,6 @@ class _CustomTemplateTypeDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final options = <({AiProviderTemplate template, String description})>[
       (
         template: findAiProviderTemplate(aiTemplateCustomOpenAi)!,
@@ -1343,7 +1344,7 @@ class _CustomTemplateTypeDialog extends StatelessWidget {
                   title: Text(
                     localizedAiProviderTemplateDisplayName(
                       option.template,
-                      isZh: isZh,
+                      t: context.t,
                     ),
                   ),
                   subtitle: Text(option.description),
@@ -1382,7 +1383,7 @@ class _TemplateChoiceCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final title = localizedAiProviderTemplateDisplayName(template, isZh: isZh);
+    final title = localizedAiProviderTemplateDisplayName(template, t: context.t);
     final subtitle = template.defaultBaseUrl.trim().isNotEmpty
         ? template.defaultBaseUrl
         : (context.t.strings.aiServiceWizard.configureEndpointManually);

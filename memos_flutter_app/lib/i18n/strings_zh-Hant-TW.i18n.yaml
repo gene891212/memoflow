@@ -2678,6 +2678,9 @@ aiServiceDetail:
   theLastConnectivityCheckPassed: "最近一次檢查通過，服務可正常訪問。"
   theLastConnectivityCheckFailed: "最近一次檢查失敗，請確認地址、金鑰和模型。"
   connectionHasNotBeenChecked: "還沒有執行過檢查。"
+  impactsRoutes: "會影響：$routes"
+  willAffectRoutes: "會影響以下預設用途：$routes"
+  routeSeparator: "、"
 
 aiServiceModel:
   serviceNotFound: "服務不存在。"
@@ -2772,6 +2775,10 @@ aiServiceWizard:
   pickAProtocolFirstYou: "先確定協議類型，下一步再配置 URL、API Key、Headers 和模型。"
   cancel: "取消"
   configureEndpointManually: "手動配置接入地址"
+  openTemplateDocs: "開啟 $name 官方文件"
+  serviceCreatedWithModels: "服務已建立，並加入了 $count 個模型。"
+  modelsAddedToExisting: "已向現有服務加入 $count 個模型。"
+  existingServiceSynced: "現有服務已同步：新增 $added 個，更新 $updated 個模型。"
 
 aiSettings:
   addService: "新增服務"
@@ -2811,3 +2818,9 @@ memoClipCard:
 
 randomWalk:
   thisInsightDrewOnThese: "這次洞察參考了這些筆記片段："
+
+
+aiProviderTemplates:
+  customOpenAi: "自訂 OpenAI 相容"
+  customAnthropic: "自訂 Anthropic"
+  customGemini: "自訂 Gemini"

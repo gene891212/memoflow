@@ -2677,6 +2677,9 @@ aiServiceDetail:
   theLastConnectivityCheckPassed: "The last connectivity check passed."
   theLastConnectivityCheckFailed: "The last connectivity check failed. Verify the URL, key, and model."
   connectionHasNotBeenChecked: "Connection has not been checked yet."
+  impactsRoutes: "Impacts: $routes"
+  willAffectRoutes: "This will affect routes: $routes"
+  routeSeparator: ", "
 
 aiServiceModel:
   serviceNotFound: "Service not found."
@@ -2771,6 +2774,10 @@ aiServiceWizard:
   pickAProtocolFirstYou: "Pick a protocol first. You can configure URL, API key, headers, and models in the next steps."
   cancel: "Cancel"
   configureEndpointManually: "Configure endpoint manually"
+  openTemplateDocs: "Open $name documentation"
+  serviceCreatedWithModels: "Service created with $count models."
+  modelsAddedToExisting: "$count models added to existing service."
+  existingServiceSynced: "Existing service synced: $added added, $updated updated."
 
 aiSettings:
   addService: "Add Service"
@@ -2810,3 +2817,9 @@ memoClipCard:
 
 randomWalk:
   thisInsightDrewOnThese: "This insight drew on these note fragments:"
+
+
+aiProviderTemplates:
+  customOpenAi: "Custom OpenAI Compatible"
+  customAnthropic: "Custom Anthropic"
+  customGemini: "Custom Gemini"

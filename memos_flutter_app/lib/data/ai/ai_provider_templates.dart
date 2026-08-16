@@ -1,3 +1,4 @@
+import '../../i18n/strings.g.dart';
 import 'ai_provider_models.dart';
 
 const String aiProviderLogoOpenAi = 'assets/ai_providers/openai.png';
@@ -1240,13 +1241,12 @@ AiProviderTemplate? findAiProviderTemplate(String templateId) {
 
 String localizedAiProviderTemplateDisplayName(
   AiProviderTemplate template, {
-  required bool isZh,
+  required Translations t,
 }) {
-  if (!isZh) return template.displayName;
   return switch (template.templateId) {
-    aiTemplateCustomOpenAi => '自定义 OpenAI 兼容',
-    aiTemplateCustomAnthropic => '自定义 Anthropic',
-    aiTemplateCustomGemini => '自定义 Gemini',
+    aiTemplateCustomOpenAi => t.strings.aiProviderTemplates.customOpenAi,
+    aiTemplateCustomAnthropic => t.strings.aiProviderTemplates.customAnthropic,
+    aiTemplateCustomGemini => t.strings.aiProviderTemplates.customGemini,
     _ => template.displayName,
   };
 }

@@ -112,8 +112,6 @@ class _ServiceCard extends ConsumerWidget {
     final tokens = settingsPageTokens(context);
     final colorScheme = Theme.of(context).colorScheme;
     final settings = ref.watch(aiSettingsProvider);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final template = findAiProviderTemplate(service.templateId);
     final defaultModelIds = _defaultModelIds(settings);
 
@@ -150,7 +148,7 @@ class _ServiceCard extends ConsumerWidget {
                               ? service.templateId
                               : localizedAiProviderTemplateDisplayName(
                                   template,
-                                  isZh: isZh,
+                                  t: context.t,
                                 ),
                           style: TextStyle(
                             fontSize: 12,

@@ -248,7 +248,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                               ? service.templateId
                               : localizedAiProviderTemplateDisplayName(
                                   template,
-                                  isZh: isZh,
+                                  t: context.t,
                                 ),
                           style: TextStyle(color: textMuted),
                         ),
@@ -504,9 +504,11 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
         title: context.t.strings.aiServiceDetail.deleteService,
         subtitle: impactedRoutes.isEmpty
             ? (context.t.strings.aiServiceDetail.thisCannotBeUndone)
-            : (isZh
-                  ? '会影响：${impactedRoutes.join('、')}'
-                  : 'Impacts: ${impactedRoutes.join(', ')}'),
+            : context.t.strings.aiServiceDetail.impactsRoutes(
+                routes: impactedRoutes.join(
+                  context.t.strings.aiServiceDetail.routeSeparator,
+                ),
+              ),
         destructive: true,
         onTap: _delete,
       ),
@@ -583,12 +585,10 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     AiProviderTemplate? template,
   ) {
     if (current == null) return null;
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final displayName = _nameController.text.trim().isEmpty
         ? (template == null
               ? current.displayName
-              : localizedAiProviderTemplateDisplayName(template, isZh: isZh))
+              : localizedAiProviderTemplateDisplayName(template, t: context.t))
         : _nameController.text.trim();
     final mergedHeaders = <String, String>{
       ...?template?.defaultHeaders,
@@ -831,8 +831,6 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
           ),
         )
         .toList(growable: false);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -840,9 +838,11 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
         content: Text(
           impactedRoutes.isEmpty
               ? (context.t.strings.aiServiceDetail.thisCannotBeUndone)
-              : (isZh
-                    ? '会影响以下默认用途：${impactedRoutes.join('、')}'
-                    : 'This will affect routes: ${impactedRoutes.join(', ')}'),
+              : context.t.strings.aiServiceDetail.willAffectRoutes(
+                  routes: impactedRoutes.join(
+                    context.t.strings.aiServiceDetail.routeSeparator,
+                  ),
+                ),
         ),
         actions: [
           TextButton(

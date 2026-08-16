@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 16457 (2351 per locale)
+/// Strings: 16487 (2355 per locale)
 ///
-/// Built on 2026-08-16 at 17:53 UTC
+/// Built on 2026-08-16 at 18:11 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -217,6 +217,7 @@ class _StringsStringsEn {
 	late final _StringsStringsAiSummaryEn aiSummary = _StringsStringsAiSummaryEn._(_root);
 	late final _StringsStringsMemoClipCardEn memoClipCard = _StringsStringsMemoClipCardEn._(_root);
 	late final _StringsStringsRandomWalkEn randomWalk = _StringsStringsRandomWalkEn._(_root);
+	late final _StringsStringsAiProviderTemplatesEn aiProviderTemplates = _StringsStringsAiProviderTemplatesEn._(_root);
 }
 
 // Path: strings.common
@@ -2747,6 +2748,9 @@ class _StringsStringsAiServiceDetailEn {
 	String get theLastConnectivityCheckPassed => 'The last connectivity check passed.';
 	String get theLastConnectivityCheckFailed => 'The last connectivity check failed. Verify the URL, key, and model.';
 	String get connectionHasNotBeenChecked => 'Connection has not been checked yet.';
+	String impactsRoutes({required Object routes}) => 'Impacts: ${routes}';
+	String willAffectRoutes({required Object routes}) => 'This will affect routes: ${routes}';
+	String get routeSeparator => ', ';
 }
 
 // Path: strings.aiServiceModel
@@ -2855,6 +2859,10 @@ class _StringsStringsAiServiceWizardEn {
 	String get pickAProtocolFirstYou => 'Pick a protocol first. You can configure URL, API key, headers, and models in the next steps.';
 	String get cancel => 'Cancel';
 	String get configureEndpointManually => 'Configure endpoint manually';
+	String openTemplateDocs({required Object name}) => 'Open ${name} documentation';
+	String serviceCreatedWithModels({required Object count}) => 'Service created with ${count} models.';
+	String modelsAddedToExisting({required Object count}) => '${count} models added to existing service.';
+	String existingServiceSynced({required Object added, required Object updated}) => 'Existing service synced: ${added} added, ${updated} updated.';
 }
 
 // Path: strings.aiSettings
@@ -2922,6 +2930,18 @@ class _StringsStringsRandomWalkEn {
 
 	// Translations
 	String get thisInsightDrewOnThese => 'This insight drew on these note fragments:';
+}
+
+// Path: strings.aiProviderTemplates
+class _StringsStringsAiProviderTemplatesEn {
+	_StringsStringsAiProviderTemplatesEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get customOpenAi => 'Custom OpenAI Compatible';
+	String get customAnthropic => 'Custom Anthropic';
+	String get customGemini => 'Custom Gemini';
 }
 
 // Path: strings.login.mode
@@ -14752,6 +14772,7 @@ class _StringsStringsZhHans extends _StringsStringsEn {
 	@override late final _StringsStringsAiSummaryZhHans aiSummary = _StringsStringsAiSummaryZhHans._(_root);
 	@override late final _StringsStringsMemoClipCardZhHans memoClipCard = _StringsStringsMemoClipCardZhHans._(_root);
 	@override late final _StringsStringsRandomWalkZhHans randomWalk = _StringsStringsRandomWalkZhHans._(_root);
+	@override late final _StringsStringsAiProviderTemplatesZhHans aiProviderTemplates = _StringsStringsAiProviderTemplatesZhHans._(_root);
 }
 
 // Path: strings.common
@@ -17282,6 +17303,9 @@ class _StringsStringsAiServiceDetailZhHans extends _StringsStringsAiServiceDetai
 	@override String get theLastConnectivityCheckPassed => '最近一次检查通过，服务可正常访问。';
 	@override String get theLastConnectivityCheckFailed => '最近一次检查失败，请确认地址、密钥和模型。';
 	@override String get connectionHasNotBeenChecked => '还没有执行过检查。';
+	@override String impactsRoutes({required Object routes}) => '会影响：${routes}';
+	@override String willAffectRoutes({required Object routes}) => '会影响以下默认用途：${routes}';
+	@override String get routeSeparator => '、';
 }
 
 // Path: strings.aiServiceModel
@@ -17390,6 +17414,10 @@ class _StringsStringsAiServiceWizardZhHans extends _StringsStringsAiServiceWizar
 	@override String get pickAProtocolFirstYou => '先确定协议类型，下一步再配置 URL、API Key、Headers 和模型。';
 	@override String get cancel => '取消';
 	@override String get configureEndpointManually => '手动配置接入地址';
+	@override String openTemplateDocs({required Object name}) => '打开 ${name} 官方文档';
+	@override String serviceCreatedWithModels({required Object count}) => '服务已创建，并添加了 ${count} 个模型。';
+	@override String modelsAddedToExisting({required Object count}) => '已向现有服务添加 ${count} 个模型。';
+	@override String existingServiceSynced({required Object added, required Object updated}) => '现有服务已同步：新增 ${added} 个，更新 ${updated} 个模型。';
 }
 
 // Path: strings.aiSettings
@@ -17457,6 +17485,18 @@ class _StringsStringsRandomWalkZhHans extends _StringsStringsRandomWalkEn {
 
 	// Translations
 	@override String get thisInsightDrewOnThese => '这次洞察参考了这些笔记片段：';
+}
+
+// Path: strings.aiProviderTemplates
+class _StringsStringsAiProviderTemplatesZhHans extends _StringsStringsAiProviderTemplatesEn {
+	_StringsStringsAiProviderTemplatesZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get customOpenAi => '自定义 OpenAI 兼容';
+	@override String get customAnthropic => '自定义 Anthropic';
+	@override String get customGemini => '自定义 Gemini';
 }
 
 // Path: strings.login.mode
@@ -18431,6 +18471,7 @@ class _StringsStringsZhHantTw extends _StringsStringsEn {
 	@override late final _StringsStringsAiSummaryZhHantTw aiSummary = _StringsStringsAiSummaryZhHantTw._(_root);
 	@override late final _StringsStringsMemoClipCardZhHantTw memoClipCard = _StringsStringsMemoClipCardZhHantTw._(_root);
 	@override late final _StringsStringsRandomWalkZhHantTw randomWalk = _StringsStringsRandomWalkZhHantTw._(_root);
+	@override late final _StringsStringsAiProviderTemplatesZhHantTw aiProviderTemplates = _StringsStringsAiProviderTemplatesZhHantTw._(_root);
 }
 
 // Path: strings.common
@@ -20961,6 +21002,9 @@ class _StringsStringsAiServiceDetailZhHantTw extends _StringsStringsAiServiceDet
 	@override String get theLastConnectivityCheckPassed => '最近一次檢查通過，服務可正常訪問。';
 	@override String get theLastConnectivityCheckFailed => '最近一次檢查失敗，請確認地址、金鑰和模型。';
 	@override String get connectionHasNotBeenChecked => '還沒有執行過檢查。';
+	@override String impactsRoutes({required Object routes}) => '會影響：${routes}';
+	@override String willAffectRoutes({required Object routes}) => '會影響以下預設用途：${routes}';
+	@override String get routeSeparator => '、';
 }
 
 // Path: strings.aiServiceModel
@@ -21069,6 +21113,10 @@ class _StringsStringsAiServiceWizardZhHantTw extends _StringsStringsAiServiceWiz
 	@override String get pickAProtocolFirstYou => '先確定協議類型，下一步再配置 URL、API Key、Headers 和模型。';
 	@override String get cancel => '取消';
 	@override String get configureEndpointManually => '手動配置接入地址';
+	@override String openTemplateDocs({required Object name}) => '開啟 ${name} 官方文件';
+	@override String serviceCreatedWithModels({required Object count}) => '服務已建立，並加入了 ${count} 個模型。';
+	@override String modelsAddedToExisting({required Object count}) => '已向現有服務加入 ${count} 個模型。';
+	@override String existingServiceSynced({required Object added, required Object updated}) => '現有服務已同步：新增 ${added} 個，更新 ${updated} 個模型。';
 }
 
 // Path: strings.aiSettings
@@ -21136,6 +21184,18 @@ class _StringsStringsRandomWalkZhHantTw extends _StringsStringsRandomWalkEn {
 
 	// Translations
 	@override String get thisInsightDrewOnThese => '這次洞察參考了這些筆記片段：';
+}
+
+// Path: strings.aiProviderTemplates
+class _StringsStringsAiProviderTemplatesZhHantTw extends _StringsStringsAiProviderTemplatesEn {
+	_StringsStringsAiProviderTemplatesZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get customOpenAi => '自訂 OpenAI 相容';
+	@override String get customAnthropic => '自訂 Anthropic';
+	@override String get customGemini => '自訂 Gemini';
 }
 
 // Path: strings.login.mode
@@ -24576,6 +24636,9 @@ extension on Translations {
 			case 'strings.aiServiceDetail.theLastConnectivityCheckPassed': return 'The last connectivity check passed.';
 			case 'strings.aiServiceDetail.theLastConnectivityCheckFailed': return 'The last connectivity check failed. Verify the URL, key, and model.';
 			case 'strings.aiServiceDetail.connectionHasNotBeenChecked': return 'Connection has not been checked yet.';
+			case 'strings.aiServiceDetail.impactsRoutes': return ({required Object routes}) => 'Impacts: ${routes}';
+			case 'strings.aiServiceDetail.willAffectRoutes': return ({required Object routes}) => 'This will affect routes: ${routes}';
+			case 'strings.aiServiceDetail.routeSeparator': return ', ';
 			case 'strings.aiServiceModel.serviceNotFound': return 'Service not found.';
 			case 'strings.aiServiceModel.models': return 'Models';
 			case 'strings.aiServiceModel.modelLibrary': return 'Model Library';
@@ -24666,6 +24729,10 @@ extension on Translations {
 			case 'strings.aiServiceWizard.pickAProtocolFirstYou': return 'Pick a protocol first. You can configure URL, API key, headers, and models in the next steps.';
 			case 'strings.aiServiceWizard.cancel': return 'Cancel';
 			case 'strings.aiServiceWizard.configureEndpointManually': return 'Configure endpoint manually';
+			case 'strings.aiServiceWizard.openTemplateDocs': return ({required Object name}) => 'Open ${name} documentation';
+			case 'strings.aiServiceWizard.serviceCreatedWithModels': return ({required Object count}) => 'Service created with ${count} models.';
+			case 'strings.aiServiceWizard.modelsAddedToExisting': return ({required Object count}) => '${count} models added to existing service.';
+			case 'strings.aiServiceWizard.existingServiceSynced': return ({required Object added, required Object updated}) => 'Existing service synced: ${added} added, ${updated} updated.';
 			case 'strings.aiSettings.addService': return 'Add Service';
 			case 'strings.aiSettings.services': return 'Services';
 			case 'strings.aiSettings.noAiServicesYetTap': return 'No AI services yet. Tap Add Service to get started.';
@@ -24697,6 +24764,9 @@ extension on Translations {
 			case 'strings.memoClipCard.coolapk': return 'CoolApk';
 			case 'strings.memoClipCard.web': return 'Web';
 			case 'strings.randomWalk.thisInsightDrewOnThese': return 'This insight drew on these note fragments:';
+			case 'strings.aiProviderTemplates.customOpenAi': return 'Custom OpenAI Compatible';
+			case 'strings.aiProviderTemplates.customAnthropic': return 'Custom Anthropic';
+			case 'strings.aiProviderTemplates.customGemini': return 'Custom Gemini';
 			default: return null;
 		}
 	}
@@ -35731,6 +35801,9 @@ extension on _StringsZhHans {
 			case 'strings.aiServiceDetail.theLastConnectivityCheckPassed': return '最近一次检查通过，服务可正常访问。';
 			case 'strings.aiServiceDetail.theLastConnectivityCheckFailed': return '最近一次检查失败，请确认地址、密钥和模型。';
 			case 'strings.aiServiceDetail.connectionHasNotBeenChecked': return '还没有执行过检查。';
+			case 'strings.aiServiceDetail.impactsRoutes': return ({required Object routes}) => '会影响：${routes}';
+			case 'strings.aiServiceDetail.willAffectRoutes': return ({required Object routes}) => '会影响以下默认用途：${routes}';
+			case 'strings.aiServiceDetail.routeSeparator': return '、';
 			case 'strings.aiServiceModel.serviceNotFound': return '服务不存在。';
 			case 'strings.aiServiceModel.models': return '模型管理';
 			case 'strings.aiServiceModel.modelLibrary': return '模型列表';
@@ -35821,6 +35894,10 @@ extension on _StringsZhHans {
 			case 'strings.aiServiceWizard.pickAProtocolFirstYou': return '先确定协议类型，下一步再配置 URL、API Key、Headers 和模型。';
 			case 'strings.aiServiceWizard.cancel': return '取消';
 			case 'strings.aiServiceWizard.configureEndpointManually': return '手动配置接入地址';
+			case 'strings.aiServiceWizard.openTemplateDocs': return ({required Object name}) => '打开 ${name} 官方文档';
+			case 'strings.aiServiceWizard.serviceCreatedWithModels': return ({required Object count}) => '服务已创建，并添加了 ${count} 个模型。';
+			case 'strings.aiServiceWizard.modelsAddedToExisting': return ({required Object count}) => '已向现有服务添加 ${count} 个模型。';
+			case 'strings.aiServiceWizard.existingServiceSynced': return ({required Object added, required Object updated}) => '现有服务已同步：新增 ${added} 个，更新 ${updated} 个模型。';
 			case 'strings.aiSettings.addService': return '添加服务';
 			case 'strings.aiSettings.services': return '服务列表';
 			case 'strings.aiSettings.noAiServicesYetTap': return '还没有 AI 服务，点击「添加服务」开始配置。';
@@ -35852,6 +35929,9 @@ extension on _StringsZhHans {
 			case 'strings.memoClipCard.coolapk': return '酷安';
 			case 'strings.memoClipCard.web': return '网页';
 			case 'strings.randomWalk.thisInsightDrewOnThese': return '这次洞察参考了这些笔记片段：';
+			case 'strings.aiProviderTemplates.customOpenAi': return '自定义 OpenAI 兼容';
+			case 'strings.aiProviderTemplates.customAnthropic': return '自定义 Anthropic';
+			case 'strings.aiProviderTemplates.customGemini': return '自定义 Gemini';
 			default: return null;
 		}
 	}
@@ -38410,6 +38490,9 @@ extension on _StringsZhHantTw {
 			case 'strings.aiServiceDetail.theLastConnectivityCheckPassed': return '最近一次檢查通過，服務可正常訪問。';
 			case 'strings.aiServiceDetail.theLastConnectivityCheckFailed': return '最近一次檢查失敗，請確認地址、金鑰和模型。';
 			case 'strings.aiServiceDetail.connectionHasNotBeenChecked': return '還沒有執行過檢查。';
+			case 'strings.aiServiceDetail.impactsRoutes': return ({required Object routes}) => '會影響：${routes}';
+			case 'strings.aiServiceDetail.willAffectRoutes': return ({required Object routes}) => '會影響以下預設用途：${routes}';
+			case 'strings.aiServiceDetail.routeSeparator': return '、';
 			case 'strings.aiServiceModel.serviceNotFound': return '服務不存在。';
 			case 'strings.aiServiceModel.models': return '模型管理';
 			case 'strings.aiServiceModel.modelLibrary': return '模型列表';
@@ -38500,6 +38583,10 @@ extension on _StringsZhHantTw {
 			case 'strings.aiServiceWizard.pickAProtocolFirstYou': return '先確定協議類型，下一步再配置 URL、API Key、Headers 和模型。';
 			case 'strings.aiServiceWizard.cancel': return '取消';
 			case 'strings.aiServiceWizard.configureEndpointManually': return '手動配置接入地址';
+			case 'strings.aiServiceWizard.openTemplateDocs': return ({required Object name}) => '開啟 ${name} 官方文件';
+			case 'strings.aiServiceWizard.serviceCreatedWithModels': return ({required Object count}) => '服務已建立，並加入了 ${count} 個模型。';
+			case 'strings.aiServiceWizard.modelsAddedToExisting': return ({required Object count}) => '已向現有服務加入 ${count} 個模型。';
+			case 'strings.aiServiceWizard.existingServiceSynced': return ({required Object added, required Object updated}) => '現有服務已同步：新增 ${added} 個，更新 ${updated} 個模型。';
 			case 'strings.aiSettings.addService': return '新增服務';
 			case 'strings.aiSettings.services': return '服務列表';
 			case 'strings.aiSettings.noAiServicesYetTap': return '還沒有 AI 服務，點選「新增服務」開始配置。';
@@ -38531,6 +38618,9 @@ extension on _StringsZhHantTw {
 			case 'strings.memoClipCard.coolapk': return '酷安';
 			case 'strings.memoClipCard.web': return '網頁';
 			case 'strings.randomWalk.thisInsightDrewOnThese': return '這次洞察參考了這些筆記片段：';
+			case 'strings.aiProviderTemplates.customOpenAi': return '自訂 OpenAI 相容';
+			case 'strings.aiProviderTemplates.customAnthropic': return '自訂 Anthropic';
+			case 'strings.aiProviderTemplates.customGemini': return '自訂 Gemini';
 			default: return null;
 		}
 	}
