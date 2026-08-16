@@ -2959,10 +2959,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     if (selection != null && selection.isEditMemoDraft) {
       showTopToast(
         context,
-        context.tr(
-          zh: '请从草稿箱页面打开编辑草稿',
-          en: 'Open edit drafts from the Draft Box page.',
-        ),
+        context.t.strings.memosList.openEditDraftsFromThe,
       );
       return;
     }
@@ -3028,10 +3025,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
   void _showDraftBoxEditTargetUnavailable() {
     showTopToast(
       context,
-      context.tr(
-        zh: '原笔记暂时无法打开，编辑草稿仍保留在草稿箱',
-        en: 'The original memo cannot be opened right now. The edit draft remains in Draft Box.',
-      ),
+      context.t.strings.memosList.theOriginalMemoCannotBe,
     );
   }
 
@@ -4058,10 +4052,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     final localDayFilter = _desktopHomeDayFilter;
     final resolvedFilterChip = localDayFilter != null
         ? MemosListFilterTagChip(
-            label: context.tr(
-              zh: '\u65e5\u671f: ${_dayDateFmt.format(localDayFilter)}',
-              en: 'Date: ${_dayDateFmt.format(localDayFilter)}',
-            ),
+            label: context.t.strings.memosList.dayFilterLabel(date: _dayDateFmt.format(localDayFilter)),
             onClear: _clearDesktopHomeDayFilter,
           )
         : widget.showFilterTagChip && resolvedTagPath.isNotEmpty

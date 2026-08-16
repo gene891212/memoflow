@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../application/sync/migration/memoflow_migration_models.dart';
-import '../../../core/app_localization.dart';
 import '../../../i18n/strings.g.dart';
 import '../settings_ui.dart';
 
@@ -40,11 +39,11 @@ class MemoFlowMigrationResultScreen extends StatelessWidget {
               value: '${result.attachmentCount}',
             ),
             _InfoRow(
-              label: context.tr(zh: '草稿', en: 'Drafts'),
+              label: context.t.strings.memoflowMigrationResult.drafts,
               value: '${result.draftCount}',
             ),
             _InfoRow(
-              label: context.tr(zh: '草稿附件', en: 'Draft attachments'),
+              label: context.t.strings.memoflowMigrationResult.draftAttachments,
               value: '${result.draftAttachmentCount}',
             ),
             _InfoRow(
@@ -88,10 +87,7 @@ class MemoFlowMigrationResultScreen extends StatelessWidget {
       MemoFlowMigrationConfigType.locationSettings => tr.msg_location,
       MemoFlowMigrationConfigType.imageCompressionSettings =>
         tr.msg_restore_config_item_image_compression,
-      MemoFlowMigrationConfigType.draftBox => context.tr(
-        zh: '草稿箱',
-        en: 'Draft box',
-      ),
+      MemoFlowMigrationConfigType.draftBox => context.t.strings.memoflowMigrationResult.draftBox,
       MemoFlowMigrationConfigType.aiSettings => tr.msg_restore_config_item_ai,
       MemoFlowMigrationConfigType.imageBedSettings =>
         tr.msg_restore_config_item_image_bed,

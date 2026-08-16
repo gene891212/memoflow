@@ -482,10 +482,7 @@ class SettingsScreen extends ConsumerWidget
                           size: 20,
                           color: textMuted,
                         ),
-                        label: context.tr(
-                          zh: '支持 MemoFlow',
-                          en: 'Support MemoFlow',
-                        ),
+                        label: context.t.strings.settingsScreen.supportMemoflow,
                         onTap: () {
                           haptic();
                           pushSettingsPage(

@@ -928,10 +928,7 @@ class _VoiceRecordScreenState extends ConsumerState<VoiceRecordScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            context.tr(
-              zh: '\u6682\u505C\u5F55\u97F3\u5931\u8D25\uFF1A$e',
-              en: 'Failed to pause recording: $e',
-            ),
+            context.t.strings.voiceRecord.pauseFailed(error: e),
           ),
         ),
       );
@@ -964,10 +961,7 @@ class _VoiceRecordScreenState extends ConsumerState<VoiceRecordScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            context.tr(
-              zh: '\u7EE7\u7EED\u5F55\u97F3\u5931\u8D25\uFF1A$e',
-              en: 'Failed to resume recording: $e',
-            ),
+            context.t.strings.voiceRecord.resumeFailed(error: e),
           ),
         ),
       );
@@ -1099,10 +1093,7 @@ class _VoiceRecordScreenState extends ConsumerState<VoiceRecordScreen>
     final recActive = _recording && !_paused;
 
     final elapsedText = _formatDisplayDuration(_elapsed);
-    final limitText = context.tr(
-      zh: '\u6700\u957F ${_formatDisplayDuration(_maxDuration)}',
-      en: '${_formatDisplayDuration(_maxDuration)} max',
-    );
+    final limitText = context.t.strings.voiceRecord.maxDurationLabel(duration: _formatDisplayDuration(_maxDuration));
     final size = MediaQuery.sizeOf(context);
     final useCompactOverlay = _shouldUseCompactOverlayLayout(size);
     final cardWidth = math.min(size.width - 24, 408.0).toDouble();
@@ -1119,66 +1110,30 @@ class _VoiceRecordScreenState extends ConsumerState<VoiceRecordScreen>
         : Colors.white.withValues(alpha: 0.74);
     final headerLabel = _isQuickFabComposeMode
         ? switch ((_paused, _gestureLocked, _dragPreviewAction, _recording)) {
-            (true, _, _, true) => context.tr(
-              zh: '\u5DF2\u6682\u505C',
-              en: 'Paused',
-            ),
+            (true, _, _, true) => context.t.strings.voiceRecord.paused,
             (_, _, _, false) => context.t.strings.legacy.msg_voice_memos,
-            (false, false, _VoiceRecordQuickAction.discard, true) => context.tr(
-              zh: '\u677E\u5F00\u653E\u5F03\u5F55\u97F3',
-              en: 'Release to discard recording',
-            ),
-            (false, false, _VoiceRecordQuickAction.lock, true) => context.tr(
-              zh: '\u677E\u5F00\u9501\u5B9A\u81EA\u52A8\u5F55\u97F3',
-              en: 'Release to lock recording',
-            ),
-            (_, _, _, true) => context.tr(
-              zh: '\u5F55\u97F3\u4E2D',
-              en: 'Recording',
-            ),
+            (false, false, _VoiceRecordQuickAction.discard, true) => context.t.strings.voiceRecord.releaseToDiscardRecording,
+            (false, false, _VoiceRecordQuickAction.lock, true) => context.t.strings.voiceRecord.releaseToLockRecording,
+            (_, _, _, true) => context.t.strings.voiceRecord.recording,
           }
         : switch ((_gestureLocked, _dragPreviewAction)) {
-            (true, _) => context.tr(zh: '\u5DF2\u9501\u5B9A', en: 'Locked'),
-            (false, _VoiceRecordQuickAction.lock) => context.tr(
-              zh: '\u5DF2\u9501\u5B9A',
-              en: 'Locked',
-            ),
-            (false, _VoiceRecordQuickAction.discard) => context.tr(
-              zh: '\u677E\u624B\u653E\u5F03',
-              en: 'Release to discard',
-            ),
-            (false, _VoiceRecordQuickAction.draft) => context.tr(
-              zh: '\u677E\u624B\u8F6C\u8349\u7A3F',
-              en: 'Release to draft',
-            ),
-            _ when _awaitingConfirm => context.tr(
-              zh: '\u5F55\u97F3\u5B8C\u6210',
-              en: 'Ready to save',
-            ),
-            _ when _recording => context.tr(
-              zh: '\u5F55\u97F3\u4E2D',
-              en: 'Recording',
-            ),
+            (true, _) => context.t.strings.voiceRecord.locked,
+            (false, _VoiceRecordQuickAction.lock) => context.t.strings.voiceRecord.locked,
+            (false, _VoiceRecordQuickAction.discard) => context.t.strings.voiceRecord.releaseToDiscard,
+            (false, _VoiceRecordQuickAction.draft) => context.t.strings.voiceRecord.releaseToDraft,
+            _ when _awaitingConfirm => context.t.strings.voiceRecord.readyToSave,
+            _ when _recording => context.t.strings.voiceRecord.recording,
             _ => context.t.strings.legacy.msg_voice_memos,
           };
     final lockHint = _gestureLocked
-        ? context.tr(
-            zh: '\u5DF2\u9501\u5B9A\uFF0C\u70B9\u51FB\u9EA6\u514B\u98CE\u7ED3\u675F',
-            en: 'Locked - tap mic to finish',
-          )
+        ? context.t.strings.voiceRecord.lockedTapMicToFinish
         : _isQuickFabComposeMode
-        ? context.tr(zh: '\u53F3\u6ED1\u9501\u5B9A', en: 'Slide right to lock')
-        : context.tr(zh: '\u4E0A\u6ED1\u9501\u5B9A', en: 'Slide up to lock');
-    final discardHint = context.tr(
-      zh: '\u5DE6\u6ED1\u653E\u5F03',
-      en: 'Slide left to discard',
-    );
+        ? context.t.strings.voiceRecord.slideRightToLock
+        : context.t.strings.voiceRecord.slideUpToLock;
+    final discardHint = context.t.strings.voiceRecord.slideLeftToDiscard;
     final draftHint = _isQuickFabComposeMode
-        ? context.tr(zh: '\u677E\u624B\u5B8C\u6210', en: 'Release to finish')
-        : context.tr(
-            zh: '\u53F3\u6ED1\u8F6C\u8349\u7A3F',
-            en: 'Slide right to draft',
-          );
+        ? context.t.strings.voiceRecord.releaseToFinish
+        : context.t.strings.voiceRecord.slideRightToDraft;
     if (useCompactOverlay) {
       return PopScope(
         canPop: false,

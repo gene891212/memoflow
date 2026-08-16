@@ -468,10 +468,7 @@ class AccountSecurityScreen extends ConsumerWidget {
                   size: 20,
                   color: tokens.textMuted,
                 ),
-                label: context.tr(
-                  zh: '\u670D\u52A1\u5668\u8BBE\u7F6E',
-                  en: 'Server Settings',
-                ),
+                label: context.t.strings.accountSecurity.serverSettings,
                 onTap: () {
                   haptic();
                   Navigator.of(context).push(

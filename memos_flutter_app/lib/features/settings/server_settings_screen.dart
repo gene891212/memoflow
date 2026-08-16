@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/app_localization.dart';
 import '../../data/models/server_setting.dart';
 import '../../state/settings/server_settings_provider.dart';
 import 'settings_ui.dart';
+import '../../i18n/strings.g.dart';
 
 class ServerSettingsScreen extends ConsumerStatefulWidget {
   const ServerSettingsScreen({super.key});
@@ -68,11 +68,8 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
       data: (settings) => [
         _LimitSection(
           icon: Icons.notes_outlined,
-          title: context.tr(
-            zh: '\u7B14\u8BB0\u6700\u5927\u5B57\u8282',
-            en: 'Memo maximum bytes',
-          ),
-          unitLabel: context.tr(zh: '\u5B57\u8282', en: 'Bytes'),
+          title: context.t.strings.serverSettings.memoMaximumBytes,
+          unitLabel: context.t.strings.serverSettings.bytes,
           emptyHintText: _memoContentLimitRangeHint(context),
           setting: settings.memoContentLimitBytes,
           controller: _memoController,
@@ -90,10 +87,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
         const SizedBox(height: 12),
         _LimitSection(
           icon: Icons.attach_file,
-          title: context.tr(
-            zh: '\u9644\u4EF6\u6700\u5927\u5BB9\u91CF',
-            en: 'Attachment maximum capacity',
-          ),
+          title: context.t.strings.serverSettings.attachmentMaximumCapacity,
           unitLabel: 'MiB',
           emptyHintText: _currentServerLimitHint(
             context,
@@ -120,7 +114,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
       title: Text(_serverSettingsLabel(context)),
       actions: [
         IconButton(
-          tooltip: context.tr(zh: '\u5237\u65B0', en: 'Refresh'),
+          tooltip: context.t.strings.serverSettings.refresh,
           icon: const Icon(Icons.refresh),
           onPressed: state.snapshot.isLoading
               ? null
@@ -194,17 +188,11 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
   }
 
   String _positiveIntegerMessage(BuildContext context) {
-    return context.tr(
-      zh: '\u8BF7\u8F93\u5165\u5927\u4E8E 0 \u7684\u6574\u6570\u3002',
-      en: 'Enter an integer greater than 0.',
-    );
+    return context.t.strings.serverSettings.enterAnIntegerGreaterThan;
   }
 
   String _memoContentLimitRangeHint(BuildContext context) {
-    return context.tr(
-      zh: '\u53EF\u8BBE\u7F6E\u8303\u56F4\uFF1A1-2147483647 \u5B57\u8282',
-      en: 'Allowed range: 1-2147483647 bytes',
-    );
+    return context.t.strings.serverSettings.allowedRange12147483647Bytes;
   }
 
   String? _currentServerLimitHint(
@@ -213,10 +201,7 @@ class _ServerSettingsScreenState extends ConsumerState<ServerSettingsScreen> {
     required String unitLabel,
   }) {
     if (value == null) return null;
-    return context.tr(
-      zh: '\u5F53\u524D\u670D\u52A1\u5668\u9650\u5236\uFF1A$value $unitLabel',
-      en: 'Current server limit: $value $unitLabel',
-    );
+    return context.t.strings.serverSettings.currentServerLimit(value: value, unit: unitLabel);
   }
 }
 
@@ -313,7 +298,7 @@ class _LimitSection extends StatelessWidget {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.save_outlined),
-            label: Text(context.tr(zh: '\u4FDD\u5B58', en: 'Save')),
+            label: Text(context.t.strings.serverSettings.save),
           ),
         ),
       ],
@@ -326,70 +311,28 @@ class _LimitSection extends StatelessWidget {
   ) {
     if (setting.isKnown && setting.editable) return '';
     if (setting.isKnown && !setting.editable) {
-      return context.tr(
-        zh: '\u5F53\u524D\u8D26\u53F7\u53EF\u4EE5\u67E5\u770B\uFF0C\u4F46\u4E0D\u80FD\u4FDD\u5B58\u6B64\u8BBE\u7F6E\u3002',
-        en: 'The current account can read this value but cannot save it.',
-      );
+      return context.t.strings.serverSettings.theCurrentAccountCanRead;
     }
     return switch (setting.unavailableReason) {
-      ServerSettingUnavailableReason.localLibrary => context.tr(
-        zh: '\u672C\u5730\u6587\u5E93\u6A21\u5F0F\u6CA1\u6709\u53EF\u7528\u7684\u670D\u52A1\u5668\u8BBE\u7F6E\u3002',
-        en: 'Server settings are unavailable in local library mode.',
-      ),
-      ServerSettingUnavailableReason.unsupportedVersion => context.tr(
-        zh: '\u5F53\u524D Memos \u7248\u672C\u4E0D\u652F\u6301\u6B64\u8BBE\u7F6E\u3002',
-        en: 'This setting is not supported by the current Memos version.',
-      ),
-      ServerSettingUnavailableReason.permissionDenied => context.tr(
-        zh: '\u5F53\u524D\u8D26\u53F7\u6CA1\u6709\u6743\u9650\u67E5\u770B\u6216\u4FEE\u6539\u6B64\u8BBE\u7F6E\u3002',
-        en: 'The current account does not have permission for this setting.',
-      ),
-      ServerSettingUnavailableReason.endpointUnavailable => context.tr(
-        zh: '\u5F53\u524D\u670D\u52A1\u5668\u672A\u63D0\u4F9B\u6B64\u8BBE\u7F6E\u63A5\u53E3\u3002',
-        en: 'This server does not expose the setting endpoint.',
-      ),
-      ServerSettingUnavailableReason.invalidResponse => context.tr(
-        zh: '\u670D\u52A1\u5668\u8FD4\u56DE\u7684\u8BBE\u7F6E\u683C\u5F0F\u65E0\u6548\u3002',
-        en: 'The server returned an invalid setting response.',
-      ),
-      ServerSettingUnavailableReason.nonPositiveLimit => context.tr(
-        zh: '\u670D\u52A1\u5668\u8FD4\u56DE\u7684\u9650\u5236\u503C\u4E0D\u662F\u6B63\u6574\u6570\u3002',
-        en: 'The server returned a non-positive limit.',
-      ),
-      ServerSettingUnavailableReason.requestFailed || null => context.tr(
-        zh: '\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u6B64\u8BBE\u7F6E\u3002',
-        en: 'This setting could not be loaded right now.',
-      ),
+      ServerSettingUnavailableReason.localLibrary => context.t.strings.serverSettings.serverSettingsAreUnavailableIn,
+      ServerSettingUnavailableReason.unsupportedVersion => context.t.strings.serverSettings.thisSettingIsNotSupported,
+      ServerSettingUnavailableReason.permissionDenied => context.t.strings.serverSettings.theCurrentAccountDoesNot,
+      ServerSettingUnavailableReason.endpointUnavailable => context.t.strings.serverSettings.thisServerDoesNotExpose,
+      ServerSettingUnavailableReason.invalidResponse => context.t.strings.serverSettings.theServerReturnedAnInvalid,
+      ServerSettingUnavailableReason.nonPositiveLimit => context.t.strings.serverSettings.theServerReturnedANon,
+      ServerSettingUnavailableReason.requestFailed || null => context.t.strings.serverSettings.thisSettingCouldNotBe,
     };
   }
 
   String? _saveMessage(BuildContext context, ServerSettingSaveResult? result) {
     if (result == null) return null;
     return switch (result.status) {
-      ServerSettingSaveStatus.saved => context.tr(
-        zh: '\u5DF2\u4FDD\u5B58\u3002',
-        en: 'Saved.',
-      ),
-      ServerSettingSaveStatus.invalidInput => context.tr(
-        zh: '\u8BF7\u8F93\u5165\u5927\u4E8E 0 \u7684\u6574\u6570\u3002',
-        en: 'Enter an integer greater than 0.',
-      ),
-      ServerSettingSaveStatus.unsupported => context.tr(
-        zh: '\u5F53\u524D Memos \u7248\u672C\u4E0D\u652F\u6301\u4FDD\u5B58\u6B64\u8BBE\u7F6E\u3002',
-        en: 'This Memos version cannot save this setting.',
-      ),
-      ServerSettingSaveStatus.permissionDenied => context.tr(
-        zh: '\u5F53\u524D\u8D26\u53F7\u6CA1\u6709\u6743\u9650\u4FDD\u5B58\u6B64\u8BBE\u7F6E\u3002',
-        en: 'The current account does not have permission to save this setting.',
-      ),
-      ServerSettingSaveStatus.unavailable => context.tr(
-        zh: '\u670D\u52A1\u5668\u6682\u65F6\u65E0\u6CD5\u4FDD\u5B58\u6B64\u8BBE\u7F6E\u3002',
-        en: 'The server could not save this setting.',
-      ),
-      ServerSettingSaveStatus.failed => context.tr(
-        zh: '\u4FDD\u5B58\u5931\u8D25\u3002',
-        en: 'Save failed.',
-      ),
+      ServerSettingSaveStatus.saved => context.t.strings.serverSettings.saved,
+      ServerSettingSaveStatus.invalidInput => context.t.strings.serverSettings.enterAnIntegerGreaterThan,
+      ServerSettingSaveStatus.unsupported => context.t.strings.serverSettings.thisMemosVersionCannotSave,
+      ServerSettingSaveStatus.permissionDenied => context.t.strings.serverSettings.theCurrentAccountDoesNot2,
+      ServerSettingSaveStatus.unavailable => context.t.strings.serverSettings.theServerCouldNotSave,
+      ServerSettingSaveStatus.failed => context.t.strings.serverSettings.saveFailed,
     };
   }
 }
@@ -419,10 +362,7 @@ class _LoadError extends StatelessWidget {
         SettingsSection(
           children: [
             SettingsInfoRow(
-              description: context.tr(
-                zh: '\u670D\u52A1\u5668\u8BBE\u7F6E\u52A0\u8F7D\u5931\u8D25\u3002',
-                en: 'Server settings failed to load.',
-              ),
+              description: context.t.strings.serverSettings.serverSettingsFailedToLoad,
             ),
           ],
         ),
@@ -432,7 +372,7 @@ class _LoadError extends StatelessWidget {
           child: SettingsAction(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
-            label: Text(context.tr(zh: '\u91CD\u8BD5', en: 'Retry')),
+            label: Text(context.t.strings.serverSettings.retry),
           ),
         ),
       ],
@@ -441,8 +381,5 @@ class _LoadError extends StatelessWidget {
 }
 
 String _serverSettingsLabel(BuildContext context) {
-  return context.tr(
-    zh: '\u670D\u52A1\u5668\u8BBE\u7F6E',
-    en: 'Server Settings',
-  );
+  return context.t.strings.serverSettings.serverSettings;
 }

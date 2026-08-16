@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 
 import '../../../application/sync/migration/memoflow_migration_models.dart';
-import '../../../core/app_localization.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../platform/widgets/platform_primary_action.dart';
 import '../../../state/migration/memoflow_migration_providers.dart';
@@ -133,11 +132,11 @@ class MemoFlowMigrationReceiverScreen extends ConsumerWidget {
                 value: '${proposal.manifest.attachmentCount}',
               ),
               _InfoRow(
-                label: context.tr(zh: '草稿', en: 'Drafts'),
+                label: context.t.strings.memoflowMigrationReceiver.drafts,
                 value: '${proposal.manifest.draftCount}',
               ),
               _InfoRow(
-                label: context.tr(zh: '草稿附件', en: 'Draft attachments'),
+                label: context.t.strings.memoflowMigrationReceiver.draftAttachments,
                 value: '${proposal.manifest.draftAttachmentCount}',
               ),
               _InfoRow(
@@ -325,10 +324,7 @@ class MemoFlowMigrationReceiverScreen extends ConsumerWidget {
       MemoFlowMigrationConfigType.locationSettings => tr.msg_location,
       MemoFlowMigrationConfigType.imageCompressionSettings =>
         tr.msg_restore_config_item_image_compression,
-      MemoFlowMigrationConfigType.draftBox => context.tr(
-        zh: '草稿箱',
-        en: 'Draft box',
-      ),
+      MemoFlowMigrationConfigType.draftBox => context.t.strings.memoflowMigrationReceiver.draftBox,
       MemoFlowMigrationConfigType.aiSettings => tr.msg_restore_config_item_ai,
       MemoFlowMigrationConfigType.imageBedSettings =>
         tr.msg_restore_config_item_image_bed,

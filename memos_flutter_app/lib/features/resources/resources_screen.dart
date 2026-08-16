@@ -9,7 +9,6 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../../core/app_localization.dart';
 import '../../core/drawer_navigation.dart';
 import '../../core/platform_layout.dart';
 import '../../core/top_toast.dart';
@@ -500,7 +499,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
   }
 
   String _fileSizeLabel(BuildContext context, int bytes) {
-    if (bytes <= 0) return context.tr(zh: '未知', en: 'Unknown');
+    if (bytes <= 0) return context.t.strings.resources.unknown;
     const units = ['B', 'KB', 'MB', 'GB'];
     var value = bytes.toDouble();
     var unitIndex = 0;
@@ -786,7 +785,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
           ),
           const SizedBox(width: 12),
           Text(
-            context.tr(zh: '$filteredCount 个附件', en: '$filteredCount items'),
+            context.t.strings.resources.attachmentCount(count: filteredCount),
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w700,
@@ -1052,7 +1051,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
             children: [
               const Icon(Icons.visibility_outlined, size: 18),
               const SizedBox(width: 10),
-              Text(context.tr(zh: '预览', en: 'Preview')),
+              Text(context.t.strings.resources.preview),
             ],
           ),
         ),
@@ -1328,18 +1327,18 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
                 const SizedBox(width: 56),
                 Expanded(
                   flex: 42,
-                  child: Text(context.tr(zh: '名称', en: 'Name')),
+                  child: Text(context.t.strings.resources.name),
                 ),
                 const SizedBox(width: 12),
                 SizedBox(
                   width: 120,
-                  child: Text(context.tr(zh: '类型', en: 'Type')),
+                  child: Text(context.t.strings.resources.type),
                 ),
                 const SizedBox(width: 12),
                 SizedBox(
                   width: 88,
                   child: Text(
-                    context.tr(zh: '大小', en: 'Size'),
+                    context.t.strings.resources.size,
                     textAlign: TextAlign.right,
                   ),
                 ),
@@ -1347,7 +1346,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
                 SizedBox(
                   width: 98,
                   child: Text(
-                    context.tr(zh: '日期', en: 'Date'),
+                    context.t.strings.resources.date,
                     textAlign: TextAlign.right,
                   ),
                 ),
@@ -1359,7 +1358,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 48),
               child: Text(
-                context.tr(zh: '没有匹配的附件', en: 'No matching attachments'),
+                context.t.strings.resources.noMatchingAttachments,
                 style: TextStyle(color: colorScheme.onSurfaceVariant),
               ),
             )

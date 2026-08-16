@@ -145,10 +145,7 @@ class _DraftBoxMemoCardState extends State<DraftBoxMemoCard> {
                                 ),
                               if (widget.draft.isEditMemoDraft)
                                 _DraftBoxBadge(
-                                  label: context.tr(
-                                    zh: '编辑草稿',
-                                    en: 'Edit draft',
-                                  ),
+                                  label: context.t.strings.draftBoxMemoCard.editDraft,
                                   foreground: const Color(0xFFB26A2B),
                                   background: const Color(
                                     0xFFB26A2B,

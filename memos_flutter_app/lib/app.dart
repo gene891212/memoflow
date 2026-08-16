@@ -813,20 +813,14 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         );
         return AlertDialog(
           title: Text(
-            dialogContext.tr(
-              zh: '\u68c0\u6d4b\u5230\u94fe\u63a5',
-              en: 'Link detected',
-            ),
+            dialogContext.t.strings.app.linkDetected,
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                dialogContext.tr(
-                  zh: '\u526a\u8d34\u677f\u4e2d\u68c0\u6d4b\u5230 URL\uff0c\u662f\u5426\u73b0\u5728\u526a\u85cf\uff1f',
-                  en: 'A URL was detected in your clipboard. Clip it now?',
-                ),
+                dialogContext.t.strings.app.aUrlWasDetectedIn,
               ),
               if (host.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -842,10 +836,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(
-                dialogContext.tr(
-                  zh: '\u7acb\u5373\u526a\u85cf',
-                  en: 'Clip now',
-                ),
+                dialogContext.t.strings.app.clipNow,
               ),
             ),
           ],

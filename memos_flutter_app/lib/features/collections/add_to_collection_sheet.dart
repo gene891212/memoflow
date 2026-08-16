@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/app_localization.dart';
 import '../../core/top_toast.dart';
 import '../../data/models/local_memo.dart';
 import '../../data/models/memo_collection.dart';
@@ -35,7 +34,7 @@ Future<void> showAddMemoToCollectionSheet({
   }
   if (!context.mounted) return;
   if (action == _AddToCollectionAction.added) {
-    showTopToast(context, context.tr(zh: '已加入合集', en: 'Added to collection'));
+    showTopToast(context, context.t.strings.addToCollection.addedToCollection);
     return;
   }
   if (action != _AddToCollectionAction.createManual) {

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/app_localization.dart';
 import '../../core/drawer_navigation.dart';
 import '../../core/top_toast.dart';
 import '../../state/memos/compose_draft_provider.dart';
@@ -15,6 +14,7 @@ import '../home/home_navigation_host.dart';
 import 'draft_box_screen.dart';
 import 'memo_editor_screen.dart';
 import 'note_input_sheet.dart';
+import '../../i18n/strings.g.dart';
 
 class DraftBoxNavigationScreen extends ConsumerStatefulWidget {
   const DraftBoxNavigationScreen({
@@ -125,10 +125,7 @@ class _DraftBoxNavigationScreenState
   void _showTargetUnavailable() {
     showTopToast(
       context,
-      context.tr(
-        zh: '原笔记暂时无法打开，编辑草稿仍保留在草稿箱',
-        en: 'The original memo cannot be opened right now. The edit draft remains in Draft Box.',
-      ),
+      context.t.strings.draftBoxNavigation.theOriginalMemoCannotBe,
     );
   }
 

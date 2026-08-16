@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/app_localization.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../platform/widgets/platform_primary_action.dart';
 import '../../../state/migration/memoflow_migration_providers.dart';
@@ -79,10 +78,7 @@ class _MemoFlowMigrationSendMethodScreenState
                 ),
               ),
               SettingsInfoRow(
-                description: context.tr(
-                  zh: '草稿 ${packageResult.manifest.draftCount} 条，草稿附件 ${packageResult.manifest.draftAttachmentCount} 个',
-                  en: 'Drafts ${packageResult.manifest.draftCount}, draft attachments ${packageResult.manifest.draftAttachmentCount}',
-                ),
+                description: context.t.strings.memoflowMigrationSendMethod.draftSummary(drafts: packageResult.manifest.draftCount, attachments: packageResult.manifest.draftAttachmentCount),
               ),
             ],
           ),

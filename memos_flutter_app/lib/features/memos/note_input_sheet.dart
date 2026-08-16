@@ -1088,10 +1088,7 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
     if (_hasDraftBoxBlockingTasks) {
       showTopToast(
         context,
-        context.tr(
-          zh: '请等待附件准备完成，或先移除未完成的附件',
-          en: 'Wait for attachments to finish preparing, or remove them first.',
-        ),
+        context.t.strings.noteInput.waitForAttachmentsToFinish,
       );
       return;
     }
@@ -1119,10 +1116,7 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
     if (selection != null && selection.isEditMemoDraft) {
       showTopToast(
         context,
-        context.tr(
-          zh: '请从草稿箱页面打开编辑草稿',
-          en: 'Open edit drafts from the Draft Box page.',
-        ),
+        context.t.strings.noteInput.openEditDraftsFromThe,
       );
       return;
     }

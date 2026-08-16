@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/app_localization.dart';
 import '../../module_boundary/support_memo_flow_contribution.dart';
 import '../../platform/platform_experience.dart';
 import '../../private_hooks/private_extension_bundle.dart';
@@ -140,10 +139,7 @@ class _SupportHero extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                context.tr(
-                  zh: '如果你愿意，可以请开发者喝一杯咖啡',
-                  en: 'If you want, you can buy the developer a coffee.',
-                ),
+                context.t.strings.supportMemoflow.ifYouWantYouCan,
                 textAlign: compact ? TextAlign.center : TextAlign.start,
                 style: TextStyle(
                   fontSize: 16,
@@ -154,10 +150,7 @@ class _SupportHero extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               Text(
-                context.tr(
-                  zh: 'MemoFlow 会尽量保持核心体验的完整。你的赞赏会用于项目维护、版本更新，以及未来体验的持续打磨。',
-                  en: 'MemoFlow will keep its core experience intact. Your support helps with maintenance, updates, and steady product refinement.',
-                ),
+                context.t.strings.supportMemoflow.memoflowWillKeepItsCore,
                 textAlign: compact ? TextAlign.center : TextAlign.start,
                 style: TextStyle(
                   fontSize: 14,
@@ -195,29 +188,20 @@ class _WhySupportSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _SupportSectionTitle(
-            title: context.tr(zh: '为什么赞赏', en: 'Why support'),
+            title: context.t.strings.supportMemoflow.whySupport,
           ),
           const SizedBox(height: 12),
           _ReasonRow(
             icon: Icons.person_outline,
-            label: context.tr(
-              zh: '支持独立开发与后续维护',
-              en: 'Support independent development and maintenance',
-            ),
+            label: context.t.strings.supportMemoflow.supportIndependentDevelopmentAndMaintenance,
           ),
           _ReasonRow(
             icon: Icons.sync_rounded,
-            label: context.tr(
-              zh: '帮助项目持续更新',
-              en: 'Help the project keep improving',
-            ),
+            label: context.t.strings.supportMemoflow.helpTheProjectKeepImproving,
           ),
           _ReasonRow(
             icon: Icons.favorite_border,
-            label: context.tr(
-              zh: '多余支持将按计划用于公益',
-              en: 'Excess support will help public-good causes',
-            ),
+            label: context.t.strings.supportMemoflow.excessSupportWillHelpPublic,
             showDivider: false,
           ),
         ],
@@ -249,14 +233,11 @@ class _PublicGoodSection extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _SupportSectionTitle(
-                      title: context.tr(zh: '公益说明', en: 'Public-good note'),
+                      title: context.t.strings.supportMemoflow.publicGoodNote,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      context.tr(
-                        zh: '当支持收入覆盖当年的必要维护成本后，超出部分的 50% 将用于公益捐赠。',
-                        en: 'After support income covers the necessary maintenance costs for the year, 50% of the excess will be donated to public-good causes.',
-                      ),
+                      context.t.strings.supportMemoflow.afterSupportIncomeCoversThe,
                       style: TextStyle(
                         height: 1.48,
                         fontSize: 14,
@@ -279,7 +260,7 @@ class _PublicGoodSection extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      context.tr(zh: '查看公益记录', en: 'View public-good records'),
+                      context.t.strings.supportMemoflow.viewPublicGoodRecords,
                       style: TextStyle(
                         color: tokens.textMain,
                         fontSize: 16,
@@ -316,7 +297,7 @@ class _PublicAppreciationSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
-            context.tr(zh: '赞赏开发者', en: 'Support the developer'),
+            context.t.strings.supportMemoflow.supportTheDeveloper,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: tokens.textMain,
@@ -326,12 +307,7 @@ class _PublicAppreciationSection extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            context.tr(
-              zh: showQr ? '使用手机支付宝扫码完成赞赏。' : '点击下方按钮后，将在浏览器中打开赞赏链接。',
-              en: showQr
-                  ? 'Scan with Alipay on your phone to support MemoFlow.'
-                  : 'Tap the button below to open the support link in a browser.',
-            ),
+            context.t.strings.supportMemoflow.scanWithAlipayOnYour,
             textAlign: TextAlign.center,
             style: TextStyle(height: 1.45, color: tokens.textMuted),
           ),
@@ -344,18 +320,13 @@ class _PublicAppreciationSection extends StatelessWidget {
               onPressed: onOpenSupport,
               icon: const Icon(Icons.open_in_new, size: 20),
               label: Text(
-                context.tr(zh: '打开赞赏链接', en: 'Open support link'),
+                context.t.strings.supportMemoflow.openSupportLink,
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
           const SizedBox(height: 14),
           Text(
-            context.tr(
-              zh: showQr ? '二维码仅用于自愿赞赏，不影响基础功能使用。' : '赞赏金额将在打开的页面中完成。',
-              en: showQr
-                  ? 'The QR code is only for voluntary support and does not affect basic features.'
-                  : 'The support amount is completed on the page that opens.',
-            ),
+            context.t.strings.supportMemoflow.theQrCodeIsOnly,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12,
@@ -420,10 +391,7 @@ class _BaseCapabilityPromise extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(
             child: Text(
-              context.tr(
-                zh: '无论是否成为支持者，MemoFlow 的基础记录、整理和数据管理能力都会继续保持可用。',
-                en: 'Whether or not you become a supporter, MemoFlow will keep its basic recording, organizing, and data management capabilities available.',
-              ),
+              context.t.strings.supportMemoflow.whetherOrNotYouBecome,
               style: TextStyle(
                 fontSize: 14,
                 height: 1.5,
@@ -452,19 +420,13 @@ class _SupportFooter extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          context.tr(
-            zh: '感谢你愿意支持 MemoFlow。',
-            en: 'Thank you for supporting MemoFlow.',
-          ),
+          context.t.strings.supportMemoflow.thankYouForSupportingMemoflow,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, height: 1.4, color: tokens.textMuted),
         ),
         const SizedBox(height: 8),
         Text(
-          context.tr(
-            zh: '赞赏完全自愿，不会影响 MemoFlow 基础功能的正常使用。',
-            en: 'Support is fully voluntary and does not affect normal use of MemoFlow basics.',
-          ),
+          context.t.strings.supportMemoflow.supportIsFullyVoluntaryAnd,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, height: 1.4, color: tokens.textMuted),
         ),
@@ -638,5 +600,5 @@ class _CoffeeMark extends StatelessWidget {
 }
 
 String _supportTitle(BuildContext context) {
-  return context.tr(zh: '支持 MemoFlow', en: 'Support MemoFlow');
+  return context.t.strings.supportMemoflow.supportMemoflow;
 }

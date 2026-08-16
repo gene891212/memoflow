@@ -1311,7 +1311,7 @@ class _StatsViewModeToggle extends StatelessWidget {
         _StatsScreenView.data: Padding(
           padding: itemPadding,
           child: Text(
-            context.tr(zh: '\u6570\u636e', en: 'Data'),
+            context.t.strings.stats.data,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -1324,7 +1324,7 @@ class _StatsViewModeToggle extends StatelessWidget {
         _StatsScreenView.calendar: Padding(
           padding: itemPadding,
           child: Text(
-            context.tr(zh: '\u65e5\u5386', en: 'Calendar'),
+            context.t.strings.stats.calendar,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -1637,10 +1637,7 @@ class _CalendarSelectedDaySection extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(2, 10, 2, 0),
                 child: Text(
-                  context.tr(
-                    zh: '\u8fd9\u4e00\u5929\u8fd8\u6ca1\u6709\u7b14\u8bb0\uff0c\u53ef\u4ee5\u70b9\u5176\u4ed6\u65e5\u671f\u770b\u770b\u3002',
-                    en: 'No memos on this day yet. Try another date.',
-                  ),
+                  context.t.strings.stats.noMemosOnThisDay,
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.6,
@@ -1730,11 +1727,8 @@ class _CalendarSelectedDayHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final countLabel = memoCount == null
-        ? context.tr(zh: '\u52a0\u8f7d\u4e2d', en: 'Loading')
-        : context.tr(
-            zh: '\u5171${_formatNumber(memoCount!)}\u6761\u7b14\u8bb0',
-            en: '${_formatNumber(memoCount!)} memos',
-          );
+        ? context.t.strings.stats.loading
+        : context.t.strings.stats.memoCountLabel(count: _formatNumber(memoCount!));
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 0, 2, 2),
@@ -4585,10 +4579,7 @@ String _buildCalendarDayTooltip(
   required int count,
 }) {
   final dateLabel = DateFormat('yyyy-MM-dd').format(day);
-  return context.tr(
-    zh: '$dateLabel  ·  ${_formatNumber(count)} \u6761\u7b14\u8bb0',
-    en: '$dateLabel · ${_formatNumber(count)} memos',
-  );
+  return context.t.strings.stats.dateMemoCount(date: dateLabel, count: _formatNumber(count));
 }
 
 Map<DateTime, int> _lastNDaysCounts(

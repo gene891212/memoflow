@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 14942 (2134 per locale)
+/// Strings: 15797 (2256 per locale)
 ///
-/// Built on 2026-08-16 at 16:47 UTC
+/// Built on 2026-08-16 at 17:44 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -177,6 +177,33 @@ class _StringsStringsEn {
 	late final _StringsStringsShareClipEn shareClip = _StringsStringsShareClipEn._(_root);
 	late final _StringsStringsMemoTimeAdjustmentEn memoTimeAdjustment = _StringsStringsMemoTimeAdjustmentEn._(_root);
 	late final _StringsStringsCollectionsEn collections = _StringsStringsCollectionsEn._(_root);
+	late final _StringsStringsSyncQueueEn syncQueue = _StringsStringsSyncQueueEn._(_root);
+	late final _StringsStringsAccountSecurityEn accountSecurity = _StringsStringsAccountSecurityEn._(_root);
+	late final _StringsStringsAddToCollectionEn addToCollection = _StringsStringsAddToCollectionEn._(_root);
+	late final _StringsStringsAppEn app = _StringsStringsAppEn._(_root);
+	late final _StringsStringsCollectionEditorEn collectionEditor = _StringsStringsCollectionEditorEn._(_root);
+	late final _StringsStringsComposeToolbarSharedEn composeToolbarShared = _StringsStringsComposeToolbarSharedEn._(_root);
+	late final _StringsStringsDesktopSettingsWindowEn desktopSettingsWindow = _StringsStringsDesktopSettingsWindowEn._(_root);
+	late final _StringsStringsDraftBoxMemoCardEn draftBoxMemoCard = _StringsStringsDraftBoxMemoCardEn._(_root);
+	late final _StringsStringsDraftBoxNavigationEn draftBoxNavigation = _StringsStringsDraftBoxNavigationEn._(_root);
+	late final _StringsStringsHomeEn home = _StringsStringsHomeEn._(_root);
+	late final _StringsStringsLocalModeSetupEn localModeSetup = _StringsStringsLocalModeSetupEn._(_root);
+	late final _StringsStringsMemoEditorEn memoEditor = _StringsStringsMemoEditorEn._(_root);
+	late final _StringsStringsMemoflowMigrationReceiverEn memoflowMigrationReceiver = _StringsStringsMemoflowMigrationReceiverEn._(_root);
+	late final _StringsStringsMemoflowMigrationResultEn memoflowMigrationResult = _StringsStringsMemoflowMigrationResultEn._(_root);
+	late final _StringsStringsMemoflowMigrationSenderEn memoflowMigrationSender = _StringsStringsMemoflowMigrationSenderEn._(_root);
+	late final _StringsStringsMemosListEn memosList = _StringsStringsMemosListEn._(_root);
+	late final _StringsStringsNavigationModeEn navigationMode = _StringsStringsNavigationModeEn._(_root);
+	late final _StringsStringsNoteInputEn noteInput = _StringsStringsNoteInputEn._(_root);
+	late final _StringsStringsResourcesEn resources = _StringsStringsResourcesEn._(_root);
+	late final _StringsStringsServerSettingsEn serverSettings = _StringsStringsServerSettingsEn._(_root);
+	late final _StringsStringsSettingsScreenEn settingsScreen = _StringsStringsSettingsScreenEn._(_root);
+	late final _StringsStringsStatsEn stats = _StringsStringsStatsEn._(_root);
+	late final _StringsStringsSupportMemoflowEn supportMemoflow = _StringsStringsSupportMemoflowEn._(_root);
+	late final _StringsStringsVaultSecurityStatusEn vaultSecurityStatus = _StringsStringsVaultSecurityStatusEn._(_root);
+	late final _StringsStringsVoiceRecordEn voiceRecord = _StringsStringsVoiceRecordEn._(_root);
+	late final _StringsStringsWebdavSyncEn webdavSync = _StringsStringsWebdavSyncEn._(_root);
+	late final _StringsStringsMemoflowMigrationSendMethodEn memoflowMigrationSendMethod = _StringsStringsMemoflowMigrationSendMethodEn._(_root);
 }
 
 // Path: strings.common
@@ -2017,6 +2044,534 @@ class _StringsStringsCollectionsEn {
 	String get previewImages => 'Images';
 	String get noPreviewSmart => 'No memo matches yet.';
 	String get noPreviewManual => 'This manual collection has no items yet.';
+}
+
+// Path: strings.syncQueue
+class _StringsStringsSyncQueueEn {
+	_StringsStringsSyncQueueEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get needsAttention => 'Needs attention';
+	String get attentionMetricLabel => 'Attention';
+	String get review => 'Review';
+	String reviewWithAttempts({required Object attempts}) => 'Review (${attempts})';
+	String get retry => 'Retry';
+	String get openMemo => 'Open memo';
+	String get deleteAttachment => 'Delete attachment';
+	String get memoMissingLocally => 'The local memo no longer exists.';
+	String failureContentTooLongWithLimit({required Object maxChars}) => 'The current server limit is ${maxChars} characters. Increase the server memo length limit and retry. If you cannot change the server, shorten this memo and retry.';
+	String get failureContentTooLong => 'This server limits memo length. Increase the server memo length limit and retry. If you cannot change the server, shorten this memo and retry.';
+	String get failureRemoteMissingMemo => 'This memo no longer exists on the server. Check it, then retry or delete the task.';
+	String get failureBlockedByQuarantinedMemoRoot => 'This task depends on a memo sync task that needs attention.';
+	String get failureInvalidPayload => 'This sync task payload is invalid. Delete it and recreate it.';
+	String get failureLegacyErrorMigrated => 'This legacy failed task was migrated and needs manual review.';
+	String get failureHttpClientFatal => 'The server rejected this request. Review the memo and retry.';
+	String get failureUnknownNonRetryable => 'This task failed repeatedly and needs manual review.';
+}
+
+// Path: strings.accountSecurity
+class _StringsStringsAccountSecurityEn {
+	_StringsStringsAccountSecurityEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get serverSettings => 'Server Settings';
+}
+
+// Path: strings.addToCollection
+class _StringsStringsAddToCollectionEn {
+	_StringsStringsAddToCollectionEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get addedToCollection => 'Added to collection';
+}
+
+// Path: strings.app
+class _StringsStringsAppEn {
+	_StringsStringsAppEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get linkDetected => 'Link detected';
+	String get aUrlWasDetectedIn => 'A URL was detected in your clipboard. Clip it now?';
+	String get clipNow => 'Clip now';
+}
+
+// Path: strings.collectionEditor
+class _StringsStringsCollectionEditorEn {
+	_StringsStringsCollectionEditorEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get addMemosHereFirstThen => 'Add memos here first, then finish creating in one go.';
+	String get autoMatch => 'Auto match';
+	String get pickManually => 'Pick manually';
+	String get giveItAName => 'Give it a name';
+	String get optionalAddAShortNote => 'Optional: add a short note';
+	String get contentSource => 'Content source';
+	String get contentType => 'Content type';
+	String get moreFilters => 'More filters';
+	String get matchModeVisibilityDescendantsPinned => 'Match mode, visibility, descendants, pinned';
+	String get noMemosYetPickA => 'No memos yet. Pick a few to start this collection.';
+	String get livePreview => 'Live preview';
+	String get personalizeDisplay => 'Personalize & display';
+	String get noRulesYet => 'No rules yet';
+	String get optional => 'Optional';
+	String get saveChanges => 'Save changes';
+	String get selectedMemos => 'Selected memos';
+	String get emptyManualCollection => 'Empty manual collection';
+	String get thisManualCollectionHasNo => 'This manual collection has no memos yet. Save it anyway?';
+	String get discardUnsavedChanges => 'Discard unsaved changes?';
+	String get ifYouLeaveNowThe => 'If you leave now, the changes on this screen will be lost.';
+	String get discard => 'Discard';
+	String get selectMemos => 'Select memos';
+	String get noMemosFound => 'No memos found';
+	String get tryAnotherKeywordOrRelax => 'Try another keyword or relax the filters.';
+	String get noMemosSelectedYet => 'No memos selected yet';
+	String selectedCount({required Object count}) => '${count} selected';
+	String setCount({required Object count}) => '${count} set';
+	String get createAndAddMemoOne => 'Create and add 1 memo';
+	String createAndAddMemos({required Object count}) => 'Create and add ${count} memos';
+	String matchedCount({required Object count}) => '${count} matched';
+	String selectedPreview({required Object items, required Object suffix}) => 'Selected: ${items}${suffix}';
+	String get listSeparator => ', ';
+}
+
+// Path: strings.composeToolbarShared
+class _StringsStringsComposeToolbarSharedEn {
+	_StringsStringsComposeToolbarSharedEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get draftBox => 'Draft Box';
+}
+
+// Path: strings.desktopSettingsWindow
+class _StringsStringsDesktopSettingsWindowEn {
+	_StringsStringsDesktopSettingsWindowEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get mainWindowUnavailablePleaseReopen => 'Main window unavailable. Please reopen settings from the main window.';
+	String get retry => 'Retry';
+	String get close => 'Close';
+	String get supportMemoflow => 'Support MemoFlow';
+}
+
+// Path: strings.draftBoxMemoCard
+class _StringsStringsDraftBoxMemoCardEn {
+	_StringsStringsDraftBoxMemoCardEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get editDraft => 'Edit draft';
+}
+
+// Path: strings.draftBoxNavigation
+class _StringsStringsDraftBoxNavigationEn {
+	_StringsStringsDraftBoxNavigationEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get theOriginalMemoCannotBe => 'The original memo cannot be opened right now. The edit draft remains in Draft Box.';
+}
+
+// Path: strings.home
+class _StringsStringsHomeEn {
+	_StringsStringsHomeEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get thisServerLimitsMemoLength => 'This server limits memo length. Increase the server memo length limit and retry.';
+	String serverLimitChars({required Object maxChars}) => 'Server limit is ${maxChars} characters. Increase the server memo length limit and retry.';
+}
+
+// Path: strings.localModeSetup
+class _StringsStringsLocalModeSetupEn {
+	_StringsStringsLocalModeSetupEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get localModeDataIsStored => 'Local mode data is stored in the app\'s private files by default.';
+}
+
+// Path: strings.memoEditor
+class _StringsStringsMemoEditorEn {
+	_StringsStringsMemoEditorEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get saveEditDraft => 'Save edit draft?';
+	String get thisMemoHasUnsavedChanges => 'This memo has unsaved changes. Continue editing, discard them, or add the edit to Draft Box.';
+	String get continueEditing => 'Continue editing';
+	String get discardChanges => 'Discard changes';
+	String get addToDraftBox => 'Add to Draft Box';
+}
+
+// Path: strings.memoflowMigrationReceiver
+class _StringsStringsMemoflowMigrationReceiverEn {
+	_StringsStringsMemoflowMigrationReceiverEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get drafts => 'Drafts';
+	String get draftAttachments => 'Draft attachments';
+	String get draftBox => 'Draft box';
+}
+
+// Path: strings.memoflowMigrationResult
+class _StringsStringsMemoflowMigrationResultEn {
+	_StringsStringsMemoflowMigrationResultEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get drafts => 'Drafts';
+	String get draftAttachments => 'Draft attachments';
+	String get draftBox => 'Draft box';
+}
+
+// Path: strings.memoflowMigrationSender
+class _StringsStringsMemoflowMigrationSenderEn {
+	_StringsStringsMemoflowMigrationSenderEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get draftBox => 'Draft box';
+}
+
+// Path: strings.memosList
+class _StringsStringsMemosListEn {
+	_StringsStringsMemosListEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get openEditDraftsFromThe => 'Open edit drafts from the Draft Box page.';
+	String get theOriginalMemoCannotBe => 'The original memo cannot be opened right now. The edit draft remains in Draft Box.';
+	String dayFilterLabel({required Object date}) => 'Date: ${date}';
+}
+
+// Path: strings.navigationMode
+class _StringsStringsNavigationModeEn {
+	_StringsStringsNavigationModeEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get thisChangesTheHomeScreen => 'This changes the Home screen navigation style; go back to Home to preview it.';
+	String get useTheClassicHomeNavigation => 'Use the classic Home navigation layout.';
+	String get useTheBottomNavigationBar => 'Use the bottom navigation bar and customize the side entries.';
+	String get selectBottomBarModeBefore => 'Select bottom bar mode before customizing entries.';
+}
+
+// Path: strings.noteInput
+class _StringsStringsNoteInputEn {
+	_StringsStringsNoteInputEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get waitForAttachmentsToFinish => 'Wait for attachments to finish preparing, or remove them first.';
+	String get openEditDraftsFromThe => 'Open edit drafts from the Draft Box page.';
+}
+
+// Path: strings.resources
+class _StringsStringsResourcesEn {
+	_StringsStringsResourcesEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get unknown => 'Unknown';
+	String get preview => 'Preview';
+	String get name => 'Name';
+	String get type => 'Type';
+	String get size => 'Size';
+	String get date => 'Date';
+	String get noMatchingAttachments => 'No matching attachments';
+	String attachmentCount({required Object count}) => '${count} items';
+}
+
+// Path: strings.serverSettings
+class _StringsStringsServerSettingsEn {
+	_StringsStringsServerSettingsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get memoMaximumBytes => 'Memo maximum bytes';
+	String get bytes => 'Bytes';
+	String get attachmentMaximumCapacity => 'Attachment maximum capacity';
+	String get refresh => 'Refresh';
+	String get enterAnIntegerGreaterThan => 'Enter an integer greater than 0.';
+	String get allowedRange12147483647Bytes => 'Allowed range: 1-2147483647 bytes';
+	String get save => 'Save';
+	String get theCurrentAccountCanRead => 'The current account can read this value but cannot save it.';
+	String get serverSettingsAreUnavailableIn => 'Server settings are unavailable in local library mode.';
+	String get thisSettingIsNotSupported => 'This setting is not supported by the current Memos version.';
+	String get theCurrentAccountDoesNot => 'The current account does not have permission for this setting.';
+	String get thisServerDoesNotExpose => 'This server does not expose the setting endpoint.';
+	String get theServerReturnedAnInvalid => 'The server returned an invalid setting response.';
+	String get theServerReturnedANon => 'The server returned a non-positive limit.';
+	String get thisSettingCouldNotBe => 'This setting could not be loaded right now.';
+	String get saved => 'Saved.';
+	String get thisMemosVersionCannotSave => 'This Memos version cannot save this setting.';
+	String get theCurrentAccountDoesNot2 => 'The current account does not have permission to save this setting.';
+	String get theServerCouldNotSave => 'The server could not save this setting.';
+	String get saveFailed => 'Save failed.';
+	String get serverSettingsFailedToLoad => 'Server settings failed to load.';
+	String get retry => 'Retry';
+	String get serverSettings => 'Server Settings';
+	String currentServerLimit({required Object value, required Object unit}) => 'Current server limit: ${value} ${unit}';
+}
+
+// Path: strings.settingsScreen
+class _StringsStringsSettingsScreenEn {
+	_StringsStringsSettingsScreenEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get supportMemoflow => 'Support MemoFlow';
+}
+
+// Path: strings.stats
+class _StringsStringsStatsEn {
+	_StringsStringsStatsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get data => 'Data';
+	String get calendar => 'Calendar';
+	String get noMemosOnThisDay => 'No memos on this day yet. Try another date.';
+	String get loading => 'Loading';
+	String memoCountLabel({required Object count}) => '${count} memos';
+	String dateMemoCount({required Object date, required Object count}) => '${date} · ${count} memos';
+}
+
+// Path: strings.supportMemoflow
+class _StringsStringsSupportMemoflowEn {
+	_StringsStringsSupportMemoflowEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get ifYouWantYouCan => 'If you want, you can buy the developer a coffee.';
+	String get memoflowWillKeepItsCore => 'MemoFlow will keep its core experience intact. Your support helps with maintenance, updates, and steady product refinement.';
+	String get whySupport => 'Why support';
+	String get supportIndependentDevelopmentAndMaintenance => 'Support independent development and maintenance';
+	String get helpTheProjectKeepImproving => 'Help the project keep improving';
+	String get excessSupportWillHelpPublic => 'Excess support will help public-good causes';
+	String get publicGoodNote => 'Public-good note';
+	String get afterSupportIncomeCoversThe => 'After support income covers the necessary maintenance costs for the year, 50% of the excess will be donated to public-good causes.';
+	String get viewPublicGoodRecords => 'View public-good records';
+	String get supportTheDeveloper => 'Support the developer';
+	String get scanWithAlipayOnYour => 'Scan with Alipay on your phone to support MemoFlow.';
+	String get openSupportLink => 'Open support link';
+	String get theQrCodeIsOnly => 'The QR code is only for voluntary support and does not affect basic features.';
+	String get whetherOrNotYouBecome => 'Whether or not you become a supporter, MemoFlow will keep its basic recording, organizing, and data management capabilities available.';
+	String get thankYouForSupportingMemoflow => 'Thank you for supporting MemoFlow.';
+	String get supportIsFullyVoluntaryAnd => 'Support is fully voluntary and does not affect normal use of MemoFlow basics.';
+	String get supportMemoflow => 'Support MemoFlow';
+}
+
+// Path: strings.vaultSecurityStatus
+class _StringsStringsVaultSecurityStatusEn {
+	_StringsStringsVaultSecurityStatusEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get webdavRequestFailed => 'WebDAV request failed';
+	String get retry => 'Retry';
+	String get cleanRemotePlaintext => 'Clean remote plaintext';
+	String get legacyPlaintextFilesWereDetected => 'Legacy plaintext files were detected. Clean them now?';
+	String get cancel => 'Cancel';
+	String get confirm => 'Confirm';
+	String get cleanExportPlaintext => 'Clean export plaintext';
+	String get legacyPlaintextExportWasDetected => 'Legacy plaintext export was detected. Clean it now?';
+	String get noPlaintextFilesDetected => 'No plaintext files detected';
+	String get remotePlaintextCleaned => 'Remote plaintext cleaned';
+	String get completeAnEncryptedExportUpload => 'Complete an encrypted export/upload first';
+	String get noPlaintextExportDetected => 'No plaintext export detected';
+	String get plaintextExportCleaned => 'Plaintext export cleaned';
+	String get enterVaultPassword => 'Enter Vault password';
+	String get verifyVaultPassword => 'Verify Vault password';
+	String get recoveryCodeIsNotStored => 'Recovery code is not stored on this device';
+	String get vaultRecoveryCode => 'Vault recovery code';
+	String get recoveryCodeCopied => 'Recovery code copied';
+	String get copy => 'Copy';
+	String get ok => 'OK';
+	String get backupRestoreTest => 'Backup restore test';
+	String get quickVerify => 'Quick verify';
+	String get decryptIndexAndSnapshotWithout => 'Decrypt index and snapshot without writing files';
+	String get fullRestoreAdvanced => 'Full restore (advanced)';
+	String get decryptAllObjectsWithTemporary => 'Decrypt all objects with temporary writes';
+	String get backupVerifiedSuccessfully => 'Backup verified successfully';
+	String get localPlaintextCacheCleared => 'Local plaintext cache cleared';
+	String get notRecorded => 'Not recorded';
+	String get vaultEnabled => 'Vault enabled';
+	String get yes => 'Yes';
+	String get no => 'No';
+	String get recoveryCode => 'Recovery code';
+	String get verified => 'Verified';
+	String get notVerified => 'Not verified';
+	String get remotePlaintext => 'Remote plaintext';
+	String get notDetected => 'Not detected';
+	String get localPlaintextCache => 'Local plaintext cache';
+	String get possible => 'Possible';
+	String get exportPlaintext => 'Export plaintext';
+	String get detectedLegacy => 'Detected (legacy)';
+	String get detected => 'Detected';
+	String get lastExport => 'Last export';
+	String get lastUpload => 'Last upload';
+	String get vaultSecurityStatus => 'Vault security status';
+	String get checking => 'Checking…';
+	String get keepLocalPlaintextTemporarily => 'Keep local plaintext temporarily';
+	String get forTransitionOnlyTurnOff => 'For transition only. Turn off after verification.';
+	String get viewRecoveryCode => 'View recovery code';
+	String get cleanLocalPlaintext => 'Clean local plaintext';
+	String deprecatedDetected({required Object count}) => '${count} detected';
+}
+
+// Path: strings.voiceRecord
+class _StringsStringsVoiceRecordEn {
+	_StringsStringsVoiceRecordEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get paused => 'Paused';
+	String get releaseToDiscardRecording => 'Release to discard recording';
+	String get releaseToLockRecording => 'Release to lock recording';
+	String get recording => 'Recording';
+	String get locked => 'Locked';
+	String get releaseToDiscard => 'Release to discard';
+	String get releaseToDraft => 'Release to draft';
+	String get readyToSave => 'Ready to save';
+	String get lockedTapMicToFinish => 'Locked - tap mic to finish';
+	String get slideRightToLock => 'Slide right to lock';
+	String get slideUpToLock => 'Slide up to lock';
+	String get slideLeftToDiscard => 'Slide left to discard';
+	String get releaseToFinish => 'Release to finish';
+	String get slideRightToDraft => 'Slide right to draft';
+	String pauseFailed({required Object error}) => 'Failed to pause recording: ${error}';
+	String resumeFailed({required Object error}) => 'Failed to resume recording: ${error}';
+	String maxDurationLabel({required Object duration}) => '${duration} max';
+}
+
+// Path: strings.webdavSync
+class _StringsStringsWebdavSyncEn {
+	_StringsStringsWebdavSyncEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get monthly => 'Monthly';
+	String get onAppOpen => 'On app open';
+	String get vaultPassword => 'Vault password';
+	String get enterVaultPassword => 'Enter Vault password';
+	String get legacyBackupPassword => 'Legacy backup password';
+	String get enterLegacyBackupPassword => 'Enter legacy backup password';
+	String get existingVaultDetected => 'Existing Vault detected';
+	String get verifyVaultPassword => 'Verify Vault password';
+	String get useExistingPasswordToUnlock => 'Use existing password to unlock';
+	String get useRecoveryCode => 'Use recovery code';
+	String get resetPasswordUsingRecoveryCode => 'Reset password using recovery code';
+	String get cancel => 'Cancel';
+	String get vaultRecoveryCode => 'Vault recovery code';
+	String get copyAndSaveTheRecovery => 'Copy and save the recovery code. It is required if you lose the password.';
+	String get iHaveSavedTheRecovery => 'I have saved the recovery code';
+	String get recoveryCodeCopied => 'Recovery code copied';
+	String get recoverVaultPassword => 'Recover Vault password';
+	String get vaultPasswordReset => 'Vault password reset';
+	String get applyToSubsequentSimilarFailures => 'Apply to subsequent similar failures';
+	String get vaultSecurityStatusIsAvailable => 'Vault security status is available for encrypted backup only.';
+	String get enableAndSetAVault => 'Enable and set a Vault password in Backup strategy settings first.';
+	String get preparing => 'Preparing';
+	String get exportingLocal => 'Exporting local';
+	String get uploading => 'Uploading';
+	String get writingManifest => 'Writing manifest';
+	String get downloading => 'Downloading';
+	String get writing => 'Writing';
+	String get rebuildScan => 'Rebuild/Scan';
+	String get completed => 'Completed';
+	String get preparing2 => 'Preparing';
+	String get exportingLocalData => 'Exporting local data';
+	String get uploading2 => 'Uploading';
+	String get writingManifest2 => 'Writing manifest';
+	String get downloading2 => 'Downloading';
+	String get writing2 => 'Writing';
+	String get rebuildingScanningLocalLibrary => 'Rebuilding/Scanning local library';
+	String get completed2 => 'Completed';
+	String get config => 'Config';
+	String get manifest => 'Manifest';
+	String get files => 'Files';
+	String get availableForEncryptedBackupOnly => 'Available for encrypted backup only';
+	String get enabled => 'Enabled';
+	String get notEnabled => 'Not enabled';
+	String get settingChangesSyncWebdavConfiguration => 'Setting changes sync WebDAV configuration. Memos and attachments are backed up separately.';
+	String get backupStrategySettings => 'Backup strategy settings';
+	String get vaultSecurityStatus => 'Vault security status';
+	String get stage => 'Stage';
+	String get progress => 'Progress';
+	String get detail => 'Detail';
+	String get keepTheAppInForeground => 'Keep the app in foreground during backup/restore; it will pause in background.';
+	String get pausedReturnToForegroundTo => 'Paused: return to foreground to continue';
+	String get resume => 'Resume';
+	String get settingsBackupConflicts => 'Settings backup conflicts';
+	String get connectionWorksButCleanupOf => 'Connection works, but cleanup of the probe file failed.';
+	String get connectionTestPassedWebdavIs => 'Connection test passed. WebDAV is reachable and writable.';
+	String get testConnection => 'Test connection';
+	String get enterBothUsernameAndPassword => 'Enter both username and password, or leave both empty.';
+	String get encryptionRequired => 'Encryption required';
+	String get fullConfigSensitiveRequiresEncrypted => '"Full config (sensitive)" requires encrypted backup. Switch to encrypted mode and set a password first.';
+	String get backupMode => 'Backup mode';
+	String get vaultPasswordMissing => 'Vault password missing';
+	String get backupPasswordMissing => 'Backup password missing';
+	String get encryptedBackupRequiresAVault => 'Encrypted backup requires a Vault password. Set it now?';
+	String get encryptedBackupRequiresAPassword => 'Encrypted backup requires a password. Set it now?';
+	String get abandon => 'Abandon';
+	String get setNow => 'Set now';
+	String get encrypted => 'Encrypted';
+	String get plaintext => 'Plaintext';
+	String get backupContent => 'Backup content';
+	String get backupConfig => 'Backup config';
+	String get configScope => 'Config scope';
+	String get backupMemos => 'Backup memos';
+	String get setVaultPassword => 'Set Vault password';
+	String get setPassword => 'Set password';
+	String get set => 'Set';
+	String importedToWorkspace({required Object name}) => 'Imported to local workspace: ${name}';
+	String restoredFromWebdav({required Object stamp}) => 'Restored from WebDAV ${stamp}';
+}
+
+// Path: strings.memoflowMigrationSendMethod
+class _StringsStringsMemoflowMigrationSendMethodEn {
+	_StringsStringsMemoflowMigrationSendMethodEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String draftSummary({required Object drafts, required Object attachments}) => 'Drafts ${drafts}, draft attachments ${attachments}';
 }
 
 // Path: strings.login.mode
@@ -13807,6 +14362,33 @@ class _StringsStringsZhHans extends _StringsStringsEn {
 	@override late final _StringsStringsShareClipZhHans shareClip = _StringsStringsShareClipZhHans._(_root);
 	@override late final _StringsStringsMemoTimeAdjustmentZhHans memoTimeAdjustment = _StringsStringsMemoTimeAdjustmentZhHans._(_root);
 	@override late final _StringsStringsCollectionsZhHans collections = _StringsStringsCollectionsZhHans._(_root);
+	@override late final _StringsStringsSyncQueueZhHans syncQueue = _StringsStringsSyncQueueZhHans._(_root);
+	@override late final _StringsStringsAccountSecurityZhHans accountSecurity = _StringsStringsAccountSecurityZhHans._(_root);
+	@override late final _StringsStringsAddToCollectionZhHans addToCollection = _StringsStringsAddToCollectionZhHans._(_root);
+	@override late final _StringsStringsAppZhHans app = _StringsStringsAppZhHans._(_root);
+	@override late final _StringsStringsCollectionEditorZhHans collectionEditor = _StringsStringsCollectionEditorZhHans._(_root);
+	@override late final _StringsStringsComposeToolbarSharedZhHans composeToolbarShared = _StringsStringsComposeToolbarSharedZhHans._(_root);
+	@override late final _StringsStringsDesktopSettingsWindowZhHans desktopSettingsWindow = _StringsStringsDesktopSettingsWindowZhHans._(_root);
+	@override late final _StringsStringsDraftBoxMemoCardZhHans draftBoxMemoCard = _StringsStringsDraftBoxMemoCardZhHans._(_root);
+	@override late final _StringsStringsDraftBoxNavigationZhHans draftBoxNavigation = _StringsStringsDraftBoxNavigationZhHans._(_root);
+	@override late final _StringsStringsHomeZhHans home = _StringsStringsHomeZhHans._(_root);
+	@override late final _StringsStringsLocalModeSetupZhHans localModeSetup = _StringsStringsLocalModeSetupZhHans._(_root);
+	@override late final _StringsStringsMemoEditorZhHans memoEditor = _StringsStringsMemoEditorZhHans._(_root);
+	@override late final _StringsStringsMemoflowMigrationReceiverZhHans memoflowMigrationReceiver = _StringsStringsMemoflowMigrationReceiverZhHans._(_root);
+	@override late final _StringsStringsMemoflowMigrationResultZhHans memoflowMigrationResult = _StringsStringsMemoflowMigrationResultZhHans._(_root);
+	@override late final _StringsStringsMemoflowMigrationSenderZhHans memoflowMigrationSender = _StringsStringsMemoflowMigrationSenderZhHans._(_root);
+	@override late final _StringsStringsMemosListZhHans memosList = _StringsStringsMemosListZhHans._(_root);
+	@override late final _StringsStringsNavigationModeZhHans navigationMode = _StringsStringsNavigationModeZhHans._(_root);
+	@override late final _StringsStringsNoteInputZhHans noteInput = _StringsStringsNoteInputZhHans._(_root);
+	@override late final _StringsStringsResourcesZhHans resources = _StringsStringsResourcesZhHans._(_root);
+	@override late final _StringsStringsServerSettingsZhHans serverSettings = _StringsStringsServerSettingsZhHans._(_root);
+	@override late final _StringsStringsSettingsScreenZhHans settingsScreen = _StringsStringsSettingsScreenZhHans._(_root);
+	@override late final _StringsStringsStatsZhHans stats = _StringsStringsStatsZhHans._(_root);
+	@override late final _StringsStringsSupportMemoflowZhHans supportMemoflow = _StringsStringsSupportMemoflowZhHans._(_root);
+	@override late final _StringsStringsVaultSecurityStatusZhHans vaultSecurityStatus = _StringsStringsVaultSecurityStatusZhHans._(_root);
+	@override late final _StringsStringsVoiceRecordZhHans voiceRecord = _StringsStringsVoiceRecordZhHans._(_root);
+	@override late final _StringsStringsWebdavSyncZhHans webdavSync = _StringsStringsWebdavSyncZhHans._(_root);
+	@override late final _StringsStringsMemoflowMigrationSendMethodZhHans memoflowMigrationSendMethod = _StringsStringsMemoflowMigrationSendMethodZhHans._(_root);
 }
 
 // Path: strings.common
@@ -15649,6 +16231,534 @@ class _StringsStringsCollectionsZhHans extends _StringsStringsCollectionsEn {
 	@override String get noPreviewManual => '这个手动合集还没有内容。';
 }
 
+// Path: strings.syncQueue
+class _StringsStringsSyncQueueZhHans extends _StringsStringsSyncQueueEn {
+	_StringsStringsSyncQueueZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get needsAttention => '需处理';
+	@override String get attentionMetricLabel => '需处理';
+	@override String get review => '需处理';
+	@override String reviewWithAttempts({required Object attempts}) => '需处理(${attempts})';
+	@override String get retry => '重试';
+	@override String get openMemo => '打开笔记';
+	@override String get deleteAttachment => '删除附件';
+	@override String get memoMissingLocally => '本地笔记不存在，无法打开';
+	@override String failureContentTooLongWithLimit({required Object maxChars}) => '当前服务器限制为 ${maxChars} 个字符，请先调整服务端长度上限后再重试；如果你无法修改服务端，再考虑缩短内容。';
+	@override String get failureContentTooLong => '当前服务器限制了单条笔记长度，请先调整服务端长度上限后再重试；如果你无法修改服务端，再考虑缩短内容。';
+	@override String get failureRemoteMissingMemo => '服务器上已找不到这条笔记，请检查后重试或删除该任务';
+	@override String get failureBlockedByQuarantinedMemoRoot => '该任务依赖一条待处理的笔记同步任务';
+	@override String get failureInvalidPayload => '同步任务数据已损坏，请删除后重新生成';
+	@override String get failureLegacyErrorMigrated => '旧版本失败任务已迁移到待处理区，请手动检查';
+	@override String get failureHttpClientFatal => '请求被服务器拒绝，请检查内容或状态后重试';
+	@override String get failureUnknownNonRetryable => '该任务已多次失败，需手动处理';
+}
+
+// Path: strings.accountSecurity
+class _StringsStringsAccountSecurityZhHans extends _StringsStringsAccountSecurityEn {
+	_StringsStringsAccountSecurityZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get serverSettings => '服务器设置';
+}
+
+// Path: strings.addToCollection
+class _StringsStringsAddToCollectionZhHans extends _StringsStringsAddToCollectionEn {
+	_StringsStringsAddToCollectionZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get addedToCollection => '已加入合集';
+}
+
+// Path: strings.app
+class _StringsStringsAppZhHans extends _StringsStringsAppEn {
+	_StringsStringsAppZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get linkDetected => '检测到链接';
+	@override String get aUrlWasDetectedIn => '剪贴板中检测到 URL，是否现在剪藏？';
+	@override String get clipNow => '立即剪藏';
+}
+
+// Path: strings.collectionEditor
+class _StringsStringsCollectionEditorZhHans extends _StringsStringsCollectionEditorEn {
+	_StringsStringsCollectionEditorZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get addMemosHereFirstThen => '从这里直接添加 memo，创建后不用再跳去别处维护。';
+	@override String get autoMatch => '自动收录';
+	@override String get pickManually => '手动挑选';
+	@override String get giveItAName => '给它起个名字';
+	@override String get optionalAddAShortNote => '可选：写一句这个合集要收什么';
+	@override String get contentSource => '内容来源';
+	@override String get contentType => '内容类型';
+	@override String get moreFilters => '更多条件';
+	@override String get matchModeVisibilityDescendantsPinned => '匹配方式、公开范围、子标签、置顶';
+	@override String get noMemosYetPickA => '还没有添加 memo，先挑几条内容吧。';
+	@override String get livePreview => '实时预览';
+	@override String get personalizeDisplay => '个性化与展示设置';
+	@override String get noRulesYet => '尚未设置条件';
+	@override String get optional => '可选，不影响创建';
+	@override String get saveChanges => '保存修改';
+	@override String get selectedMemos => '已选内容';
+	@override String get emptyManualCollection => '空手动合集';
+	@override String get thisManualCollectionHasNo => '当前还没有添加 memo，仍然保存这个合集吗？';
+	@override String get discardUnsavedChanges => '放弃未保存的修改？';
+	@override String get ifYouLeaveNowThe => '返回后，本页刚才的修改不会保留。';
+	@override String get discard => '放弃';
+	@override String get selectMemos => '选择 memo';
+	@override String get noMemosFound => '没有可添加的 memo';
+	@override String get tryAnotherKeywordOrRelax => '试试换个关键词或放宽筛选条件。';
+	@override String get noMemosSelectedYet => '还没有选择内容';
+	@override String selectedCount({required Object count}) => '已选 ${count} 条';
+	@override String setCount({required Object count}) => '已设置 ${count} 项';
+	@override String get createAndAddMemoOne => '创建并加入 1 条 memo';
+	@override String createAndAddMemos({required Object count}) => '创建并加入 ${count} 条 memo';
+	@override String matchedCount({required Object count}) => '已命中 ${count} 条';
+	@override String selectedPreview({required Object items, required Object suffix}) => '已选：${items}${suffix}';
+	@override String get listSeparator => '、';
+}
+
+// Path: strings.composeToolbarShared
+class _StringsStringsComposeToolbarSharedZhHans extends _StringsStringsComposeToolbarSharedEn {
+	_StringsStringsComposeToolbarSharedZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.desktopSettingsWindow
+class _StringsStringsDesktopSettingsWindowZhHans extends _StringsStringsDesktopSettingsWindowEn {
+	_StringsStringsDesktopSettingsWindowZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get mainWindowUnavailablePleaseReopen => '主窗口不可用，请从主窗口重新打开设置窗口。';
+	@override String get retry => '重试';
+	@override String get close => '关闭';
+	@override String get supportMemoflow => '支持 MemoFlow';
+}
+
+// Path: strings.draftBoxMemoCard
+class _StringsStringsDraftBoxMemoCardZhHans extends _StringsStringsDraftBoxMemoCardEn {
+	_StringsStringsDraftBoxMemoCardZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get editDraft => '编辑草稿';
+}
+
+// Path: strings.draftBoxNavigation
+class _StringsStringsDraftBoxNavigationZhHans extends _StringsStringsDraftBoxNavigationEn {
+	_StringsStringsDraftBoxNavigationZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get theOriginalMemoCannotBe => '原笔记暂时无法打开，编辑草稿仍保留在草稿箱';
+}
+
+// Path: strings.home
+class _StringsStringsHomeZhHans extends _StringsStringsHomeEn {
+	_StringsStringsHomeZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get thisServerLimitsMemoLength => '服务器限制了单条笔记长度，请先调整服务端长度上限后再重试';
+	@override String serverLimitChars({required Object maxChars}) => '服务器当前限制为 ${maxChars} 个字符，请先调整服务端长度上限后再重试';
+}
+
+// Path: strings.localModeSetup
+class _StringsStringsLocalModeSetupZhHans extends _StringsStringsLocalModeSetupEn {
+	_StringsStringsLocalModeSetupZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get localModeDataIsStored => '本地模式数据将默认保存在应用内部文件夹。';
+}
+
+// Path: strings.memoEditor
+class _StringsStringsMemoEditorZhHans extends _StringsStringsMemoEditorEn {
+	_StringsStringsMemoEditorZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get saveEditDraft => '保存编辑草稿？';
+	@override String get thisMemoHasUnsavedChanges => '这条笔记有未保存的修改。你可以继续编辑、放弃修改，或加入草稿箱稍后继续。';
+	@override String get continueEditing => '继续编辑';
+	@override String get discardChanges => '放弃修改';
+	@override String get addToDraftBox => '加入草稿箱';
+}
+
+// Path: strings.memoflowMigrationReceiver
+class _StringsStringsMemoflowMigrationReceiverZhHans extends _StringsStringsMemoflowMigrationReceiverEn {
+	_StringsStringsMemoflowMigrationReceiverZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get drafts => '草稿';
+	@override String get draftAttachments => '草稿附件';
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.memoflowMigrationResult
+class _StringsStringsMemoflowMigrationResultZhHans extends _StringsStringsMemoflowMigrationResultEn {
+	_StringsStringsMemoflowMigrationResultZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get drafts => '草稿';
+	@override String get draftAttachments => '草稿附件';
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.memoflowMigrationSender
+class _StringsStringsMemoflowMigrationSenderZhHans extends _StringsStringsMemoflowMigrationSenderEn {
+	_StringsStringsMemoflowMigrationSenderZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.memosList
+class _StringsStringsMemosListZhHans extends _StringsStringsMemosListEn {
+	_StringsStringsMemosListZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get openEditDraftsFromThe => '请从草稿箱页面打开编辑草稿';
+	@override String get theOriginalMemoCannotBe => '原笔记暂时无法打开，编辑草稿仍保留在草稿箱';
+	@override String dayFilterLabel({required Object date}) => '日期: ${date}';
+}
+
+// Path: strings.navigationMode
+class _StringsStringsNavigationModeZhHans extends _StringsStringsNavigationModeEn {
+	_StringsStringsNavigationModeZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get thisChangesTheHomeScreen => '此设置会影响首页导航样式；返回首页后可看到实际效果。';
+	@override String get useTheClassicHomeNavigation => '使用经典首页导航布局。';
+	@override String get useTheBottomNavigationBar => '使用底部导航栏，并可自定义左右入口。';
+	@override String get selectBottomBarModeBefore => '选中底部导航栏后可自定义入口。';
+}
+
+// Path: strings.noteInput
+class _StringsStringsNoteInputZhHans extends _StringsStringsNoteInputEn {
+	_StringsStringsNoteInputZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get waitForAttachmentsToFinish => '请等待附件准备完成，或先移除未完成的附件';
+	@override String get openEditDraftsFromThe => '请从草稿箱页面打开编辑草稿';
+}
+
+// Path: strings.resources
+class _StringsStringsResourcesZhHans extends _StringsStringsResourcesEn {
+	_StringsStringsResourcesZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get unknown => '未知';
+	@override String get preview => '预览';
+	@override String get name => '名称';
+	@override String get type => '类型';
+	@override String get size => '大小';
+	@override String get date => '日期';
+	@override String get noMatchingAttachments => '没有匹配的附件';
+	@override String attachmentCount({required Object count}) => '${count} 个附件';
+}
+
+// Path: strings.serverSettings
+class _StringsStringsServerSettingsZhHans extends _StringsStringsServerSettingsEn {
+	_StringsStringsServerSettingsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get memoMaximumBytes => '笔记最大字节';
+	@override String get bytes => '字节';
+	@override String get attachmentMaximumCapacity => '附件最大容量';
+	@override String get refresh => '刷新';
+	@override String get enterAnIntegerGreaterThan => '请输入大于 0 的整数。';
+	@override String get allowedRange12147483647Bytes => '可设置范围󿆡-2147483647 字节';
+	@override String get save => '保存';
+	@override String get theCurrentAccountCanRead => '当前账号可以查看，但不能保存此设置。';
+	@override String get serverSettingsAreUnavailableIn => '本地文库模式没有可用的服务器设置。';
+	@override String get thisSettingIsNotSupported => '当前 Memos 版本不支持此设置。';
+	@override String get theCurrentAccountDoesNot => '当前账号没有权限查看或修改此设置。';
+	@override String get thisServerDoesNotExpose => '当前服务器未提供此设置接口。';
+	@override String get theServerReturnedAnInvalid => '服务器返回的设置格式无效。';
+	@override String get theServerReturnedANon => '服务器返回的限制值不是正整数。';
+	@override String get thisSettingCouldNotBe => '暂时无法读取此设置。';
+	@override String get saved => '已保存。';
+	@override String get thisMemosVersionCannotSave => '当前 Memos 版本不支持保存此设置。';
+	@override String get theCurrentAccountDoesNot2 => '当前账号没有权限保存此设置。';
+	@override String get theServerCouldNotSave => '服务器暂时无法保存此设置。';
+	@override String get saveFailed => '保存失败。';
+	@override String get serverSettingsFailedToLoad => '服务器设置加载失败。';
+	@override String get retry => '重试';
+	@override String get serverSettings => '服务器设置';
+	@override String currentServerLimit({required Object value, required Object unit}) => '当前服务器限制：${value} ${unit}';
+}
+
+// Path: strings.settingsScreen
+class _StringsStringsSettingsScreenZhHans extends _StringsStringsSettingsScreenEn {
+	_StringsStringsSettingsScreenZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get supportMemoflow => '支持 MemoFlow';
+}
+
+// Path: strings.stats
+class _StringsStringsStatsZhHans extends _StringsStringsStatsEn {
+	_StringsStringsStatsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get data => '数据';
+	@override String get calendar => '日历';
+	@override String get noMemosOnThisDay => '这一天还没有笔记，可以点其他日期看看。';
+	@override String get loading => '加载中';
+	@override String memoCountLabel({required Object count}) => '共${count}条笔记';
+	@override String dateMemoCount({required Object date, required Object count}) => '${date}  ·  ${count} 条笔记';
+}
+
+// Path: strings.supportMemoflow
+class _StringsStringsSupportMemoflowZhHans extends _StringsStringsSupportMemoflowEn {
+	_StringsStringsSupportMemoflowZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get ifYouWantYouCan => '如果你愿意，可以请开发者喝一杯咖啡';
+	@override String get memoflowWillKeepItsCore => 'MemoFlow 会尽量保持核心体验的完整。你的赞赏会用于项目维护、版本更新，以及未来体验的持续打磨。';
+	@override String get whySupport => '为什么赞赏';
+	@override String get supportIndependentDevelopmentAndMaintenance => '支持独立开发与后续维护';
+	@override String get helpTheProjectKeepImproving => '帮助项目持续更新';
+	@override String get excessSupportWillHelpPublic => '多余支持将按计划用于公益';
+	@override String get publicGoodNote => '公益说明';
+	@override String get afterSupportIncomeCoversThe => '当支持收入覆盖当年的必要维护成本后，超出部分的 50% 将用于公益捐赠。';
+	@override String get viewPublicGoodRecords => '查看公益记录';
+	@override String get supportTheDeveloper => '赞赏开发者';
+	@override String get scanWithAlipayOnYour => '使用手机支付宝扫码完成赞赏。';
+	@override String get openSupportLink => '打开赞赏链接';
+	@override String get theQrCodeIsOnly => '二维码仅用于自愿赞赏，不影响基础功能使用。';
+	@override String get whetherOrNotYouBecome => '无论是否成为支持者，MemoFlow 的基础记录、整理和数据管理能力都会继续保持可用。';
+	@override String get thankYouForSupportingMemoflow => '感谢你愿意支持 MemoFlow。';
+	@override String get supportIsFullyVoluntaryAnd => '赞赏完全自愿，不会影响 MemoFlow 基础功能的正常使用。';
+	@override String get supportMemoflow => '支持 MemoFlow';
+}
+
+// Path: strings.vaultSecurityStatus
+class _StringsStringsVaultSecurityStatusZhHans extends _StringsStringsVaultSecurityStatusEn {
+	_StringsStringsVaultSecurityStatusZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get webdavRequestFailed => 'WebDAV 请求失败';
+	@override String get retry => '重试';
+	@override String get cleanRemotePlaintext => '清理远端明文';
+	@override String get legacyPlaintextFilesWereDetected => '检测到旧明文文件，是否清理？';
+	@override String get cancel => '取消';
+	@override String get confirm => '确认';
+	@override String get cleanExportPlaintext => '清理导出明文';
+	@override String get legacyPlaintextExportWasDetected => '检测到旧明文导出，是否清理？';
+	@override String get noPlaintextFilesDetected => '未检测到明文文件';
+	@override String get remotePlaintextCleaned => '远端明文已清理';
+	@override String get completeAnEncryptedExportUpload => '请先完成加密导出/上传';
+	@override String get noPlaintextExportDetected => '未检测到导出明文';
+	@override String get plaintextExportCleaned => '导出明文已清理';
+	@override String get enterVaultPassword => '请输入 Vault 密码';
+	@override String get verifyVaultPassword => '验证 Vault 密码';
+	@override String get recoveryCodeIsNotStored => '本机未保存恢复码';
+	@override String get vaultRecoveryCode => 'Vault 恢复码';
+	@override String get recoveryCodeCopied => '恢复码已复制';
+	@override String get copy => '复制';
+	@override String get ok => '确定';
+	@override String get backupRestoreTest => '备份恢复测试';
+	@override String get quickVerify => '快速验证';
+	@override String get decryptIndexAndSnapshotWithout => '解密索引与快照，不落盘';
+	@override String get fullRestoreAdvanced => '完整恢复（高级）';
+	@override String get decryptAllObjectsWithTemporary => '解密全部对象并执行临时写入';
+	@override String get backupVerifiedSuccessfully => '备份验证成功';
+	@override String get localPlaintextCacheCleared => '本地明文缓存已清理';
+	@override String get notRecorded => '未记录';
+	@override String get vaultEnabled => 'Vault 已启用';
+	@override String get yes => '是';
+	@override String get no => '否';
+	@override String get recoveryCode => '恢复码';
+	@override String get verified => '已验证';
+	@override String get notVerified => '未验证';
+	@override String get remotePlaintext => '远端明文';
+	@override String get notDetected => '未检测到';
+	@override String get localPlaintextCache => '本地明文缓存';
+	@override String get possible => '可能存在';
+	@override String get exportPlaintext => '导出路径明文';
+	@override String get detectedLegacy => '检测到（残留）';
+	@override String get detected => '检测到';
+	@override String get lastExport => '最近一次导出';
+	@override String get lastUpload => '最近一次上传';
+	@override String get vaultSecurityStatus => '安全状态检查';
+	@override String get checking => '正在检测…';
+	@override String get keepLocalPlaintextTemporarily => '过渡期保留本地明文';
+	@override String get forTransitionOnlyTurnOff => '用于兼容过渡期，建议确认后关闭';
+	@override String get viewRecoveryCode => '查看恢复码';
+	@override String get cleanLocalPlaintext => '清理本地明文';
+	@override String deprecatedDetected({required Object count}) => '检测到 ${count} 个';
+}
+
+// Path: strings.voiceRecord
+class _StringsStringsVoiceRecordZhHans extends _StringsStringsVoiceRecordEn {
+	_StringsStringsVoiceRecordZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get paused => '已暂停';
+	@override String get releaseToDiscardRecording => '松开放弃录音';
+	@override String get releaseToLockRecording => '松开锁定自动录音';
+	@override String get recording => '录音中';
+	@override String get locked => '已锁定';
+	@override String get releaseToDiscard => '松手放弃';
+	@override String get releaseToDraft => '松手转草稿';
+	@override String get readyToSave => '录音完成';
+	@override String get lockedTapMicToFinish => '已锁定，点击麦克风结束';
+	@override String get slideRightToLock => '右滑锁定';
+	@override String get slideUpToLock => '上滑锁定';
+	@override String get slideLeftToDiscard => '左滑放弃';
+	@override String get releaseToFinish => '松手完成';
+	@override String get slideRightToDraft => '右滑转草稿';
+	@override String pauseFailed({required Object error}) => '暂停录音失败：${error}';
+	@override String resumeFailed({required Object error}) => '继续录音失败：${error}';
+	@override String maxDurationLabel({required Object duration}) => '最长 ${duration}';
+}
+
+// Path: strings.webdavSync
+class _StringsStringsWebdavSyncZhHans extends _StringsStringsWebdavSyncEn {
+	_StringsStringsWebdavSyncZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get monthly => '每月';
+	@override String get onAppOpen => '每次打开';
+	@override String get vaultPassword => 'Vault 密码';
+	@override String get enterVaultPassword => '请输入 Vault 密码';
+	@override String get legacyBackupPassword => '旧备份密码';
+	@override String get enterLegacyBackupPassword => '请输入旧备份密码';
+	@override String get existingVaultDetected => '检测到已有 Vault';
+	@override String get verifyVaultPassword => '验证 Vault 密码';
+	@override String get useExistingPasswordToUnlock => '使用已有密码解锁';
+	@override String get useRecoveryCode => '使用恢复码';
+	@override String get resetPasswordUsingRecoveryCode => '通过恢复码重置密码';
+	@override String get cancel => '取消';
+	@override String get vaultRecoveryCode => 'Vault 恢复码';
+	@override String get copyAndSaveTheRecovery => '请复制并保存恢复码。丢失密码时只能用恢复码找回。';
+	@override String get iHaveSavedTheRecovery => '我已保存恢复码';
+	@override String get recoveryCodeCopied => '恢复码已复制';
+	@override String get recoverVaultPassword => '找回 Vault 密码';
+	@override String get vaultPasswordReset => 'Vault 密码已重置';
+	@override String get applyToSubsequentSimilarFailures => '对后续类似失败应用此操作';
+	@override String get vaultSecurityStatusIsAvailable => '安全状态检查仅适用于加密备份。';
+	@override String get enableAndSetAVault => '请先在备份策略设置中启用并设置 Vault 密码。';
+	@override String get preparing => '准备';
+	@override String get exportingLocal => '导出本地';
+	@override String get uploading => '上传';
+	@override String get writingManifest => '写入清单';
+	@override String get downloading => '下载';
+	@override String get writing => '写入';
+	@override String get rebuildScan => '重建/扫描';
+	@override String get completed => '完成';
+	@override String get preparing2 => '正在准备';
+	@override String get exportingLocalData => '正在导出本地';
+	@override String get uploading2 => '正在上传';
+	@override String get writingManifest2 => '正在写入清单';
+	@override String get downloading2 => '正在下载';
+	@override String get writing2 => '正在写入';
+	@override String get rebuildingScanningLocalLibrary => '正在重建/扫描本地库';
+	@override String get completed2 => '已完成';
+	@override String get config => '配置';
+	@override String get manifest => '清单';
+	@override String get files => '文件';
+	@override String get availableForEncryptedBackupOnly => '仅适用于加密备份';
+	@override String get enabled => '已启用';
+	@override String get notEnabled => '未启用';
+	@override String get settingChangesSyncWebdavConfiguration => '设置更改会同步 WebDAV 配置；笔记与附件需要单独备份。';
+	@override String get backupStrategySettings => '备份策略设置';
+	@override String get vaultSecurityStatus => '安全状态检查';
+	@override String get stage => '阶段';
+	@override String get progress => '进度';
+	@override String get detail => '说明';
+	@override String get keepTheAppInForeground => '备份/恢复需要保持前台，进入后台将自动暂停。';
+	@override String get pausedReturnToForegroundTo => '已暂停：回到前台可继续';
+	@override String get resume => '继续';
+	@override String get settingsBackupConflicts => '设置备份冲突';
+	@override String get connectionWorksButCleanupOf => '连接可用，但测试文件清理失败。';
+	@override String get connectionTestPassedWebdavIs => '连接测试通过，WebDAV 可用。';
+	@override String get testConnection => '测试连接';
+	@override String get enterBothUsernameAndPassword => '请同时填写用户名和密码，或均留空。';
+	@override String get encryptionRequired => '需要加密';
+	@override String get fullConfigSensitiveRequiresEncrypted => '“全部配置（敏感）”仅支持加密备份，请先切换为加密模式并设置密码。';
+	@override String get backupMode => '备份方式';
+	@override String get vaultPasswordMissing => 'Vault 密码未设置';
+	@override String get backupPasswordMissing => '备份密码未设置';
+	@override String get encryptedBackupRequiresAVault => '加密备份需要设置 Vault 密码，是否现在设置？';
+	@override String get encryptedBackupRequiresAPassword => '加密备份需要设置密码，是否现在设置？';
+	@override String get abandon => '放弃设置';
+	@override String get setNow => '去设置';
+	@override String get encrypted => '加密';
+	@override String get plaintext => '非加密（明文）';
+	@override String get backupContent => '备份内容';
+	@override String get backupConfig => '备份配置';
+	@override String get configScope => '配置内容';
+	@override String get backupMemos => '备份笔记';
+	@override String get setVaultPassword => '设置 Vault 密码';
+	@override String get setPassword => '设置密码';
+	@override String get set => '已设置';
+	@override String importedToWorkspace({required Object name}) => '已导入到本地工作区：${name}';
+	@override String restoredFromWebdav({required Object stamp}) => '从 WebDAV 恢复 ${stamp}';
+}
+
+// Path: strings.memoflowMigrationSendMethod
+class _StringsStringsMemoflowMigrationSendMethodZhHans extends _StringsStringsMemoflowMigrationSendMethodEn {
+	_StringsStringsMemoflowMigrationSendMethodZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String draftSummary({required Object drafts, required Object attachments}) => '草稿 ${drafts} 条，草稿附件 ${attachments} 个';
+}
+
 // Path: strings.login.mode
 class _StringsStringsLoginModeZhHans extends _StringsStringsLoginModeEn {
 	_StringsStringsLoginModeZhHans._(_StringsZhHans root) : this._root = root, super._(root);
@@ -16581,6 +17691,33 @@ class _StringsStringsZhHantTw extends _StringsStringsEn {
 	@override late final _StringsStringsShareClipZhHantTw shareClip = _StringsStringsShareClipZhHantTw._(_root);
 	@override late final _StringsStringsMemoTimeAdjustmentZhHantTw memoTimeAdjustment = _StringsStringsMemoTimeAdjustmentZhHantTw._(_root);
 	@override late final _StringsStringsCollectionsZhHantTw collections = _StringsStringsCollectionsZhHantTw._(_root);
+	@override late final _StringsStringsSyncQueueZhHantTw syncQueue = _StringsStringsSyncQueueZhHantTw._(_root);
+	@override late final _StringsStringsAccountSecurityZhHantTw accountSecurity = _StringsStringsAccountSecurityZhHantTw._(_root);
+	@override late final _StringsStringsAddToCollectionZhHantTw addToCollection = _StringsStringsAddToCollectionZhHantTw._(_root);
+	@override late final _StringsStringsAppZhHantTw app = _StringsStringsAppZhHantTw._(_root);
+	@override late final _StringsStringsCollectionEditorZhHantTw collectionEditor = _StringsStringsCollectionEditorZhHantTw._(_root);
+	@override late final _StringsStringsComposeToolbarSharedZhHantTw composeToolbarShared = _StringsStringsComposeToolbarSharedZhHantTw._(_root);
+	@override late final _StringsStringsDesktopSettingsWindowZhHantTw desktopSettingsWindow = _StringsStringsDesktopSettingsWindowZhHantTw._(_root);
+	@override late final _StringsStringsDraftBoxMemoCardZhHantTw draftBoxMemoCard = _StringsStringsDraftBoxMemoCardZhHantTw._(_root);
+	@override late final _StringsStringsDraftBoxNavigationZhHantTw draftBoxNavigation = _StringsStringsDraftBoxNavigationZhHantTw._(_root);
+	@override late final _StringsStringsHomeZhHantTw home = _StringsStringsHomeZhHantTw._(_root);
+	@override late final _StringsStringsLocalModeSetupZhHantTw localModeSetup = _StringsStringsLocalModeSetupZhHantTw._(_root);
+	@override late final _StringsStringsMemoEditorZhHantTw memoEditor = _StringsStringsMemoEditorZhHantTw._(_root);
+	@override late final _StringsStringsMemoflowMigrationReceiverZhHantTw memoflowMigrationReceiver = _StringsStringsMemoflowMigrationReceiverZhHantTw._(_root);
+	@override late final _StringsStringsMemoflowMigrationResultZhHantTw memoflowMigrationResult = _StringsStringsMemoflowMigrationResultZhHantTw._(_root);
+	@override late final _StringsStringsMemoflowMigrationSenderZhHantTw memoflowMigrationSender = _StringsStringsMemoflowMigrationSenderZhHantTw._(_root);
+	@override late final _StringsStringsMemosListZhHantTw memosList = _StringsStringsMemosListZhHantTw._(_root);
+	@override late final _StringsStringsNavigationModeZhHantTw navigationMode = _StringsStringsNavigationModeZhHantTw._(_root);
+	@override late final _StringsStringsNoteInputZhHantTw noteInput = _StringsStringsNoteInputZhHantTw._(_root);
+	@override late final _StringsStringsResourcesZhHantTw resources = _StringsStringsResourcesZhHantTw._(_root);
+	@override late final _StringsStringsServerSettingsZhHantTw serverSettings = _StringsStringsServerSettingsZhHantTw._(_root);
+	@override late final _StringsStringsSettingsScreenZhHantTw settingsScreen = _StringsStringsSettingsScreenZhHantTw._(_root);
+	@override late final _StringsStringsStatsZhHantTw stats = _StringsStringsStatsZhHantTw._(_root);
+	@override late final _StringsStringsSupportMemoflowZhHantTw supportMemoflow = _StringsStringsSupportMemoflowZhHantTw._(_root);
+	@override late final _StringsStringsVaultSecurityStatusZhHantTw vaultSecurityStatus = _StringsStringsVaultSecurityStatusZhHantTw._(_root);
+	@override late final _StringsStringsVoiceRecordZhHantTw voiceRecord = _StringsStringsVoiceRecordZhHantTw._(_root);
+	@override late final _StringsStringsWebdavSyncZhHantTw webdavSync = _StringsStringsWebdavSyncZhHantTw._(_root);
+	@override late final _StringsStringsMemoflowMigrationSendMethodZhHantTw memoflowMigrationSendMethod = _StringsStringsMemoflowMigrationSendMethodZhHantTw._(_root);
 }
 
 // Path: strings.common
@@ -18421,6 +19558,534 @@ class _StringsStringsCollectionsZhHantTw extends _StringsStringsCollectionsEn {
 	@override String get previewImages => '圖片';
 	@override String get noPreviewSmart => '還沒有 memo 命中。';
 	@override String get noPreviewManual => '這個手動合集還沒有內容。';
+}
+
+// Path: strings.syncQueue
+class _StringsStringsSyncQueueZhHantTw extends _StringsStringsSyncQueueEn {
+	_StringsStringsSyncQueueZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get needsAttention => '需處理';
+	@override String get attentionMetricLabel => '需處理';
+	@override String get review => '需處理';
+	@override String reviewWithAttempts({required Object attempts}) => '需處理(${attempts})';
+	@override String get retry => '重試';
+	@override String get openMemo => '開啟筆記';
+	@override String get deleteAttachment => '刪除附件';
+	@override String get memoMissingLocally => '本機筆記不存在，無法開啟';
+	@override String failureContentTooLongWithLimit({required Object maxChars}) => '目前伺服器限制為 ${maxChars} 個字元，請先調整伺服端長度上限後再重試；如果你無法修改伺服端，再考慮縮短內容。';
+	@override String get failureContentTooLong => '目前伺服器限制了單則筆記長度，請先調整伺服端長度上限後再重試；如果你無法修改伺服端，再考慮縮短內容。';
+	@override String get failureRemoteMissingMemo => '伺服器上已找不到這則筆記，請檢查後重試或刪除該任務';
+	@override String get failureBlockedByQuarantinedMemoRoot => '該任務依賴一則待處理的筆記同步任務';
+	@override String get failureInvalidPayload => '同步任務資料已損毀，請刪除後重新產生';
+	@override String get failureLegacyErrorMigrated => '舊版本失敗任務已遷移到待處理區，請手動檢查';
+	@override String get failureHttpClientFatal => '請求被伺服器拒絕，請檢查內容或狀態後重試';
+	@override String get failureUnknownNonRetryable => '該任務已多次失敗，需手動處理';
+}
+
+// Path: strings.accountSecurity
+class _StringsStringsAccountSecurityZhHantTw extends _StringsStringsAccountSecurityEn {
+	_StringsStringsAccountSecurityZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get serverSettings => '伺服器設定';
+}
+
+// Path: strings.addToCollection
+class _StringsStringsAddToCollectionZhHantTw extends _StringsStringsAddToCollectionEn {
+	_StringsStringsAddToCollectionZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get addedToCollection => '已加入合集';
+}
+
+// Path: strings.app
+class _StringsStringsAppZhHantTw extends _StringsStringsAppEn {
+	_StringsStringsAppZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get linkDetected => '檢測到連結';
+	@override String get aUrlWasDetectedIn => '剪貼簿中檢測到 URL，是否現在剪藏？';
+	@override String get clipNow => '立即剪藏';
+}
+
+// Path: strings.collectionEditor
+class _StringsStringsCollectionEditorZhHantTw extends _StringsStringsCollectionEditorEn {
+	_StringsStringsCollectionEditorZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get addMemosHereFirstThen => '從這裡直接新增 memo，建立後不用再跳去別處維護。';
+	@override String get autoMatch => '自動收錄';
+	@override String get pickManually => '手動挑選';
+	@override String get giveItAName => '給它起個名字';
+	@override String get optionalAddAShortNote => '可選：寫一句這個合集要收什麼';
+	@override String get contentSource => '內容來源';
+	@override String get contentType => '內容類型';
+	@override String get moreFilters => '更多條件';
+	@override String get matchModeVisibilityDescendantsPinned => '匹配方式、公開範圍、子標籤、置頂';
+	@override String get noMemosYetPickA => '還沒有新增 memo，先挑幾條內容吧。';
+	@override String get livePreview => '即時預覽';
+	@override String get personalizeDisplay => '個性化與展示設定';
+	@override String get noRulesYet => '尚未設定條件';
+	@override String get optional => '可選，不影響建立';
+	@override String get saveChanges => '儲存修改';
+	@override String get selectedMemos => '已選內容';
+	@override String get emptyManualCollection => '空手動合集';
+	@override String get thisManualCollectionHasNo => '當前還沒有新增 memo，仍然儲存這個合集嗎？';
+	@override String get discardUnsavedChanges => '放棄未儲存的修改？';
+	@override String get ifYouLeaveNowThe => '返回後，本頁剛才的修改不會保留。';
+	@override String get discard => '放棄';
+	@override String get selectMemos => '選擇 memo';
+	@override String get noMemosFound => '沒有可新增的 memo';
+	@override String get tryAnotherKeywordOrRelax => '試試換個關鍵詞或放寬篩選條件。';
+	@override String get noMemosSelectedYet => '還沒有選擇內容';
+	@override String selectedCount({required Object count}) => '已選 ${count} 則';
+	@override String setCount({required Object count}) => '已設定 ${count} 項';
+	@override String get createAndAddMemoOne => '建立並加入 1 則 memo';
+	@override String createAndAddMemos({required Object count}) => '建立並加入 ${count} 則 memo';
+	@override String matchedCount({required Object count}) => '已命中 ${count} 則';
+	@override String selectedPreview({required Object items, required Object suffix}) => '已選：${items}${suffix}';
+	@override String get listSeparator => '、';
+}
+
+// Path: strings.composeToolbarShared
+class _StringsStringsComposeToolbarSharedZhHantTw extends _StringsStringsComposeToolbarSharedEn {
+	_StringsStringsComposeToolbarSharedZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.desktopSettingsWindow
+class _StringsStringsDesktopSettingsWindowZhHantTw extends _StringsStringsDesktopSettingsWindowEn {
+	_StringsStringsDesktopSettingsWindowZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get mainWindowUnavailablePleaseReopen => '主視窗不可用，請從主視窗重新開啟設定視窗。';
+	@override String get retry => '重試';
+	@override String get close => '關閉';
+	@override String get supportMemoflow => '支援 MemoFlow';
+}
+
+// Path: strings.draftBoxMemoCard
+class _StringsStringsDraftBoxMemoCardZhHantTw extends _StringsStringsDraftBoxMemoCardEn {
+	_StringsStringsDraftBoxMemoCardZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get editDraft => '編輯草稿';
+}
+
+// Path: strings.draftBoxNavigation
+class _StringsStringsDraftBoxNavigationZhHantTw extends _StringsStringsDraftBoxNavigationEn {
+	_StringsStringsDraftBoxNavigationZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get theOriginalMemoCannotBe => '原筆記暫時無法開啟，編輯草稿仍保留在草稿箱';
+}
+
+// Path: strings.home
+class _StringsStringsHomeZhHantTw extends _StringsStringsHomeEn {
+	_StringsStringsHomeZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get thisServerLimitsMemoLength => '伺服器限制了單條筆記長度，請先調整服務端長度上限後再重試';
+	@override String serverLimitChars({required Object maxChars}) => '伺服器目前限制為 ${maxChars} 個字元，請先調整伺服端長度上限後再重試';
+}
+
+// Path: strings.localModeSetup
+class _StringsStringsLocalModeSetupZhHantTw extends _StringsStringsLocalModeSetupEn {
+	_StringsStringsLocalModeSetupZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get localModeDataIsStored => '本地模式資料將預設儲存在應用內部資料夾。';
+}
+
+// Path: strings.memoEditor
+class _StringsStringsMemoEditorZhHantTw extends _StringsStringsMemoEditorEn {
+	_StringsStringsMemoEditorZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get saveEditDraft => '儲存編輯草稿？';
+	@override String get thisMemoHasUnsavedChanges => '這條筆記有未儲存的修改。你可以繼續編輯、放棄修改，或加入草稿箱稍後繼續。';
+	@override String get continueEditing => '繼續編輯';
+	@override String get discardChanges => '放棄修改';
+	@override String get addToDraftBox => '加入草稿箱';
+}
+
+// Path: strings.memoflowMigrationReceiver
+class _StringsStringsMemoflowMigrationReceiverZhHantTw extends _StringsStringsMemoflowMigrationReceiverEn {
+	_StringsStringsMemoflowMigrationReceiverZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get drafts => '草稿';
+	@override String get draftAttachments => '草稿附件';
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.memoflowMigrationResult
+class _StringsStringsMemoflowMigrationResultZhHantTw extends _StringsStringsMemoflowMigrationResultEn {
+	_StringsStringsMemoflowMigrationResultZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get drafts => '草稿';
+	@override String get draftAttachments => '草稿附件';
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.memoflowMigrationSender
+class _StringsStringsMemoflowMigrationSenderZhHantTw extends _StringsStringsMemoflowMigrationSenderEn {
+	_StringsStringsMemoflowMigrationSenderZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.memosList
+class _StringsStringsMemosListZhHantTw extends _StringsStringsMemosListEn {
+	_StringsStringsMemosListZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get openEditDraftsFromThe => '請從草稿箱頁面開啟編輯草稿';
+	@override String get theOriginalMemoCannotBe => '原筆記暫時無法開啟，編輯草稿仍保留在草稿箱';
+	@override String dayFilterLabel({required Object date}) => '日期: ${date}';
+}
+
+// Path: strings.navigationMode
+class _StringsStringsNavigationModeZhHantTw extends _StringsStringsNavigationModeEn {
+	_StringsStringsNavigationModeZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get thisChangesTheHomeScreen => '此設定會影響首頁導航樣式；返回首頁後可看到實際效果。';
+	@override String get useTheClassicHomeNavigation => '使用經典首頁導航佈局。';
+	@override String get useTheBottomNavigationBar => '使用底部導航欄，並可自定義左右入口。';
+	@override String get selectBottomBarModeBefore => '選中底部導航欄後可自定義入口。';
+}
+
+// Path: strings.noteInput
+class _StringsStringsNoteInputZhHantTw extends _StringsStringsNoteInputEn {
+	_StringsStringsNoteInputZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get waitForAttachmentsToFinish => '請等待附件準備完成，或先移除未完成的附件';
+	@override String get openEditDraftsFromThe => '請從草稿箱頁面開啟編輯草稿';
+}
+
+// Path: strings.resources
+class _StringsStringsResourcesZhHantTw extends _StringsStringsResourcesEn {
+	_StringsStringsResourcesZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get unknown => '未知';
+	@override String get preview => '預覽';
+	@override String get name => '名稱';
+	@override String get type => '類型';
+	@override String get size => '大小';
+	@override String get date => '日期';
+	@override String get noMatchingAttachments => '沒有匹配的附件';
+	@override String attachmentCount({required Object count}) => '${count} 個附件';
+}
+
+// Path: strings.serverSettings
+class _StringsStringsServerSettingsZhHantTw extends _StringsStringsServerSettingsEn {
+	_StringsStringsServerSettingsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get memoMaximumBytes => '筆記最大位元組';
+	@override String get bytes => '位元組';
+	@override String get attachmentMaximumCapacity => '附件最大容量';
+	@override String get refresh => '重新整理';
+	@override String get enterAnIntegerGreaterThan => '請輸入大於 0 的整數。';
+	@override String get allowedRange12147483647Bytes => '可設定範圍󿆡-2147483647 位元組';
+	@override String get save => '儲存';
+	@override String get theCurrentAccountCanRead => '當前帳號可以檢視，但不能儲存此設定。';
+	@override String get serverSettingsAreUnavailableIn => '本地文庫模式沒有可用的伺服器設定。';
+	@override String get thisSettingIsNotSupported => '當前 Memos 版本不支援此設定。';
+	@override String get theCurrentAccountDoesNot => '當前帳號沒有權限檢視或修改此設定。';
+	@override String get thisServerDoesNotExpose => '當前伺服器未提供此設定介面。';
+	@override String get theServerReturnedAnInvalid => '伺服器返回的設定格式無效。';
+	@override String get theServerReturnedANon => '伺服器返回的限制值不是正整數。';
+	@override String get thisSettingCouldNotBe => '暫時無法讀取此設定。';
+	@override String get saved => '已儲存。';
+	@override String get thisMemosVersionCannotSave => '當前 Memos 版本不支援儲存此設定。';
+	@override String get theCurrentAccountDoesNot2 => '當前帳號沒有權限儲存此設定。';
+	@override String get theServerCouldNotSave => '伺服器暫時無法儲存此設定。';
+	@override String get saveFailed => '儲存失敗。';
+	@override String get serverSettingsFailedToLoad => '伺服器設定載入失敗。';
+	@override String get retry => '重試';
+	@override String get serverSettings => '伺服器設定';
+	@override String currentServerLimit({required Object value, required Object unit}) => '目前伺服器限制：${value} ${unit}';
+}
+
+// Path: strings.settingsScreen
+class _StringsStringsSettingsScreenZhHantTw extends _StringsStringsSettingsScreenEn {
+	_StringsStringsSettingsScreenZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get supportMemoflow => '支援 MemoFlow';
+}
+
+// Path: strings.stats
+class _StringsStringsStatsZhHantTw extends _StringsStringsStatsEn {
+	_StringsStringsStatsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get data => '資料';
+	@override String get calendar => '日曆';
+	@override String get noMemosOnThisDay => '這一天還沒有筆記，可以點其他日期看看。';
+	@override String get loading => '載入中';
+	@override String memoCountLabel({required Object count}) => '共 ${count} 則筆記';
+	@override String dateMemoCount({required Object date, required Object count}) => '${date}  ·  ${count} 則筆記';
+}
+
+// Path: strings.supportMemoflow
+class _StringsStringsSupportMemoflowZhHantTw extends _StringsStringsSupportMemoflowEn {
+	_StringsStringsSupportMemoflowZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get ifYouWantYouCan => '如果你願意，可以請開發者喝一杯咖啡';
+	@override String get memoflowWillKeepItsCore => 'MemoFlow 會盡量保持核心體驗的完整。你的讚賞會用於專案維護、版本更新，以及未來體驗的持續打磨。';
+	@override String get whySupport => '為什麼讚賞';
+	@override String get supportIndependentDevelopmentAndMaintenance => '支援獨立開發與後續維護';
+	@override String get helpTheProjectKeepImproving => '幫助專案持續更新';
+	@override String get excessSupportWillHelpPublic => '多餘支援將按計劃用於公益';
+	@override String get publicGoodNote => '公益說明';
+	@override String get afterSupportIncomeCoversThe => '當支援收入覆蓋當年的必要維護成本後，超出部分的 50% 將用於公益捐贈。';
+	@override String get viewPublicGoodRecords => '檢視公益記錄';
+	@override String get supportTheDeveloper => '讚賞開發者';
+	@override String get scanWithAlipayOnYour => '使用手機支付寶掃碼完成讚賞。';
+	@override String get openSupportLink => '開啟讚賞連結';
+	@override String get theQrCodeIsOnly => 'QR Code僅用於自願讚賞，不影響基礎功能使用。';
+	@override String get whetherOrNotYouBecome => '無論是否成為支持者，MemoFlow 的基礎記錄、整理和資料管理能力都會繼續保持可用。';
+	@override String get thankYouForSupportingMemoflow => '感謝你願意支援 MemoFlow。';
+	@override String get supportIsFullyVoluntaryAnd => '讚賞完全自願，不會影響 MemoFlow 基礎功能的正常使用。';
+	@override String get supportMemoflow => '支援 MemoFlow';
+}
+
+// Path: strings.vaultSecurityStatus
+class _StringsStringsVaultSecurityStatusZhHantTw extends _StringsStringsVaultSecurityStatusEn {
+	_StringsStringsVaultSecurityStatusZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get webdavRequestFailed => 'WebDAV 請求失敗';
+	@override String get retry => '重試';
+	@override String get cleanRemotePlaintext => '清理遠端明文';
+	@override String get legacyPlaintextFilesWereDetected => '檢測到舊明文檔案，是否清理？';
+	@override String get cancel => '取消';
+	@override String get confirm => '確認';
+	@override String get cleanExportPlaintext => '清理匯出明文';
+	@override String get legacyPlaintextExportWasDetected => '檢測到舊明文匯出，是否清理？';
+	@override String get noPlaintextFilesDetected => '未檢測到明文檔案';
+	@override String get remotePlaintextCleaned => '遠端明文已清理';
+	@override String get completeAnEncryptedExportUpload => '請先完成加密匯出/上傳';
+	@override String get noPlaintextExportDetected => '未檢測到匯出明文';
+	@override String get plaintextExportCleaned => '匯出明文已清理';
+	@override String get enterVaultPassword => '請輸入 Vault 密碼';
+	@override String get verifyVaultPassword => '驗證 Vault 密碼';
+	@override String get recoveryCodeIsNotStored => '本機未儲存恢復碼';
+	@override String get vaultRecoveryCode => 'Vault 恢復碼';
+	@override String get recoveryCodeCopied => '恢復碼已複製';
+	@override String get copy => '複製';
+	@override String get ok => '確定';
+	@override String get backupRestoreTest => '備份恢復測試';
+	@override String get quickVerify => '快速驗證';
+	@override String get decryptIndexAndSnapshotWithout => '解密索引與快照，不落盤';
+	@override String get fullRestoreAdvanced => '完整恢復（高階）';
+	@override String get decryptAllObjectsWithTemporary => '解密全部物件並執行臨時寫入';
+	@override String get backupVerifiedSuccessfully => '備份驗證成功';
+	@override String get localPlaintextCacheCleared => '本地明文快取已清理';
+	@override String get notRecorded => '未記錄';
+	@override String get vaultEnabled => 'Vault 已啟用';
+	@override String get yes => '是';
+	@override String get no => '否';
+	@override String get recoveryCode => '恢復碼';
+	@override String get verified => '已驗證';
+	@override String get notVerified => '未驗證';
+	@override String get remotePlaintext => '遠端明文';
+	@override String get notDetected => '未檢測到';
+	@override String get localPlaintextCache => '本地明文快取';
+	@override String get possible => '可能存在';
+	@override String get exportPlaintext => '匯出路徑明文';
+	@override String get detectedLegacy => '檢測到（殘留）';
+	@override String get detected => '檢測到';
+	@override String get lastExport => '最近一次匯出';
+	@override String get lastUpload => '最近一次上傳';
+	@override String get vaultSecurityStatus => '安全狀態檢查';
+	@override String get checking => '正在檢測…';
+	@override String get keepLocalPlaintextTemporarily => '過渡期保留本地明文';
+	@override String get forTransitionOnlyTurnOff => '用於相容過渡期，建議確認後關閉';
+	@override String get viewRecoveryCode => '檢視恢復碼';
+	@override String get cleanLocalPlaintext => '清理本地明文';
+	@override String deprecatedDetected({required Object count}) => '偵測到 ${count} 個';
+}
+
+// Path: strings.voiceRecord
+class _StringsStringsVoiceRecordZhHantTw extends _StringsStringsVoiceRecordEn {
+	_StringsStringsVoiceRecordZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get paused => '已暫停';
+	@override String get releaseToDiscardRecording => '鬆開放棄錄音';
+	@override String get releaseToLockRecording => '鬆開鎖定自動錄音';
+	@override String get recording => '錄音中';
+	@override String get locked => '已鎖定';
+	@override String get releaseToDiscard => '鬆手放棄';
+	@override String get releaseToDraft => '鬆手轉草稿';
+	@override String get readyToSave => '錄音完成';
+	@override String get lockedTapMicToFinish => '已鎖定，點選麥克風結束';
+	@override String get slideRightToLock => '右滑鎖定';
+	@override String get slideUpToLock => '上滑鎖定';
+	@override String get slideLeftToDiscard => '左滑放棄';
+	@override String get releaseToFinish => '鬆手完成';
+	@override String get slideRightToDraft => '右滑轉草稿';
+	@override String pauseFailed({required Object error}) => '暫停錄音失敗：${error}';
+	@override String resumeFailed({required Object error}) => '繼續錄音失敗：${error}';
+	@override String maxDurationLabel({required Object duration}) => '最長 ${duration}';
+}
+
+// Path: strings.webdavSync
+class _StringsStringsWebdavSyncZhHantTw extends _StringsStringsWebdavSyncEn {
+	_StringsStringsWebdavSyncZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get monthly => '每月';
+	@override String get onAppOpen => '每次開啟';
+	@override String get vaultPassword => 'Vault 密碼';
+	@override String get enterVaultPassword => '請輸入 Vault 密碼';
+	@override String get legacyBackupPassword => '舊備份密碼';
+	@override String get enterLegacyBackupPassword => '請輸入舊備份密碼';
+	@override String get existingVaultDetected => '檢測到已有 Vault';
+	@override String get verifyVaultPassword => '驗證 Vault 密碼';
+	@override String get useExistingPasswordToUnlock => '使用已有密碼解鎖';
+	@override String get useRecoveryCode => '使用恢復碼';
+	@override String get resetPasswordUsingRecoveryCode => '通過恢復碼重置密碼';
+	@override String get cancel => '取消';
+	@override String get vaultRecoveryCode => 'Vault 恢復碼';
+	@override String get copyAndSaveTheRecovery => '請複製並儲存恢復碼。丟失密碼時只能用恢復碼找回。';
+	@override String get iHaveSavedTheRecovery => '我已儲存恢復碼';
+	@override String get recoveryCodeCopied => '恢復碼已複製';
+	@override String get recoverVaultPassword => '找回 Vault 密碼';
+	@override String get vaultPasswordReset => 'Vault 密碼已重置';
+	@override String get applyToSubsequentSimilarFailures => '對後續類似失敗應用此操作';
+	@override String get vaultSecurityStatusIsAvailable => '安全狀態檢查僅適用於加密備份。';
+	@override String get enableAndSetAVault => '請先在備份策略設定中啟用並設定 Vault 密碼。';
+	@override String get preparing => '準備';
+	@override String get exportingLocal => '匯出本地';
+	@override String get uploading => '上傳';
+	@override String get writingManifest => '寫入清單';
+	@override String get downloading => '下載';
+	@override String get writing => '寫入';
+	@override String get rebuildScan => '重建/掃描';
+	@override String get completed => '完成';
+	@override String get preparing2 => '正在準備';
+	@override String get exportingLocalData => '正在匯出本地';
+	@override String get uploading2 => '正在上傳';
+	@override String get writingManifest2 => '正在寫入清單';
+	@override String get downloading2 => '正在下載';
+	@override String get writing2 => '正在寫入';
+	@override String get rebuildingScanningLocalLibrary => '正在重建/掃描本地庫';
+	@override String get completed2 => '已完成';
+	@override String get config => '配置';
+	@override String get manifest => '清單';
+	@override String get files => '檔案';
+	@override String get availableForEncryptedBackupOnly => '僅適用於加密備份';
+	@override String get enabled => '已啟用';
+	@override String get notEnabled => '未啟用';
+	@override String get settingChangesSyncWebdavConfiguration => '設定更改會同步 WebDAV 配置；筆記與附件需要單獨備份。';
+	@override String get backupStrategySettings => '備份策略設定';
+	@override String get vaultSecurityStatus => '安全狀態檢查';
+	@override String get stage => '階段';
+	@override String get progress => '進度';
+	@override String get detail => '說明';
+	@override String get keepTheAppInForeground => '備份/恢復需要保持前台，進入後台將自動暫停。';
+	@override String get pausedReturnToForegroundTo => '已暫停：回到前台可繼續';
+	@override String get resume => '繼續';
+	@override String get settingsBackupConflicts => '設定備份衝突';
+	@override String get connectionWorksButCleanupOf => '連線可用，但測試檔案清理失敗。';
+	@override String get connectionTestPassedWebdavIs => '連線測試通過，WebDAV 可用。';
+	@override String get testConnection => '測試連線';
+	@override String get enterBothUsernameAndPassword => '請同時填寫使用者名稱和密碼，或均留空。';
+	@override String get encryptionRequired => '需要加密';
+	@override String get fullConfigSensitiveRequiresEncrypted => '“全部配置（敏感）”僅支援加密備份，請先切換為加密模式並設定密碼。';
+	@override String get backupMode => '備份方式';
+	@override String get vaultPasswordMissing => 'Vault 密碼未設定';
+	@override String get backupPasswordMissing => '備份密碼未設定';
+	@override String get encryptedBackupRequiresAVault => '加密備份需要設定 Vault 密碼，是否現在設定？';
+	@override String get encryptedBackupRequiresAPassword => '加密備份需要設定密碼，是否現在設定？';
+	@override String get abandon => '放棄設定';
+	@override String get setNow => '去設定';
+	@override String get encrypted => '加密';
+	@override String get plaintext => '非加密（明文）';
+	@override String get backupContent => '備份內容';
+	@override String get backupConfig => '備份配置';
+	@override String get configScope => '配置內容';
+	@override String get backupMemos => '備份筆記';
+	@override String get setVaultPassword => '設定 Vault 密碼';
+	@override String get setPassword => '設定密碼';
+	@override String get set => '已設定';
+	@override String importedToWorkspace({required Object name}) => '已匯入到本機工作區：${name}';
+	@override String restoredFromWebdav({required Object stamp}) => '從 WebDAV 還原 ${stamp}';
+}
+
+// Path: strings.memoflowMigrationSendMethod
+class _StringsStringsMemoflowMigrationSendMethodZhHantTw extends _StringsStringsMemoflowMigrationSendMethodEn {
+	_StringsStringsMemoflowMigrationSendMethodZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String draftSummary({required Object drafts, required Object attachments}) => '草稿 ${drafts} 則，草稿附件 ${attachments} 個';
 }
 
 // Path: strings.login.mode
@@ -21477,6 +23142,291 @@ extension on Translations {
 			case 'strings.collections.previewImages': return 'Images';
 			case 'strings.collections.noPreviewSmart': return 'No memo matches yet.';
 			case 'strings.collections.noPreviewManual': return 'This manual collection has no items yet.';
+			case 'strings.syncQueue.needsAttention': return 'Needs attention';
+			case 'strings.syncQueue.attentionMetricLabel': return 'Attention';
+			case 'strings.syncQueue.review': return 'Review';
+			case 'strings.syncQueue.reviewWithAttempts': return ({required Object attempts}) => 'Review (${attempts})';
+			case 'strings.syncQueue.retry': return 'Retry';
+			case 'strings.syncQueue.openMemo': return 'Open memo';
+			case 'strings.syncQueue.deleteAttachment': return 'Delete attachment';
+			case 'strings.syncQueue.memoMissingLocally': return 'The local memo no longer exists.';
+			case 'strings.syncQueue.failureContentTooLongWithLimit': return ({required Object maxChars}) => 'The current server limit is ${maxChars} characters. Increase the server memo length limit and retry. If you cannot change the server, shorten this memo and retry.';
+			case 'strings.syncQueue.failureContentTooLong': return 'This server limits memo length. Increase the server memo length limit and retry. If you cannot change the server, shorten this memo and retry.';
+			case 'strings.syncQueue.failureRemoteMissingMemo': return 'This memo no longer exists on the server. Check it, then retry or delete the task.';
+			case 'strings.syncQueue.failureBlockedByQuarantinedMemoRoot': return 'This task depends on a memo sync task that needs attention.';
+			case 'strings.syncQueue.failureInvalidPayload': return 'This sync task payload is invalid. Delete it and recreate it.';
+			case 'strings.syncQueue.failureLegacyErrorMigrated': return 'This legacy failed task was migrated and needs manual review.';
+			case 'strings.syncQueue.failureHttpClientFatal': return 'The server rejected this request. Review the memo and retry.';
+			case 'strings.syncQueue.failureUnknownNonRetryable': return 'This task failed repeatedly and needs manual review.';
+			case 'strings.accountSecurity.serverSettings': return 'Server Settings';
+			case 'strings.addToCollection.addedToCollection': return 'Added to collection';
+			case 'strings.app.linkDetected': return 'Link detected';
+			case 'strings.app.aUrlWasDetectedIn': return 'A URL was detected in your clipboard. Clip it now?';
+			case 'strings.app.clipNow': return 'Clip now';
+			case 'strings.collectionEditor.addMemosHereFirstThen': return 'Add memos here first, then finish creating in one go.';
+			case 'strings.collectionEditor.autoMatch': return 'Auto match';
+			case 'strings.collectionEditor.pickManually': return 'Pick manually';
+			case 'strings.collectionEditor.giveItAName': return 'Give it a name';
+			case 'strings.collectionEditor.optionalAddAShortNote': return 'Optional: add a short note';
+			case 'strings.collectionEditor.contentSource': return 'Content source';
+			case 'strings.collectionEditor.contentType': return 'Content type';
+			case 'strings.collectionEditor.moreFilters': return 'More filters';
+			case 'strings.collectionEditor.matchModeVisibilityDescendantsPinned': return 'Match mode, visibility, descendants, pinned';
+			case 'strings.collectionEditor.noMemosYetPickA': return 'No memos yet. Pick a few to start this collection.';
+			case 'strings.collectionEditor.livePreview': return 'Live preview';
+			case 'strings.collectionEditor.personalizeDisplay': return 'Personalize & display';
+			case 'strings.collectionEditor.noRulesYet': return 'No rules yet';
+			case 'strings.collectionEditor.optional': return 'Optional';
+			case 'strings.collectionEditor.saveChanges': return 'Save changes';
+			case 'strings.collectionEditor.selectedMemos': return 'Selected memos';
+			case 'strings.collectionEditor.emptyManualCollection': return 'Empty manual collection';
+			case 'strings.collectionEditor.thisManualCollectionHasNo': return 'This manual collection has no memos yet. Save it anyway?';
+			case 'strings.collectionEditor.discardUnsavedChanges': return 'Discard unsaved changes?';
+			case 'strings.collectionEditor.ifYouLeaveNowThe': return 'If you leave now, the changes on this screen will be lost.';
+			case 'strings.collectionEditor.discard': return 'Discard';
+			case 'strings.collectionEditor.selectMemos': return 'Select memos';
+			case 'strings.collectionEditor.noMemosFound': return 'No memos found';
+			case 'strings.collectionEditor.tryAnotherKeywordOrRelax': return 'Try another keyword or relax the filters.';
+			case 'strings.collectionEditor.noMemosSelectedYet': return 'No memos selected yet';
+			case 'strings.collectionEditor.selectedCount': return ({required Object count}) => '${count} selected';
+			case 'strings.collectionEditor.setCount': return ({required Object count}) => '${count} set';
+			case 'strings.collectionEditor.createAndAddMemoOne': return 'Create and add 1 memo';
+			case 'strings.collectionEditor.createAndAddMemos': return ({required Object count}) => 'Create and add ${count} memos';
+			case 'strings.collectionEditor.matchedCount': return ({required Object count}) => '${count} matched';
+			case 'strings.collectionEditor.selectedPreview': return ({required Object items, required Object suffix}) => 'Selected: ${items}${suffix}';
+			case 'strings.collectionEditor.listSeparator': return ', ';
+			case 'strings.composeToolbarShared.draftBox': return 'Draft Box';
+			case 'strings.desktopSettingsWindow.mainWindowUnavailablePleaseReopen': return 'Main window unavailable. Please reopen settings from the main window.';
+			case 'strings.desktopSettingsWindow.retry': return 'Retry';
+			case 'strings.desktopSettingsWindow.close': return 'Close';
+			case 'strings.desktopSettingsWindow.supportMemoflow': return 'Support MemoFlow';
+			case 'strings.draftBoxMemoCard.editDraft': return 'Edit draft';
+			case 'strings.draftBoxNavigation.theOriginalMemoCannotBe': return 'The original memo cannot be opened right now. The edit draft remains in Draft Box.';
+			case 'strings.home.thisServerLimitsMemoLength': return 'This server limits memo length. Increase the server memo length limit and retry.';
+			case 'strings.home.serverLimitChars': return ({required Object maxChars}) => 'Server limit is ${maxChars} characters. Increase the server memo length limit and retry.';
+			case 'strings.localModeSetup.localModeDataIsStored': return 'Local mode data is stored in the app\'s private files by default.';
+			case 'strings.memoEditor.saveEditDraft': return 'Save edit draft?';
+			case 'strings.memoEditor.thisMemoHasUnsavedChanges': return 'This memo has unsaved changes. Continue editing, discard them, or add the edit to Draft Box.';
+			case 'strings.memoEditor.continueEditing': return 'Continue editing';
+			case 'strings.memoEditor.discardChanges': return 'Discard changes';
+			case 'strings.memoEditor.addToDraftBox': return 'Add to Draft Box';
+			case 'strings.memoflowMigrationReceiver.drafts': return 'Drafts';
+			case 'strings.memoflowMigrationReceiver.draftAttachments': return 'Draft attachments';
+			case 'strings.memoflowMigrationReceiver.draftBox': return 'Draft box';
+			case 'strings.memoflowMigrationResult.drafts': return 'Drafts';
+			case 'strings.memoflowMigrationResult.draftAttachments': return 'Draft attachments';
+			case 'strings.memoflowMigrationResult.draftBox': return 'Draft box';
+			case 'strings.memoflowMigrationSender.draftBox': return 'Draft box';
+			case 'strings.memosList.openEditDraftsFromThe': return 'Open edit drafts from the Draft Box page.';
+			case 'strings.memosList.theOriginalMemoCannotBe': return 'The original memo cannot be opened right now. The edit draft remains in Draft Box.';
+			case 'strings.memosList.dayFilterLabel': return ({required Object date}) => 'Date: ${date}';
+			case 'strings.navigationMode.thisChangesTheHomeScreen': return 'This changes the Home screen navigation style; go back to Home to preview it.';
+			case 'strings.navigationMode.useTheClassicHomeNavigation': return 'Use the classic Home navigation layout.';
+			case 'strings.navigationMode.useTheBottomNavigationBar': return 'Use the bottom navigation bar and customize the side entries.';
+			case 'strings.navigationMode.selectBottomBarModeBefore': return 'Select bottom bar mode before customizing entries.';
+			case 'strings.noteInput.waitForAttachmentsToFinish': return 'Wait for attachments to finish preparing, or remove them first.';
+			case 'strings.noteInput.openEditDraftsFromThe': return 'Open edit drafts from the Draft Box page.';
+			case 'strings.resources.unknown': return 'Unknown';
+			case 'strings.resources.preview': return 'Preview';
+			case 'strings.resources.name': return 'Name';
+			case 'strings.resources.type': return 'Type';
+			case 'strings.resources.size': return 'Size';
+			case 'strings.resources.date': return 'Date';
+			case 'strings.resources.noMatchingAttachments': return 'No matching attachments';
+			case 'strings.resources.attachmentCount': return ({required Object count}) => '${count} items';
+			case 'strings.serverSettings.memoMaximumBytes': return 'Memo maximum bytes';
+			case 'strings.serverSettings.bytes': return 'Bytes';
+			case 'strings.serverSettings.attachmentMaximumCapacity': return 'Attachment maximum capacity';
+			case 'strings.serverSettings.refresh': return 'Refresh';
+			case 'strings.serverSettings.enterAnIntegerGreaterThan': return 'Enter an integer greater than 0.';
+			case 'strings.serverSettings.allowedRange12147483647Bytes': return 'Allowed range: 1-2147483647 bytes';
+			case 'strings.serverSettings.save': return 'Save';
+			case 'strings.serverSettings.theCurrentAccountCanRead': return 'The current account can read this value but cannot save it.';
+			case 'strings.serverSettings.serverSettingsAreUnavailableIn': return 'Server settings are unavailable in local library mode.';
+			case 'strings.serverSettings.thisSettingIsNotSupported': return 'This setting is not supported by the current Memos version.';
+			case 'strings.serverSettings.theCurrentAccountDoesNot': return 'The current account does not have permission for this setting.';
+			case 'strings.serverSettings.thisServerDoesNotExpose': return 'This server does not expose the setting endpoint.';
+			case 'strings.serverSettings.theServerReturnedAnInvalid': return 'The server returned an invalid setting response.';
+			case 'strings.serverSettings.theServerReturnedANon': return 'The server returned a non-positive limit.';
+			case 'strings.serverSettings.thisSettingCouldNotBe': return 'This setting could not be loaded right now.';
+			case 'strings.serverSettings.saved': return 'Saved.';
+			case 'strings.serverSettings.thisMemosVersionCannotSave': return 'This Memos version cannot save this setting.';
+			case 'strings.serverSettings.theCurrentAccountDoesNot2': return 'The current account does not have permission to save this setting.';
+			case 'strings.serverSettings.theServerCouldNotSave': return 'The server could not save this setting.';
+			case 'strings.serverSettings.saveFailed': return 'Save failed.';
+			case 'strings.serverSettings.serverSettingsFailedToLoad': return 'Server settings failed to load.';
+			case 'strings.serverSettings.retry': return 'Retry';
+			case 'strings.serverSettings.serverSettings': return 'Server Settings';
+			case 'strings.serverSettings.currentServerLimit': return ({required Object value, required Object unit}) => 'Current server limit: ${value} ${unit}';
+			case 'strings.settingsScreen.supportMemoflow': return 'Support MemoFlow';
+			case 'strings.stats.data': return 'Data';
+			case 'strings.stats.calendar': return 'Calendar';
+			case 'strings.stats.noMemosOnThisDay': return 'No memos on this day yet. Try another date.';
+			case 'strings.stats.loading': return 'Loading';
+			case 'strings.stats.memoCountLabel': return ({required Object count}) => '${count} memos';
+			case 'strings.stats.dateMemoCount': return ({required Object date, required Object count}) => '${date} · ${count} memos';
+			case 'strings.supportMemoflow.ifYouWantYouCan': return 'If you want, you can buy the developer a coffee.';
+			case 'strings.supportMemoflow.memoflowWillKeepItsCore': return 'MemoFlow will keep its core experience intact. Your support helps with maintenance, updates, and steady product refinement.';
+			case 'strings.supportMemoflow.whySupport': return 'Why support';
+			case 'strings.supportMemoflow.supportIndependentDevelopmentAndMaintenance': return 'Support independent development and maintenance';
+			case 'strings.supportMemoflow.helpTheProjectKeepImproving': return 'Help the project keep improving';
+			case 'strings.supportMemoflow.excessSupportWillHelpPublic': return 'Excess support will help public-good causes';
+			case 'strings.supportMemoflow.publicGoodNote': return 'Public-good note';
+			case 'strings.supportMemoflow.afterSupportIncomeCoversThe': return 'After support income covers the necessary maintenance costs for the year, 50% of the excess will be donated to public-good causes.';
+			case 'strings.supportMemoflow.viewPublicGoodRecords': return 'View public-good records';
+			case 'strings.supportMemoflow.supportTheDeveloper': return 'Support the developer';
+			case 'strings.supportMemoflow.scanWithAlipayOnYour': return 'Scan with Alipay on your phone to support MemoFlow.';
+			case 'strings.supportMemoflow.openSupportLink': return 'Open support link';
+			case 'strings.supportMemoflow.theQrCodeIsOnly': return 'The QR code is only for voluntary support and does not affect basic features.';
+			case 'strings.supportMemoflow.whetherOrNotYouBecome': return 'Whether or not you become a supporter, MemoFlow will keep its basic recording, organizing, and data management capabilities available.';
+			case 'strings.supportMemoflow.thankYouForSupportingMemoflow': return 'Thank you for supporting MemoFlow.';
+			case 'strings.supportMemoflow.supportIsFullyVoluntaryAnd': return 'Support is fully voluntary and does not affect normal use of MemoFlow basics.';
+			case 'strings.supportMemoflow.supportMemoflow': return 'Support MemoFlow';
+			case 'strings.vaultSecurityStatus.webdavRequestFailed': return 'WebDAV request failed';
+			case 'strings.vaultSecurityStatus.retry': return 'Retry';
+			case 'strings.vaultSecurityStatus.cleanRemotePlaintext': return 'Clean remote plaintext';
+			case 'strings.vaultSecurityStatus.legacyPlaintextFilesWereDetected': return 'Legacy plaintext files were detected. Clean them now?';
+			case 'strings.vaultSecurityStatus.cancel': return 'Cancel';
+			case 'strings.vaultSecurityStatus.confirm': return 'Confirm';
+			case 'strings.vaultSecurityStatus.cleanExportPlaintext': return 'Clean export plaintext';
+			case 'strings.vaultSecurityStatus.legacyPlaintextExportWasDetected': return 'Legacy plaintext export was detected. Clean it now?';
+			case 'strings.vaultSecurityStatus.noPlaintextFilesDetected': return 'No plaintext files detected';
+			case 'strings.vaultSecurityStatus.remotePlaintextCleaned': return 'Remote plaintext cleaned';
+			case 'strings.vaultSecurityStatus.completeAnEncryptedExportUpload': return 'Complete an encrypted export/upload first';
+			case 'strings.vaultSecurityStatus.noPlaintextExportDetected': return 'No plaintext export detected';
+			case 'strings.vaultSecurityStatus.plaintextExportCleaned': return 'Plaintext export cleaned';
+			case 'strings.vaultSecurityStatus.enterVaultPassword': return 'Enter Vault password';
+			case 'strings.vaultSecurityStatus.verifyVaultPassword': return 'Verify Vault password';
+			case 'strings.vaultSecurityStatus.recoveryCodeIsNotStored': return 'Recovery code is not stored on this device';
+			case 'strings.vaultSecurityStatus.vaultRecoveryCode': return 'Vault recovery code';
+			case 'strings.vaultSecurityStatus.recoveryCodeCopied': return 'Recovery code copied';
+			case 'strings.vaultSecurityStatus.copy': return 'Copy';
+			case 'strings.vaultSecurityStatus.ok': return 'OK';
+			case 'strings.vaultSecurityStatus.backupRestoreTest': return 'Backup restore test';
+			case 'strings.vaultSecurityStatus.quickVerify': return 'Quick verify';
+			case 'strings.vaultSecurityStatus.decryptIndexAndSnapshotWithout': return 'Decrypt index and snapshot without writing files';
+			case 'strings.vaultSecurityStatus.fullRestoreAdvanced': return 'Full restore (advanced)';
+			case 'strings.vaultSecurityStatus.decryptAllObjectsWithTemporary': return 'Decrypt all objects with temporary writes';
+			case 'strings.vaultSecurityStatus.backupVerifiedSuccessfully': return 'Backup verified successfully';
+			case 'strings.vaultSecurityStatus.localPlaintextCacheCleared': return 'Local plaintext cache cleared';
+			case 'strings.vaultSecurityStatus.notRecorded': return 'Not recorded';
+			case 'strings.vaultSecurityStatus.vaultEnabled': return 'Vault enabled';
+			case 'strings.vaultSecurityStatus.yes': return 'Yes';
+			case 'strings.vaultSecurityStatus.no': return 'No';
+			case 'strings.vaultSecurityStatus.recoveryCode': return 'Recovery code';
+			case 'strings.vaultSecurityStatus.verified': return 'Verified';
+			case 'strings.vaultSecurityStatus.notVerified': return 'Not verified';
+			case 'strings.vaultSecurityStatus.remotePlaintext': return 'Remote plaintext';
+			case 'strings.vaultSecurityStatus.notDetected': return 'Not detected';
+			case 'strings.vaultSecurityStatus.localPlaintextCache': return 'Local plaintext cache';
+			case 'strings.vaultSecurityStatus.possible': return 'Possible';
+			case 'strings.vaultSecurityStatus.exportPlaintext': return 'Export plaintext';
+			case 'strings.vaultSecurityStatus.detectedLegacy': return 'Detected (legacy)';
+			case 'strings.vaultSecurityStatus.detected': return 'Detected';
+			case 'strings.vaultSecurityStatus.lastExport': return 'Last export';
+			case 'strings.vaultSecurityStatus.lastUpload': return 'Last upload';
+			case 'strings.vaultSecurityStatus.vaultSecurityStatus': return 'Vault security status';
+			case 'strings.vaultSecurityStatus.checking': return 'Checking…';
+			case 'strings.vaultSecurityStatus.keepLocalPlaintextTemporarily': return 'Keep local plaintext temporarily';
+			case 'strings.vaultSecurityStatus.forTransitionOnlyTurnOff': return 'For transition only. Turn off after verification.';
+			case 'strings.vaultSecurityStatus.viewRecoveryCode': return 'View recovery code';
+			case 'strings.vaultSecurityStatus.cleanLocalPlaintext': return 'Clean local plaintext';
+			case 'strings.vaultSecurityStatus.deprecatedDetected': return ({required Object count}) => '${count} detected';
+			case 'strings.voiceRecord.paused': return 'Paused';
+			case 'strings.voiceRecord.releaseToDiscardRecording': return 'Release to discard recording';
+			case 'strings.voiceRecord.releaseToLockRecording': return 'Release to lock recording';
+			case 'strings.voiceRecord.recording': return 'Recording';
+			case 'strings.voiceRecord.locked': return 'Locked';
+			case 'strings.voiceRecord.releaseToDiscard': return 'Release to discard';
+			case 'strings.voiceRecord.releaseToDraft': return 'Release to draft';
+			case 'strings.voiceRecord.readyToSave': return 'Ready to save';
+			case 'strings.voiceRecord.lockedTapMicToFinish': return 'Locked - tap mic to finish';
+			case 'strings.voiceRecord.slideRightToLock': return 'Slide right to lock';
+			case 'strings.voiceRecord.slideUpToLock': return 'Slide up to lock';
+			case 'strings.voiceRecord.slideLeftToDiscard': return 'Slide left to discard';
+			case 'strings.voiceRecord.releaseToFinish': return 'Release to finish';
+			case 'strings.voiceRecord.slideRightToDraft': return 'Slide right to draft';
+			case 'strings.voiceRecord.pauseFailed': return ({required Object error}) => 'Failed to pause recording: ${error}';
+			case 'strings.voiceRecord.resumeFailed': return ({required Object error}) => 'Failed to resume recording: ${error}';
+			case 'strings.voiceRecord.maxDurationLabel': return ({required Object duration}) => '${duration} max';
+			case 'strings.webdavSync.monthly': return 'Monthly';
+			case 'strings.webdavSync.onAppOpen': return 'On app open';
+			case 'strings.webdavSync.vaultPassword': return 'Vault password';
+			case 'strings.webdavSync.enterVaultPassword': return 'Enter Vault password';
+			case 'strings.webdavSync.legacyBackupPassword': return 'Legacy backup password';
+			case 'strings.webdavSync.enterLegacyBackupPassword': return 'Enter legacy backup password';
+			case 'strings.webdavSync.existingVaultDetected': return 'Existing Vault detected';
+			case 'strings.webdavSync.verifyVaultPassword': return 'Verify Vault password';
+			case 'strings.webdavSync.useExistingPasswordToUnlock': return 'Use existing password to unlock';
+			case 'strings.webdavSync.useRecoveryCode': return 'Use recovery code';
+			case 'strings.webdavSync.resetPasswordUsingRecoveryCode': return 'Reset password using recovery code';
+			case 'strings.webdavSync.cancel': return 'Cancel';
+			case 'strings.webdavSync.vaultRecoveryCode': return 'Vault recovery code';
+			case 'strings.webdavSync.copyAndSaveTheRecovery': return 'Copy and save the recovery code. It is required if you lose the password.';
+			case 'strings.webdavSync.iHaveSavedTheRecovery': return 'I have saved the recovery code';
+			case 'strings.webdavSync.recoveryCodeCopied': return 'Recovery code copied';
+			case 'strings.webdavSync.recoverVaultPassword': return 'Recover Vault password';
+			case 'strings.webdavSync.vaultPasswordReset': return 'Vault password reset';
+			case 'strings.webdavSync.applyToSubsequentSimilarFailures': return 'Apply to subsequent similar failures';
+			case 'strings.webdavSync.vaultSecurityStatusIsAvailable': return 'Vault security status is available for encrypted backup only.';
+			case 'strings.webdavSync.enableAndSetAVault': return 'Enable and set a Vault password in Backup strategy settings first.';
+			case 'strings.webdavSync.preparing': return 'Preparing';
+			case 'strings.webdavSync.exportingLocal': return 'Exporting local';
+			case 'strings.webdavSync.uploading': return 'Uploading';
+			case 'strings.webdavSync.writingManifest': return 'Writing manifest';
+			case 'strings.webdavSync.downloading': return 'Downloading';
+			case 'strings.webdavSync.writing': return 'Writing';
+			case 'strings.webdavSync.rebuildScan': return 'Rebuild/Scan';
+			case 'strings.webdavSync.completed': return 'Completed';
+			case 'strings.webdavSync.preparing2': return 'Preparing';
+			case 'strings.webdavSync.exportingLocalData': return 'Exporting local data';
+			case 'strings.webdavSync.uploading2': return 'Uploading';
+			case 'strings.webdavSync.writingManifest2': return 'Writing manifest';
+			case 'strings.webdavSync.downloading2': return 'Downloading';
+			case 'strings.webdavSync.writing2': return 'Writing';
+			case 'strings.webdavSync.rebuildingScanningLocalLibrary': return 'Rebuilding/Scanning local library';
+			case 'strings.webdavSync.completed2': return 'Completed';
+			case 'strings.webdavSync.config': return 'Config';
+			case 'strings.webdavSync.manifest': return 'Manifest';
+			case 'strings.webdavSync.files': return 'Files';
+			case 'strings.webdavSync.availableForEncryptedBackupOnly': return 'Available for encrypted backup only';
+			case 'strings.webdavSync.enabled': return 'Enabled';
+			case 'strings.webdavSync.notEnabled': return 'Not enabled';
+			case 'strings.webdavSync.settingChangesSyncWebdavConfiguration': return 'Setting changes sync WebDAV configuration. Memos and attachments are backed up separately.';
+			case 'strings.webdavSync.backupStrategySettings': return 'Backup strategy settings';
+			case 'strings.webdavSync.vaultSecurityStatus': return 'Vault security status';
+			case 'strings.webdavSync.stage': return 'Stage';
+			case 'strings.webdavSync.progress': return 'Progress';
+			case 'strings.webdavSync.detail': return 'Detail';
+			case 'strings.webdavSync.keepTheAppInForeground': return 'Keep the app in foreground during backup/restore; it will pause in background.';
+			case 'strings.webdavSync.pausedReturnToForegroundTo': return 'Paused: return to foreground to continue';
+			case 'strings.webdavSync.resume': return 'Resume';
+			case 'strings.webdavSync.settingsBackupConflicts': return 'Settings backup conflicts';
+			case 'strings.webdavSync.connectionWorksButCleanupOf': return 'Connection works, but cleanup of the probe file failed.';
+			case 'strings.webdavSync.connectionTestPassedWebdavIs': return 'Connection test passed. WebDAV is reachable and writable.';
+			case 'strings.webdavSync.testConnection': return 'Test connection';
+			case 'strings.webdavSync.enterBothUsernameAndPassword': return 'Enter both username and password, or leave both empty.';
+			case 'strings.webdavSync.encryptionRequired': return 'Encryption required';
+			case 'strings.webdavSync.fullConfigSensitiveRequiresEncrypted': return '"Full config (sensitive)" requires encrypted backup. Switch to encrypted mode and set a password first.';
+			case 'strings.webdavSync.backupMode': return 'Backup mode';
+			case 'strings.webdavSync.vaultPasswordMissing': return 'Vault password missing';
+			case 'strings.webdavSync.backupPasswordMissing': return 'Backup password missing';
+			case 'strings.webdavSync.encryptedBackupRequiresAVault': return 'Encrypted backup requires a Vault password. Set it now?';
+			case 'strings.webdavSync.encryptedBackupRequiresAPassword': return 'Encrypted backup requires a password. Set it now?';
+			case 'strings.webdavSync.abandon': return 'Abandon';
+			case 'strings.webdavSync.setNow': return 'Set now';
+			case 'strings.webdavSync.encrypted': return 'Encrypted';
+			case 'strings.webdavSync.plaintext': return 'Plaintext';
+			case 'strings.webdavSync.backupContent': return 'Backup content';
+			case 'strings.webdavSync.backupConfig': return 'Backup config';
+			case 'strings.webdavSync.configScope': return 'Config scope';
+			case 'strings.webdavSync.backupMemos': return 'Backup memos';
+			case 'strings.webdavSync.setVaultPassword': return 'Set Vault password';
+			case 'strings.webdavSync.setPassword': return 'Set password';
+			case 'strings.webdavSync.set': return 'Set';
+			case 'strings.webdavSync.importedToWorkspace': return ({required Object name}) => 'Imported to local workspace: ${name}';
+			case 'strings.webdavSync.restoredFromWebdav': return ({required Object stamp}) => 'Restored from WebDAV ${stamp}';
+			case 'strings.memoflowMigrationSendMethod.draftSummary': return ({required Object drafts, required Object attachments}) => 'Drafts ${drafts}, draft attachments ${attachments}';
 			default: return null;
 		}
 	}
@@ -32127,6 +34077,291 @@ extension on _StringsZhHans {
 			case 'strings.collections.previewImages': return '图片';
 			case 'strings.collections.noPreviewSmart': return '还没有 memo 命中。';
 			case 'strings.collections.noPreviewManual': return '这个手动合集还没有内容。';
+			case 'strings.syncQueue.needsAttention': return '需处理';
+			case 'strings.syncQueue.attentionMetricLabel': return '需处理';
+			case 'strings.syncQueue.review': return '需处理';
+			case 'strings.syncQueue.reviewWithAttempts': return ({required Object attempts}) => '需处理(${attempts})';
+			case 'strings.syncQueue.retry': return '重试';
+			case 'strings.syncQueue.openMemo': return '打开笔记';
+			case 'strings.syncQueue.deleteAttachment': return '删除附件';
+			case 'strings.syncQueue.memoMissingLocally': return '本地笔记不存在，无法打开';
+			case 'strings.syncQueue.failureContentTooLongWithLimit': return ({required Object maxChars}) => '当前服务器限制为 ${maxChars} 个字符，请先调整服务端长度上限后再重试；如果你无法修改服务端，再考虑缩短内容。';
+			case 'strings.syncQueue.failureContentTooLong': return '当前服务器限制了单条笔记长度，请先调整服务端长度上限后再重试；如果你无法修改服务端，再考虑缩短内容。';
+			case 'strings.syncQueue.failureRemoteMissingMemo': return '服务器上已找不到这条笔记，请检查后重试或删除该任务';
+			case 'strings.syncQueue.failureBlockedByQuarantinedMemoRoot': return '该任务依赖一条待处理的笔记同步任务';
+			case 'strings.syncQueue.failureInvalidPayload': return '同步任务数据已损坏，请删除后重新生成';
+			case 'strings.syncQueue.failureLegacyErrorMigrated': return '旧版本失败任务已迁移到待处理区，请手动检查';
+			case 'strings.syncQueue.failureHttpClientFatal': return '请求被服务器拒绝，请检查内容或状态后重试';
+			case 'strings.syncQueue.failureUnknownNonRetryable': return '该任务已多次失败，需手动处理';
+			case 'strings.accountSecurity.serverSettings': return '服务器设置';
+			case 'strings.addToCollection.addedToCollection': return '已加入合集';
+			case 'strings.app.linkDetected': return '检测到链接';
+			case 'strings.app.aUrlWasDetectedIn': return '剪贴板中检测到 URL，是否现在剪藏？';
+			case 'strings.app.clipNow': return '立即剪藏';
+			case 'strings.collectionEditor.addMemosHereFirstThen': return '从这里直接添加 memo，创建后不用再跳去别处维护。';
+			case 'strings.collectionEditor.autoMatch': return '自动收录';
+			case 'strings.collectionEditor.pickManually': return '手动挑选';
+			case 'strings.collectionEditor.giveItAName': return '给它起个名字';
+			case 'strings.collectionEditor.optionalAddAShortNote': return '可选：写一句这个合集要收什么';
+			case 'strings.collectionEditor.contentSource': return '内容来源';
+			case 'strings.collectionEditor.contentType': return '内容类型';
+			case 'strings.collectionEditor.moreFilters': return '更多条件';
+			case 'strings.collectionEditor.matchModeVisibilityDescendantsPinned': return '匹配方式、公开范围、子标签、置顶';
+			case 'strings.collectionEditor.noMemosYetPickA': return '还没有添加 memo，先挑几条内容吧。';
+			case 'strings.collectionEditor.livePreview': return '实时预览';
+			case 'strings.collectionEditor.personalizeDisplay': return '个性化与展示设置';
+			case 'strings.collectionEditor.noRulesYet': return '尚未设置条件';
+			case 'strings.collectionEditor.optional': return '可选，不影响创建';
+			case 'strings.collectionEditor.saveChanges': return '保存修改';
+			case 'strings.collectionEditor.selectedMemos': return '已选内容';
+			case 'strings.collectionEditor.emptyManualCollection': return '空手动合集';
+			case 'strings.collectionEditor.thisManualCollectionHasNo': return '当前还没有添加 memo，仍然保存这个合集吗？';
+			case 'strings.collectionEditor.discardUnsavedChanges': return '放弃未保存的修改？';
+			case 'strings.collectionEditor.ifYouLeaveNowThe': return '返回后，本页刚才的修改不会保留。';
+			case 'strings.collectionEditor.discard': return '放弃';
+			case 'strings.collectionEditor.selectMemos': return '选择 memo';
+			case 'strings.collectionEditor.noMemosFound': return '没有可添加的 memo';
+			case 'strings.collectionEditor.tryAnotherKeywordOrRelax': return '试试换个关键词或放宽筛选条件。';
+			case 'strings.collectionEditor.noMemosSelectedYet': return '还没有选择内容';
+			case 'strings.collectionEditor.selectedCount': return ({required Object count}) => '已选 ${count} 条';
+			case 'strings.collectionEditor.setCount': return ({required Object count}) => '已设置 ${count} 项';
+			case 'strings.collectionEditor.createAndAddMemoOne': return '创建并加入 1 条 memo';
+			case 'strings.collectionEditor.createAndAddMemos': return ({required Object count}) => '创建并加入 ${count} 条 memo';
+			case 'strings.collectionEditor.matchedCount': return ({required Object count}) => '已命中 ${count} 条';
+			case 'strings.collectionEditor.selectedPreview': return ({required Object items, required Object suffix}) => '已选：${items}${suffix}';
+			case 'strings.collectionEditor.listSeparator': return '、';
+			case 'strings.composeToolbarShared.draftBox': return '草稿箱';
+			case 'strings.desktopSettingsWindow.mainWindowUnavailablePleaseReopen': return '主窗口不可用，请从主窗口重新打开设置窗口。';
+			case 'strings.desktopSettingsWindow.retry': return '重试';
+			case 'strings.desktopSettingsWindow.close': return '关闭';
+			case 'strings.desktopSettingsWindow.supportMemoflow': return '支持 MemoFlow';
+			case 'strings.draftBoxMemoCard.editDraft': return '编辑草稿';
+			case 'strings.draftBoxNavigation.theOriginalMemoCannotBe': return '原笔记暂时无法打开，编辑草稿仍保留在草稿箱';
+			case 'strings.home.thisServerLimitsMemoLength': return '服务器限制了单条笔记长度，请先调整服务端长度上限后再重试';
+			case 'strings.home.serverLimitChars': return ({required Object maxChars}) => '服务器当前限制为 ${maxChars} 个字符，请先调整服务端长度上限后再重试';
+			case 'strings.localModeSetup.localModeDataIsStored': return '本地模式数据将默认保存在应用内部文件夹。';
+			case 'strings.memoEditor.saveEditDraft': return '保存编辑草稿？';
+			case 'strings.memoEditor.thisMemoHasUnsavedChanges': return '这条笔记有未保存的修改。你可以继续编辑、放弃修改，或加入草稿箱稍后继续。';
+			case 'strings.memoEditor.continueEditing': return '继续编辑';
+			case 'strings.memoEditor.discardChanges': return '放弃修改';
+			case 'strings.memoEditor.addToDraftBox': return '加入草稿箱';
+			case 'strings.memoflowMigrationReceiver.drafts': return '草稿';
+			case 'strings.memoflowMigrationReceiver.draftAttachments': return '草稿附件';
+			case 'strings.memoflowMigrationReceiver.draftBox': return '草稿箱';
+			case 'strings.memoflowMigrationResult.drafts': return '草稿';
+			case 'strings.memoflowMigrationResult.draftAttachments': return '草稿附件';
+			case 'strings.memoflowMigrationResult.draftBox': return '草稿箱';
+			case 'strings.memoflowMigrationSender.draftBox': return '草稿箱';
+			case 'strings.memosList.openEditDraftsFromThe': return '请从草稿箱页面打开编辑草稿';
+			case 'strings.memosList.theOriginalMemoCannotBe': return '原笔记暂时无法打开，编辑草稿仍保留在草稿箱';
+			case 'strings.memosList.dayFilterLabel': return ({required Object date}) => '日期: ${date}';
+			case 'strings.navigationMode.thisChangesTheHomeScreen': return '此设置会影响首页导航样式；返回首页后可看到实际效果。';
+			case 'strings.navigationMode.useTheClassicHomeNavigation': return '使用经典首页导航布局。';
+			case 'strings.navigationMode.useTheBottomNavigationBar': return '使用底部导航栏，并可自定义左右入口。';
+			case 'strings.navigationMode.selectBottomBarModeBefore': return '选中底部导航栏后可自定义入口。';
+			case 'strings.noteInput.waitForAttachmentsToFinish': return '请等待附件准备完成，或先移除未完成的附件';
+			case 'strings.noteInput.openEditDraftsFromThe': return '请从草稿箱页面打开编辑草稿';
+			case 'strings.resources.unknown': return '未知';
+			case 'strings.resources.preview': return '预览';
+			case 'strings.resources.name': return '名称';
+			case 'strings.resources.type': return '类型';
+			case 'strings.resources.size': return '大小';
+			case 'strings.resources.date': return '日期';
+			case 'strings.resources.noMatchingAttachments': return '没有匹配的附件';
+			case 'strings.resources.attachmentCount': return ({required Object count}) => '${count} 个附件';
+			case 'strings.serverSettings.memoMaximumBytes': return '笔记最大字节';
+			case 'strings.serverSettings.bytes': return '字节';
+			case 'strings.serverSettings.attachmentMaximumCapacity': return '附件最大容量';
+			case 'strings.serverSettings.refresh': return '刷新';
+			case 'strings.serverSettings.enterAnIntegerGreaterThan': return '请输入大于 0 的整数。';
+			case 'strings.serverSettings.allowedRange12147483647Bytes': return '可设置范围󿆡-2147483647 字节';
+			case 'strings.serverSettings.save': return '保存';
+			case 'strings.serverSettings.theCurrentAccountCanRead': return '当前账号可以查看，但不能保存此设置。';
+			case 'strings.serverSettings.serverSettingsAreUnavailableIn': return '本地文库模式没有可用的服务器设置。';
+			case 'strings.serverSettings.thisSettingIsNotSupported': return '当前 Memos 版本不支持此设置。';
+			case 'strings.serverSettings.theCurrentAccountDoesNot': return '当前账号没有权限查看或修改此设置。';
+			case 'strings.serverSettings.thisServerDoesNotExpose': return '当前服务器未提供此设置接口。';
+			case 'strings.serverSettings.theServerReturnedAnInvalid': return '服务器返回的设置格式无效。';
+			case 'strings.serverSettings.theServerReturnedANon': return '服务器返回的限制值不是正整数。';
+			case 'strings.serverSettings.thisSettingCouldNotBe': return '暂时无法读取此设置。';
+			case 'strings.serverSettings.saved': return '已保存。';
+			case 'strings.serverSettings.thisMemosVersionCannotSave': return '当前 Memos 版本不支持保存此设置。';
+			case 'strings.serverSettings.theCurrentAccountDoesNot2': return '当前账号没有权限保存此设置。';
+			case 'strings.serverSettings.theServerCouldNotSave': return '服务器暂时无法保存此设置。';
+			case 'strings.serverSettings.saveFailed': return '保存失败。';
+			case 'strings.serverSettings.serverSettingsFailedToLoad': return '服务器设置加载失败。';
+			case 'strings.serverSettings.retry': return '重试';
+			case 'strings.serverSettings.serverSettings': return '服务器设置';
+			case 'strings.serverSettings.currentServerLimit': return ({required Object value, required Object unit}) => '当前服务器限制：${value} ${unit}';
+			case 'strings.settingsScreen.supportMemoflow': return '支持 MemoFlow';
+			case 'strings.stats.data': return '数据';
+			case 'strings.stats.calendar': return '日历';
+			case 'strings.stats.noMemosOnThisDay': return '这一天还没有笔记，可以点其他日期看看。';
+			case 'strings.stats.loading': return '加载中';
+			case 'strings.stats.memoCountLabel': return ({required Object count}) => '共${count}条笔记';
+			case 'strings.stats.dateMemoCount': return ({required Object date, required Object count}) => '${date}  ·  ${count} 条笔记';
+			case 'strings.supportMemoflow.ifYouWantYouCan': return '如果你愿意，可以请开发者喝一杯咖啡';
+			case 'strings.supportMemoflow.memoflowWillKeepItsCore': return 'MemoFlow 会尽量保持核心体验的完整。你的赞赏会用于项目维护、版本更新，以及未来体验的持续打磨。';
+			case 'strings.supportMemoflow.whySupport': return '为什么赞赏';
+			case 'strings.supportMemoflow.supportIndependentDevelopmentAndMaintenance': return '支持独立开发与后续维护';
+			case 'strings.supportMemoflow.helpTheProjectKeepImproving': return '帮助项目持续更新';
+			case 'strings.supportMemoflow.excessSupportWillHelpPublic': return '多余支持将按计划用于公益';
+			case 'strings.supportMemoflow.publicGoodNote': return '公益说明';
+			case 'strings.supportMemoflow.afterSupportIncomeCoversThe': return '当支持收入覆盖当年的必要维护成本后，超出部分的 50% 将用于公益捐赠。';
+			case 'strings.supportMemoflow.viewPublicGoodRecords': return '查看公益记录';
+			case 'strings.supportMemoflow.supportTheDeveloper': return '赞赏开发者';
+			case 'strings.supportMemoflow.scanWithAlipayOnYour': return '使用手机支付宝扫码完成赞赏。';
+			case 'strings.supportMemoflow.openSupportLink': return '打开赞赏链接';
+			case 'strings.supportMemoflow.theQrCodeIsOnly': return '二维码仅用于自愿赞赏，不影响基础功能使用。';
+			case 'strings.supportMemoflow.whetherOrNotYouBecome': return '无论是否成为支持者，MemoFlow 的基础记录、整理和数据管理能力都会继续保持可用。';
+			case 'strings.supportMemoflow.thankYouForSupportingMemoflow': return '感谢你愿意支持 MemoFlow。';
+			case 'strings.supportMemoflow.supportIsFullyVoluntaryAnd': return '赞赏完全自愿，不会影响 MemoFlow 基础功能的正常使用。';
+			case 'strings.supportMemoflow.supportMemoflow': return '支持 MemoFlow';
+			case 'strings.vaultSecurityStatus.webdavRequestFailed': return 'WebDAV 请求失败';
+			case 'strings.vaultSecurityStatus.retry': return '重试';
+			case 'strings.vaultSecurityStatus.cleanRemotePlaintext': return '清理远端明文';
+			case 'strings.vaultSecurityStatus.legacyPlaintextFilesWereDetected': return '检测到旧明文文件，是否清理？';
+			case 'strings.vaultSecurityStatus.cancel': return '取消';
+			case 'strings.vaultSecurityStatus.confirm': return '确认';
+			case 'strings.vaultSecurityStatus.cleanExportPlaintext': return '清理导出明文';
+			case 'strings.vaultSecurityStatus.legacyPlaintextExportWasDetected': return '检测到旧明文导出，是否清理？';
+			case 'strings.vaultSecurityStatus.noPlaintextFilesDetected': return '未检测到明文文件';
+			case 'strings.vaultSecurityStatus.remotePlaintextCleaned': return '远端明文已清理';
+			case 'strings.vaultSecurityStatus.completeAnEncryptedExportUpload': return '请先完成加密导出/上传';
+			case 'strings.vaultSecurityStatus.noPlaintextExportDetected': return '未检测到导出明文';
+			case 'strings.vaultSecurityStatus.plaintextExportCleaned': return '导出明文已清理';
+			case 'strings.vaultSecurityStatus.enterVaultPassword': return '请输入 Vault 密码';
+			case 'strings.vaultSecurityStatus.verifyVaultPassword': return '验证 Vault 密码';
+			case 'strings.vaultSecurityStatus.recoveryCodeIsNotStored': return '本机未保存恢复码';
+			case 'strings.vaultSecurityStatus.vaultRecoveryCode': return 'Vault 恢复码';
+			case 'strings.vaultSecurityStatus.recoveryCodeCopied': return '恢复码已复制';
+			case 'strings.vaultSecurityStatus.copy': return '复制';
+			case 'strings.vaultSecurityStatus.ok': return '确定';
+			case 'strings.vaultSecurityStatus.backupRestoreTest': return '备份恢复测试';
+			case 'strings.vaultSecurityStatus.quickVerify': return '快速验证';
+			case 'strings.vaultSecurityStatus.decryptIndexAndSnapshotWithout': return '解密索引与快照，不落盘';
+			case 'strings.vaultSecurityStatus.fullRestoreAdvanced': return '完整恢复（高级）';
+			case 'strings.vaultSecurityStatus.decryptAllObjectsWithTemporary': return '解密全部对象并执行临时写入';
+			case 'strings.vaultSecurityStatus.backupVerifiedSuccessfully': return '备份验证成功';
+			case 'strings.vaultSecurityStatus.localPlaintextCacheCleared': return '本地明文缓存已清理';
+			case 'strings.vaultSecurityStatus.notRecorded': return '未记录';
+			case 'strings.vaultSecurityStatus.vaultEnabled': return 'Vault 已启用';
+			case 'strings.vaultSecurityStatus.yes': return '是';
+			case 'strings.vaultSecurityStatus.no': return '否';
+			case 'strings.vaultSecurityStatus.recoveryCode': return '恢复码';
+			case 'strings.vaultSecurityStatus.verified': return '已验证';
+			case 'strings.vaultSecurityStatus.notVerified': return '未验证';
+			case 'strings.vaultSecurityStatus.remotePlaintext': return '远端明文';
+			case 'strings.vaultSecurityStatus.notDetected': return '未检测到';
+			case 'strings.vaultSecurityStatus.localPlaintextCache': return '本地明文缓存';
+			case 'strings.vaultSecurityStatus.possible': return '可能存在';
+			case 'strings.vaultSecurityStatus.exportPlaintext': return '导出路径明文';
+			case 'strings.vaultSecurityStatus.detectedLegacy': return '检测到（残留）';
+			case 'strings.vaultSecurityStatus.detected': return '检测到';
+			case 'strings.vaultSecurityStatus.lastExport': return '最近一次导出';
+			case 'strings.vaultSecurityStatus.lastUpload': return '最近一次上传';
+			case 'strings.vaultSecurityStatus.vaultSecurityStatus': return '安全状态检查';
+			case 'strings.vaultSecurityStatus.checking': return '正在检测…';
+			case 'strings.vaultSecurityStatus.keepLocalPlaintextTemporarily': return '过渡期保留本地明文';
+			case 'strings.vaultSecurityStatus.forTransitionOnlyTurnOff': return '用于兼容过渡期，建议确认后关闭';
+			case 'strings.vaultSecurityStatus.viewRecoveryCode': return '查看恢复码';
+			case 'strings.vaultSecurityStatus.cleanLocalPlaintext': return '清理本地明文';
+			case 'strings.vaultSecurityStatus.deprecatedDetected': return ({required Object count}) => '检测到 ${count} 个';
+			case 'strings.voiceRecord.paused': return '已暂停';
+			case 'strings.voiceRecord.releaseToDiscardRecording': return '松开放弃录音';
+			case 'strings.voiceRecord.releaseToLockRecording': return '松开锁定自动录音';
+			case 'strings.voiceRecord.recording': return '录音中';
+			case 'strings.voiceRecord.locked': return '已锁定';
+			case 'strings.voiceRecord.releaseToDiscard': return '松手放弃';
+			case 'strings.voiceRecord.releaseToDraft': return '松手转草稿';
+			case 'strings.voiceRecord.readyToSave': return '录音完成';
+			case 'strings.voiceRecord.lockedTapMicToFinish': return '已锁定，点击麦克风结束';
+			case 'strings.voiceRecord.slideRightToLock': return '右滑锁定';
+			case 'strings.voiceRecord.slideUpToLock': return '上滑锁定';
+			case 'strings.voiceRecord.slideLeftToDiscard': return '左滑放弃';
+			case 'strings.voiceRecord.releaseToFinish': return '松手完成';
+			case 'strings.voiceRecord.slideRightToDraft': return '右滑转草稿';
+			case 'strings.voiceRecord.pauseFailed': return ({required Object error}) => '暂停录音失败：${error}';
+			case 'strings.voiceRecord.resumeFailed': return ({required Object error}) => '继续录音失败：${error}';
+			case 'strings.voiceRecord.maxDurationLabel': return ({required Object duration}) => '最长 ${duration}';
+			case 'strings.webdavSync.monthly': return '每月';
+			case 'strings.webdavSync.onAppOpen': return '每次打开';
+			case 'strings.webdavSync.vaultPassword': return 'Vault 密码';
+			case 'strings.webdavSync.enterVaultPassword': return '请输入 Vault 密码';
+			case 'strings.webdavSync.legacyBackupPassword': return '旧备份密码';
+			case 'strings.webdavSync.enterLegacyBackupPassword': return '请输入旧备份密码';
+			case 'strings.webdavSync.existingVaultDetected': return '检测到已有 Vault';
+			case 'strings.webdavSync.verifyVaultPassword': return '验证 Vault 密码';
+			case 'strings.webdavSync.useExistingPasswordToUnlock': return '使用已有密码解锁';
+			case 'strings.webdavSync.useRecoveryCode': return '使用恢复码';
+			case 'strings.webdavSync.resetPasswordUsingRecoveryCode': return '通过恢复码重置密码';
+			case 'strings.webdavSync.cancel': return '取消';
+			case 'strings.webdavSync.vaultRecoveryCode': return 'Vault 恢复码';
+			case 'strings.webdavSync.copyAndSaveTheRecovery': return '请复制并保存恢复码。丢失密码时只能用恢复码找回。';
+			case 'strings.webdavSync.iHaveSavedTheRecovery': return '我已保存恢复码';
+			case 'strings.webdavSync.recoveryCodeCopied': return '恢复码已复制';
+			case 'strings.webdavSync.recoverVaultPassword': return '找回 Vault 密码';
+			case 'strings.webdavSync.vaultPasswordReset': return 'Vault 密码已重置';
+			case 'strings.webdavSync.applyToSubsequentSimilarFailures': return '对后续类似失败应用此操作';
+			case 'strings.webdavSync.vaultSecurityStatusIsAvailable': return '安全状态检查仅适用于加密备份。';
+			case 'strings.webdavSync.enableAndSetAVault': return '请先在备份策略设置中启用并设置 Vault 密码。';
+			case 'strings.webdavSync.preparing': return '准备';
+			case 'strings.webdavSync.exportingLocal': return '导出本地';
+			case 'strings.webdavSync.uploading': return '上传';
+			case 'strings.webdavSync.writingManifest': return '写入清单';
+			case 'strings.webdavSync.downloading': return '下载';
+			case 'strings.webdavSync.writing': return '写入';
+			case 'strings.webdavSync.rebuildScan': return '重建/扫描';
+			case 'strings.webdavSync.completed': return '完成';
+			case 'strings.webdavSync.preparing2': return '正在准备';
+			case 'strings.webdavSync.exportingLocalData': return '正在导出本地';
+			case 'strings.webdavSync.uploading2': return '正在上传';
+			case 'strings.webdavSync.writingManifest2': return '正在写入清单';
+			case 'strings.webdavSync.downloading2': return '正在下载';
+			case 'strings.webdavSync.writing2': return '正在写入';
+			case 'strings.webdavSync.rebuildingScanningLocalLibrary': return '正在重建/扫描本地库';
+			case 'strings.webdavSync.completed2': return '已完成';
+			case 'strings.webdavSync.config': return '配置';
+			case 'strings.webdavSync.manifest': return '清单';
+			case 'strings.webdavSync.files': return '文件';
+			case 'strings.webdavSync.availableForEncryptedBackupOnly': return '仅适用于加密备份';
+			case 'strings.webdavSync.enabled': return '已启用';
+			case 'strings.webdavSync.notEnabled': return '未启用';
+			case 'strings.webdavSync.settingChangesSyncWebdavConfiguration': return '设置更改会同步 WebDAV 配置；笔记与附件需要单独备份。';
+			case 'strings.webdavSync.backupStrategySettings': return '备份策略设置';
+			case 'strings.webdavSync.vaultSecurityStatus': return '安全状态检查';
+			case 'strings.webdavSync.stage': return '阶段';
+			case 'strings.webdavSync.progress': return '进度';
+			case 'strings.webdavSync.detail': return '说明';
+			case 'strings.webdavSync.keepTheAppInForeground': return '备份/恢复需要保持前台，进入后台将自动暂停。';
+			case 'strings.webdavSync.pausedReturnToForegroundTo': return '已暂停：回到前台可继续';
+			case 'strings.webdavSync.resume': return '继续';
+			case 'strings.webdavSync.settingsBackupConflicts': return '设置备份冲突';
+			case 'strings.webdavSync.connectionWorksButCleanupOf': return '连接可用，但测试文件清理失败。';
+			case 'strings.webdavSync.connectionTestPassedWebdavIs': return '连接测试通过，WebDAV 可用。';
+			case 'strings.webdavSync.testConnection': return '测试连接';
+			case 'strings.webdavSync.enterBothUsernameAndPassword': return '请同时填写用户名和密码，或均留空。';
+			case 'strings.webdavSync.encryptionRequired': return '需要加密';
+			case 'strings.webdavSync.fullConfigSensitiveRequiresEncrypted': return '“全部配置（敏感）”仅支持加密备份，请先切换为加密模式并设置密码。';
+			case 'strings.webdavSync.backupMode': return '备份方式';
+			case 'strings.webdavSync.vaultPasswordMissing': return 'Vault 密码未设置';
+			case 'strings.webdavSync.backupPasswordMissing': return '备份密码未设置';
+			case 'strings.webdavSync.encryptedBackupRequiresAVault': return '加密备份需要设置 Vault 密码，是否现在设置？';
+			case 'strings.webdavSync.encryptedBackupRequiresAPassword': return '加密备份需要设置密码，是否现在设置？';
+			case 'strings.webdavSync.abandon': return '放弃设置';
+			case 'strings.webdavSync.setNow': return '去设置';
+			case 'strings.webdavSync.encrypted': return '加密';
+			case 'strings.webdavSync.plaintext': return '非加密（明文）';
+			case 'strings.webdavSync.backupContent': return '备份内容';
+			case 'strings.webdavSync.backupConfig': return '备份配置';
+			case 'strings.webdavSync.configScope': return '配置内容';
+			case 'strings.webdavSync.backupMemos': return '备份笔记';
+			case 'strings.webdavSync.setVaultPassword': return '设置 Vault 密码';
+			case 'strings.webdavSync.setPassword': return '设置密码';
+			case 'strings.webdavSync.set': return '已设置';
+			case 'strings.webdavSync.importedToWorkspace': return ({required Object name}) => '已导入到本地工作区：${name}';
+			case 'strings.webdavSync.restoredFromWebdav': return ({required Object stamp}) => '从 WebDAV 恢复 ${stamp}';
+			case 'strings.memoflowMigrationSendMethod.draftSummary': return ({required Object drafts, required Object attachments}) => '草稿 ${drafts} 条，草稿附件 ${attachments} 个';
 			default: return null;
 		}
 	}
@@ -34301,6 +36536,291 @@ extension on _StringsZhHantTw {
 			case 'strings.collections.previewImages': return '圖片';
 			case 'strings.collections.noPreviewSmart': return '還沒有 memo 命中。';
 			case 'strings.collections.noPreviewManual': return '這個手動合集還沒有內容。';
+			case 'strings.syncQueue.needsAttention': return '需處理';
+			case 'strings.syncQueue.attentionMetricLabel': return '需處理';
+			case 'strings.syncQueue.review': return '需處理';
+			case 'strings.syncQueue.reviewWithAttempts': return ({required Object attempts}) => '需處理(${attempts})';
+			case 'strings.syncQueue.retry': return '重試';
+			case 'strings.syncQueue.openMemo': return '開啟筆記';
+			case 'strings.syncQueue.deleteAttachment': return '刪除附件';
+			case 'strings.syncQueue.memoMissingLocally': return '本機筆記不存在，無法開啟';
+			case 'strings.syncQueue.failureContentTooLongWithLimit': return ({required Object maxChars}) => '目前伺服器限制為 ${maxChars} 個字元，請先調整伺服端長度上限後再重試；如果你無法修改伺服端，再考慮縮短內容。';
+			case 'strings.syncQueue.failureContentTooLong': return '目前伺服器限制了單則筆記長度，請先調整伺服端長度上限後再重試；如果你無法修改伺服端，再考慮縮短內容。';
+			case 'strings.syncQueue.failureRemoteMissingMemo': return '伺服器上已找不到這則筆記，請檢查後重試或刪除該任務';
+			case 'strings.syncQueue.failureBlockedByQuarantinedMemoRoot': return '該任務依賴一則待處理的筆記同步任務';
+			case 'strings.syncQueue.failureInvalidPayload': return '同步任務資料已損毀，請刪除後重新產生';
+			case 'strings.syncQueue.failureLegacyErrorMigrated': return '舊版本失敗任務已遷移到待處理區，請手動檢查';
+			case 'strings.syncQueue.failureHttpClientFatal': return '請求被伺服器拒絕，請檢查內容或狀態後重試';
+			case 'strings.syncQueue.failureUnknownNonRetryable': return '該任務已多次失敗，需手動處理';
+			case 'strings.accountSecurity.serverSettings': return '伺服器設定';
+			case 'strings.addToCollection.addedToCollection': return '已加入合集';
+			case 'strings.app.linkDetected': return '檢測到連結';
+			case 'strings.app.aUrlWasDetectedIn': return '剪貼簿中檢測到 URL，是否現在剪藏？';
+			case 'strings.app.clipNow': return '立即剪藏';
+			case 'strings.collectionEditor.addMemosHereFirstThen': return '從這裡直接新增 memo，建立後不用再跳去別處維護。';
+			case 'strings.collectionEditor.autoMatch': return '自動收錄';
+			case 'strings.collectionEditor.pickManually': return '手動挑選';
+			case 'strings.collectionEditor.giveItAName': return '給它起個名字';
+			case 'strings.collectionEditor.optionalAddAShortNote': return '可選：寫一句這個合集要收什麼';
+			case 'strings.collectionEditor.contentSource': return '內容來源';
+			case 'strings.collectionEditor.contentType': return '內容類型';
+			case 'strings.collectionEditor.moreFilters': return '更多條件';
+			case 'strings.collectionEditor.matchModeVisibilityDescendantsPinned': return '匹配方式、公開範圍、子標籤、置頂';
+			case 'strings.collectionEditor.noMemosYetPickA': return '還沒有新增 memo，先挑幾條內容吧。';
+			case 'strings.collectionEditor.livePreview': return '即時預覽';
+			case 'strings.collectionEditor.personalizeDisplay': return '個性化與展示設定';
+			case 'strings.collectionEditor.noRulesYet': return '尚未設定條件';
+			case 'strings.collectionEditor.optional': return '可選，不影響建立';
+			case 'strings.collectionEditor.saveChanges': return '儲存修改';
+			case 'strings.collectionEditor.selectedMemos': return '已選內容';
+			case 'strings.collectionEditor.emptyManualCollection': return '空手動合集';
+			case 'strings.collectionEditor.thisManualCollectionHasNo': return '當前還沒有新增 memo，仍然儲存這個合集嗎？';
+			case 'strings.collectionEditor.discardUnsavedChanges': return '放棄未儲存的修改？';
+			case 'strings.collectionEditor.ifYouLeaveNowThe': return '返回後，本頁剛才的修改不會保留。';
+			case 'strings.collectionEditor.discard': return '放棄';
+			case 'strings.collectionEditor.selectMemos': return '選擇 memo';
+			case 'strings.collectionEditor.noMemosFound': return '沒有可新增的 memo';
+			case 'strings.collectionEditor.tryAnotherKeywordOrRelax': return '試試換個關鍵詞或放寬篩選條件。';
+			case 'strings.collectionEditor.noMemosSelectedYet': return '還沒有選擇內容';
+			case 'strings.collectionEditor.selectedCount': return ({required Object count}) => '已選 ${count} 則';
+			case 'strings.collectionEditor.setCount': return ({required Object count}) => '已設定 ${count} 項';
+			case 'strings.collectionEditor.createAndAddMemoOne': return '建立並加入 1 則 memo';
+			case 'strings.collectionEditor.createAndAddMemos': return ({required Object count}) => '建立並加入 ${count} 則 memo';
+			case 'strings.collectionEditor.matchedCount': return ({required Object count}) => '已命中 ${count} 則';
+			case 'strings.collectionEditor.selectedPreview': return ({required Object items, required Object suffix}) => '已選：${items}${suffix}';
+			case 'strings.collectionEditor.listSeparator': return '、';
+			case 'strings.composeToolbarShared.draftBox': return '草稿箱';
+			case 'strings.desktopSettingsWindow.mainWindowUnavailablePleaseReopen': return '主視窗不可用，請從主視窗重新開啟設定視窗。';
+			case 'strings.desktopSettingsWindow.retry': return '重試';
+			case 'strings.desktopSettingsWindow.close': return '關閉';
+			case 'strings.desktopSettingsWindow.supportMemoflow': return '支援 MemoFlow';
+			case 'strings.draftBoxMemoCard.editDraft': return '編輯草稿';
+			case 'strings.draftBoxNavigation.theOriginalMemoCannotBe': return '原筆記暫時無法開啟，編輯草稿仍保留在草稿箱';
+			case 'strings.home.thisServerLimitsMemoLength': return '伺服器限制了單條筆記長度，請先調整服務端長度上限後再重試';
+			case 'strings.home.serverLimitChars': return ({required Object maxChars}) => '伺服器目前限制為 ${maxChars} 個字元，請先調整伺服端長度上限後再重試';
+			case 'strings.localModeSetup.localModeDataIsStored': return '本地模式資料將預設儲存在應用內部資料夾。';
+			case 'strings.memoEditor.saveEditDraft': return '儲存編輯草稿？';
+			case 'strings.memoEditor.thisMemoHasUnsavedChanges': return '這條筆記有未儲存的修改。你可以繼續編輯、放棄修改，或加入草稿箱稍後繼續。';
+			case 'strings.memoEditor.continueEditing': return '繼續編輯';
+			case 'strings.memoEditor.discardChanges': return '放棄修改';
+			case 'strings.memoEditor.addToDraftBox': return '加入草稿箱';
+			case 'strings.memoflowMigrationReceiver.drafts': return '草稿';
+			case 'strings.memoflowMigrationReceiver.draftAttachments': return '草稿附件';
+			case 'strings.memoflowMigrationReceiver.draftBox': return '草稿箱';
+			case 'strings.memoflowMigrationResult.drafts': return '草稿';
+			case 'strings.memoflowMigrationResult.draftAttachments': return '草稿附件';
+			case 'strings.memoflowMigrationResult.draftBox': return '草稿箱';
+			case 'strings.memoflowMigrationSender.draftBox': return '草稿箱';
+			case 'strings.memosList.openEditDraftsFromThe': return '請從草稿箱頁面開啟編輯草稿';
+			case 'strings.memosList.theOriginalMemoCannotBe': return '原筆記暫時無法開啟，編輯草稿仍保留在草稿箱';
+			case 'strings.memosList.dayFilterLabel': return ({required Object date}) => '日期: ${date}';
+			case 'strings.navigationMode.thisChangesTheHomeScreen': return '此設定會影響首頁導航樣式；返回首頁後可看到實際效果。';
+			case 'strings.navigationMode.useTheClassicHomeNavigation': return '使用經典首頁導航佈局。';
+			case 'strings.navigationMode.useTheBottomNavigationBar': return '使用底部導航欄，並可自定義左右入口。';
+			case 'strings.navigationMode.selectBottomBarModeBefore': return '選中底部導航欄後可自定義入口。';
+			case 'strings.noteInput.waitForAttachmentsToFinish': return '請等待附件準備完成，或先移除未完成的附件';
+			case 'strings.noteInput.openEditDraftsFromThe': return '請從草稿箱頁面開啟編輯草稿';
+			case 'strings.resources.unknown': return '未知';
+			case 'strings.resources.preview': return '預覽';
+			case 'strings.resources.name': return '名稱';
+			case 'strings.resources.type': return '類型';
+			case 'strings.resources.size': return '大小';
+			case 'strings.resources.date': return '日期';
+			case 'strings.resources.noMatchingAttachments': return '沒有匹配的附件';
+			case 'strings.resources.attachmentCount': return ({required Object count}) => '${count} 個附件';
+			case 'strings.serverSettings.memoMaximumBytes': return '筆記最大位元組';
+			case 'strings.serverSettings.bytes': return '位元組';
+			case 'strings.serverSettings.attachmentMaximumCapacity': return '附件最大容量';
+			case 'strings.serverSettings.refresh': return '重新整理';
+			case 'strings.serverSettings.enterAnIntegerGreaterThan': return '請輸入大於 0 的整數。';
+			case 'strings.serverSettings.allowedRange12147483647Bytes': return '可設定範圍󿆡-2147483647 位元組';
+			case 'strings.serverSettings.save': return '儲存';
+			case 'strings.serverSettings.theCurrentAccountCanRead': return '當前帳號可以檢視，但不能儲存此設定。';
+			case 'strings.serverSettings.serverSettingsAreUnavailableIn': return '本地文庫模式沒有可用的伺服器設定。';
+			case 'strings.serverSettings.thisSettingIsNotSupported': return '當前 Memos 版本不支援此設定。';
+			case 'strings.serverSettings.theCurrentAccountDoesNot': return '當前帳號沒有權限檢視或修改此設定。';
+			case 'strings.serverSettings.thisServerDoesNotExpose': return '當前伺服器未提供此設定介面。';
+			case 'strings.serverSettings.theServerReturnedAnInvalid': return '伺服器返回的設定格式無效。';
+			case 'strings.serverSettings.theServerReturnedANon': return '伺服器返回的限制值不是正整數。';
+			case 'strings.serverSettings.thisSettingCouldNotBe': return '暫時無法讀取此設定。';
+			case 'strings.serverSettings.saved': return '已儲存。';
+			case 'strings.serverSettings.thisMemosVersionCannotSave': return '當前 Memos 版本不支援儲存此設定。';
+			case 'strings.serverSettings.theCurrentAccountDoesNot2': return '當前帳號沒有權限儲存此設定。';
+			case 'strings.serverSettings.theServerCouldNotSave': return '伺服器暫時無法儲存此設定。';
+			case 'strings.serverSettings.saveFailed': return '儲存失敗。';
+			case 'strings.serverSettings.serverSettingsFailedToLoad': return '伺服器設定載入失敗。';
+			case 'strings.serverSettings.retry': return '重試';
+			case 'strings.serverSettings.serverSettings': return '伺服器設定';
+			case 'strings.serverSettings.currentServerLimit': return ({required Object value, required Object unit}) => '目前伺服器限制：${value} ${unit}';
+			case 'strings.settingsScreen.supportMemoflow': return '支援 MemoFlow';
+			case 'strings.stats.data': return '資料';
+			case 'strings.stats.calendar': return '日曆';
+			case 'strings.stats.noMemosOnThisDay': return '這一天還沒有筆記，可以點其他日期看看。';
+			case 'strings.stats.loading': return '載入中';
+			case 'strings.stats.memoCountLabel': return ({required Object count}) => '共 ${count} 則筆記';
+			case 'strings.stats.dateMemoCount': return ({required Object date, required Object count}) => '${date}  ·  ${count} 則筆記';
+			case 'strings.supportMemoflow.ifYouWantYouCan': return '如果你願意，可以請開發者喝一杯咖啡';
+			case 'strings.supportMemoflow.memoflowWillKeepItsCore': return 'MemoFlow 會盡量保持核心體驗的完整。你的讚賞會用於專案維護、版本更新，以及未來體驗的持續打磨。';
+			case 'strings.supportMemoflow.whySupport': return '為什麼讚賞';
+			case 'strings.supportMemoflow.supportIndependentDevelopmentAndMaintenance': return '支援獨立開發與後續維護';
+			case 'strings.supportMemoflow.helpTheProjectKeepImproving': return '幫助專案持續更新';
+			case 'strings.supportMemoflow.excessSupportWillHelpPublic': return '多餘支援將按計劃用於公益';
+			case 'strings.supportMemoflow.publicGoodNote': return '公益說明';
+			case 'strings.supportMemoflow.afterSupportIncomeCoversThe': return '當支援收入覆蓋當年的必要維護成本後，超出部分的 50% 將用於公益捐贈。';
+			case 'strings.supportMemoflow.viewPublicGoodRecords': return '檢視公益記錄';
+			case 'strings.supportMemoflow.supportTheDeveloper': return '讚賞開發者';
+			case 'strings.supportMemoflow.scanWithAlipayOnYour': return '使用手機支付寶掃碼完成讚賞。';
+			case 'strings.supportMemoflow.openSupportLink': return '開啟讚賞連結';
+			case 'strings.supportMemoflow.theQrCodeIsOnly': return 'QR Code僅用於自願讚賞，不影響基礎功能使用。';
+			case 'strings.supportMemoflow.whetherOrNotYouBecome': return '無論是否成為支持者，MemoFlow 的基礎記錄、整理和資料管理能力都會繼續保持可用。';
+			case 'strings.supportMemoflow.thankYouForSupportingMemoflow': return '感謝你願意支援 MemoFlow。';
+			case 'strings.supportMemoflow.supportIsFullyVoluntaryAnd': return '讚賞完全自願，不會影響 MemoFlow 基礎功能的正常使用。';
+			case 'strings.supportMemoflow.supportMemoflow': return '支援 MemoFlow';
+			case 'strings.vaultSecurityStatus.webdavRequestFailed': return 'WebDAV 請求失敗';
+			case 'strings.vaultSecurityStatus.retry': return '重試';
+			case 'strings.vaultSecurityStatus.cleanRemotePlaintext': return '清理遠端明文';
+			case 'strings.vaultSecurityStatus.legacyPlaintextFilesWereDetected': return '檢測到舊明文檔案，是否清理？';
+			case 'strings.vaultSecurityStatus.cancel': return '取消';
+			case 'strings.vaultSecurityStatus.confirm': return '確認';
+			case 'strings.vaultSecurityStatus.cleanExportPlaintext': return '清理匯出明文';
+			case 'strings.vaultSecurityStatus.legacyPlaintextExportWasDetected': return '檢測到舊明文匯出，是否清理？';
+			case 'strings.vaultSecurityStatus.noPlaintextFilesDetected': return '未檢測到明文檔案';
+			case 'strings.vaultSecurityStatus.remotePlaintextCleaned': return '遠端明文已清理';
+			case 'strings.vaultSecurityStatus.completeAnEncryptedExportUpload': return '請先完成加密匯出/上傳';
+			case 'strings.vaultSecurityStatus.noPlaintextExportDetected': return '未檢測到匯出明文';
+			case 'strings.vaultSecurityStatus.plaintextExportCleaned': return '匯出明文已清理';
+			case 'strings.vaultSecurityStatus.enterVaultPassword': return '請輸入 Vault 密碼';
+			case 'strings.vaultSecurityStatus.verifyVaultPassword': return '驗證 Vault 密碼';
+			case 'strings.vaultSecurityStatus.recoveryCodeIsNotStored': return '本機未儲存恢復碼';
+			case 'strings.vaultSecurityStatus.vaultRecoveryCode': return 'Vault 恢復碼';
+			case 'strings.vaultSecurityStatus.recoveryCodeCopied': return '恢復碼已複製';
+			case 'strings.vaultSecurityStatus.copy': return '複製';
+			case 'strings.vaultSecurityStatus.ok': return '確定';
+			case 'strings.vaultSecurityStatus.backupRestoreTest': return '備份恢復測試';
+			case 'strings.vaultSecurityStatus.quickVerify': return '快速驗證';
+			case 'strings.vaultSecurityStatus.decryptIndexAndSnapshotWithout': return '解密索引與快照，不落盤';
+			case 'strings.vaultSecurityStatus.fullRestoreAdvanced': return '完整恢復（高階）';
+			case 'strings.vaultSecurityStatus.decryptAllObjectsWithTemporary': return '解密全部物件並執行臨時寫入';
+			case 'strings.vaultSecurityStatus.backupVerifiedSuccessfully': return '備份驗證成功';
+			case 'strings.vaultSecurityStatus.localPlaintextCacheCleared': return '本地明文快取已清理';
+			case 'strings.vaultSecurityStatus.notRecorded': return '未記錄';
+			case 'strings.vaultSecurityStatus.vaultEnabled': return 'Vault 已啟用';
+			case 'strings.vaultSecurityStatus.yes': return '是';
+			case 'strings.vaultSecurityStatus.no': return '否';
+			case 'strings.vaultSecurityStatus.recoveryCode': return '恢復碼';
+			case 'strings.vaultSecurityStatus.verified': return '已驗證';
+			case 'strings.vaultSecurityStatus.notVerified': return '未驗證';
+			case 'strings.vaultSecurityStatus.remotePlaintext': return '遠端明文';
+			case 'strings.vaultSecurityStatus.notDetected': return '未檢測到';
+			case 'strings.vaultSecurityStatus.localPlaintextCache': return '本地明文快取';
+			case 'strings.vaultSecurityStatus.possible': return '可能存在';
+			case 'strings.vaultSecurityStatus.exportPlaintext': return '匯出路徑明文';
+			case 'strings.vaultSecurityStatus.detectedLegacy': return '檢測到（殘留）';
+			case 'strings.vaultSecurityStatus.detected': return '檢測到';
+			case 'strings.vaultSecurityStatus.lastExport': return '最近一次匯出';
+			case 'strings.vaultSecurityStatus.lastUpload': return '最近一次上傳';
+			case 'strings.vaultSecurityStatus.vaultSecurityStatus': return '安全狀態檢查';
+			case 'strings.vaultSecurityStatus.checking': return '正在檢測…';
+			case 'strings.vaultSecurityStatus.keepLocalPlaintextTemporarily': return '過渡期保留本地明文';
+			case 'strings.vaultSecurityStatus.forTransitionOnlyTurnOff': return '用於相容過渡期，建議確認後關閉';
+			case 'strings.vaultSecurityStatus.viewRecoveryCode': return '檢視恢復碼';
+			case 'strings.vaultSecurityStatus.cleanLocalPlaintext': return '清理本地明文';
+			case 'strings.vaultSecurityStatus.deprecatedDetected': return ({required Object count}) => '偵測到 ${count} 個';
+			case 'strings.voiceRecord.paused': return '已暫停';
+			case 'strings.voiceRecord.releaseToDiscardRecording': return '鬆開放棄錄音';
+			case 'strings.voiceRecord.releaseToLockRecording': return '鬆開鎖定自動錄音';
+			case 'strings.voiceRecord.recording': return '錄音中';
+			case 'strings.voiceRecord.locked': return '已鎖定';
+			case 'strings.voiceRecord.releaseToDiscard': return '鬆手放棄';
+			case 'strings.voiceRecord.releaseToDraft': return '鬆手轉草稿';
+			case 'strings.voiceRecord.readyToSave': return '錄音完成';
+			case 'strings.voiceRecord.lockedTapMicToFinish': return '已鎖定，點選麥克風結束';
+			case 'strings.voiceRecord.slideRightToLock': return '右滑鎖定';
+			case 'strings.voiceRecord.slideUpToLock': return '上滑鎖定';
+			case 'strings.voiceRecord.slideLeftToDiscard': return '左滑放棄';
+			case 'strings.voiceRecord.releaseToFinish': return '鬆手完成';
+			case 'strings.voiceRecord.slideRightToDraft': return '右滑轉草稿';
+			case 'strings.voiceRecord.pauseFailed': return ({required Object error}) => '暫停錄音失敗：${error}';
+			case 'strings.voiceRecord.resumeFailed': return ({required Object error}) => '繼續錄音失敗：${error}';
+			case 'strings.voiceRecord.maxDurationLabel': return ({required Object duration}) => '最長 ${duration}';
+			case 'strings.webdavSync.monthly': return '每月';
+			case 'strings.webdavSync.onAppOpen': return '每次開啟';
+			case 'strings.webdavSync.vaultPassword': return 'Vault 密碼';
+			case 'strings.webdavSync.enterVaultPassword': return '請輸入 Vault 密碼';
+			case 'strings.webdavSync.legacyBackupPassword': return '舊備份密碼';
+			case 'strings.webdavSync.enterLegacyBackupPassword': return '請輸入舊備份密碼';
+			case 'strings.webdavSync.existingVaultDetected': return '檢測到已有 Vault';
+			case 'strings.webdavSync.verifyVaultPassword': return '驗證 Vault 密碼';
+			case 'strings.webdavSync.useExistingPasswordToUnlock': return '使用已有密碼解鎖';
+			case 'strings.webdavSync.useRecoveryCode': return '使用恢復碼';
+			case 'strings.webdavSync.resetPasswordUsingRecoveryCode': return '通過恢復碼重置密碼';
+			case 'strings.webdavSync.cancel': return '取消';
+			case 'strings.webdavSync.vaultRecoveryCode': return 'Vault 恢復碼';
+			case 'strings.webdavSync.copyAndSaveTheRecovery': return '請複製並儲存恢復碼。丟失密碼時只能用恢復碼找回。';
+			case 'strings.webdavSync.iHaveSavedTheRecovery': return '我已儲存恢復碼';
+			case 'strings.webdavSync.recoveryCodeCopied': return '恢復碼已複製';
+			case 'strings.webdavSync.recoverVaultPassword': return '找回 Vault 密碼';
+			case 'strings.webdavSync.vaultPasswordReset': return 'Vault 密碼已重置';
+			case 'strings.webdavSync.applyToSubsequentSimilarFailures': return '對後續類似失敗應用此操作';
+			case 'strings.webdavSync.vaultSecurityStatusIsAvailable': return '安全狀態檢查僅適用於加密備份。';
+			case 'strings.webdavSync.enableAndSetAVault': return '請先在備份策略設定中啟用並設定 Vault 密碼。';
+			case 'strings.webdavSync.preparing': return '準備';
+			case 'strings.webdavSync.exportingLocal': return '匯出本地';
+			case 'strings.webdavSync.uploading': return '上傳';
+			case 'strings.webdavSync.writingManifest': return '寫入清單';
+			case 'strings.webdavSync.downloading': return '下載';
+			case 'strings.webdavSync.writing': return '寫入';
+			case 'strings.webdavSync.rebuildScan': return '重建/掃描';
+			case 'strings.webdavSync.completed': return '完成';
+			case 'strings.webdavSync.preparing2': return '正在準備';
+			case 'strings.webdavSync.exportingLocalData': return '正在匯出本地';
+			case 'strings.webdavSync.uploading2': return '正在上傳';
+			case 'strings.webdavSync.writingManifest2': return '正在寫入清單';
+			case 'strings.webdavSync.downloading2': return '正在下載';
+			case 'strings.webdavSync.writing2': return '正在寫入';
+			case 'strings.webdavSync.rebuildingScanningLocalLibrary': return '正在重建/掃描本地庫';
+			case 'strings.webdavSync.completed2': return '已完成';
+			case 'strings.webdavSync.config': return '配置';
+			case 'strings.webdavSync.manifest': return '清單';
+			case 'strings.webdavSync.files': return '檔案';
+			case 'strings.webdavSync.availableForEncryptedBackupOnly': return '僅適用於加密備份';
+			case 'strings.webdavSync.enabled': return '已啟用';
+			case 'strings.webdavSync.notEnabled': return '未啟用';
+			case 'strings.webdavSync.settingChangesSyncWebdavConfiguration': return '設定更改會同步 WebDAV 配置；筆記與附件需要單獨備份。';
+			case 'strings.webdavSync.backupStrategySettings': return '備份策略設定';
+			case 'strings.webdavSync.vaultSecurityStatus': return '安全狀態檢查';
+			case 'strings.webdavSync.stage': return '階段';
+			case 'strings.webdavSync.progress': return '進度';
+			case 'strings.webdavSync.detail': return '說明';
+			case 'strings.webdavSync.keepTheAppInForeground': return '備份/恢復需要保持前台，進入後台將自動暫停。';
+			case 'strings.webdavSync.pausedReturnToForegroundTo': return '已暫停：回到前台可繼續';
+			case 'strings.webdavSync.resume': return '繼續';
+			case 'strings.webdavSync.settingsBackupConflicts': return '設定備份衝突';
+			case 'strings.webdavSync.connectionWorksButCleanupOf': return '連線可用，但測試檔案清理失敗。';
+			case 'strings.webdavSync.connectionTestPassedWebdavIs': return '連線測試通過，WebDAV 可用。';
+			case 'strings.webdavSync.testConnection': return '測試連線';
+			case 'strings.webdavSync.enterBothUsernameAndPassword': return '請同時填寫使用者名稱和密碼，或均留空。';
+			case 'strings.webdavSync.encryptionRequired': return '需要加密';
+			case 'strings.webdavSync.fullConfigSensitiveRequiresEncrypted': return '“全部配置（敏感）”僅支援加密備份，請先切換為加密模式並設定密碼。';
+			case 'strings.webdavSync.backupMode': return '備份方式';
+			case 'strings.webdavSync.vaultPasswordMissing': return 'Vault 密碼未設定';
+			case 'strings.webdavSync.backupPasswordMissing': return '備份密碼未設定';
+			case 'strings.webdavSync.encryptedBackupRequiresAVault': return '加密備份需要設定 Vault 密碼，是否現在設定？';
+			case 'strings.webdavSync.encryptedBackupRequiresAPassword': return '加密備份需要設定密碼，是否現在設定？';
+			case 'strings.webdavSync.abandon': return '放棄設定';
+			case 'strings.webdavSync.setNow': return '去設定';
+			case 'strings.webdavSync.encrypted': return '加密';
+			case 'strings.webdavSync.plaintext': return '非加密（明文）';
+			case 'strings.webdavSync.backupContent': return '備份內容';
+			case 'strings.webdavSync.backupConfig': return '備份配置';
+			case 'strings.webdavSync.configScope': return '配置內容';
+			case 'strings.webdavSync.backupMemos': return '備份筆記';
+			case 'strings.webdavSync.setVaultPassword': return '設定 Vault 密碼';
+			case 'strings.webdavSync.setPassword': return '設定密碼';
+			case 'strings.webdavSync.set': return '已設定';
+			case 'strings.webdavSync.importedToWorkspace': return ({required Object name}) => '已匯入到本機工作區：${name}';
+			case 'strings.webdavSync.restoredFromWebdav': return ({required Object stamp}) => '從 WebDAV 還原 ${stamp}';
+			case 'strings.memoflowMigrationSendMethod.draftSummary': return ({required Object drafts, required Object attachments}) => '草稿 ${drafts} 則，草稿附件 ${attachments} 個';
 			default: return null;
 		}
 	}

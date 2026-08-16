@@ -67,12 +67,12 @@ class _VaultSecurityStatusScreenState
     }
     final message = error is SyncError
         ? presentSyncError(language: context.appLanguage, error: error)
-        : context.tr(zh: 'WebDAV 请求失败', en: 'WebDAV request failed');
+        : context.t.strings.vaultSecurityStatus.webdavRequestFailed;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
         action: SnackBarAction(
-          label: context.tr(zh: '重试', en: 'Retry'),
+          label: context.t.strings.vaultSecurityStatus.retry,
           onPressed: _loadStatus,
         ),
       ),
@@ -95,22 +95,19 @@ class _VaultSecurityStatusScreenState
                 context: context,
                 builder: (context) => AlertDialog(
                   title: Text(
-                    context.tr(zh: '清理远端明文', en: 'Clean remote plaintext'),
+                    context.t.strings.vaultSecurityStatus.cleanRemotePlaintext,
                   ),
                   content: Text(
-                    context.tr(
-                      zh: '检测到旧明文文件，是否清理？',
-                      en: 'Legacy plaintext files were detected. Clean them now?',
-                    ),
+                    context.t.strings.vaultSecurityStatus.legacyPlaintextFilesWereDetected,
                   ),
                   actions: [
                     TextButton(
                       onPressed: () => context.safePop(false),
-                      child: Text(context.tr(zh: '取消', en: 'Cancel')),
+                      child: Text(context.t.strings.vaultSecurityStatus.cancel),
                     ),
                     FilledButton(
                       onPressed: () => context.safePop(true),
-                      child: Text(context.tr(zh: '确认', en: 'Confirm')),
+                      child: Text(context.t.strings.vaultSecurityStatus.confirm),
                     ),
                   ],
                 ),
@@ -138,22 +135,19 @@ class _VaultSecurityStatusScreenState
             context: context,
             builder: (context) => AlertDialog(
               title: Text(
-                context.tr(zh: '清理导出明文', en: 'Clean export plaintext'),
+                context.t.strings.vaultSecurityStatus.cleanExportPlaintext,
               ),
               content: Text(
-                context.tr(
-                  zh: '检测到旧明文导出，是否清理？',
-                  en: 'Legacy plaintext export was detected. Clean it now?',
-                ),
+                context.t.strings.vaultSecurityStatus.legacyPlaintextExportWasDetected,
               ),
               actions: [
                 TextButton(
                   onPressed: () => context.safePop(false),
-                  child: Text(context.tr(zh: '取消', en: 'Cancel')),
+                  child: Text(context.t.strings.vaultSecurityStatus.cancel),
                 ),
                 FilledButton(
                   onPressed: () => context.safePop(true),
-                  child: Text(context.tr(zh: '确认', en: 'Confirm')),
+                  child: Text(context.t.strings.vaultSecurityStatus.confirm),
                 ),
               ],
             ),
@@ -173,14 +167,14 @@ class _VaultSecurityStatusScreenState
     if (cleaned == null) {
       showTopToast(
         context,
-        context.tr(zh: '未检测到明文文件', en: 'No plaintext files detected'),
+        context.t.strings.vaultSecurityStatus.noPlaintextFilesDetected,
       );
       return;
     }
     await _loadStatus();
     showTopToast(
       context,
-      context.tr(zh: '远端明文已清理', en: 'Remote plaintext cleaned'),
+      context.t.strings.vaultSecurityStatus.remotePlaintextCleaned,
     );
   }
 
@@ -192,24 +186,21 @@ class _VaultSecurityStatusScreenState
     if (result == WebDavExportCleanupStatus.blocked) {
       showTopToast(
         context,
-        context.tr(
-          zh: '请先完成加密导出/上传',
-          en: 'Complete an encrypted export/upload first',
-        ),
+        context.t.strings.vaultSecurityStatus.completeAnEncryptedExportUpload,
       );
       return;
     }
     if (result == WebDavExportCleanupStatus.notFound) {
       showTopToast(
         context,
-        context.tr(zh: '未检测到导出明文', en: 'No plaintext export detected'),
+        context.t.strings.vaultSecurityStatus.noPlaintextExportDetected,
       );
       return;
     }
     await _loadStatus();
     showTopToast(
       context,
-      context.tr(zh: '导出明文已清理', en: 'Plaintext export cleaned'),
+      context.t.strings.vaultSecurityStatus.plaintextExportCleaned,
     );
   }
 
@@ -224,10 +215,7 @@ class _VaultSecurityStatusScreenState
               autofocus: true,
               obscureText: true,
               decoration: InputDecoration(
-                hintText: context.tr(
-                  zh: '请输入 Vault 密码',
-                  en: 'Enter Vault password',
-                ),
+                hintText: context.t.strings.vaultSecurityStatus.enterVaultPassword,
               ),
               onChanged: (value) => password = value,
               onSubmitted: (_) => dialogContext.safePop(true),
@@ -235,11 +223,11 @@ class _VaultSecurityStatusScreenState
             actions: [
               TextButton(
                 onPressed: () => dialogContext.safePop(false),
-                child: Text(context.tr(zh: '取消', en: 'Cancel')),
+                child: Text(context.t.strings.vaultSecurityStatus.cancel),
               ),
               FilledButton(
                 onPressed: () => dialogContext.safePop(true),
-                child: Text(context.tr(zh: '确认', en: 'Confirm')),
+                child: Text(context.t.strings.vaultSecurityStatus.confirm),
               ),
             ],
           ),
@@ -285,7 +273,7 @@ class _VaultSecurityStatusScreenState
 
   Future<void> _handleViewRecoveryCode() async {
     final password = await _promptVaultPassword(
-      title: context.tr(zh: '验证 Vault 密码', en: 'Verify Vault password'),
+      title: context.t.strings.vaultSecurityStatus.verifyVaultPassword,
     );
     if (!mounted || password == null) return;
     final verified = await _verifyVaultPassword(password);
@@ -298,10 +286,7 @@ class _VaultSecurityStatusScreenState
     if (recovery == null || recovery.trim().isEmpty) {
       showTopToast(
         context,
-        context.tr(
-          zh: '本机未保存恢复码',
-          en: 'Recovery code is not stored on this device',
-        ),
+        context.t.strings.vaultSecurityStatus.recoveryCodeIsNotStored,
       );
       return;
     }
@@ -309,7 +294,7 @@ class _VaultSecurityStatusScreenState
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr(zh: 'Vault 恢复码', en: 'Vault recovery code')),
+        title: Text(context.t.strings.vaultSecurityStatus.vaultRecoveryCode),
         content: SelectableText(
           recovery,
           style: const TextStyle(
@@ -327,16 +312,16 @@ class _VaultSecurityStatusScreenState
               ScaffoldMessenger.of(dialogContext).showSnackBar(
                 SnackBar(
                   content: Text(
-                    context.tr(zh: '恢复码已复制', en: 'Recovery code copied'),
+                    context.t.strings.vaultSecurityStatus.recoveryCodeCopied,
                   ),
                 ),
               );
             },
-            child: Text(context.tr(zh: '复制', en: 'Copy')),
+            child: Text(context.t.strings.vaultSecurityStatus.copy),
           ),
           FilledButton(
             onPressed: () => dialogContext.safePop(),
-            child: Text(context.tr(zh: '确定', en: 'OK')),
+            child: Text(context.t.strings.vaultSecurityStatus.ok),
           ),
         ],
       ),
@@ -347,29 +332,23 @@ class _VaultSecurityStatusScreenState
     final mode = await showDialog<_BackupTestMode>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(context.tr(zh: '备份恢复测试', en: 'Backup restore test')),
+        title: Text(context.t.strings.vaultSecurityStatus.backupRestoreTest),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              title: Text(context.tr(zh: '快速验证', en: 'Quick verify')),
+              title: Text(context.t.strings.vaultSecurityStatus.quickVerify),
               subtitle: Text(
-                context.tr(
-                  zh: '解密索引与快照，不落盘',
-                  en: 'Decrypt index and snapshot without writing files',
-                ),
+                context.t.strings.vaultSecurityStatus.decryptIndexAndSnapshotWithout,
               ),
               onTap: () => Navigator.of(context).pop(_BackupTestMode.quick),
             ),
             ListTile(
               title: Text(
-                context.tr(zh: '完整恢复（高级）', en: 'Full restore (advanced)'),
+                context.t.strings.vaultSecurityStatus.fullRestoreAdvanced,
               ),
               subtitle: Text(
-                context.tr(
-                  zh: '解密全部对象并执行临时写入',
-                  en: 'Decrypt all objects with temporary writes',
-                ),
+                context.t.strings.vaultSecurityStatus.decryptAllObjectsWithTemporary,
               ),
               onTap: () => Navigator.of(context).pop(_BackupTestMode.deep),
             ),
@@ -385,7 +364,7 @@ class _VaultSecurityStatusScreenState
       password = stored;
     } else {
       password = await _promptVaultPassword(
-        title: context.tr(zh: '请输入 Vault 密码', en: 'Enter Vault password'),
+        title: context.t.strings.vaultSecurityStatus.enterVaultPassword,
       );
     }
     if (!mounted || password == null || password.trim().isEmpty) return;
@@ -400,7 +379,7 @@ class _VaultSecurityStatusScreenState
     if (error == null) {
       showTopToast(
         context,
-        context.tr(zh: '备份验证成功', en: 'Backup verified successfully'),
+        context.t.strings.vaultSecurityStatus.backupVerifiedSuccessfully,
       );
       return;
     }
@@ -423,13 +402,13 @@ class _VaultSecurityStatusScreenState
     _setLocalPlainCache(false);
     showTopToast(
       context,
-      context.tr(zh: '本地明文缓存已清理', en: 'Local plaintext cache cleared'),
+      context.t.strings.vaultSecurityStatus.localPlaintextCacheCleared,
     );
   }
 
   String _formatTimeLabel(String? raw) {
     if (raw == null || raw.trim().isEmpty) {
-      return context.tr(zh: '未记录', en: 'Not recorded');
+      return context.t.strings.vaultSecurityStatus.notRecorded;
     }
     final parsed = DateTime.tryParse(raw);
     if (parsed == null) return raw;
@@ -453,55 +432,52 @@ class _VaultSecurityStatusScreenState
     final exportPlainDeprecated = exportStatus?.plainDeprecated ?? false;
     final statusEntries = <_StatusEntry>[
       _StatusEntry(
-        label: context.tr(zh: 'Vault 已启用', en: 'Vault enabled'),
+        label: context.t.strings.vaultSecurityStatus.vaultEnabled,
         value: vaultEnabled
-            ? context.tr(zh: '是', en: 'Yes')
-            : context.tr(zh: '否', en: 'No'),
+            ? context.t.strings.vaultSecurityStatus.yes
+            : context.t.strings.vaultSecurityStatus.no,
         status: vaultEnabled ? _StatusKind.good : _StatusKind.warn,
       ),
       _StatusEntry(
-        label: context.tr(zh: '恢复码', en: 'Recovery code'),
+        label: context.t.strings.vaultSecurityStatus.recoveryCode,
         value: recoveryVerified
-            ? context.tr(zh: '已验证', en: 'Verified')
-            : context.tr(zh: '未验证', en: 'Not verified'),
+            ? context.t.strings.vaultSecurityStatus.verified
+            : context.t.strings.vaultSecurityStatus.notVerified,
         status: recoveryVerified ? _StatusKind.good : _StatusKind.warn,
       ),
       _StatusEntry(
-        label: context.tr(zh: '远端明文', en: 'Remote plaintext'),
+        label: context.t.strings.vaultSecurityStatus.remotePlaintext,
         value: deprecatedCount == 0
-            ? context.tr(zh: '未检测到', en: 'Not detected')
-            : context.tr(
-                zh: '检测到 $deprecatedCount 个',
-                en: '$deprecatedCount detected',
-              ),
+            ? context.t.strings.vaultSecurityStatus.notDetected
+            : context.t.strings.vaultSecurityStatus.deprecatedDetected(count: deprecatedCount),
         status: deprecatedCount == 0 ? _StatusKind.good : _StatusKind.warn,
       ),
       _StatusEntry(
-        label: context.tr(zh: '本地明文缓存', en: 'Local plaintext cache'),
+        label: context.t.strings.vaultSecurityStatus.localPlaintextCache,
         value: hasLocalPlainCache
-            ? context.tr(zh: '可能存在', en: 'Possible')
-            : context.tr(zh: '未检测到', en: 'Not detected'),
+            ? context.t.strings.vaultSecurityStatus.possible
+            : context.t.strings.vaultSecurityStatus.notDetected,
         status: hasLocalPlainCache ? _StatusKind.warn : _StatusKind.good,
       ),
       if (exportPathAvailable) ...[
         _StatusEntry(
-          label: context.tr(zh: '导出路径明文', en: 'Export plaintext'),
+          label: context.t.strings.vaultSecurityStatus.exportPlaintext,
           value: exportPlainDetected
               ? exportPlainDeprecated
-                    ? context.tr(zh: '检测到（残留）', en: 'Detected (legacy)')
-                    : context.tr(zh: '检测到', en: 'Detected')
-              : context.tr(zh: '未检测到', en: 'Not detected'),
+                    ? context.t.strings.vaultSecurityStatus.detectedLegacy
+                    : context.t.strings.vaultSecurityStatus.detected
+              : context.t.strings.vaultSecurityStatus.notDetected,
           status: exportPlainDetected ? _StatusKind.warn : _StatusKind.good,
         ),
         _StatusEntry(
-          label: context.tr(zh: '最近一次导出', en: 'Last export'),
+          label: context.t.strings.vaultSecurityStatus.lastExport,
           value: _formatTimeLabel(exportStatus?.lastExportSuccessAt),
           status: (exportStatus?.lastExportSuccessAt ?? '').isNotEmpty
               ? _StatusKind.good
               : _StatusKind.warn,
         ),
         _StatusEntry(
-          label: context.tr(zh: '最近一次上传', en: 'Last upload'),
+          label: context.t.strings.vaultSecurityStatus.lastUpload,
           value: _formatTimeLabel(exportStatus?.lastUploadSuccessAt),
           status: (exportStatus?.lastUploadSuccessAt ?? '').isNotEmpty
               ? _StatusKind.good
@@ -511,14 +487,14 @@ class _VaultSecurityStatusScreenState
     ];
 
     return SettingsPage(
-      title: Text(context.tr(zh: '安全状态检查', en: 'Vault security status')),
+      title: Text(context.t.strings.vaultSecurityStatus.vaultSecurityStatus),
       children: [
         SettingsSection(
           children: [
             for (final entry in statusEntries) _VaultStatusRow(entry: entry),
             if (_loading)
               _VaultLoadingRow(
-                label: context.tr(zh: '正在检测…', en: 'Checking…'),
+                label: context.t.strings.vaultSecurityStatus.checking,
               ),
           ],
         ),
@@ -526,14 +502,8 @@ class _VaultSecurityStatusScreenState
         SettingsSection(
           children: [
             SettingsToggleRow(
-              label: context.tr(
-                zh: '过渡期保留本地明文',
-                en: 'Keep local plaintext temporarily',
-              ),
-              description: context.tr(
-                zh: '用于兼容过渡期，建议确认后关闭',
-                en: 'For transition only. Turn off after verification.',
-              ),
+              label: context.t.strings.vaultSecurityStatus.keepLocalPlaintextTemporarily,
+              description: context.t.strings.vaultSecurityStatus.forTransitionOnlyTurnOff,
               value: hasLocalPlainCache,
               onChanged: vaultEnabled ? _setLocalPlainCache : null,
             ),
@@ -545,30 +515,30 @@ class _VaultSecurityStatusScreenState
           runSpacing: 8,
           children: [
             _VaultActionButton(
-              label: context.tr(zh: '查看恢复码', en: 'View recovery code'),
+              label: context.t.strings.vaultSecurityStatus.viewRecoveryCode,
               icon: Icons.visibility_outlined,
               onPressed: vaultEnabled ? _handleViewRecoveryCode : null,
             ),
             _VaultActionButton(
-              label: context.tr(zh: '清理远端明文', en: 'Clean remote plaintext'),
+              label: context.t.strings.vaultSecurityStatus.cleanRemotePlaintext,
               icon: Icons.delete_outline,
               onPressed: deprecatedCount == 0 ? null : _handleCleanRemotePlain,
             ),
             if (exportPathAvailable)
               _VaultActionButton(
-                label: context.tr(zh: '清理导出明文', en: 'Clean export plaintext'),
+                label: context.t.strings.vaultSecurityStatus.cleanExportPlaintext,
                 icon: Icons.delete_sweep_outlined,
                 onPressed: exportPlainDetected ? _handleCleanExportPlain : null,
               ),
             _VaultActionButton(
-              label: context.tr(zh: '清理本地明文', en: 'Clean local plaintext'),
+              label: context.t.strings.vaultSecurityStatus.cleanLocalPlaintext,
               icon: Icons.cleaning_services_outlined,
               onPressed: hasLocalPlainCache
                   ? _handleClearLocalPlainCache
                   : null,
             ),
             _VaultActionButton(
-              label: context.tr(zh: '备份恢复测试', en: 'Backup restore test'),
+              label: context.t.strings.vaultSecurityStatus.backupRestoreTest,
               icon: Icons.shield_outlined,
               onPressed: vaultEnabled ? _handleBackupTest : null,
               variant: PlatformPrimaryActionVariant.filled,
