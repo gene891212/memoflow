@@ -2580,6 +2580,13 @@ aiAnalysisPreview:
   embeddingsFailed: "向量失敗數"
   theCandidateSetExceededThe: "候選集超過上限，當前預覽為取樣結果。"
   noEvidenceSnippetsAreAvailable: "當前沒有可展示的證據片段。"
+  visibilityPrivate: "私密"
+  visibilityProtected: "受保護"
+  visibilityPublic: "公開"
+  embeddingReady: "已就緒"
+  embeddingPending: "處理中"
+  embeddingFailed: "失敗"
+  embeddingStale: "已失效"
 
 aiInsightPromptEditor:
   newCustomTemplate: "新建自定義模板"
@@ -2845,3 +2852,19 @@ aiAnalysis:
   findPassagesAboutCalmingRecovery: "找出讓你緩和、恢復、安定、重建秩序的因素。"
   findPassagesAboutEmotionalRelationship: "找出與情緒有關的人際關係、反覆出現的人和互動主題。"
   theEmbeddingModelFailed5: "向量模型已經連續 5 次請求失敗，我先幫你停下來了。請檢查 embedding 模型、Base URL 和 API Key 是否正確，然後再試一次。"
+
+
+aiInsightHistory:
+  title: "歷史思考"
+  openFailed: "這則歷史暫時打不開。"
+  staleLabel: "筆記已更新"
+  visibilityPublic: "公開"
+  visibilityPrivate: "私密"
+  visibilityProtected: "受保護"
+
+memoflowMigrationRuntime:
+  creatingSession: "正在建立接收工作階段…"
+  waitingForSender: "等待傳送方連線…"
+  proposalRejected: "接收方已拒絕本次遷移。"
+  proposalReceived: "已收到遷移提案，請確認匯入方式。"
+  importedWorkspaceName: "來自 $sender 的遷移 $time"

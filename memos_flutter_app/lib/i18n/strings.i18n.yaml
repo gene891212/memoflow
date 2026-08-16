@@ -2579,6 +2579,13 @@ aiAnalysisPreview:
   embeddingsFailed: "Embeddings failed"
   theCandidateSetExceededThe: "The candidate set exceeded the limit, so this preview is sampled."
   noEvidenceSnippetsAreAvailable: "No evidence snippets are available yet."
+  visibilityPrivate: "Private"
+  visibilityProtected: "Protected"
+  visibilityPublic: "Public"
+  embeddingReady: "Ready"
+  embeddingPending: "Pending"
+  embeddingFailed: "Failed"
+  embeddingStale: "Stale"
 
 aiInsightPromptEditor:
   newCustomTemplate: "New Custom Template"
@@ -2844,3 +2851,19 @@ aiAnalysis:
   findPassagesAboutCalmingRecovery: "Find passages about calming, recovery, stability, and restoring balance."
   findPassagesAboutEmotionalRelationship: "Find passages about emotional relationship themes, recurring people, and interaction patterns."
   theEmbeddingModelFailed5: "The embedding model failed 5 times in a row, so I stopped further requests. Please check the embedding model, base URL, and API key, then try again."
+
+
+aiInsightHistory:
+  title: "Insight History"
+  openFailed: "This history entry cannot be opened right now."
+  staleLabel: "Notes updated"
+  visibilityPublic: "Public"
+  visibilityPrivate: "Private"
+  visibilityProtected: "Protected"
+
+memoflowMigrationRuntime:
+  creatingSession: "Creating receive session…"
+  waitingForSender: "Waiting for the sender to connect…"
+  proposalRejected: "The receiver rejected this migration."
+  proposalReceived: "Migration proposal received. Confirm the import mode."
+  importedWorkspaceName: "Migration from $sender $time"

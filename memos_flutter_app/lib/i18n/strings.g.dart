@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 16547 (2363 per locale)
+/// Strings: 16601 (2371 per locale)
 ///
-/// Built on 2026-08-16 at 18:21 UTC
+/// Built on 2026-08-16 at 18:27 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -219,6 +219,8 @@ class _StringsStringsEn {
 	late final _StringsStringsRandomWalkEn randomWalk = _StringsStringsRandomWalkEn._(_root);
 	late final _StringsStringsAiProviderTemplatesEn aiProviderTemplates = _StringsStringsAiProviderTemplatesEn._(_root);
 	late final _StringsStringsAiAnalysisEn aiAnalysis = _StringsStringsAiAnalysisEn._(_root);
+	late final _StringsStringsAiInsightHistoryEn aiInsightHistory = _StringsStringsAiInsightHistoryEn._(_root);
+	late final _StringsStringsMemoflowMigrationRuntimeEn memoflowMigrationRuntime = _StringsStringsMemoflowMigrationRuntimeEn._(_root);
 }
 
 // Path: strings.common
@@ -2609,6 +2611,13 @@ class _StringsStringsAiAnalysisPreviewEn {
 	String get embeddingsFailed => 'Embeddings failed';
 	String get theCandidateSetExceededThe => 'The candidate set exceeded the limit, so this preview is sampled.';
 	String get noEvidenceSnippetsAreAvailable => 'No evidence snippets are available yet.';
+	String get visibilityPrivate => 'Private';
+	String get visibilityProtected => 'Protected';
+	String get visibilityPublic => 'Public';
+	String get embeddingReady => 'Ready';
+	String get embeddingPending => 'Pending';
+	String get embeddingFailed => 'Failed';
+	String get embeddingStale => 'Stale';
 }
 
 // Path: strings.aiInsightPromptEditor
@@ -2972,6 +2981,35 @@ class _StringsStringsAiAnalysisEn {
 	String get findPassagesAboutCalmingRecovery => 'Find passages about calming, recovery, stability, and restoring balance.';
 	String get findPassagesAboutEmotionalRelationship => 'Find passages about emotional relationship themes, recurring people, and interaction patterns.';
 	String get theEmbeddingModelFailed5 => 'The embedding model failed 5 times in a row, so I stopped further requests. Please check the embedding model, base URL, and API key, then try again.';
+}
+
+// Path: strings.aiInsightHistory
+class _StringsStringsAiInsightHistoryEn {
+	_StringsStringsAiInsightHistoryEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get title => 'Insight History';
+	String get openFailed => 'This history entry cannot be opened right now.';
+	String get staleLabel => 'Notes updated';
+	String get visibilityPublic => 'Public';
+	String get visibilityPrivate => 'Private';
+	String get visibilityProtected => 'Protected';
+}
+
+// Path: strings.memoflowMigrationRuntime
+class _StringsStringsMemoflowMigrationRuntimeEn {
+	_StringsStringsMemoflowMigrationRuntimeEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get creatingSession => 'Creating receive session…';
+	String get waitingForSender => 'Waiting for the sender to connect…';
+	String get proposalRejected => 'The receiver rejected this migration.';
+	String get proposalReceived => 'Migration proposal received. Confirm the import mode.';
+	String importedWorkspaceName({required Object sender, required Object time}) => 'Migration from ${sender} ${time}';
 }
 
 // Path: strings.login.mode
@@ -14804,6 +14842,8 @@ class _StringsStringsZhHans extends _StringsStringsEn {
 	@override late final _StringsStringsRandomWalkZhHans randomWalk = _StringsStringsRandomWalkZhHans._(_root);
 	@override late final _StringsStringsAiProviderTemplatesZhHans aiProviderTemplates = _StringsStringsAiProviderTemplatesZhHans._(_root);
 	@override late final _StringsStringsAiAnalysisZhHans aiAnalysis = _StringsStringsAiAnalysisZhHans._(_root);
+	@override late final _StringsStringsAiInsightHistoryZhHans aiInsightHistory = _StringsStringsAiInsightHistoryZhHans._(_root);
+	@override late final _StringsStringsMemoflowMigrationRuntimeZhHans memoflowMigrationRuntime = _StringsStringsMemoflowMigrationRuntimeZhHans._(_root);
 }
 
 // Path: strings.common
@@ -17194,6 +17234,13 @@ class _StringsStringsAiAnalysisPreviewZhHans extends _StringsStringsAiAnalysisPr
 	@override String get embeddingsFailed => '向量失败数';
 	@override String get theCandidateSetExceededThe => '候选集超过上限，当前预览为采样结果。';
 	@override String get noEvidenceSnippetsAreAvailable => '当前没有可展示的证据片段。';
+	@override String get visibilityPrivate => '私密';
+	@override String get visibilityProtected => '受保护';
+	@override String get visibilityPublic => '公开';
+	@override String get embeddingReady => '已就绪';
+	@override String get embeddingPending => '处理中';
+	@override String get embeddingFailed => '失败';
+	@override String get embeddingStale => '已失效';
 }
 
 // Path: strings.aiInsightPromptEditor
@@ -17557,6 +17604,35 @@ class _StringsStringsAiAnalysisZhHans extends _StringsStringsAiAnalysisEn {
 	@override String get findPassagesAboutCalmingRecovery => '找出让你缓和、恢复、安定、重建秩序的因素。';
 	@override String get findPassagesAboutEmotionalRelationship => '找出与情绪有关的人际关系、反复出现的人和互动主题。';
 	@override String get theEmbeddingModelFailed5 => '向量模型已经连续 5 次请求失败，我先帮你停下来了。请检查 embedding 模型、Base URL 和 API Key 是否正确，然后再试一次。';
+}
+
+// Path: strings.aiInsightHistory
+class _StringsStringsAiInsightHistoryZhHans extends _StringsStringsAiInsightHistoryEn {
+	_StringsStringsAiInsightHistoryZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '历史思考';
+	@override String get openFailed => '这条历史暂时打不开。';
+	@override String get staleLabel => '笔记已更新';
+	@override String get visibilityPublic => '公开';
+	@override String get visibilityPrivate => '私密';
+	@override String get visibilityProtected => '受保护';
+}
+
+// Path: strings.memoflowMigrationRuntime
+class _StringsStringsMemoflowMigrationRuntimeZhHans extends _StringsStringsMemoflowMigrationRuntimeEn {
+	_StringsStringsMemoflowMigrationRuntimeZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get creatingSession => '正在创建接收会话…';
+	@override String get waitingForSender => '等待发送方连接…';
+	@override String get proposalRejected => '接收方已拒绝本次迁移。';
+	@override String get proposalReceived => '已收到迁移提案，请确认导入方式。';
+	@override String importedWorkspaceName({required Object sender, required Object time}) => '来自 ${sender} 的迁移 ${time}';
 }
 
 // Path: strings.login.mode
@@ -18533,6 +18609,8 @@ class _StringsStringsZhHantTw extends _StringsStringsEn {
 	@override late final _StringsStringsRandomWalkZhHantTw randomWalk = _StringsStringsRandomWalkZhHantTw._(_root);
 	@override late final _StringsStringsAiProviderTemplatesZhHantTw aiProviderTemplates = _StringsStringsAiProviderTemplatesZhHantTw._(_root);
 	@override late final _StringsStringsAiAnalysisZhHantTw aiAnalysis = _StringsStringsAiAnalysisZhHantTw._(_root);
+	@override late final _StringsStringsAiInsightHistoryZhHantTw aiInsightHistory = _StringsStringsAiInsightHistoryZhHantTw._(_root);
+	@override late final _StringsStringsMemoflowMigrationRuntimeZhHantTw memoflowMigrationRuntime = _StringsStringsMemoflowMigrationRuntimeZhHantTw._(_root);
 }
 
 // Path: strings.common
@@ -20923,6 +21001,13 @@ class _StringsStringsAiAnalysisPreviewZhHantTw extends _StringsStringsAiAnalysis
 	@override String get embeddingsFailed => '向量失敗數';
 	@override String get theCandidateSetExceededThe => '候選集超過上限，當前預覽為取樣結果。';
 	@override String get noEvidenceSnippetsAreAvailable => '當前沒有可展示的證據片段。';
+	@override String get visibilityPrivate => '私密';
+	@override String get visibilityProtected => '受保護';
+	@override String get visibilityPublic => '公開';
+	@override String get embeddingReady => '已就緒';
+	@override String get embeddingPending => '處理中';
+	@override String get embeddingFailed => '失敗';
+	@override String get embeddingStale => '已失效';
 }
 
 // Path: strings.aiInsightPromptEditor
@@ -21286,6 +21371,35 @@ class _StringsStringsAiAnalysisZhHantTw extends _StringsStringsAiAnalysisEn {
 	@override String get findPassagesAboutCalmingRecovery => '找出讓你緩和、恢復、安定、重建秩序的因素。';
 	@override String get findPassagesAboutEmotionalRelationship => '找出與情緒有關的人際關係、反覆出現的人和互動主題。';
 	@override String get theEmbeddingModelFailed5 => '向量模型已經連續 5 次請求失敗，我先幫你停下來了。請檢查 embedding 模型、Base URL 和 API Key 是否正確，然後再試一次。';
+}
+
+// Path: strings.aiInsightHistory
+class _StringsStringsAiInsightHistoryZhHantTw extends _StringsStringsAiInsightHistoryEn {
+	_StringsStringsAiInsightHistoryZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '歷史思考';
+	@override String get openFailed => '這則歷史暫時打不開。';
+	@override String get staleLabel => '筆記已更新';
+	@override String get visibilityPublic => '公開';
+	@override String get visibilityPrivate => '私密';
+	@override String get visibilityProtected => '受保護';
+}
+
+// Path: strings.memoflowMigrationRuntime
+class _StringsStringsMemoflowMigrationRuntimeZhHantTw extends _StringsStringsMemoflowMigrationRuntimeEn {
+	_StringsStringsMemoflowMigrationRuntimeZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get creatingSession => '正在建立接收工作階段…';
+	@override String get waitingForSender => '等待傳送方連線…';
+	@override String get proposalRejected => '接收方已拒絕本次遷移。';
+	@override String get proposalReceived => '已收到遷移提案，請確認匯入方式。';
+	@override String importedWorkspaceName({required Object sender, required Object time}) => '來自 ${sender} 的遷移 ${time}';
 }
 
 // Path: strings.login.mode
@@ -24640,6 +24754,13 @@ extension on Translations {
 			case 'strings.aiAnalysisPreview.embeddingsFailed': return 'Embeddings failed';
 			case 'strings.aiAnalysisPreview.theCandidateSetExceededThe': return 'The candidate set exceeded the limit, so this preview is sampled.';
 			case 'strings.aiAnalysisPreview.noEvidenceSnippetsAreAvailable': return 'No evidence snippets are available yet.';
+			case 'strings.aiAnalysisPreview.visibilityPrivate': return 'Private';
+			case 'strings.aiAnalysisPreview.visibilityProtected': return 'Protected';
+			case 'strings.aiAnalysisPreview.visibilityPublic': return 'Public';
+			case 'strings.aiAnalysisPreview.embeddingReady': return 'Ready';
+			case 'strings.aiAnalysisPreview.embeddingPending': return 'Pending';
+			case 'strings.aiAnalysisPreview.embeddingFailed': return 'Failed';
+			case 'strings.aiAnalysisPreview.embeddingStale': return 'Stale';
 			case 'strings.aiInsightPromptEditor.newCustomTemplate': return 'New Custom Template';
 			case 'strings.aiInsightPromptEditor.editCustomTemplate': return 'Edit Custom Template';
 			case 'strings.aiInsightPromptEditor.setTheTitleNoteIcon': return 'Set the title, note, icon, and prompt so you can quickly recognize this template.';
@@ -24877,6 +24998,17 @@ extension on Translations {
 			case 'strings.aiAnalysis.findPassagesAboutCalmingRecovery': return 'Find passages about calming, recovery, stability, and restoring balance.';
 			case 'strings.aiAnalysis.findPassagesAboutEmotionalRelationship': return 'Find passages about emotional relationship themes, recurring people, and interaction patterns.';
 			case 'strings.aiAnalysis.theEmbeddingModelFailed5': return 'The embedding model failed 5 times in a row, so I stopped further requests. Please check the embedding model, base URL, and API key, then try again.';
+			case 'strings.aiInsightHistory.title': return 'Insight History';
+			case 'strings.aiInsightHistory.openFailed': return 'This history entry cannot be opened right now.';
+			case 'strings.aiInsightHistory.staleLabel': return 'Notes updated';
+			case 'strings.aiInsightHistory.visibilityPublic': return 'Public';
+			case 'strings.aiInsightHistory.visibilityPrivate': return 'Private';
+			case 'strings.aiInsightHistory.visibilityProtected': return 'Protected';
+			case 'strings.memoflowMigrationRuntime.creatingSession': return 'Creating receive session…';
+			case 'strings.memoflowMigrationRuntime.waitingForSender': return 'Waiting for the sender to connect…';
+			case 'strings.memoflowMigrationRuntime.proposalRejected': return 'The receiver rejected this migration.';
+			case 'strings.memoflowMigrationRuntime.proposalReceived': return 'Migration proposal received. Confirm the import mode.';
+			case 'strings.memoflowMigrationRuntime.importedWorkspaceName': return ({required Object sender, required Object time}) => 'Migration from ${sender} ${time}';
 			default: return null;
 		}
 	}
@@ -35825,6 +35957,13 @@ extension on _StringsZhHans {
 			case 'strings.aiAnalysisPreview.embeddingsFailed': return '向量失败数';
 			case 'strings.aiAnalysisPreview.theCandidateSetExceededThe': return '候选集超过上限，当前预览为采样结果。';
 			case 'strings.aiAnalysisPreview.noEvidenceSnippetsAreAvailable': return '当前没有可展示的证据片段。';
+			case 'strings.aiAnalysisPreview.visibilityPrivate': return '私密';
+			case 'strings.aiAnalysisPreview.visibilityProtected': return '受保护';
+			case 'strings.aiAnalysisPreview.visibilityPublic': return '公开';
+			case 'strings.aiAnalysisPreview.embeddingReady': return '已就绪';
+			case 'strings.aiAnalysisPreview.embeddingPending': return '处理中';
+			case 'strings.aiAnalysisPreview.embeddingFailed': return '失败';
+			case 'strings.aiAnalysisPreview.embeddingStale': return '已失效';
 			case 'strings.aiInsightPromptEditor.newCustomTemplate': return '新建自定义模板';
 			case 'strings.aiInsightPromptEditor.editCustomTemplate': return '编辑自定义模板';
 			case 'strings.aiInsightPromptEditor.setTheTitleNoteIcon': return '设置标题、说明、图标和提示词，方便你区分这个模板的用途。';
@@ -36062,6 +36201,17 @@ extension on _StringsZhHans {
 			case 'strings.aiAnalysis.findPassagesAboutCalmingRecovery': return '找出让你缓和、恢复、安定、重建秩序的因素。';
 			case 'strings.aiAnalysis.findPassagesAboutEmotionalRelationship': return '找出与情绪有关的人际关系、反复出现的人和互动主题。';
 			case 'strings.aiAnalysis.theEmbeddingModelFailed5': return '向量模型已经连续 5 次请求失败，我先帮你停下来了。请检查 embedding 模型、Base URL 和 API Key 是否正确，然后再试一次。';
+			case 'strings.aiInsightHistory.title': return '历史思考';
+			case 'strings.aiInsightHistory.openFailed': return '这条历史暂时打不开。';
+			case 'strings.aiInsightHistory.staleLabel': return '笔记已更新';
+			case 'strings.aiInsightHistory.visibilityPublic': return '公开';
+			case 'strings.aiInsightHistory.visibilityPrivate': return '私密';
+			case 'strings.aiInsightHistory.visibilityProtected': return '受保护';
+			case 'strings.memoflowMigrationRuntime.creatingSession': return '正在创建接收会话…';
+			case 'strings.memoflowMigrationRuntime.waitingForSender': return '等待发送方连接…';
+			case 'strings.memoflowMigrationRuntime.proposalRejected': return '接收方已拒绝本次迁移。';
+			case 'strings.memoflowMigrationRuntime.proposalReceived': return '已收到迁移提案，请确认导入方式。';
+			case 'strings.memoflowMigrationRuntime.importedWorkspaceName': return ({required Object sender, required Object time}) => '来自 ${sender} 的迁移 ${time}';
 			default: return null;
 		}
 	}
@@ -38534,6 +38684,13 @@ extension on _StringsZhHantTw {
 			case 'strings.aiAnalysisPreview.embeddingsFailed': return '向量失敗數';
 			case 'strings.aiAnalysisPreview.theCandidateSetExceededThe': return '候選集超過上限，當前預覽為取樣結果。';
 			case 'strings.aiAnalysisPreview.noEvidenceSnippetsAreAvailable': return '當前沒有可展示的證據片段。';
+			case 'strings.aiAnalysisPreview.visibilityPrivate': return '私密';
+			case 'strings.aiAnalysisPreview.visibilityProtected': return '受保護';
+			case 'strings.aiAnalysisPreview.visibilityPublic': return '公開';
+			case 'strings.aiAnalysisPreview.embeddingReady': return '已就緒';
+			case 'strings.aiAnalysisPreview.embeddingPending': return '處理中';
+			case 'strings.aiAnalysisPreview.embeddingFailed': return '失敗';
+			case 'strings.aiAnalysisPreview.embeddingStale': return '已失效';
 			case 'strings.aiInsightPromptEditor.newCustomTemplate': return '新建自定義模板';
 			case 'strings.aiInsightPromptEditor.editCustomTemplate': return '編輯自定義模板';
 			case 'strings.aiInsightPromptEditor.setTheTitleNoteIcon': return '設定標題、說明、圖示和提示詞，方便你區分這個模板的用途。';
@@ -38771,6 +38928,17 @@ extension on _StringsZhHantTw {
 			case 'strings.aiAnalysis.findPassagesAboutCalmingRecovery': return '找出讓你緩和、恢復、安定、重建秩序的因素。';
 			case 'strings.aiAnalysis.findPassagesAboutEmotionalRelationship': return '找出與情緒有關的人際關係、反覆出現的人和互動主題。';
 			case 'strings.aiAnalysis.theEmbeddingModelFailed5': return '向量模型已經連續 5 次請求失敗，我先幫你停下來了。請檢查 embedding 模型、Base URL 和 API Key 是否正確，然後再試一次。';
+			case 'strings.aiInsightHistory.title': return '歷史思考';
+			case 'strings.aiInsightHistory.openFailed': return '這則歷史暫時打不開。';
+			case 'strings.aiInsightHistory.staleLabel': return '筆記已更新';
+			case 'strings.aiInsightHistory.visibilityPublic': return '公開';
+			case 'strings.aiInsightHistory.visibilityPrivate': return '私密';
+			case 'strings.aiInsightHistory.visibilityProtected': return '受保護';
+			case 'strings.memoflowMigrationRuntime.creatingSession': return '正在建立接收工作階段…';
+			case 'strings.memoflowMigrationRuntime.waitingForSender': return '等待傳送方連線…';
+			case 'strings.memoflowMigrationRuntime.proposalRejected': return '接收方已拒絕本次遷移。';
+			case 'strings.memoflowMigrationRuntime.proposalReceived': return '已收到遷移提案，請確認匯入方式。';
+			case 'strings.memoflowMigrationRuntime.importedWorkspaceName': return ({required Object sender, required Object time}) => '來自 ${sender} 的遷移 ${time}';
 			default: return null;
 		}
 	}

@@ -40,26 +40,23 @@ class AiAnalysisPreviewScreen extends StatelessWidget {
         : MemoFlowPalette.textLight;
     final textMuted = textMain.withValues(alpha: isDark ? 0.66 : 0.58);
     final dateFormatter = DateFormat('yyyy.MM.dd');
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
+    final preview = context.t.strings.aiAnalysisPreview;
 
     String formatVisibility(String value) {
-      if (!isZh) return value.toUpperCase();
       return switch (value.trim().toUpperCase()) {
-        'PRIVATE' => '私密',
-        'PROTECTED' => '受保护',
-        'PUBLIC' => '公开',
+        'PRIVATE' => preview.visibilityPrivate,
+        'PROTECTED' => preview.visibilityProtected,
+        'PUBLIC' => preview.visibilityPublic,
         _ => value.toUpperCase(),
       };
     }
 
     String formatEmbeddingStatusName(String value) {
-      if (!isZh) return value;
       return switch (value.trim().toLowerCase()) {
-        'ready' => '已就绪',
-        'pending' => '处理中',
-        'failed' => '失败',
-        'stale' => '已失效',
+        'ready' => preview.embeddingReady,
+        'pending' => preview.embeddingPending,
+        'failed' => preview.embeddingFailed,
+        'stale' => preview.embeddingStale,
         _ => value,
       };
     }
