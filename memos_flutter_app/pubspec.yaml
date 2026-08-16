@@ -67,7 +67,7 @@ dependencies:
   image_editor_plus: ^1.0.8
   just_audio: ^0.10.5
   video_player: ^2.9.2
-  video_thumbnail: ^0.5.3
+  get_thumbnail_video: ^0.7.3
   path: ^1.9.1
   path_provider: ^2.1.5
   native_video_compress: ^0.0.4
