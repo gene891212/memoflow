@@ -259,11 +259,7 @@ class AiAnalysisService {
       reportProgress(0.68);
       if (retrieval.candidates.isEmpty) {
         throw StateError(
-          trByLanguage(
-            language: language,
-            zh: '当前时间范围内没有可用于分析的证据片段。',
-            en: 'No evidence chunks are available for this analysis range.',
-          ),
+          translationsFor(language).strings.aiAnalysis.noEvidenceChunksAreAvailable,
         );
       }
 
@@ -316,17 +312,9 @@ class AiAnalysisService {
     required bool hasEmbeddingConfig,
   }) {
     if (!hasEmbeddingConfig) {
-      return trByLanguage(
-        language: language,
-        zh: 'AI 还没有配置，请先配置可用的聊天模型。',
-        en: 'AI is not configured yet. Please configure a working chat model first.',
-      );
+      return translationsFor(language).strings.aiAnalysis.aiIsNotConfiguredYet;
     }
-    return trByLanguage(
-      language: language,
-      zh: '请先配置可用的聊天模型。',
-      en: 'Please configure a generation model first.',
-    );
+    return translationsFor(language).strings.aiAnalysis.pleaseConfigureAGenerationModel;
   }
 
   Future<void> _ensureIndexesForRange({
@@ -875,11 +863,7 @@ class AiAnalysisService {
             return text;
           }
           throw StateError(
-            trByLanguage(
-              language: language,
-              zh: '生成接口返回为空。',
-              en: 'Generation API returned empty content.',
-            ),
+            translationsFor(language).strings.aiAnalysis.generationApiReturnedEmptyContent,
           );
         } on UnsupportedError {
           final adapterKind = runtimeRoute.service.adapterKind;
@@ -925,11 +909,7 @@ class AiAnalysisService {
         if (text.isNotEmpty) return text;
       }
       throw StateError(
-        trByLanguage(
-          language: language,
-          zh: '生成接口返回为空。',
-          en: 'Generation API returned empty content.',
-        ),
+        translationsFor(language).strings.aiAnalysis.generationApiReturnedEmptyContent,
       );
     }
 
@@ -968,11 +948,7 @@ class AiAnalysisService {
       }
     }
     throw StateError(
-      trByLanguage(
-        language: language,
-        zh: '生成接口返回为空。',
-        en: 'Generation API returned empty content.',
-      ),
+      translationsFor(language).strings.aiAnalysis.generationApiReturnedEmptyContent,
     );
   }
 
@@ -993,20 +969,12 @@ class AiAnalysisService {
         activeProfile.baseUrl.trim().isEmpty ||
         activeProfile.model.trim().isEmpty) {
       throw StateError(
-        trByLanguage(
-          language: language,
-          zh: '请先配置可用的向量模型后再重试。',
-          en: 'Please configure a working embedding model before trying again.',
-        ),
+        translationsFor(language).strings.aiAnalysis.pleaseConfigureAWorkingEmbedding,
       );
     }
     if (!_sameEmbeddingProfile(profile, activeProfile)) {
       throw _EmbeddingConfigurationChangedException(
-        trByLanguage(
-          language: language,
-          zh: '检测到你刚刚修改了向量模型配置，本次分析已停止，避免继续混用旧向量。请重新开始分析。',
-          en: 'Your embedding settings changed while analysis was running, so this run was stopped to avoid mixing old and new vectors. Please start the analysis again.',
-        ),
+        translationsFor(language).strings.aiAnalysis.yourEmbeddingSettingsChangedWhile,
       );
     }
     final runtime = _runtime;
@@ -1236,11 +1204,7 @@ class AiAnalysisService {
         .toList(growable: false);
 
     if (narrativeSections.isEmpty) {
-      return trByLanguage(
-        language: language,
-        zh: '上一版正文太薄了。请至少展开一个完整主线，不要只有开场就结束。',
-        en: 'The previous draft is too thin. Expand at least one full main thread instead of stopping after the opening.',
-      );
+      return translationsFor(language).strings.aiAnalysis.thePreviousDraftIsToo;
     }
 
     final isEnglish = prefersEnglishFor(language);
@@ -1269,50 +1233,30 @@ class AiAnalysisService {
     final issues = <String>[];
     if (summaryLength < minSummaryLength) {
       issues.add(
-        trByLanguage(
-          language: language,
-          zh: '开场太短，像刚进入状态就停住了。',
-          en: 'The opening is too short and stops before it settles in.',
-        ),
+        translationsFor(language).strings.aiAnalysis.theOpeningIsTooShort,
       );
     }
     if (mainThreadLength < minMainThreadLength) {
       issues.add(
-        trByLanguage(
-          language: language,
-          zh: '主线只点到名字，没有真正展开出层次。',
-          en: 'The main thread names the idea but does not really unfold it.',
-        ),
+        translationsFor(language).strings.aiAnalysis.theMainThreadNamesThe,
       );
     }
     if (narrativeSections.length >= 2 &&
         secondaryThreadLength < minSecondaryThreadLength) {
       issues.add(
-        trByLanguage(
-          language: language,
-          zh: '第二条主题也需要至少写成一个完整段落，而不是轻轻带过。',
-          en: 'The second thread also needs at least one complete paragraph instead of a brief mention.',
-        ),
+        translationsFor(language).strings.aiAnalysis.theSecondThreadAlsoNeeds,
       );
     }
     if (candidateCount >= 6 && totalLength < minTotalLength) {
       issues.add(
-        trByLanguage(
-          language: language,
-          zh: '素材已经够了，请把正文写得更完整一些，至少形成一封写完的回信。',
-          en: 'There is enough material. Make the body feel complete, like a finished letter rather than a sketch.',
-        ),
+        translationsFor(language).strings.aiAnalysis.thereIsEnoughMaterialMake,
       );
     }
     if (candidateCount >= 6 &&
         referencedMemoCount > 0 &&
         referencedMemoCount < 2) {
       issues.add(
-        trByLanguage(
-          language: language,
-          zh: '引用不要过度压在同一条笔记上。请让主线尽量落回多条原始笔记，而不是只围着一个片段打转。',
-          en: 'Do not lean too heavily on a single memo. Let each thread draw from multiple original notes when the material allows it.',
-        ),
+        translationsFor(language).strings.aiAnalysis.doNotLeanTooHeavily,
       );
     }
 
@@ -1430,11 +1374,7 @@ class AiAnalysisService {
   }
 
   String _buildSystemPrompt({required AppLanguage language}) {
-    return trByLanguage(
-      language: language,
-      zh: '你是一个只输出合法 JSON 的来信式阶段回顾助手。不要输出 Markdown，不要解释，不要输出代码块。只返回一个 JSON 对象。analysis_type 固定为 emotion_map。文字要像认真读完这些笔记后写给用户的一封回信：温和、克制、诚实、具体。不要写成分析报告，不要像心理测评，不要说教，也不要编造事实。正文里不要出现 evidence_key，也不要说“提供的证据”“无法识别”“提取失败”这类机器化表达。只能引用提供过的 evidence_key 作为溯源依据。',
-      en: 'You are a reflective writing assistant that must output valid JSON only. No markdown, no explanations, and no code fences. Return exactly one JSON object with analysis_type set to emotion_map. The prose should read like a careful letter written after closely reading the notes: warm, restrained, honest, and concrete. Do not sound like a report, diagnosis, checklist, or coach. Do not invent facts. Never mention evidence_key values or phrases like “provided evidence”, “unable to identify”, or “extraction failed” in the prose. Only cite evidence_key values that were provided.',
-    );
+    return translationsFor(language).strings.aiAnalysis.youAreAReflectiveWriting;
   }
 
   String _buildEmotionMapUserPrompt({
@@ -1555,11 +1495,7 @@ class AiAnalysisService {
     if (attempt > 0) {
       buffer.writeln();
       buffer.writeln(
-        trByLanguage(
-          language: language,
-          zh: '上一次输出不合法，请修正后重新输出合法 JSON。',
-          en: 'Revise the previous draft using the feedback below, and return valid JSON only.',
-        ),
+        translationsFor(language).strings.aiAnalysis.reviseThePreviousDraftUsing,
       );
       if ((previousError ?? '').trim().isNotEmpty) {
         buffer.writeln('error: ${previousError!.trim()}');
@@ -1572,11 +1508,7 @@ class AiAnalysisService {
   }
 
   String _directRetrievalThreadHint(AppLanguage language) {
-    return trByLanguage(
-      language: language,
-      zh: '直接阅读模式：当前没有向量检索，这些片段是从所选时间范围中按内容与时间顺序挑选出来的。',
-      en: 'Direct reading mode: no embedding retrieval was available, so these fragments were selected directly from the chosen range.',
-    );
+    return translationsFor(language).strings.aiAnalysis.directReadingModeNoEmbedding;
   }
 
   double _directRetrievalScore({
@@ -1602,35 +1534,19 @@ class AiAnalysisService {
     return <_IntentQuery>[
       _IntentQuery(
         sectionKey: 'emotion_curve',
-        query: trByLanguage(
-          language: language,
-          zh: '找出情绪高点、低点、波动与反复变化的片段。',
-          en: 'Find passages showing emotional highs, lows, volatility, and repeated swings.',
-        ),
+        query: translationsFor(language).strings.aiAnalysis.findPassagesShowingEmotionalHighs,
       ),
       _IntentQuery(
         sectionKey: 'stress_trigger',
-        query: trByLanguage(
-          language: language,
-          zh: '找出压力源、焦虑来源、持续消耗你的触发因素。',
-          en: 'Find passages about stressors, anxiety sources, and draining triggers.',
-        ),
+        query: translationsFor(language).strings.aiAnalysis.findPassagesAboutStressorsAnxiety,
       ),
       _IntentQuery(
         sectionKey: 'recovery_signal',
-        query: trByLanguage(
-          language: language,
-          zh: '找出让你缓和、恢复、安定、重建秩序的因素。',
-          en: 'Find passages about calming, recovery, stability, and restoring balance.',
-        ),
+        query: translationsFor(language).strings.aiAnalysis.findPassagesAboutCalmingRecovery,
       ),
       _IntentQuery(
         sectionKey: 'relationship_theme',
-        query: trByLanguage(
-          language: language,
-          zh: '找出与情绪有关的人际关系、反复出现的人和互动主题。',
-          en: 'Find passages about emotional relationship themes, recurring people, and interaction patterns.',
-        ),
+        query: translationsFor(language).strings.aiAnalysis.findPassagesAboutEmotionalRelationship,
       ),
     ];
   }
@@ -1861,11 +1777,7 @@ class _EmbeddingFailureGuard {
       return null;
     }
     return _EmbeddingFailureCutoffException(
-      trByLanguage(
-        language: language,
-        zh: '向量模型已经连续 5 次请求失败，我先帮你停下来了。请检查 embedding 模型、Base URL 和 API Key 是否正确，然后再试一次。',
-        en: 'The embedding model failed 5 times in a row, so I stopped further requests. Please check the embedding model, base URL, and API key, then try again.',
-      ),
+      translationsFor(language).strings.aiAnalysis.theEmbeddingModelFailed5,
     );
   }
 }

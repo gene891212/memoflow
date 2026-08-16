@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 16487 (2355 per locale)
+/// Strings: 16547 (2363 per locale)
 ///
-/// Built on 2026-08-16 at 18:11 UTC
+/// Built on 2026-08-16 at 18:21 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -218,6 +218,7 @@ class _StringsStringsEn {
 	late final _StringsStringsMemoClipCardEn memoClipCard = _StringsStringsMemoClipCardEn._(_root);
 	late final _StringsStringsRandomWalkEn randomWalk = _StringsStringsRandomWalkEn._(_root);
 	late final _StringsStringsAiProviderTemplatesEn aiProviderTemplates = _StringsStringsAiProviderTemplatesEn._(_root);
+	late final _StringsStringsAiAnalysisEn aiAnalysis = _StringsStringsAiAnalysisEn._(_root);
 }
 
 // Path: strings.common
@@ -2942,6 +2943,35 @@ class _StringsStringsAiProviderTemplatesEn {
 	String get customOpenAi => 'Custom OpenAI Compatible';
 	String get customAnthropic => 'Custom Anthropic';
 	String get customGemini => 'Custom Gemini';
+}
+
+// Path: strings.aiAnalysis
+class _StringsStringsAiAnalysisEn {
+	_StringsStringsAiAnalysisEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get noEvidenceChunksAreAvailable => 'No evidence chunks are available for this analysis range.';
+	String get aiIsNotConfiguredYet => 'AI is not configured yet. Please configure a working chat model first.';
+	String get pleaseConfigureAGenerationModel => 'Please configure a generation model first.';
+	String get generationApiReturnedEmptyContent => 'Generation API returned empty content.';
+	String get pleaseConfigureAWorkingEmbedding => 'Please configure a working embedding model before trying again.';
+	String get yourEmbeddingSettingsChangedWhile => 'Your embedding settings changed while analysis was running, so this run was stopped to avoid mixing old and new vectors. Please start the analysis again.';
+	String get thePreviousDraftIsToo => 'The previous draft is too thin. Expand at least one full main thread instead of stopping after the opening.';
+	String get theOpeningIsTooShort => 'The opening is too short and stops before it settles in.';
+	String get theMainThreadNamesThe => 'The main thread names the idea but does not really unfold it.';
+	String get theSecondThreadAlsoNeeds => 'The second thread also needs at least one complete paragraph instead of a brief mention.';
+	String get thereIsEnoughMaterialMake => 'There is enough material. Make the body feel complete, like a finished letter rather than a sketch.';
+	String get doNotLeanTooHeavily => 'Do not lean too heavily on a single memo. Let each thread draw from multiple original notes when the material allows it.';
+	String get youAreAReflectiveWriting => 'You are a reflective writing assistant that must output valid JSON only. No markdown, no explanations, and no code fences. Return exactly one JSON object with analysis_type set to emotion_map. The prose should read like a careful letter written after closely reading the notes: warm, restrained, honest, and concrete. Do not sound like a report, diagnosis, checklist, or coach. Do not invent facts. Never mention evidence_key values or phrases like “provided evidence”, “unable to identify”, or “extraction failed” in the prose. Only cite evidence_key values that were provided.';
+	String get reviseThePreviousDraftUsing => 'Revise the previous draft using the feedback below, and return valid JSON only.';
+	String get directReadingModeNoEmbedding => 'Direct reading mode: no embedding retrieval was available, so these fragments were selected directly from the chosen range.';
+	String get findPassagesShowingEmotionalHighs => 'Find passages showing emotional highs, lows, volatility, and repeated swings.';
+	String get findPassagesAboutStressorsAnxiety => 'Find passages about stressors, anxiety sources, and draining triggers.';
+	String get findPassagesAboutCalmingRecovery => 'Find passages about calming, recovery, stability, and restoring balance.';
+	String get findPassagesAboutEmotionalRelationship => 'Find passages about emotional relationship themes, recurring people, and interaction patterns.';
+	String get theEmbeddingModelFailed5 => 'The embedding model failed 5 times in a row, so I stopped further requests. Please check the embedding model, base URL, and API key, then try again.';
 }
 
 // Path: strings.login.mode
@@ -14773,6 +14803,7 @@ class _StringsStringsZhHans extends _StringsStringsEn {
 	@override late final _StringsStringsMemoClipCardZhHans memoClipCard = _StringsStringsMemoClipCardZhHans._(_root);
 	@override late final _StringsStringsRandomWalkZhHans randomWalk = _StringsStringsRandomWalkZhHans._(_root);
 	@override late final _StringsStringsAiProviderTemplatesZhHans aiProviderTemplates = _StringsStringsAiProviderTemplatesZhHans._(_root);
+	@override late final _StringsStringsAiAnalysisZhHans aiAnalysis = _StringsStringsAiAnalysisZhHans._(_root);
 }
 
 // Path: strings.common
@@ -17499,6 +17530,35 @@ class _StringsStringsAiProviderTemplatesZhHans extends _StringsStringsAiProvider
 	@override String get customGemini => '自定义 Gemini';
 }
 
+// Path: strings.aiAnalysis
+class _StringsStringsAiAnalysisZhHans extends _StringsStringsAiAnalysisEn {
+	_StringsStringsAiAnalysisZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get noEvidenceChunksAreAvailable => '当前时间范围内没有可用于分析的证据片段。';
+	@override String get aiIsNotConfiguredYet => 'AI 还没有配置，请先配置可用的聊天模型。';
+	@override String get pleaseConfigureAGenerationModel => '请先配置可用的聊天模型。';
+	@override String get generationApiReturnedEmptyContent => '生成接口返回为空。';
+	@override String get pleaseConfigureAWorkingEmbedding => '请先配置可用的向量模型后再重试。';
+	@override String get yourEmbeddingSettingsChangedWhile => '检测到你刚刚修改了向量模型配置，本次分析已停止，避免继续混用旧向量。请重新开始分析。';
+	@override String get thePreviousDraftIsToo => '上一版正文太薄了。请至少展开一个完整主线，不要只有开场就结束。';
+	@override String get theOpeningIsTooShort => '开场太短，像刚进入状态就停住了。';
+	@override String get theMainThreadNamesThe => '主线只点到名字，没有真正展开出层次。';
+	@override String get theSecondThreadAlsoNeeds => '第二条主题也需要至少写成一个完整段落，而不是轻轻带过。';
+	@override String get thereIsEnoughMaterialMake => '素材已经够了，请把正文写得更完整一些，至少形成一封写完的回信。';
+	@override String get doNotLeanTooHeavily => '引用不要过度压在同一条笔记上。请让主线尽量落回多条原始笔记，而不是只围着一个片段打转。';
+	@override String get youAreAReflectiveWriting => '你是一个只输出合法 JSON 的来信式阶段回顾助手。不要输出 Markdown，不要解释，不要输出代码块。只返回一个 JSON 对象。analysis_type 固定为 emotion_map。文字要像认真读完这些笔记后写给用户的一封回信：温和、克制、诚实、具体。不要写成分析报告，不要像心理测评，不要说教，也不要编造事实。正文里不要出现 evidence_key，也不要说“提供的证据”“无法识别”“提取失败”这类机器化表达。只能引用提供过的 evidence_key 作为溯源依据。';
+	@override String get reviseThePreviousDraftUsing => '上一次输出不合法，请修正后重新输出合法 JSON。';
+	@override String get directReadingModeNoEmbedding => '直接阅读模式：当前没有向量检索，这些片段是从所选时间范围中按内容与时间顺序挑选出来的。';
+	@override String get findPassagesShowingEmotionalHighs => '找出情绪高点、低点、波动与反复变化的片段。';
+	@override String get findPassagesAboutStressorsAnxiety => '找出压力源、焦虑来源、持续消耗你的触发因素。';
+	@override String get findPassagesAboutCalmingRecovery => '找出让你缓和、恢复、安定、重建秩序的因素。';
+	@override String get findPassagesAboutEmotionalRelationship => '找出与情绪有关的人际关系、反复出现的人和互动主题。';
+	@override String get theEmbeddingModelFailed5 => '向量模型已经连续 5 次请求失败，我先帮你停下来了。请检查 embedding 模型、Base URL 和 API Key 是否正确，然后再试一次。';
+}
+
 // Path: strings.login.mode
 class _StringsStringsLoginModeZhHans extends _StringsStringsLoginModeEn {
 	_StringsStringsLoginModeZhHans._(_StringsZhHans root) : this._root = root, super._(root);
@@ -18472,6 +18532,7 @@ class _StringsStringsZhHantTw extends _StringsStringsEn {
 	@override late final _StringsStringsMemoClipCardZhHantTw memoClipCard = _StringsStringsMemoClipCardZhHantTw._(_root);
 	@override late final _StringsStringsRandomWalkZhHantTw randomWalk = _StringsStringsRandomWalkZhHantTw._(_root);
 	@override late final _StringsStringsAiProviderTemplatesZhHantTw aiProviderTemplates = _StringsStringsAiProviderTemplatesZhHantTw._(_root);
+	@override late final _StringsStringsAiAnalysisZhHantTw aiAnalysis = _StringsStringsAiAnalysisZhHantTw._(_root);
 }
 
 // Path: strings.common
@@ -21196,6 +21257,35 @@ class _StringsStringsAiProviderTemplatesZhHantTw extends _StringsStringsAiProvid
 	@override String get customOpenAi => '自訂 OpenAI 相容';
 	@override String get customAnthropic => '自訂 Anthropic';
 	@override String get customGemini => '自訂 Gemini';
+}
+
+// Path: strings.aiAnalysis
+class _StringsStringsAiAnalysisZhHantTw extends _StringsStringsAiAnalysisEn {
+	_StringsStringsAiAnalysisZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get noEvidenceChunksAreAvailable => '當前時間範圍內沒有可用於分析的證據片段。';
+	@override String get aiIsNotConfiguredYet => 'AI 還沒有配置，請先配置可用的聊天模型。';
+	@override String get pleaseConfigureAGenerationModel => '請先配置可用的聊天模型。';
+	@override String get generationApiReturnedEmptyContent => '生成介面返回為空。';
+	@override String get pleaseConfigureAWorkingEmbedding => '請先配置可用的向量模型後再重試。';
+	@override String get yourEmbeddingSettingsChangedWhile => '檢測到你剛剛修改了向量模型配置，本次分析已停止，避免繼續混用舊向量。請重新開始分析。';
+	@override String get thePreviousDraftIsToo => '上一版正文太薄了。請至少展開一個完整主線，不要只有開場就結束。';
+	@override String get theOpeningIsTooShort => '開場太短，像剛進入狀態就停住了。';
+	@override String get theMainThreadNamesThe => '主線只點到名字，沒有真正展開出層次。';
+	@override String get theSecondThreadAlsoNeeds => '第二條主題也需要至少寫成一個完整段落，而不是輕輕帶過。';
+	@override String get thereIsEnoughMaterialMake => '素材已經夠了，請把正文寫得更完整一些，至少形成一封寫完的回信。';
+	@override String get doNotLeanTooHeavily => '引用不要過度壓在同一條筆記上。請讓主線儘量落回多條原始筆記，而不是隻圍著一個片段打轉。';
+	@override String get youAreAReflectiveWriting => '你是一個只輸出合法 JSON 的來信式階段回顧助手。不要輸出 Markdown，不要解釋，不要輸出程式碼塊。只返回一個 JSON 物件。analysis_type 固定為 emotion_map。文字要像認真讀完這些筆記後寫給使用者的一封回信：溫和、剋制、誠實、具體。不要寫成分析報告，不要像心理測評，不要說教，也不要編造事實。正文裡不要出現 evidence_key，也不要說“提供的證據”“無法識別”“提取失敗”這類機器化表達。只能引用提供過的 evidence_key 作為溯源依據。';
+	@override String get reviseThePreviousDraftUsing => '上一次輸出不合法，請修正後重新輸出合法 JSON。';
+	@override String get directReadingModeNoEmbedding => '直接閱讀模式：當前沒有向量檢索，這些片段是從所選時間範圍中按內容與時間順序挑選出來的。';
+	@override String get findPassagesShowingEmotionalHighs => '找出情緒高點、低點、波動與反覆變化的片段。';
+	@override String get findPassagesAboutStressorsAnxiety => '找出壓力源、焦慮來源、持續消耗你的觸發因素。';
+	@override String get findPassagesAboutCalmingRecovery => '找出讓你緩和、恢復、安定、重建秩序的因素。';
+	@override String get findPassagesAboutEmotionalRelationship => '找出與情緒有關的人際關係、反覆出現的人和互動主題。';
+	@override String get theEmbeddingModelFailed5 => '向量模型已經連續 5 次請求失敗，我先幫你停下來了。請檢查 embedding 模型、Base URL 和 API Key 是否正確，然後再試一次。';
 }
 
 // Path: strings.login.mode
@@ -24767,6 +24857,26 @@ extension on Translations {
 			case 'strings.aiProviderTemplates.customOpenAi': return 'Custom OpenAI Compatible';
 			case 'strings.aiProviderTemplates.customAnthropic': return 'Custom Anthropic';
 			case 'strings.aiProviderTemplates.customGemini': return 'Custom Gemini';
+			case 'strings.aiAnalysis.noEvidenceChunksAreAvailable': return 'No evidence chunks are available for this analysis range.';
+			case 'strings.aiAnalysis.aiIsNotConfiguredYet': return 'AI is not configured yet. Please configure a working chat model first.';
+			case 'strings.aiAnalysis.pleaseConfigureAGenerationModel': return 'Please configure a generation model first.';
+			case 'strings.aiAnalysis.generationApiReturnedEmptyContent': return 'Generation API returned empty content.';
+			case 'strings.aiAnalysis.pleaseConfigureAWorkingEmbedding': return 'Please configure a working embedding model before trying again.';
+			case 'strings.aiAnalysis.yourEmbeddingSettingsChangedWhile': return 'Your embedding settings changed while analysis was running, so this run was stopped to avoid mixing old and new vectors. Please start the analysis again.';
+			case 'strings.aiAnalysis.thePreviousDraftIsToo': return 'The previous draft is too thin. Expand at least one full main thread instead of stopping after the opening.';
+			case 'strings.aiAnalysis.theOpeningIsTooShort': return 'The opening is too short and stops before it settles in.';
+			case 'strings.aiAnalysis.theMainThreadNamesThe': return 'The main thread names the idea but does not really unfold it.';
+			case 'strings.aiAnalysis.theSecondThreadAlsoNeeds': return 'The second thread also needs at least one complete paragraph instead of a brief mention.';
+			case 'strings.aiAnalysis.thereIsEnoughMaterialMake': return 'There is enough material. Make the body feel complete, like a finished letter rather than a sketch.';
+			case 'strings.aiAnalysis.doNotLeanTooHeavily': return 'Do not lean too heavily on a single memo. Let each thread draw from multiple original notes when the material allows it.';
+			case 'strings.aiAnalysis.youAreAReflectiveWriting': return 'You are a reflective writing assistant that must output valid JSON only. No markdown, no explanations, and no code fences. Return exactly one JSON object with analysis_type set to emotion_map. The prose should read like a careful letter written after closely reading the notes: warm, restrained, honest, and concrete. Do not sound like a report, diagnosis, checklist, or coach. Do not invent facts. Never mention evidence_key values or phrases like “provided evidence”, “unable to identify”, or “extraction failed” in the prose. Only cite evidence_key values that were provided.';
+			case 'strings.aiAnalysis.reviseThePreviousDraftUsing': return 'Revise the previous draft using the feedback below, and return valid JSON only.';
+			case 'strings.aiAnalysis.directReadingModeNoEmbedding': return 'Direct reading mode: no embedding retrieval was available, so these fragments were selected directly from the chosen range.';
+			case 'strings.aiAnalysis.findPassagesShowingEmotionalHighs': return 'Find passages showing emotional highs, lows, volatility, and repeated swings.';
+			case 'strings.aiAnalysis.findPassagesAboutStressorsAnxiety': return 'Find passages about stressors, anxiety sources, and draining triggers.';
+			case 'strings.aiAnalysis.findPassagesAboutCalmingRecovery': return 'Find passages about calming, recovery, stability, and restoring balance.';
+			case 'strings.aiAnalysis.findPassagesAboutEmotionalRelationship': return 'Find passages about emotional relationship themes, recurring people, and interaction patterns.';
+			case 'strings.aiAnalysis.theEmbeddingModelFailed5': return 'The embedding model failed 5 times in a row, so I stopped further requests. Please check the embedding model, base URL, and API key, then try again.';
 			default: return null;
 		}
 	}
@@ -35932,6 +36042,26 @@ extension on _StringsZhHans {
 			case 'strings.aiProviderTemplates.customOpenAi': return '自定义 OpenAI 兼容';
 			case 'strings.aiProviderTemplates.customAnthropic': return '自定义 Anthropic';
 			case 'strings.aiProviderTemplates.customGemini': return '自定义 Gemini';
+			case 'strings.aiAnalysis.noEvidenceChunksAreAvailable': return '当前时间范围内没有可用于分析的证据片段。';
+			case 'strings.aiAnalysis.aiIsNotConfiguredYet': return 'AI 还没有配置，请先配置可用的聊天模型。';
+			case 'strings.aiAnalysis.pleaseConfigureAGenerationModel': return '请先配置可用的聊天模型。';
+			case 'strings.aiAnalysis.generationApiReturnedEmptyContent': return '生成接口返回为空。';
+			case 'strings.aiAnalysis.pleaseConfigureAWorkingEmbedding': return '请先配置可用的向量模型后再重试。';
+			case 'strings.aiAnalysis.yourEmbeddingSettingsChangedWhile': return '检测到你刚刚修改了向量模型配置，本次分析已停止，避免继续混用旧向量。请重新开始分析。';
+			case 'strings.aiAnalysis.thePreviousDraftIsToo': return '上一版正文太薄了。请至少展开一个完整主线，不要只有开场就结束。';
+			case 'strings.aiAnalysis.theOpeningIsTooShort': return '开场太短，像刚进入状态就停住了。';
+			case 'strings.aiAnalysis.theMainThreadNamesThe': return '主线只点到名字，没有真正展开出层次。';
+			case 'strings.aiAnalysis.theSecondThreadAlsoNeeds': return '第二条主题也需要至少写成一个完整段落，而不是轻轻带过。';
+			case 'strings.aiAnalysis.thereIsEnoughMaterialMake': return '素材已经够了，请把正文写得更完整一些，至少形成一封写完的回信。';
+			case 'strings.aiAnalysis.doNotLeanTooHeavily': return '引用不要过度压在同一条笔记上。请让主线尽量落回多条原始笔记，而不是只围着一个片段打转。';
+			case 'strings.aiAnalysis.youAreAReflectiveWriting': return '你是一个只输出合法 JSON 的来信式阶段回顾助手。不要输出 Markdown，不要解释，不要输出代码块。只返回一个 JSON 对象。analysis_type 固定为 emotion_map。文字要像认真读完这些笔记后写给用户的一封回信：温和、克制、诚实、具体。不要写成分析报告，不要像心理测评，不要说教，也不要编造事实。正文里不要出现 evidence_key，也不要说“提供的证据”“无法识别”“提取失败”这类机器化表达。只能引用提供过的 evidence_key 作为溯源依据。';
+			case 'strings.aiAnalysis.reviseThePreviousDraftUsing': return '上一次输出不合法，请修正后重新输出合法 JSON。';
+			case 'strings.aiAnalysis.directReadingModeNoEmbedding': return '直接阅读模式：当前没有向量检索，这些片段是从所选时间范围中按内容与时间顺序挑选出来的。';
+			case 'strings.aiAnalysis.findPassagesShowingEmotionalHighs': return '找出情绪高点、低点、波动与反复变化的片段。';
+			case 'strings.aiAnalysis.findPassagesAboutStressorsAnxiety': return '找出压力源、焦虑来源、持续消耗你的触发因素。';
+			case 'strings.aiAnalysis.findPassagesAboutCalmingRecovery': return '找出让你缓和、恢复、安定、重建秩序的因素。';
+			case 'strings.aiAnalysis.findPassagesAboutEmotionalRelationship': return '找出与情绪有关的人际关系、反复出现的人和互动主题。';
+			case 'strings.aiAnalysis.theEmbeddingModelFailed5': return '向量模型已经连续 5 次请求失败，我先帮你停下来了。请检查 embedding 模型、Base URL 和 API Key 是否正确，然后再试一次。';
 			default: return null;
 		}
 	}
@@ -38621,6 +38751,26 @@ extension on _StringsZhHantTw {
 			case 'strings.aiProviderTemplates.customOpenAi': return '自訂 OpenAI 相容';
 			case 'strings.aiProviderTemplates.customAnthropic': return '自訂 Anthropic';
 			case 'strings.aiProviderTemplates.customGemini': return '自訂 Gemini';
+			case 'strings.aiAnalysis.noEvidenceChunksAreAvailable': return '當前時間範圍內沒有可用於分析的證據片段。';
+			case 'strings.aiAnalysis.aiIsNotConfiguredYet': return 'AI 還沒有配置，請先配置可用的聊天模型。';
+			case 'strings.aiAnalysis.pleaseConfigureAGenerationModel': return '請先配置可用的聊天模型。';
+			case 'strings.aiAnalysis.generationApiReturnedEmptyContent': return '生成介面返回為空。';
+			case 'strings.aiAnalysis.pleaseConfigureAWorkingEmbedding': return '請先配置可用的向量模型後再重試。';
+			case 'strings.aiAnalysis.yourEmbeddingSettingsChangedWhile': return '檢測到你剛剛修改了向量模型配置，本次分析已停止，避免繼續混用舊向量。請重新開始分析。';
+			case 'strings.aiAnalysis.thePreviousDraftIsToo': return '上一版正文太薄了。請至少展開一個完整主線，不要只有開場就結束。';
+			case 'strings.aiAnalysis.theOpeningIsTooShort': return '開場太短，像剛進入狀態就停住了。';
+			case 'strings.aiAnalysis.theMainThreadNamesThe': return '主線只點到名字，沒有真正展開出層次。';
+			case 'strings.aiAnalysis.theSecondThreadAlsoNeeds': return '第二條主題也需要至少寫成一個完整段落，而不是輕輕帶過。';
+			case 'strings.aiAnalysis.thereIsEnoughMaterialMake': return '素材已經夠了，請把正文寫得更完整一些，至少形成一封寫完的回信。';
+			case 'strings.aiAnalysis.doNotLeanTooHeavily': return '引用不要過度壓在同一條筆記上。請讓主線儘量落回多條原始筆記，而不是隻圍著一個片段打轉。';
+			case 'strings.aiAnalysis.youAreAReflectiveWriting': return '你是一個只輸出合法 JSON 的來信式階段回顧助手。不要輸出 Markdown，不要解釋，不要輸出程式碼塊。只返回一個 JSON 物件。analysis_type 固定為 emotion_map。文字要像認真讀完這些筆記後寫給使用者的一封回信：溫和、剋制、誠實、具體。不要寫成分析報告，不要像心理測評，不要說教，也不要編造事實。正文裡不要出現 evidence_key，也不要說“提供的證據”“無法識別”“提取失敗”這類機器化表達。只能引用提供過的 evidence_key 作為溯源依據。';
+			case 'strings.aiAnalysis.reviseThePreviousDraftUsing': return '上一次輸出不合法，請修正後重新輸出合法 JSON。';
+			case 'strings.aiAnalysis.directReadingModeNoEmbedding': return '直接閱讀模式：當前沒有向量檢索，這些片段是從所選時間範圍中按內容與時間順序挑選出來的。';
+			case 'strings.aiAnalysis.findPassagesShowingEmotionalHighs': return '找出情緒高點、低點、波動與反覆變化的片段。';
+			case 'strings.aiAnalysis.findPassagesAboutStressorsAnxiety': return '找出壓力源、焦慮來源、持續消耗你的觸發因素。';
+			case 'strings.aiAnalysis.findPassagesAboutCalmingRecovery': return '找出讓你緩和、恢復、安定、重建秩序的因素。';
+			case 'strings.aiAnalysis.findPassagesAboutEmotionalRelationship': return '找出與情緒有關的人際關係、反覆出現的人和互動主題。';
+			case 'strings.aiAnalysis.theEmbeddingModelFailed5': return '向量模型已經連續 5 次請求失敗，我先幫你停下來了。請檢查 embedding 模型、Base URL 和 API Key 是否正確，然後再試一次。';
 			default: return null;
 		}
 	}

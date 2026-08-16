@@ -153,32 +153,14 @@ String trByLanguageKey({
   return key;
 }
 
-String trByLanguage({
-  required AppLanguage language,
-  required String zh,
-  required String en,
-}) {
-  return prefersEnglishFor(language) ? en : zh;
-}
-
-String trByLocale({
-  required Locale locale,
-  required String zh,
-  required String en,
-}) {
-  final code = locale.languageCode.toLowerCase();
-  if (code == 'en') return en;
-  if (code == 'zh') return zh;
-  return _devicePrefersZh() ? zh : en;
-}
+/// Translations for an explicit [AppLanguage], for code that is not inside a
+/// widget tree and therefore cannot reach `context.t`.
+Translations translationsFor(AppLanguage language) =>
+    appLocaleForLanguage(language).build();
 
 extension AppLocalizationX on BuildContext {
   AppLanguage get appLanguage =>
       appLanguageFromLocale(Localizations.localeOf(this));
-
-  String tr({required String zh, required String en}) {
-    return trByLocale(locale: Localizations.localeOf(this), zh: zh, en: en);
-  }
 }
 
 extension NavigatorSafePopX on BuildContext {
