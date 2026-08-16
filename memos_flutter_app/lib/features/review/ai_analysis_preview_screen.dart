@@ -65,14 +65,14 @@ class AiAnalysisPreviewScreen extends StatelessWidget {
     }
 
     final selectedVisibilities = <String>[
-      if (allowPublic) isZh ? '公开' : 'Public',
-      if (allowPrivate) isZh ? '私密' : 'Private',
-      if (allowProtected) isZh ? '受保护' : 'Protected',
+      if (allowPublic) context.t.strings.aiAnalysisPreview.public,
+      if (allowPrivate) context.t.strings.aiAnalysisPreview.private,
+      if (allowProtected) context.t.strings.aiAnalysisPreview.protected,
     ];
 
     return PlatformPage(
       backgroundColor: background,
-      title: Text(isZh ? '检索预览' : 'Retrieval Preview'),
+      title: Text(context.t.strings.aiAnalysisPreview.retrievalPreview),
       body: PlatformBoundedContent(
         desktopMaxWidth: 860,
         tabletMaxWidth: 760,
@@ -99,14 +99,14 @@ class AiAnalysisPreviewScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   _PreviewMetricRow(
-                    label: isZh ? '匹配笔记数' : 'Matching memos',
+                    label: context.t.strings.aiAnalysisPreview.matchingMemos,
                     value: '${payload.totalMatchingMemos}',
                     textColor: textMain,
                     mutedColor: textMuted,
                   ),
                   const SizedBox(height: 10),
                   _PreviewMetricRow(
-                    label: isZh ? '候选分片数' : 'Candidate chunks',
+                    label: context.t.strings.aiAnalysisPreview.candidateChunks,
                     value: '${payload.candidateChunks}',
                     textColor: textMain,
                     mutedColor: textMuted,
@@ -120,30 +120,31 @@ class AiAnalysisPreviewScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   _PreviewMetricRow(
-                    label: isZh ? '可见性范围' : 'Visibility scope',
+                    label: context.t.strings.aiAnalysisPreview.visibilityScope,
                     value: selectedVisibilities.isEmpty
-                        ? (isZh ? '未选择' : 'None selected')
+                        ? (context.t.strings.aiAnalysisPreview.noneSelected)
                         : selectedVisibilities.join(' / '),
                     textColor: textMain,
                     mutedColor: textMuted,
                   ),
                   const SizedBox(height: 10),
                   _PreviewMetricRow(
-                    label: isZh ? '向量已就绪' : 'Embeddings ready',
+                    label: context.t.strings.aiAnalysisPreview.embeddingsReady,
                     value: '${payload.embeddingReady}',
                     textColor: textMain,
                     mutedColor: textMuted,
                   ),
                   const SizedBox(height: 10),
                   _PreviewMetricRow(
-                    label: isZh ? '向量处理中' : 'Embeddings pending',
+                    label:
+                        context.t.strings.aiAnalysisPreview.embeddingsPending,
                     value: '${payload.embeddingPending}',
                     textColor: textMain,
                     mutedColor: textMuted,
                   ),
                   const SizedBox(height: 10),
                   _PreviewMetricRow(
-                    label: isZh ? '向量失败数' : 'Embeddings failed',
+                    label: context.t.strings.aiAnalysisPreview.embeddingsFailed,
                     value: '${payload.embeddingFailed}',
                     textColor: textMain,
                     mutedColor: textMuted,
@@ -158,9 +159,11 @@ class AiAnalysisPreviewScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
-                        isZh
-                            ? '候选集超过上限，当前预览为采样结果。'
-                            : 'The candidate set exceeded the limit, so this preview is sampled.',
+                        context
+                            .t
+                            .strings
+                            .aiAnalysisPreview
+                            .theCandidateSetExceededThe,
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.4,
@@ -183,9 +186,11 @@ class AiAnalysisPreviewScreen extends StatelessWidget {
                   border: Border.all(color: border),
                 ),
                 child: Text(
-                  isZh
-                      ? '当前没有可展示的证据片段。'
-                      : 'No evidence snippets are available yet.',
+                  context
+                      .t
+                      .strings
+                      .aiAnalysisPreview
+                      .noEvidenceSnippetsAreAvailable,
                   style: TextStyle(fontSize: 14, height: 1.6, color: textMuted),
                 ),
               )

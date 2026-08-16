@@ -153,14 +153,13 @@ Future<List<RandomWalkDeckEntry>> loadAiHistoryRandomWalkEntries(
   );
 
   final language = ref.read(devicePreferencesProvider).language;
-  final isZh = isZhLanguage(language);
   return selected
       .map((entry) {
         final historyEntry = entry.historyEntry!;
         final report = reports[historyEntry.taskId];
         final fullBodyText = report == null
             ? historyEntry.summary.trim()
-            : buildAiHistoryFullBodyText(report, isZh: isZh);
+            : buildAiHistoryFullBodyText(report, language: language);
         return RandomWalkDeckEntry.aiHistory(
           historyEntry: historyEntry,
           fullBodyText: fullBodyText,

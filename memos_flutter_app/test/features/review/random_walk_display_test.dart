@@ -100,7 +100,7 @@ void main() {
         isStale: false,
       );
 
-      final text = buildAiHistoryFullBodyText(report, isZh: false);
+      final text = buildAiHistoryFullBodyText(report, language: AppLanguage.en);
 
       expect(text, contains('Summary line'));
       expect(text, contains('Narrative one'));
@@ -135,7 +135,7 @@ void main() {
           isStale: false,
         );
 
-        final text = buildAiHistoryFullBodyText(report, isZh: false);
+        final text = buildAiHistoryFullBodyText(report, language: AppLanguage.en);
 
         expect(text, contains('Narrative body'));
         expect(text, contains('Try a slower evening reset.'));

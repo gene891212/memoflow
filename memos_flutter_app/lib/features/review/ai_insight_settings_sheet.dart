@@ -333,18 +333,12 @@ class _AiInsightSettingsSheetState
     required bool hasEmbedding,
   }) {
     if (!hasGeneration && !hasEmbedding) {
-      return isZh
-          ? 'AI \u8fd8\u6ca1\u6709\u914d\u7f6e'
-          : 'AI is not configured yet';
+      return context.t.strings.aiInsightSettings.aiIsNotConfiguredYet;
     }
     if (!hasGeneration) {
-      return isZh
-          ? '\u8fd8\u7f3a\u804a\u5929\u6a21\u578b\u914d\u7f6e'
-          : 'Chat model setup is missing';
+      return context.t.strings.aiInsightSettings.chatModelSetupIsMissing;
     }
-    return isZh
-        ? '\u672a\u914d\u7f6e\u5411\u91cf\u6a21\u578b'
-        : 'Embedding model is optional but recommended';
+    return context.t.strings.aiInsightSettings.embeddingModelIsOptionalBut;
   }
 
   String _aiConfigDescription({
@@ -353,34 +347,24 @@ class _AiInsightSettingsSheetState
     required bool hasEmbedding,
   }) {
     if (!hasGeneration && !hasEmbedding) {
-      return isZh
-          ? '\u8bf7\u5148\u914d\u7f6e chat \u6a21\u578b\u3002\u914d\u7f6e\u597d chat \u540e\u5373\u53ef\u5f00\u59cb AI \u603b\u7ed3\uff0c\u4e4b\u540e\u518d\u8865\u5145\u5411\u91cf\u6a21\u578b\u53ef\u4ee5\u63d0\u5347\u5206\u6790\u51c6\u786e\u5ea6\u3002'
-          : 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
+      return context.t.strings.aiInsightSettings.configureAChatModelFirst;
     }
     if (!hasGeneration) {
-      return isZh
-          ? '\u5f53\u524d\u8fd8\u7f3a chat \u6a21\u578b\uff0c\u6682\u65f6\u8fd8\u4e0d\u80fd\u5f00\u59cb AI \u603b\u7ed3\u3002'
-          : 'A chat model is still missing, so AI summaries cannot start yet.';
+      return context.t.strings.aiInsightSettings.aChatModelIsStill;
     }
-    return isZh
-        ? '\u5f53\u524d\u5df2\u914d\u7f6e chat \u6a21\u578b\uff0c\u53ef\u4ee5\u5f00\u59cb AI \u603b\u7ed3\uff1b\u4f46\u672a\u914d\u7f6e\u5411\u91cf\u6a21\u578b\uff0cAI \u5206\u6790\u51c6\u786e\u5ea6\u4f1a\u964d\u4f4e\u3002'
-        : 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+    return context.t.strings.aiInsightSettings.chatIsConfiguredSoAi;
   }
 
   String _promptSectionTitle(bool isZh) {
     if (_isCustomTemplateMode) {
-      return isZh
-          ? '\u7f16\u8f91\u81ea\u5b9a\u4e49\u6a21\u677f'
-          : 'Edit Custom Template';
+      return context.t.strings.aiInsightSettings.editCustomTemplate;
     }
     return context.t.strings.aiInsight.promptSettings.editPromptTemplate;
   }
 
   String _promptSectionDescription(bool isZh) {
     if (_isCustomTemplateMode) {
-      return isZh
-          ? '\u4fee\u6539\u6807\u9898\u3001\u63d0\u793a\u8bcd\u3001\u56fe\u6807\u548c\u8bf4\u660e\u3002'
-          : 'Update the title, prompt, icon, and note.';
+      return context.t.strings.aiInsightSettings.updateTheTitlePromptIcon;
     }
     return context.t.strings.aiInsight.promptSettings.description;
   }
@@ -543,23 +527,33 @@ class _AiInsightSettingsSheetState
                                 _VisibilityCheckTile(
                                   value: _allowPublic,
                                   onChanged: _toggleAllowPublic,
-                                  label: isZh ? '\u516c\u5f00' : 'Public',
+                                  label: context
+                                      .t
+                                      .strings
+                                      .aiInsightSettings
+                                      .public,
                                   textColor: textMain,
                                   activeColor: MemoFlowPalette.primary,
                                 ),
                                 _VisibilityCheckTile(
                                   value: _allowPrivate,
                                   onChanged: _toggleAllowPrivate,
-                                  label: isZh ? '\u79c1\u5bc6' : 'Private',
+                                  label: context
+                                      .t
+                                      .strings
+                                      .aiInsightSettings
+                                      .private,
                                   textColor: textMain,
                                   activeColor: MemoFlowPalette.primary,
                                 ),
                                 _VisibilityCheckTile(
                                   value: _allowProtected,
                                   onChanged: _toggleAllowProtected,
-                                  label: isZh
-                                      ? '\u53d7\u4fdd\u62a4'
-                                      : 'Protected',
+                                  label: context
+                                      .t
+                                      .strings
+                                      .aiInsightSettings
+                                      .protected,
                                   textColor: textMain,
                                   activeColor: MemoFlowPalette.primary,
                                 ),
@@ -567,9 +561,11 @@ class _AiInsightSettingsSheetState
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              isZh
-                                  ? '\u52fe\u9009\u540e\uff0c\u6240\u9009\u53ef\u89c1\u6027\u7684\u7b14\u8bb0\u4f1a\u76f4\u63a5\u8fdb\u5165\u5206\u6790\u3002'
-                                  : 'Checked visibilities will be sent directly into the analysis.',
+                              context
+                                  .t
+                                  .strings
+                                  .aiInsightSettings
+                                  .checkedVisibilitiesWillBeSent,
                               style: TextStyle(
                                 fontSize: 13,
                                 height: 1.5,
@@ -699,9 +695,11 @@ class _AiInsightSettingsSheetState
                                   ),
                                   icon: const Icon(Icons.open_in_new_rounded),
                                   label: Text(
-                                    isZh
-                                        ? '\u53bb AI \u8bbe\u7f6e'
-                                        : 'Open AI Settings',
+                                    context
+                                        .t
+                                        .strings
+                                        .aiInsightSettings
+                                        .openAiSettings,
                                   ),
                                 ),
                               ],

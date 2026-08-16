@@ -23,8 +23,6 @@ class AiSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(aiSettingsProvider);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final useDesktopAddAction =
         !kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.windows ||
@@ -45,7 +43,7 @@ class AiSettingsScreen extends ConsumerWidget {
             child: FilledButton.icon(
               onPressed: openAddService,
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(isZh ? '\u6dfb\u52a0\u670d\u52a1' : 'Add Service'),
+              label: Text(context.t.strings.aiSettings.addService),
             ),
           ),
       ],
@@ -77,13 +75,11 @@ class AiSettingsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 20),
         SettingsSection(
-          header: Text(isZh ? '\u670d\u52a1\u5217\u8868' : 'Services'),
+          header: Text(context.t.strings.aiSettings.services),
           children: [
             if (settings.services.isEmpty)
               SettingsInfoRow(
-                description: isZh
-                    ? '\u8fd8\u6ca1\u6709 AI \u670d\u52a1\uff0c\u70b9\u51fb\u300c\u6dfb\u52a0\u670d\u52a1\u300d\u5f00\u59cb\u914d\u7f6e\u3002'
-                    : 'No AI services yet. Tap Add Service to get started.',
+                description: context.t.strings.aiSettings.noAiServicesYetTap,
               )
             else
               for (final service in settings.services)
@@ -97,7 +93,7 @@ class AiSettingsScreen extends ConsumerWidget {
             child: SettingsAction(
               onPressed: openAddService,
               icon: const Icon(Icons.add_rounded),
-              label: Text(isZh ? '\u6dfb\u52a0\u670d\u52a1' : 'Add Service'),
+              label: Text(context.t.strings.aiSettings.addService),
             ),
           ),
         ],
@@ -190,9 +186,7 @@ class _ServiceCard extends ConsumerWidget {
               const SizedBox(height: 10),
               Text(
                 service.baseUrl.trim().isEmpty
-                    ? (isZh
-                          ? '\u672a\u8bbe\u7f6e Base URL'
-                          : 'Base URL not configured')
+                    ? (context.t.strings.aiSettings.baseUrlNotConfigured)
                     : service.baseUrl,
                 style: TextStyle(fontSize: 12, color: tokens.textMuted),
               ),
@@ -204,9 +198,7 @@ class _ServiceCard extends ConsumerWidget {
                   FilledButton.tonalIcon(
                     onPressed: () => _addModel(context, ref),
                     icon: const Icon(Icons.add_rounded),
-                    label: Text(
-                      isZh ? '\u6dfb\u52a0\u6a21\u578b' : 'Add Model',
-                    ),
+                    label: Text(context.t.strings.aiSettings.addModel),
                   ),
                   TextButton.icon(
                     onPressed: () {
@@ -216,9 +208,7 @@ class _ServiceCard extends ConsumerWidget {
                       );
                     },
                     icon: const Icon(Icons.tune_rounded),
-                    label: Text(
-                      isZh ? '\u7ba1\u7406\u670d\u52a1' : 'Manage Service',
-                    ),
+                    label: Text(context.t.strings.aiSettings.manageService),
                   ),
                 ],
               ),
@@ -236,12 +226,7 @@ class _ServiceCard extends ConsumerWidget {
         .read(aiSettingsProvider.notifier)
         .upsertServiceModel(service.serviceId, result);
     if (!context.mounted) return;
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    showTopToast(
-      context,
-      isZh ? '\u6a21\u578b\u5df2\u6dfb\u52a0\u3002' : 'Model added.',
-    );
+    showTopToast(context, context.t.strings.aiSettings.modelAdded);
   }
 
   Set<String> _defaultModelIds(AiSettings settings) {

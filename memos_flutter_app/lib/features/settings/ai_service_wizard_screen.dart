@@ -96,13 +96,13 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
         Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final bg = settingsPageTokens(context).background;
     final proxyConfigured = settings.proxySettings.isConfigured;
-    final titleText = isZh ? '\u6dfb\u52a0\u670d\u52a1' : 'Add Service';
+    final titleText = context.t.strings.aiServiceWizard.addService;
 
     final content = PlatformPage(
       backgroundColor: bg,
       title: widget.embeddedTaskSurface
           ? null
-          : Text(isZh ? '添加服务' : 'Add Service'),
+          : Text(context.t.strings.aiServiceWizard.addService),
       body: Stepper(
         currentStep: _step,
         onStepTapped: _handleStepTapped,
@@ -117,14 +117,14 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
                   onPressed: details.onStepContinue,
                   child: Text(
                     _step == 2
-                        ? (isZh ? '创建服务' : 'Create Service')
-                        : (isZh ? '下一步' : 'Next'),
+                        ? (context.t.strings.aiServiceWizard.createService)
+                        : (context.t.strings.aiServiceWizard.next),
                   ),
                 ),
                 const SizedBox(width: 12),
                 TextButton(
                   onPressed: details.onStepCancel,
-                  child: Text(isZh ? '上一步' : 'Back'),
+                  child: Text(context.t.strings.aiServiceWizard.back),
                 ),
               ],
             ),
@@ -132,7 +132,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
         },
         steps: [
           Step(
-            title: Text(isZh ? '选择模板' : 'Choose Template'),
+            title: Text(context.t.strings.aiServiceWizard.chooseTemplate),
             isActive: _step >= 0,
             state: _step > 0 ? StepState.complete : StepState.indexed,
             content: _TemplatePicker(
@@ -144,7 +144,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
             ),
           ),
           Step(
-            title: Text(isZh ? '服务配置' : 'Configure Service'),
+            title: Text(context.t.strings.aiServiceWizard.configureService),
             isActive: _step >= 1,
             state: _step > 1 ? StepState.complete : StepState.indexed,
             content: Container(
@@ -156,7 +156,8 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
                     TextFormField(
                       controller: _nameController,
                       decoration: InputDecoration(
-                        labelText: isZh ? '服务名称' : 'Service Name',
+                        labelText:
+                            context.t.strings.aiServiceWizard.serviceName,
                       ),
                       validator: (value) =>
                           (value ?? '').trim().isEmpty ? '' : null,
@@ -197,10 +198,13 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
                       minLines: 3,
                       maxLines: 6,
                       decoration: InputDecoration(
-                        labelText: isZh ? '额外 Headers' : 'Extra Headers',
-                        helperText: isZh
-                            ? '\u6bcf\u884c\u4e00\u4e2a\uff0c\u683c\u5f0f key:value\uff0c\u9ed8\u8ba4\u4e3a\u7a7a\u53ef\u4e0d\u586b\u5199'
-                            : 'One header per line, formatted as key:value. Optional; leave empty if unused.',
+                        labelText:
+                            context.t.strings.aiServiceWizard.extraHeaders,
+                        helperText: context
+                            .t
+                            .strings
+                            .aiServiceWizard
+                            .oneHeaderPerLineFormatted,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -235,7 +239,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
             ),
           ),
           Step(
-            title: Text(isZh ? '模型与用途' : 'Model & Routes'),
+            title: Text(context.t.strings.aiServiceWizard.modelRoutes),
             isActive: _step >= 2,
             content: Container(
               key: _modelConfigKey,
@@ -247,7 +251,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
                         _selectedTemplate!,
                       ).isNotEmpty) ...[
                     SettingsSectionHeader(
-                      title: isZh ? '内置模型' : 'Built-in Models',
+                      title: context.t.strings.aiServiceWizard.builtInModels,
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -269,7 +273,8 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
                   TextField(
                     controller: _modelNameController,
                     decoration: InputDecoration(
-                      labelText: isZh ? '模型显示名' : 'Model Display Name',
+                      labelText:
+                          context.t.strings.aiServiceWizard.modelDisplayName,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -278,13 +283,13 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
                     decoration: InputDecoration(
                       labelText:
                           _selectedTemplate?.templateId == aiTemplateAzureOpenAi
-                          ? (isZh ? 'Deployment 名称' : 'Deployment Name')
-                          : (isZh ? '模型 Key' : 'Model Key'),
+                          ? (context.t.strings.aiServiceWizard.deploymentName)
+                          : (context.t.strings.aiServiceWizard.modelKey),
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    isZh ? '能力标签' : 'Capabilities',
+                    context.t.strings.aiServiceWizard.capabilities,
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
@@ -318,7 +323,9 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
                         ? (value) =>
                               setState(() => _useGenerationDefault = value)
                         : null,
-                    title: Text(isZh ? '设为生成默认' : 'Use as generation default'),
+                    title: Text(
+                      context.t.strings.aiServiceWizard.useAsGenerationDefault,
+                    ),
                   ),
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
@@ -328,7 +335,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
                               setState(() => _useEmbeddingDefault = value)
                         : null,
                     title: Text(
-                      isZh ? '设为 Embedding 默认' : 'Use as embedding default',
+                      context.t.strings.aiServiceWizard.useAsEmbeddingDefault,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -337,13 +344,13 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
                     child: OutlinedButton.icon(
                       onPressed: () => _addDraftModel(isZh: isZh),
                       icon: const Icon(Icons.add_rounded),
-                      label: Text(isZh ? '增加模型' : 'Add Model'),
+                      label: Text(context.t.strings.aiServiceWizard.addModel),
                     ),
                   ),
                   if (_draftModels.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     Text(
-                      isZh ? '待创建模型' : 'Models to create',
+                      context.t.strings.aiServiceWizard.modelsToCreate,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 8),
@@ -510,7 +517,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
         lastValidationMessage: null,
       );
       toastMessage = modelDrafts.length == 1
-          ? (isZh ? '服务已创建。' : 'Service created.')
+          ? (context.t.strings.aiServiceWizard.serviceCreated)
           : (isZh
                 ? '服务已创建，并添加了 ${modelDrafts.length} 个模型。'
                 : 'Service created with ${modelDrafts.length} models.');
@@ -520,10 +527,11 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
         models: List<AiModelEntry>.unmodifiable(nextModels),
       );
       toastMessage = switch ((addedCount, updatedCount)) {
-        (0, > 0) => isZh ? '现有服务中的模型已更新。' : 'Existing service models updated.',
+        (0, > 0) =>
+          context.t.strings.aiServiceWizard.existingServiceModelsUpdated,
         (> 0, 0) =>
           addedCount == 1
-              ? (isZh ? '模型已添加到现有服务。' : 'Model added to existing service.')
+              ? (context.t.strings.aiServiceWizard.modelAddedToExistingService)
               : (isZh
                     ? '已向现有服务添加 $addedCount 个模型。'
                     : '$addedCount models added to existing service.'),
@@ -647,7 +655,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
     });
     showTopToast(
       context,
-      isZh ? '模型已加入待创建列表。' : 'Model added to pending list.',
+      context.t.strings.aiServiceWizard.modelAddedToPendingList,
     );
   }
 
@@ -665,14 +673,14 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
     if (modelKey.isEmpty) {
       showTopToast(
         context,
-        isZh ? '请先填写模型 Key。' : 'Please enter a model key first.',
+        context.t.strings.aiServiceWizard.pleaseEnterAModelKey,
       );
       return null;
     }
     if (!_chat && !_embedding) {
       showTopToast(
         context,
-        isZh ? '请至少选择一种模型能力。' : 'Select at least one model capability.',
+        context.t.strings.aiServiceWizard.selectAtLeastOneModel,
       );
       return null;
     }
@@ -702,7 +710,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
     if (drafts.isEmpty) {
       showTopToast(
         context,
-        isZh ? '请至少添加一个模型。' : 'Please add at least one model.',
+        context.t.strings.aiServiceWizard.pleaseAddAtLeastOne,
       );
       return null;
     }
@@ -739,9 +747,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
     if (uri == null) return;
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && mounted) {
-      final isZh =
-          Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-      showTopToast(context, isZh ? '无法打开链接。' : 'Unable to open link.');
+      showTopToast(context, context.t.strings.aiServiceWizard.unableToOpenLink);
     }
   }
 
@@ -960,7 +966,7 @@ class _QueuedModelCard extends StatelessWidget {
               IconButton(
                 onPressed: onRemove,
                 icon: const Icon(Icons.close_rounded),
-                tooltip: isZh ? '移除' : 'Remove',
+                tooltip: context.t.strings.aiServiceWizard.remove,
               ),
             ],
           ),
@@ -978,9 +984,13 @@ class _QueuedModelCard extends StatelessWidget {
                   },
                 ),
               if (draft.useGenerationDefault)
-                _DraftBadge(label: isZh ? '生成默认' : 'Generation Default'),
+                _DraftBadge(
+                  label: context.t.strings.aiServiceWizard.generationDefault,
+                ),
               if (draft.useEmbeddingDefault)
-                _DraftBadge(label: isZh ? 'Embedding 默认' : 'Embedding Default'),
+                _DraftBadge(
+                  label: context.t.strings.aiServiceWizard.embeddingDefault,
+                ),
             ],
           ),
         ],
@@ -1076,7 +1086,7 @@ class _TemplatePicker extends StatelessWidget {
               controller: searchController,
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search_rounded),
-                hintText: isZh ? '搜索服务商' : 'Search providers',
+                hintText: context.t.strings.aiServiceWizard.searchProviders,
                 suffixIcon: normalizedQuery.isEmpty
                     ? null
                     : IconButton(
@@ -1087,15 +1097,13 @@ class _TemplatePicker extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              isZh
-                  ? '所有服务商都在这里一起显示，最后一张卡用于添加自定义接入。'
-                  : 'All providers are shown together. Use the last tile for custom integrations.',
+              context.t.strings.aiServiceWizard.allProvidersAreShownTogether,
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
             if (templates.isEmpty) ...[
               Text(
-                isZh ? '未找到匹配的服务商。' : 'No matching providers found.',
+                context.t.strings.aiServiceWizard.noMatchingProvidersFound,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 12),
@@ -1153,9 +1161,7 @@ class _CustomTemplateEntryCard extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final activeLabel = selectedTemplate == null
-        ? (isZh
-              ? '可选 OpenAI / Anthropic / Gemini'
-              : 'OpenAI-compatible / Anthropic / Gemini')
+        ? (context.t.strings.aiServiceWizard.openaiCompatibleAnthropicGemini)
         : localizedAiProviderTemplateDisplayName(selectedTemplate!, isZh: isZh);
 
     return Material(
@@ -1216,7 +1222,9 @@ class _CustomTemplateEntryCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        SettingsRowTitle(isZh ? '添加自定义模型' : 'Add Custom Model'),
+                        SettingsRowTitle(
+                          context.t.strings.aiServiceWizard.addCustomModel,
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           activeLabel,
@@ -1269,9 +1277,7 @@ class _CustomTemplateEntryCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                isZh
-                    ? '先选择协议类型，再配置 URL、API Key 和模型。'
-                    : 'Pick a protocol first, then configure URL, API key, and models.',
+                context.t.strings.aiServiceWizard.pickAProtocolFirstThen,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -1294,37 +1300,32 @@ class _CustomTemplateTypeDialog extends StatelessWidget {
     final options = <({AiProviderTemplate template, String description})>[
       (
         template: findAiProviderTemplate(aiTemplateCustomOpenAi)!,
-        description: isZh
-            ? '适用于 OpenAI 兼容网关、代理或第三方 API。'
-            : 'For OpenAI-compatible gateways, proxies, and third-party APIs.',
+        description: context
+            .t
+            .strings
+            .aiServiceWizard
+            .forOpenaiCompatibleGatewaysProxies,
       ),
       (
         template: findAiProviderTemplate(aiTemplateCustomAnthropic)!,
-        description: isZh
-            ? '适用于 Claude / Anthropic 协议风格 API。'
-            : 'For Claude / Anthropic-style APIs.',
+        description:
+            context.t.strings.aiServiceWizard.forClaudeAnthropicStyleApis,
       ),
       (
         template: findAiProviderTemplate(aiTemplateCustomGemini)!,
-        description: isZh
-            ? '适用于 Gemini / Google AI 协议风格 API。'
-            : 'For Gemini / Google AI-style APIs.',
+        description: context.t.strings.aiServiceWizard.forGeminiGoogleAiStyle,
       ),
     ];
 
     return AlertDialog(
-      title: Text(isZh ? '选择自定义协议类型' : 'Choose Custom Provider Type'),
+      title: Text(context.t.strings.aiServiceWizard.chooseCustomProviderType),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              isZh
-                  ? '先确定协议类型，下一步再配置 URL、API Key、Headers 和模型。'
-                  : 'Pick a protocol first. You can configure URL, API key, headers, and models in the next steps.',
-            ),
+            Text(context.t.strings.aiServiceWizard.pickAProtocolFirstYou),
             const SizedBox(height: 12),
             for (final option in options)
               Padding(
@@ -1356,7 +1357,7 @@ class _CustomTemplateTypeDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(isZh ? '取消' : 'Cancel'),
+          child: Text(context.t.strings.aiServiceWizard.cancel),
         ),
       ],
     );
@@ -1384,7 +1385,7 @@ class _TemplateChoiceCard extends StatelessWidget {
     final title = localizedAiProviderTemplateDisplayName(template, isZh: isZh);
     final subtitle = template.defaultBaseUrl.trim().isNotEmpty
         ? template.defaultBaseUrl
-        : (isZh ? '手动配置接入地址' : 'Configure endpoint manually');
+        : (context.t.strings.aiServiceWizard.configureEndpointManually);
 
     return Material(
       color: Colors.transparent,

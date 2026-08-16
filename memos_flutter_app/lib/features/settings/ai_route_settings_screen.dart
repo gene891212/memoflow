@@ -7,6 +7,7 @@ import '../../data/ai/ai_route_config.dart';
 import '../../data/repositories/ai_settings_repository.dart';
 import '../../state/settings/ai_settings_provider.dart';
 import 'settings_ui.dart';
+import '../../i18n/strings.g.dart';
 
 class AiRouteSettingsScreen extends ConsumerWidget {
   const AiRouteSettingsScreen({super.key});
@@ -16,8 +17,6 @@ class AiRouteSettingsScreen extends ConsumerWidget {
     final generationTileKey = GlobalKey();
     final embeddingTileKey = GlobalKey();
     final settings = ref.watch(aiSettingsProvider);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final generation = AiRouteResolver.resolveTaskRoute(
       services: settings.services,
       bindings: settings.taskRouteBindings,
@@ -32,15 +31,15 @@ class AiRouteSettingsScreen extends ConsumerWidget {
     );
 
     return SettingsPage(
-      title: Text(isZh ? '默认用途' : 'Default Routes'),
+      title: Text(context.t.strings.aiRouteSettings.defaultRoutes),
       children: [
         SettingsSection(
           children: [
             SettingsValueRow(
               key: generationTileKey,
-              label: isZh ? '生成默认' : 'Generation Default',
+              label: context.t.strings.aiRouteSettings.generationDefault,
               value: generation == null
-                  ? (isZh ? '未绑定模型' : 'No model selected')
+                  ? (context.t.strings.aiRouteSettings.noModelSelected)
                   : '${generation.service.displayName} · ${generation.model.displayName}',
               onTap: () => _pickRoute(
                 context,
@@ -58,7 +57,7 @@ class AiRouteSettingsScreen extends ConsumerWidget {
               key: embeddingTileKey,
               label: 'Embedding Default',
               value: embedding == null
-                  ? (isZh ? '未绑定模型' : 'No model selected')
+                  ? (context.t.strings.aiRouteSettings.noModelSelected)
                   : '${embedding.service.displayName} · ${embedding.model.displayName}',
               onTap: () => _pickRoute(
                 context,
@@ -84,8 +83,6 @@ class AiRouteSettingsScreen extends ConsumerWidget {
     required AiCapability capability,
   }) async {
     final settings = ref.read(aiSettingsProvider);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final options = selectableRouteOptionsForCapability(
       settings,
       capability: capability,
@@ -93,7 +90,7 @@ class AiRouteSettingsScreen extends ConsumerWidget {
     if (options.isEmpty) {
       showTopToast(
         context,
-        isZh ? '请先添加可用模型。' : 'Add a compatible model first.',
+        context.t.strings.aiRouteSettings.addACompatibleModelFirst,
       );
       return;
     }
@@ -106,7 +103,7 @@ class AiRouteSettingsScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: SettingsContentHeader(
-                title: isZh ? '选择默认模型' : 'Choose Default Model',
+                title: context.t.strings.aiRouteSettings.chooseDefaultModel,
               ),
             ),
             for (final option in options)
@@ -146,7 +143,10 @@ class AiRouteSettingsScreen extends ConsumerWidget {
         .read(aiSettingsProvider.notifier)
         .replaceTaskRouteBindings(current);
     if (!context.mounted) return;
-    showTopToast(context, isZh ? '默认用途已更新。' : 'Default routes updated.');
+    showTopToast(
+      context,
+      context.t.strings.aiRouteSettings.defaultRoutesUpdated,
+    );
   }
 
   Future<AiSelectableRouteOption?> _showRoutePickerSurface(

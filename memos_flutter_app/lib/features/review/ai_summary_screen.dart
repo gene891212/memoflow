@@ -568,26 +568,19 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
     required bool hasEmbeddingConfig,
   }) {
     if (!hasGenerationConfig && !hasEmbeddingConfig) {
-      return isZh
-          ? 'AI \u8fd8\u6ca1\u6709\u914d\u7f6e\uff0c\u8bf7\u5148\u914d\u7f6e chat \u6a21\u578b\u3002'
-          : 'AI is not configured yet. Please configure a chat model first.';
+      return context.t.strings.aiSummary.aiIsNotConfiguredYet;
     }
-    return isZh
-        ? '\u8bf7\u5148\u914d\u7f6e\u53ef\u7528\u7684 chat \u6a21\u578b\u3002'
-        : 'Please configure a working chat model first.';
+    return context.t.strings.aiSummary.pleaseConfigureAWorkingChat;
   }
 
   String _embeddingDegradedMessage({required bool isZh}) {
-    return isZh
-        ? '\u5f53\u524d\u672a\u914d\u7f6e\u5411\u91cf\u6a21\u578b\uff0c\u4ecd\u53ef\u4ee5\u751f\u6210 AI \u603b\u7ed3\uff0c\u4f46\u5206\u6790\u51c6\u786e\u5ea6\u4f1a\u964d\u4f4e\u3002'
-        : 'No embedding model is configured. AI summaries can still run, but analysis accuracy may be lower.';
+    return context.t.strings.aiSummary.noEmbeddingModelIsConfigured;
   }
 
   String _buildStructuredReportText({
     required AiSavedAnalysisReport report,
     required bool forMemo,
   }) {
-    final isZh = _isZhLocale();
     final title = _selectedInsightDisplayTitle();
     final header = forMemo ? '# $title' : title;
     final buffer = StringBuffer();
@@ -616,11 +609,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
     final references = _referenceEvidences(report);
     if (references.isNotEmpty) {
       buffer.writeln('');
-      buffer.writeln(
-        isZh
-            ? '\u8fd9\u6b21\u6d1e\u5bdf\u53c2\u8003\u4e86\u8fd9\u4e9b\u7247\u6bb5\uff1a'
-            : 'This insight drew on these note fragments:',
-      );
+      buffer.writeln(context.t.strings.aiSummary.thisInsightDrewOnThese);
       for (final evidence in references) {
         buffer.writeln('- "${evidence.quoteText.trim()}"');
       }
@@ -1413,23 +1402,22 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
   }
 
   String _analysisProgressLabel(double progress) {
-    final isZh = _isZhLocale();
     if (progress < 0.12) {
-      return isZh ? '正在准备分析环境...' : 'Preparing analysis...';
+      return context.t.strings.aiSummary.preparingAnalysis;
     }
     if (progress < 0.34) {
-      return isZh ? '正在检查可分析内容...' : 'Checking analyzable content...';
+      return context.t.strings.aiSummary.checkingAnalyzableContent;
     }
     if (progress < 0.68) {
-      return isZh ? '正在检索相关笔记...' : 'Retrieving relevant notes...';
+      return context.t.strings.aiSummary.retrievingRelevantNotes;
     }
     if (progress < 0.78) {
-      return isZh ? '正在整理关键线索...' : 'Organizing key evidence...';
+      return context.t.strings.aiSummary.organizingKeyEvidence;
     }
     if (progress < 0.92) {
-      return isZh ? '正在生成洞察结果...' : 'Generating insights...';
+      return context.t.strings.aiSummary.generatingInsights;
     }
-    return isZh ? '正在整理最终结果...' : 'Finalizing results...';
+    return context.t.strings.aiSummary.finalizingResults;
   }
 
   Widget _buildLoadingOverlay({
@@ -2266,16 +2254,12 @@ class _AiCustomInsightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final templateStrings = context.t.strings.aiInsight.templates;
     final title = template.title.trim().isEmpty
-        ? (isZh ? '\u81ea\u5b9a\u4e49\u6a21\u677f' : 'Custom Template')
+        ? (context.t.strings.aiSummary.customTemplate)
         : template.title.trim();
     final description = template.description.trim().isEmpty
-        ? (isZh
-              ? '\u53ef\u4ee5\u6309\u4f60\u81ea\u5df1\u7684\u5206\u6790\u76ee\u6807\u6765\u7ec4\u7ec7\u8fd9\u4e2a\u6a21\u677f\u3002'
-              : 'Shape this template around your own analysis goal.')
+        ? (context.t.strings.aiSummary.shapeThisTemplateAroundYour)
         : template.description.trim();
     final accent = MemoFlowPalette.primary;
     final icon = QuickPromptIconCatalog.resolve(template.iconKey);
@@ -2532,10 +2516,8 @@ class _AiSettingsBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    final title = _title(isZh);
-    final description = _description(isZh);
+    final title = _title(context);
+    final description = _description(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -2588,42 +2570,30 @@ class _AiSettingsBanner extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            child: Text(isZh ? '\u53bb\u8bbe\u7f6e' : 'Open'),
+            child: Text(context.t.strings.aiSummary.open),
           ),
         ],
       ),
     );
   }
 
-  String _title(bool isZh) {
+  String _title(BuildContext context) {
     if (!hasGenerationConfig && !hasEmbeddingConfig) {
-      return isZh
-          ? 'AI \u8fd8\u6ca1\u6709\u914d\u7f6e'
-          : 'AI is not configured yet';
+      return context.t.strings.aiSummary.aiIsNotConfiguredYet2;
     }
     if (!hasGenerationConfig) {
-      return isZh
-          ? '\u8fd8\u7f3a chat \u6a21\u578b\u914d\u7f6e'
-          : 'Chat model setup is missing';
+      return context.t.strings.aiSummary.chatModelSetupIsMissing;
     }
-    return isZh
-        ? '\u672a\u914d\u7f6e\u5411\u91cf\u6a21\u578b'
-        : 'Embedding model is optional but recommended';
+    return context.t.strings.aiSummary.embeddingModelIsOptionalBut;
   }
 
-  String _description(bool isZh) {
+  String _description(BuildContext context) {
     if (!hasGenerationConfig && !hasEmbeddingConfig) {
-      return isZh
-          ? '\u8bf7\u5148\u914d\u7f6e chat \u6a21\u578b\u3002\u914d\u597d chat \u540e\u5373\u53ef\u5f00\u59cb AI \u603b\u7ed3\uff0c\u8865\u5145\u5411\u91cf\u6a21\u578b\u53ef\u4ee5\u63d0\u5347\u5206\u6790\u51c6\u786e\u5ea6\u3002'
-          : 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
+      return context.t.strings.aiSummary.configureAChatModelFirst;
     }
     if (!hasGenerationConfig) {
-      return isZh
-          ? '\u5f53\u524d\u8fd8\u7f3a chat \u6a21\u578b\uff0c\u6682\u65f6\u8fd8\u4e0d\u80fd\u5f00\u59cb AI \u603b\u7ed3\u3002'
-          : 'A chat model is still missing, so AI summaries cannot start yet.';
+      return context.t.strings.aiSummary.aChatModelIsStill;
     }
-    return isZh
-        ? '\u5f53\u524d\u5df2\u914d\u7f6e chat \u6a21\u578b\uff0c\u53ef\u4ee5\u5f00\u59cb AI \u603b\u7ed3\uff1b\u4f46\u672a\u914d\u7f6e\u5411\u91cf\u6a21\u578b\uff0cAI \u5206\u6790\u51c6\u786e\u5ea6\u4f1a\u964d\u4f4e\u3002'
-        : 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+    return context.t.strings.aiSummary.chatIsConfiguredSoAi;
   }
 }

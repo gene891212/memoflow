@@ -302,8 +302,6 @@ class _AiProviderSettingsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final tokens = settingsPageTokens(context);
     final card = tokens.card;
     final textMain = tokens.textMain;
@@ -313,18 +311,21 @@ class _AiProviderSettingsScreenState
     ).colorScheme.outlineVariant.withValues(alpha: 0.65);
 
     final pageTitle = _isGenerationMode
-        ? (isZh ? 'LLM 模型' : 'LLM Model')
-        : (isZh ? '向量模型' : 'Embedding Model');
+        ? (context.t.strings.aiProviderSettings.llmModel)
+        : (context.t.strings.aiProviderSettings.embeddingModel);
     final pageDescription = _isGenerationMode
-        ? (isZh
-              ? '用于总结、结构化分析与最终生成。'
-              : 'Used for summaries, structured analysis, and final generation.')
-        : (isZh
-              ? '用于检索、召回、相似度匹配与证据引用。'
-              : 'Used for retrieval, recall, similarity matching, and evidence links.');
-    final compatibilityHint = isZh
-        ? 'LLM 模型和向量模型可以共用同一个接口与密钥，也可以分别配置。如果当前 LLM 服务不支持 embeddings，请在这里单独配置支持向量的服务。'
-        : 'LLM and embedding models can share the same endpoint and API key, or use separate ones. If your current LLM service does not support embeddings, configure a dedicated embedding service here.';
+        ? (context
+              .t
+              .strings
+              .aiProviderSettings
+              .usedForSummariesStructuredAnalysis)
+        : (context
+              .t
+              .strings
+              .aiProviderSettings
+              .usedForRetrievalRecallSimilarity);
+    final compatibilityHint =
+        context.t.strings.aiProviderSettings.llmAndEmbeddingModelsCan;
 
     Widget buildGenerationCard() {
       return Container(
@@ -334,7 +335,7 @@ class _AiProviderSettingsScreenState
           child: Column(
             children: [
               _FieldBlock(
-                label: isZh ? '接口地址' : 'API URL',
+                label: context.t.strings.aiProviderSettings.apiUrl,
                 textMuted: textMuted,
                 child: TextFormField(
                   controller: _apiUrlController,
@@ -364,7 +365,7 @@ class _AiProviderSettingsScreenState
               ),
               Divider(height: 1, color: border),
               _FieldBlock(
-                label: isZh ? '接口密钥' : 'API Key',
+                label: context.t.strings.aiProviderSettings.apiKey,
                 textMuted: textMuted,
                 child: TextFormField(
                   controller: _apiKeyController,
@@ -384,11 +385,13 @@ class _AiProviderSettingsScreenState
               ),
               Divider(height: 1, color: border),
               _FieldBlock(
-                label: isZh ? 'LLM 模型' : 'LLM Model',
+                label: context.t.strings.aiProviderSettings.llmModel,
                 textMuted: textMuted,
-                helper: isZh
-                    ? '用于总结与结构化生成'
-                    : 'Used for summaries and structured generation.',
+                helper: context
+                    .t
+                    .strings
+                    .aiProviderSettings
+                    .usedForSummariesAndStructured,
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
@@ -430,7 +433,7 @@ class _AiProviderSettingsScreenState
           child: Column(
             children: [
               _FieldBlock(
-                label: isZh ? '接口地址' : 'API URL',
+                label: context.t.strings.aiProviderSettings.apiUrl,
                 textMuted: textMuted,
                 child: TextFormField(
                   controller: _embeddingBaseUrlController,
@@ -449,7 +452,7 @@ class _AiProviderSettingsScreenState
               ),
               Divider(height: 1, color: border),
               _FieldBlock(
-                label: isZh ? '接口密钥' : 'API Key',
+                label: context.t.strings.aiProviderSettings.apiKey,
                 textMuted: textMuted,
                 child: TextFormField(
                   controller: _embeddingApiKeyController,
@@ -469,11 +472,13 @@ class _AiProviderSettingsScreenState
               ),
               Divider(height: 1, color: border),
               _FieldBlock(
-                label: isZh ? '向量模型' : 'Embedding Model',
+                label: context.t.strings.aiProviderSettings.embeddingModel,
                 textMuted: textMuted,
-                helper: isZh
-                    ? '用于检索、召回和相似度匹配'
-                    : 'Used for retrieval, recall, and similarity matching.',
+                helper: context
+                    .t
+                    .strings
+                    .aiProviderSettings
+                    .usedForRetrievalRecallAnd,
                 child: TextFormField(
                   controller: _embeddingModelController,
                   enabled: !_saving,

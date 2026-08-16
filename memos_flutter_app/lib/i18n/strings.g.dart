@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 15797 (2256 per locale)
+/// Strings: 16457 (2351 per locale)
 ///
-/// Built on 2026-08-16 at 17:44 UTC
+/// Built on 2026-08-16 at 17:53 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -204,6 +204,19 @@ class _StringsStringsEn {
 	late final _StringsStringsVoiceRecordEn voiceRecord = _StringsStringsVoiceRecordEn._(_root);
 	late final _StringsStringsWebdavSyncEn webdavSync = _StringsStringsWebdavSyncEn._(_root);
 	late final _StringsStringsMemoflowMigrationSendMethodEn memoflowMigrationSendMethod = _StringsStringsMemoflowMigrationSendMethodEn._(_root);
+	late final _StringsStringsAiAnalysisPreviewEn aiAnalysisPreview = _StringsStringsAiAnalysisPreviewEn._(_root);
+	late final _StringsStringsAiInsightPromptEditorEn aiInsightPromptEditor = _StringsStringsAiInsightPromptEditorEn._(_root);
+	late final _StringsStringsAiInsightScreenEn aiInsightScreen = _StringsStringsAiInsightScreenEn._(_root);
+	late final _StringsStringsAiInsightSettingsEn aiInsightSettings = _StringsStringsAiInsightSettingsEn._(_root);
+	late final _StringsStringsAiProviderSettingsEn aiProviderSettings = _StringsStringsAiProviderSettingsEn._(_root);
+	late final _StringsStringsAiRouteSettingsEn aiRouteSettings = _StringsStringsAiRouteSettingsEn._(_root);
+	late final _StringsStringsAiServiceDetailEn aiServiceDetail = _StringsStringsAiServiceDetailEn._(_root);
+	late final _StringsStringsAiServiceModelEn aiServiceModel = _StringsStringsAiServiceModelEn._(_root);
+	late final _StringsStringsAiServiceWizardEn aiServiceWizard = _StringsStringsAiServiceWizardEn._(_root);
+	late final _StringsStringsAiSettingsEn aiSettings = _StringsStringsAiSettingsEn._(_root);
+	late final _StringsStringsAiSummaryEn aiSummary = _StringsStringsAiSummaryEn._(_root);
+	late final _StringsStringsMemoClipCardEn memoClipCard = _StringsStringsMemoClipCardEn._(_root);
+	late final _StringsStringsRandomWalkEn randomWalk = _StringsStringsRandomWalkEn._(_root);
 }
 
 // Path: strings.common
@@ -2572,6 +2585,343 @@ class _StringsStringsMemoflowMigrationSendMethodEn {
 
 	// Translations
 	String draftSummary({required Object drafts, required Object attachments}) => 'Drafts ${drafts}, draft attachments ${attachments}';
+}
+
+// Path: strings.aiAnalysisPreview
+class _StringsStringsAiAnalysisPreviewEn {
+	_StringsStringsAiAnalysisPreviewEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get public => 'Public';
+	String get private => 'Private';
+	String get protected => 'Protected';
+	String get retrievalPreview => 'Retrieval Preview';
+	String get matchingMemos => 'Matching memos';
+	String get candidateChunks => 'Candidate chunks';
+	String get visibilityScope => 'Visibility scope';
+	String get noneSelected => 'None selected';
+	String get embeddingsReady => 'Embeddings ready';
+	String get embeddingsPending => 'Embeddings pending';
+	String get embeddingsFailed => 'Embeddings failed';
+	String get theCandidateSetExceededThe => 'The candidate set exceeded the limit, so this preview is sampled.';
+	String get noEvidenceSnippetsAreAvailable => 'No evidence snippets are available yet.';
+}
+
+// Path: strings.aiInsightPromptEditor
+class _StringsStringsAiInsightPromptEditorEn {
+	_StringsStringsAiInsightPromptEditorEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get newCustomTemplate => 'New Custom Template';
+	String get editCustomTemplate => 'Edit Custom Template';
+	String get setTheTitleNoteIcon => 'Set the title, note, icon, and prompt so you can quickly recognize this template.';
+	String get title => 'Title';
+	String get forExampleMyRecentEnergy => 'For example: My Recent Energy Drains';
+	String get description => 'Description';
+	String get summarizeThisTemplateSAnalysis => 'Summarize this template\'s analysis angle for your own reference';
+	String get prompt => 'Prompt';
+	String get icon => 'Icon';
+}
+
+// Path: strings.aiInsightScreen
+class _StringsStringsAiInsightScreenEn {
+	_StringsStringsAiInsightScreenEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get analyzeTheseNotesUsingThe => 'Analyze these notes using the custom title, description, and prompt I provided.';
+	String get useMyCustomTitleDescription => 'Use my custom title, description, and prompt to analyze these notes in a focused and thoughtful way.';
+	String get letterBack => 'Letter Back';
+	String get readThisStretchOfNotes => 'Read this stretch of notes back as a gentle reply instead of a report.';
+	String get customTemplate => 'Custom Template';
+	String get createAnAiAnalysisPerspective => 'Create an AI analysis perspective that fits you.';
+}
+
+// Path: strings.aiInsightSettings
+class _StringsStringsAiInsightSettingsEn {
+	_StringsStringsAiInsightSettingsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get aiIsNotConfiguredYet => 'AI is not configured yet';
+	String get chatModelSetupIsMissing => 'Chat model setup is missing';
+	String get embeddingModelIsOptionalBut => 'Embedding model is optional but recommended';
+	String get configureAChatModelFirst => 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
+	String get aChatModelIsStill => 'A chat model is still missing, so AI summaries cannot start yet.';
+	String get chatIsConfiguredSoAi => 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+	String get editCustomTemplate => 'Edit Custom Template';
+	String get updateTheTitlePromptIcon => 'Update the title, prompt, icon, and note.';
+	String get public => 'Public';
+	String get private => 'Private';
+	String get protected => 'Protected';
+	String get checkedVisibilitiesWillBeSent => 'Checked visibilities will be sent directly into the analysis.';
+	String get openAiSettings => 'Open AI Settings';
+}
+
+// Path: strings.aiProviderSettings
+class _StringsStringsAiProviderSettingsEn {
+	_StringsStringsAiProviderSettingsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get llmModel => 'LLM Model';
+	String get embeddingModel => 'Embedding Model';
+	String get usedForSummariesStructuredAnalysis => 'Used for summaries, structured analysis, and final generation.';
+	String get usedForRetrievalRecallSimilarity => 'Used for retrieval, recall, similarity matching, and evidence links.';
+	String get llmAndEmbeddingModelsCan => 'LLM and embedding models can share the same endpoint and API key, or use separate ones. If your current LLM service does not support embeddings, configure a dedicated embedding service here.';
+	String get apiUrl => 'API URL';
+	String get apiKey => 'API Key';
+	String get usedForSummariesAndStructured => 'Used for summaries and structured generation.';
+	String get usedForRetrievalRecallAnd => 'Used for retrieval, recall, and similarity matching.';
+}
+
+// Path: strings.aiRouteSettings
+class _StringsStringsAiRouteSettingsEn {
+	_StringsStringsAiRouteSettingsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get defaultRoutes => 'Default Routes';
+	String get generationDefault => 'Generation Default';
+	String get noModelSelected => 'No model selected';
+	String get addACompatibleModelFirst => 'Add a compatible model first.';
+	String get chooseDefaultModel => 'Choose Default Model';
+	String get defaultRoutesUpdated => 'Default routes updated.';
+}
+
+// Path: strings.aiServiceDetail
+class _StringsStringsAiServiceDetailEn {
+	_StringsStringsAiServiceDetailEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get serviceNotFound => 'Service not found.';
+	String get serviceDetails => 'Service Details';
+	String get serviceName => 'Service Name';
+	String get checking => 'Checking';
+	String get check => 'Check';
+	String get thisServiceUsuallyDoesNot => 'This service usually does not require an API key.';
+	String get checkConnection => 'Check Connection';
+	String get extraHeaders => 'Extra Headers';
+	String get oneHeaderPerLineFormatted => 'One header per line, formatted as key:value. Optional; leave empty if unused.';
+	String get enableService => 'Enable Service';
+	String get openDocumentation => 'Open documentation';
+	String get connectionStatus => 'Connection Status';
+	String get lastCheckedNever => 'Last checked: never';
+	String get lastChecked => 'Last checked';
+	String get duplicateService => 'Duplicate Service';
+	String get copyTheServiceAndModels => 'Copy the service and models without changing route bindings.';
+	String get serviceDuplicated => 'Service duplicated.';
+	String get deleteService => 'Delete Service';
+	String get thisCannotBeUndone => 'This cannot be undone.';
+	String get save => 'Save';
+	String get saveChanges => 'Save changes?';
+	String get thisAiServiceHasUnsaved => 'This AI service has unsaved changes. Save before closing, discard them, or continue editing.';
+	String get continueEditing => 'Continue editing';
+	String get discard => 'Discard';
+	String get saveAndClose => 'Save and close';
+	String get connectionCheckSucceeded => 'Connection check succeeded.';
+	String get connectionCheckFailed => 'Connection check failed.';
+	String get unableToOpenLink => 'Unable to open link.';
+	String get failedToSaveService => 'Failed to save service.';
+	String get serviceSaved => 'Service saved.';
+	String get deleteService2 => 'Delete service?';
+	String get cancel => 'Cancel';
+	String get delete => 'Delete';
+	String get aiSummary => 'AI Summary';
+	String get analysisReport => 'Analysis Report';
+	String get quickPrompt => 'Quick Prompt';
+	String get embeddingRetrieval => 'Embedding Retrieval';
+	String get ready => 'Ready';
+	String get failed => 'Failed';
+	String get notChecked => 'Not checked';
+	String get theLastConnectivityCheckPassed => 'The last connectivity check passed.';
+	String get theLastConnectivityCheckFailed => 'The last connectivity check failed. Verify the URL, key, and model.';
+	String get connectionHasNotBeenChecked => 'Connection has not been checked yet.';
+}
+
+// Path: strings.aiServiceModel
+class _StringsStringsAiServiceModelEn {
+	_StringsStringsAiServiceModelEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get serviceNotFound => 'Service not found.';
+	String get models => 'Models';
+	String get modelLibrary => 'Model Library';
+	String get searchModelNameOrKey => 'Search model name or key';
+	String get addModel => 'Add Model';
+	String get syncModels => 'Sync Models';
+	String get filter => 'Filter';
+	String get sort => 'Sort';
+	String get builtInModels => 'Built-in Models';
+	String get quickAddCommonPresetsFor => 'Quick add common presets for this provider.';
+	String get myModels => 'My Models';
+	String get noModelsYetAddOne => 'No models yet. Add one to get started.';
+	String get noMatchingModels => 'No matching models.';
+	String get modelSyncCompleted => 'Model sync completed.';
+	String get modelSyncFailed => 'Model sync failed.';
+	String get allModels => 'All Models';
+	String get manualAdded => 'Manual Added';
+	String get synced => 'Synced';
+	String get imported => 'Imported';
+	String get disabled => 'Disabled';
+	String get nameAZ => 'Name A-Z';
+	String get nameZA => 'Name Z-A';
+	String get bySource => 'By Source';
+	String get builtInModelAdded => 'Built-in model added.';
+	String get modelSaved => 'Model saved.';
+	String get deleteModel => 'Delete model?';
+	String get deletingThisModelAlsoRemoves => 'Deleting this model also removes any route binding that uses it.';
+	String get cancel => 'Cancel';
+	String get delete => 'Delete';
+	String get manual => 'Manual';
+	String get discovered => 'Discovered';
+	String get migrated => 'Migrated';
+	String get aiSummary => 'AI Summary';
+	String get analysisReport => 'Analysis Report';
+	String get quickPrompt => 'Quick Prompt';
+	String get embeddingRetrieval => 'Embedding Retrieval';
+	String get added => 'Added';
+	String get add => 'Add';
+	String get disabled2 => 'Disabled';
+	String get edit => 'Edit';
+	String get deploymentName => 'Deployment Name';
+	String get modelKey => 'Model Key';
+	String get editModel => 'Edit Model';
+	String get displayName => 'Display Name';
+	String get capabilities => 'Capabilities';
+	String get enableModel => 'Enable Model';
+	String get save => 'Save';
+}
+
+// Path: strings.aiServiceWizard
+class _StringsStringsAiServiceWizardEn {
+	_StringsStringsAiServiceWizardEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get addService => 'Add Service';
+	String get createService => 'Create Service';
+	String get next => 'Next';
+	String get back => 'Back';
+	String get chooseTemplate => 'Choose Template';
+	String get configureService => 'Configure Service';
+	String get serviceName => 'Service Name';
+	String get extraHeaders => 'Extra Headers';
+	String get oneHeaderPerLineFormatted => 'One header per line, formatted as key:value. Optional; leave empty if unused.';
+	String get modelRoutes => 'Model & Routes';
+	String get builtInModels => 'Built-in Models';
+	String get modelDisplayName => 'Model Display Name';
+	String get deploymentName => 'Deployment Name';
+	String get modelKey => 'Model Key';
+	String get capabilities => 'Capabilities';
+	String get useAsGenerationDefault => 'Use as generation default';
+	String get useAsEmbeddingDefault => 'Use as embedding default';
+	String get addModel => 'Add Model';
+	String get modelsToCreate => 'Models to create';
+	String get serviceCreated => 'Service created.';
+	String get existingServiceModelsUpdated => 'Existing service models updated.';
+	String get modelAddedToExistingService => 'Model added to existing service.';
+	String get modelAddedToPendingList => 'Model added to pending list.';
+	String get pleaseEnterAModelKey => 'Please enter a model key first.';
+	String get selectAtLeastOneModel => 'Select at least one model capability.';
+	String get pleaseAddAtLeastOne => 'Please add at least one model.';
+	String get unableToOpenLink => 'Unable to open link.';
+	String get remove => 'Remove';
+	String get generationDefault => 'Generation Default';
+	String get embeddingDefault => 'Embedding Default';
+	String get searchProviders => 'Search providers';
+	String get allProvidersAreShownTogether => 'All providers are shown together. Use the last tile for custom integrations.';
+	String get noMatchingProvidersFound => 'No matching providers found.';
+	String get openaiCompatibleAnthropicGemini => 'OpenAI-compatible / Anthropic / Gemini';
+	String get addCustomModel => 'Add Custom Model';
+	String get pickAProtocolFirstThen => 'Pick a protocol first, then configure URL, API key, and models.';
+	String get forOpenaiCompatibleGatewaysProxies => 'For OpenAI-compatible gateways, proxies, and third-party APIs.';
+	String get forClaudeAnthropicStyleApis => 'For Claude / Anthropic-style APIs.';
+	String get forGeminiGoogleAiStyle => 'For Gemini / Google AI-style APIs.';
+	String get chooseCustomProviderType => 'Choose Custom Provider Type';
+	String get pickAProtocolFirstYou => 'Pick a protocol first. You can configure URL, API key, headers, and models in the next steps.';
+	String get cancel => 'Cancel';
+	String get configureEndpointManually => 'Configure endpoint manually';
+}
+
+// Path: strings.aiSettings
+class _StringsStringsAiSettingsEn {
+	_StringsStringsAiSettingsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get addService => 'Add Service';
+	String get services => 'Services';
+	String get noAiServicesYetTap => 'No AI services yet. Tap Add Service to get started.';
+	String get baseUrlNotConfigured => 'Base URL not configured';
+	String get addModel => 'Add Model';
+	String get manageService => 'Manage Service';
+	String get modelAdded => 'Model added.';
+}
+
+// Path: strings.aiSummary
+class _StringsStringsAiSummaryEn {
+	_StringsStringsAiSummaryEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get aiIsNotConfiguredYet => 'AI is not configured yet. Please configure a chat model first.';
+	String get pleaseConfigureAWorkingChat => 'Please configure a working chat model first.';
+	String get noEmbeddingModelIsConfigured => 'No embedding model is configured. AI summaries can still run, but analysis accuracy may be lower.';
+	String get thisInsightDrewOnThese => 'This insight drew on these note fragments:';
+	String get preparingAnalysis => 'Preparing analysis...';
+	String get checkingAnalyzableContent => 'Checking analyzable content...';
+	String get retrievingRelevantNotes => 'Retrieving relevant notes...';
+	String get organizingKeyEvidence => 'Organizing key evidence...';
+	String get generatingInsights => 'Generating insights...';
+	String get finalizingResults => 'Finalizing results...';
+	String get customTemplate => 'Custom Template';
+	String get shapeThisTemplateAroundYour => 'Shape this template around your own analysis goal.';
+	String get open => 'Open';
+	String get aiIsNotConfiguredYet2 => 'AI is not configured yet';
+	String get chatModelSetupIsMissing => 'Chat model setup is missing';
+	String get embeddingModelIsOptionalBut => 'Embedding model is optional but recommended';
+	String get configureAChatModelFirst => 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
+	String get aChatModelIsStill => 'A chat model is still missing, so AI summaries cannot start yet.';
+	String get chatIsConfiguredSoAi => 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+}
+
+// Path: strings.memoClipCard
+class _StringsStringsMemoClipCardEn {
+	_StringsStringsMemoClipCardEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get wechat => 'WeChat';
+	String get xiaohongshu => 'Xiaohongshu';
+	String get coolapk => 'CoolApk';
+	String get web => 'Web';
+}
+
+// Path: strings.randomWalk
+class _StringsStringsRandomWalkEn {
+	_StringsStringsRandomWalkEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get thisInsightDrewOnThese => 'This insight drew on these note fragments:';
 }
 
 // Path: strings.login.mode
@@ -14389,6 +14739,19 @@ class _StringsStringsZhHans extends _StringsStringsEn {
 	@override late final _StringsStringsVoiceRecordZhHans voiceRecord = _StringsStringsVoiceRecordZhHans._(_root);
 	@override late final _StringsStringsWebdavSyncZhHans webdavSync = _StringsStringsWebdavSyncZhHans._(_root);
 	@override late final _StringsStringsMemoflowMigrationSendMethodZhHans memoflowMigrationSendMethod = _StringsStringsMemoflowMigrationSendMethodZhHans._(_root);
+	@override late final _StringsStringsAiAnalysisPreviewZhHans aiAnalysisPreview = _StringsStringsAiAnalysisPreviewZhHans._(_root);
+	@override late final _StringsStringsAiInsightPromptEditorZhHans aiInsightPromptEditor = _StringsStringsAiInsightPromptEditorZhHans._(_root);
+	@override late final _StringsStringsAiInsightScreenZhHans aiInsightScreen = _StringsStringsAiInsightScreenZhHans._(_root);
+	@override late final _StringsStringsAiInsightSettingsZhHans aiInsightSettings = _StringsStringsAiInsightSettingsZhHans._(_root);
+	@override late final _StringsStringsAiProviderSettingsZhHans aiProviderSettings = _StringsStringsAiProviderSettingsZhHans._(_root);
+	@override late final _StringsStringsAiRouteSettingsZhHans aiRouteSettings = _StringsStringsAiRouteSettingsZhHans._(_root);
+	@override late final _StringsStringsAiServiceDetailZhHans aiServiceDetail = _StringsStringsAiServiceDetailZhHans._(_root);
+	@override late final _StringsStringsAiServiceModelZhHans aiServiceModel = _StringsStringsAiServiceModelZhHans._(_root);
+	@override late final _StringsStringsAiServiceWizardZhHans aiServiceWizard = _StringsStringsAiServiceWizardZhHans._(_root);
+	@override late final _StringsStringsAiSettingsZhHans aiSettings = _StringsStringsAiSettingsZhHans._(_root);
+	@override late final _StringsStringsAiSummaryZhHans aiSummary = _StringsStringsAiSummaryZhHans._(_root);
+	@override late final _StringsStringsMemoClipCardZhHans memoClipCard = _StringsStringsMemoClipCardZhHans._(_root);
+	@override late final _StringsStringsRandomWalkZhHans randomWalk = _StringsStringsRandomWalkZhHans._(_root);
 }
 
 // Path: strings.common
@@ -16759,6 +17122,343 @@ class _StringsStringsMemoflowMigrationSendMethodZhHans extends _StringsStringsMe
 	@override String draftSummary({required Object drafts, required Object attachments}) => '草稿 ${drafts} 条，草稿附件 ${attachments} 个';
 }
 
+// Path: strings.aiAnalysisPreview
+class _StringsStringsAiAnalysisPreviewZhHans extends _StringsStringsAiAnalysisPreviewEn {
+	_StringsStringsAiAnalysisPreviewZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get public => '公开';
+	@override String get private => '私密';
+	@override String get protected => '受保护';
+	@override String get retrievalPreview => '检索预览';
+	@override String get matchingMemos => '匹配笔记数';
+	@override String get candidateChunks => '候选分片数';
+	@override String get visibilityScope => '可见性范围';
+	@override String get noneSelected => '未选择';
+	@override String get embeddingsReady => '向量已就绪';
+	@override String get embeddingsPending => '向量处理中';
+	@override String get embeddingsFailed => '向量失败数';
+	@override String get theCandidateSetExceededThe => '候选集超过上限，当前预览为采样结果。';
+	@override String get noEvidenceSnippetsAreAvailable => '当前没有可展示的证据片段。';
+}
+
+// Path: strings.aiInsightPromptEditor
+class _StringsStringsAiInsightPromptEditorZhHans extends _StringsStringsAiInsightPromptEditorEn {
+	_StringsStringsAiInsightPromptEditorZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get newCustomTemplate => '新建自定义模板';
+	@override String get editCustomTemplate => '编辑自定义模板';
+	@override String get setTheTitleNoteIcon => '设置标题、说明、图标和提示词，方便你区分这个模板的用途。';
+	@override String get title => '标题';
+	@override String get forExampleMyRecentEnergy => '比如：我最近的能量漏口';
+	@override String get description => '说明';
+	@override String get summarizeThisTemplateSAnalysis => '用来概括这个模板的分析角度，方便你自己识别';
+	@override String get prompt => '提示词';
+	@override String get icon => '图标';
+}
+
+// Path: strings.aiInsightScreen
+class _StringsStringsAiInsightScreenZhHans extends _StringsStringsAiInsightScreenEn {
+	_StringsStringsAiInsightScreenZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get analyzeTheseNotesUsingThe => '请根据我自定义的模板标题、说明和提示词，结合这些记录展开分析。';
+	@override String get useMyCustomTitleDescription => '请根据我自定义的标题、说明和提示词，围绕这些记录做一次有深度、有线索的分析。';
+	@override String get letterBack => '情绪地图';
+	@override String get readThisStretchOfNotes => '分析记录中的情绪流动，看看最近什么在持续影响你的状态。';
+	@override String get customTemplate => '自定义模板';
+	@override String get createAnAiAnalysisPerspective => '创建一个属于你的 AI 分析视角。';
+}
+
+// Path: strings.aiInsightSettings
+class _StringsStringsAiInsightSettingsZhHans extends _StringsStringsAiInsightSettingsEn {
+	_StringsStringsAiInsightSettingsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get aiIsNotConfiguredYet => 'AI 还没有配置';
+	@override String get chatModelSetupIsMissing => '还缺聊天模型配置';
+	@override String get embeddingModelIsOptionalBut => '未配置向量模型';
+	@override String get configureAChatModelFirst => '请先配置 chat 模型。配置好 chat 后即可开始 AI 总结，之后再补充向量模型可以提升分析准确度。';
+	@override String get aChatModelIsStill => '当前还缺 chat 模型，暂时还不能开始 AI 总结。';
+	@override String get chatIsConfiguredSoAi => '当前已配置 chat 模型，可以开始 AI 总结；但未配置向量模型󿃊I 分析准确度会降低。';
+	@override String get editCustomTemplate => '编辑自定义模板';
+	@override String get updateTheTitlePromptIcon => '修改标题、提示词、图标和说明。';
+	@override String get public => '公开';
+	@override String get private => '私密';
+	@override String get protected => '受保护';
+	@override String get checkedVisibilitiesWillBeSent => '勾选后，所选可见性的笔记会直接进入分析。';
+	@override String get openAiSettings => '去 AI 设置';
+}
+
+// Path: strings.aiProviderSettings
+class _StringsStringsAiProviderSettingsZhHans extends _StringsStringsAiProviderSettingsEn {
+	_StringsStringsAiProviderSettingsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get llmModel => 'LLM 模型';
+	@override String get embeddingModel => '向量模型';
+	@override String get usedForSummariesStructuredAnalysis => '用于总结、结构化分析与最终生成。';
+	@override String get usedForRetrievalRecallSimilarity => '用于检索、召回、相似度匹配与证据引用。';
+	@override String get llmAndEmbeddingModelsCan => 'LLM 模型和向量模型可以共用同一个接口与密钥，也可以分别配置。如果当前 LLM 服务不支持 embeddings，请在这里单独配置支持向量的服务。';
+	@override String get apiUrl => '接口地址';
+	@override String get apiKey => '接口密钥';
+	@override String get usedForSummariesAndStructured => '用于总结与结构化生成';
+	@override String get usedForRetrievalRecallAnd => '用于检索、召回和相似度匹配';
+}
+
+// Path: strings.aiRouteSettings
+class _StringsStringsAiRouteSettingsZhHans extends _StringsStringsAiRouteSettingsEn {
+	_StringsStringsAiRouteSettingsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get defaultRoutes => '默认用途';
+	@override String get generationDefault => '生成默认';
+	@override String get noModelSelected => '未绑定模型';
+	@override String get addACompatibleModelFirst => '请先添加可用模型。';
+	@override String get chooseDefaultModel => '选择默认模型';
+	@override String get defaultRoutesUpdated => '默认用途已更新。';
+}
+
+// Path: strings.aiServiceDetail
+class _StringsStringsAiServiceDetailZhHans extends _StringsStringsAiServiceDetailEn {
+	_StringsStringsAiServiceDetailZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get serviceNotFound => '服务不存在。';
+	@override String get serviceDetails => '服务详情';
+	@override String get serviceName => '服务名称';
+	@override String get checking => '检查中';
+	@override String get check => '检查';
+	@override String get thisServiceUsuallyDoesNot => '该服务通常不需要 API Key。';
+	@override String get checkConnection => '检查连接';
+	@override String get extraHeaders => '额外 Headers';
+	@override String get oneHeaderPerLineFormatted => '每行一个，格式 key:value，默认为空可不填写';
+	@override String get enableService => '启用服务';
+	@override String get openDocumentation => '打开官方文档';
+	@override String get connectionStatus => '连接状态';
+	@override String get lastCheckedNever => '最近校验：从未检查';
+	@override String get lastChecked => '最近校验';
+	@override String get duplicateService => '复制服务';
+	@override String get copyTheServiceAndModels => '复制配置和模型，不会改动默认用途绑定。';
+	@override String get serviceDuplicated => '服务已复制。';
+	@override String get deleteService => '删除服务';
+	@override String get thisCannotBeUndone => '此操作不可撤销。';
+	@override String get save => '保存';
+	@override String get saveChanges => '保存更改？';
+	@override String get thisAiServiceHasUnsaved => '此 AI 服务有未保存的修改。你可以保存后关闭、放弃修改，或继续编辑。';
+	@override String get continueEditing => '继续编辑';
+	@override String get discard => '放弃修改';
+	@override String get saveAndClose => '保存并关闭';
+	@override String get connectionCheckSucceeded => '连接检查成功。';
+	@override String get connectionCheckFailed => '连接检查失败。';
+	@override String get unableToOpenLink => '无法打开链接。';
+	@override String get failedToSaveService => '服务保存失败。';
+	@override String get serviceSaved => '服务已保存。';
+	@override String get deleteService2 => '删除服务？';
+	@override String get cancel => '取消';
+	@override String get delete => '删除';
+	@override String get aiSummary => 'AI 总结';
+	@override String get analysisReport => '分析报告';
+	@override String get quickPrompt => '快速提示词';
+	@override String get embeddingRetrieval => 'Embedding 检索';
+	@override String get ready => '可用';
+	@override String get failed => '失败';
+	@override String get notChecked => '未检查';
+	@override String get theLastConnectivityCheckPassed => '最近一次检查通过，服务可正常访问。';
+	@override String get theLastConnectivityCheckFailed => '最近一次检查失败，请确认地址、密钥和模型。';
+	@override String get connectionHasNotBeenChecked => '还没有执行过检查。';
+}
+
+// Path: strings.aiServiceModel
+class _StringsStringsAiServiceModelZhHans extends _StringsStringsAiServiceModelEn {
+	_StringsStringsAiServiceModelZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get serviceNotFound => '服务不存在。';
+	@override String get models => '模型管理';
+	@override String get modelLibrary => '模型列表';
+	@override String get searchModelNameOrKey => '搜索模型名或 Key';
+	@override String get addModel => '添加模型';
+	@override String get syncModels => '同步模型';
+	@override String get filter => '筛选';
+	@override String get sort => '排序';
+	@override String get builtInModels => '内置模型';
+	@override String get quickAddCommonPresetsFor => '直接从当前服务商的常用模型预设里添加。';
+	@override String get myModels => '我的模型';
+	@override String get noModelsYetAddOne => '还没有模型，请先添加。';
+	@override String get noMatchingModels => '没有匹配的模型。';
+	@override String get modelSyncCompleted => '模型同步完成。';
+	@override String get modelSyncFailed => '模型同步失败。';
+	@override String get allModels => '全部模型';
+	@override String get manualAdded => '手动添加';
+	@override String get synced => '接口同步';
+	@override String get imported => '历史迁移';
+	@override String get disabled => '已关闭';
+	@override String get nameAZ => '名称 A-Z';
+	@override String get nameZA => '名称 Z-A';
+	@override String get bySource => '按来源';
+	@override String get builtInModelAdded => '已添加内置模型。';
+	@override String get modelSaved => '模型已保存。';
+	@override String get deleteModel => '删除模型？';
+	@override String get deletingThisModelAlsoRemoves => '删除后，绑定到这个模型的默认用途会自动解绑。';
+	@override String get cancel => '取消';
+	@override String get delete => '删除';
+	@override String get manual => '手动';
+	@override String get discovered => '同步';
+	@override String get migrated => '迁移';
+	@override String get aiSummary => 'AI 总结';
+	@override String get analysisReport => '分析报告';
+	@override String get quickPrompt => '快速提示词';
+	@override String get embeddingRetrieval => 'Embedding 检索';
+	@override String get added => '已添加';
+	@override String get add => '添加';
+	@override String get disabled2 => '已禁用';
+	@override String get edit => '编辑';
+	@override String get deploymentName => 'Deployment 名称';
+	@override String get modelKey => '模型 Key';
+	@override String get editModel => '编辑模型';
+	@override String get displayName => '显示名称';
+	@override String get capabilities => '能力';
+	@override String get enableModel => '启用模型';
+	@override String get save => '保存';
+}
+
+// Path: strings.aiServiceWizard
+class _StringsStringsAiServiceWizardZhHans extends _StringsStringsAiServiceWizardEn {
+	_StringsStringsAiServiceWizardZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get addService => '添加服务';
+	@override String get createService => '创建服务';
+	@override String get next => '下一步';
+	@override String get back => '上一步';
+	@override String get chooseTemplate => '选择模板';
+	@override String get configureService => '服务配置';
+	@override String get serviceName => '服务名称';
+	@override String get extraHeaders => '额外 Headers';
+	@override String get oneHeaderPerLineFormatted => '每行一个，格式 key:value，默认为空可不填写';
+	@override String get modelRoutes => '模型与用途';
+	@override String get builtInModels => '内置模型';
+	@override String get modelDisplayName => '模型显示名';
+	@override String get deploymentName => 'Deployment 名称';
+	@override String get modelKey => '模型 Key';
+	@override String get capabilities => '能力标签';
+	@override String get useAsGenerationDefault => '设为生成默认';
+	@override String get useAsEmbeddingDefault => '设为 Embedding 默认';
+	@override String get addModel => '增加模型';
+	@override String get modelsToCreate => '待创建模型';
+	@override String get serviceCreated => '服务已创建。';
+	@override String get existingServiceModelsUpdated => '现有服务中的模型已更新。';
+	@override String get modelAddedToExistingService => '模型已添加到现有服务。';
+	@override String get modelAddedToPendingList => '模型已加入待创建列表。';
+	@override String get pleaseEnterAModelKey => '请先填写模型 Key。';
+	@override String get selectAtLeastOneModel => '请至少选择一种模型能力。';
+	@override String get pleaseAddAtLeastOne => '请至少添加一个模型。';
+	@override String get unableToOpenLink => '无法打开链接。';
+	@override String get remove => '移除';
+	@override String get generationDefault => '生成默认';
+	@override String get embeddingDefault => 'Embedding 默认';
+	@override String get searchProviders => '搜索服务商';
+	@override String get allProvidersAreShownTogether => '所有服务商都在这里一起显示，最后一张卡用于添加自定义接入。';
+	@override String get noMatchingProvidersFound => '未找到匹配的服务商。';
+	@override String get openaiCompatibleAnthropicGemini => '可选 OpenAI / Anthropic / Gemini';
+	@override String get addCustomModel => '添加自定义模型';
+	@override String get pickAProtocolFirstThen => '先选择协议类型，再配置 URL、API Key 和模型。';
+	@override String get forOpenaiCompatibleGatewaysProxies => '适用于 OpenAI 兼容网关、代理或第三方 API。';
+	@override String get forClaudeAnthropicStyleApis => '适用于 Claude / Anthropic 协议风格 API。';
+	@override String get forGeminiGoogleAiStyle => '适用于 Gemini / Google AI 协议风格 API。';
+	@override String get chooseCustomProviderType => '选择自定义协议类型';
+	@override String get pickAProtocolFirstYou => '先确定协议类型，下一步再配置 URL、API Key、Headers 和模型。';
+	@override String get cancel => '取消';
+	@override String get configureEndpointManually => '手动配置接入地址';
+}
+
+// Path: strings.aiSettings
+class _StringsStringsAiSettingsZhHans extends _StringsStringsAiSettingsEn {
+	_StringsStringsAiSettingsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get addService => '添加服务';
+	@override String get services => '服务列表';
+	@override String get noAiServicesYetTap => '还没有 AI 服务，点击「添加服务」开始配置。';
+	@override String get baseUrlNotConfigured => '未设置 Base URL';
+	@override String get addModel => '添加模型';
+	@override String get manageService => '管理服务';
+	@override String get modelAdded => '模型已添加。';
+}
+
+// Path: strings.aiSummary
+class _StringsStringsAiSummaryZhHans extends _StringsStringsAiSummaryEn {
+	_StringsStringsAiSummaryZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get aiIsNotConfiguredYet => 'AI 还没有配置，请先配置 chat 模型。';
+	@override String get pleaseConfigureAWorkingChat => '请先配置可用的 chat 模型。';
+	@override String get noEmbeddingModelIsConfigured => '当前未配置向量模型，仍可以生成 AI 总结，但分析准确度会降低。';
+	@override String get thisInsightDrewOnThese => '这次洞察参考了这些片段：';
+	@override String get preparingAnalysis => '正在准备分析环境...';
+	@override String get checkingAnalyzableContent => '正在检查可分析内容...';
+	@override String get retrievingRelevantNotes => '正在检索相关笔记...';
+	@override String get organizingKeyEvidence => '正在整理关键线索...';
+	@override String get generatingInsights => '正在生成洞察结果...';
+	@override String get finalizingResults => '正在整理最终结果...';
+	@override String get customTemplate => '自定义模板';
+	@override String get shapeThisTemplateAroundYour => '可以按你自己的分析目标来组织这个模板。';
+	@override String get open => '去设置';
+	@override String get aiIsNotConfiguredYet2 => 'AI 还没有配置';
+	@override String get chatModelSetupIsMissing => '还缺 chat 模型配置';
+	@override String get embeddingModelIsOptionalBut => '未配置向量模型';
+	@override String get configureAChatModelFirst => '请先配置 chat 模型。配好 chat 后即可开始 AI 总结，补充向量模型可以提升分析准确度。';
+	@override String get aChatModelIsStill => '当前还缺 chat 模型，暂时还不能开始 AI 总结。';
+	@override String get chatIsConfiguredSoAi => '当前已配置 chat 模型，可以开始 AI 总结；但未配置向量模型󿃊I 分析准确度会降低。';
+}
+
+// Path: strings.memoClipCard
+class _StringsStringsMemoClipCardZhHans extends _StringsStringsMemoClipCardEn {
+	_StringsStringsMemoClipCardZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get wechat => '微信公众号';
+	@override String get xiaohongshu => '小红书';
+	@override String get coolapk => '酷安';
+	@override String get web => '网页';
+}
+
+// Path: strings.randomWalk
+class _StringsStringsRandomWalkZhHans extends _StringsStringsRandomWalkEn {
+	_StringsStringsRandomWalkZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get thisInsightDrewOnThese => '这次洞察参考了这些笔记片段：';
+}
+
 // Path: strings.login.mode
 class _StringsStringsLoginModeZhHans extends _StringsStringsLoginModeEn {
 	_StringsStringsLoginModeZhHans._(_StringsZhHans root) : this._root = root, super._(root);
@@ -17718,6 +18418,19 @@ class _StringsStringsZhHantTw extends _StringsStringsEn {
 	@override late final _StringsStringsVoiceRecordZhHantTw voiceRecord = _StringsStringsVoiceRecordZhHantTw._(_root);
 	@override late final _StringsStringsWebdavSyncZhHantTw webdavSync = _StringsStringsWebdavSyncZhHantTw._(_root);
 	@override late final _StringsStringsMemoflowMigrationSendMethodZhHantTw memoflowMigrationSendMethod = _StringsStringsMemoflowMigrationSendMethodZhHantTw._(_root);
+	@override late final _StringsStringsAiAnalysisPreviewZhHantTw aiAnalysisPreview = _StringsStringsAiAnalysisPreviewZhHantTw._(_root);
+	@override late final _StringsStringsAiInsightPromptEditorZhHantTw aiInsightPromptEditor = _StringsStringsAiInsightPromptEditorZhHantTw._(_root);
+	@override late final _StringsStringsAiInsightScreenZhHantTw aiInsightScreen = _StringsStringsAiInsightScreenZhHantTw._(_root);
+	@override late final _StringsStringsAiInsightSettingsZhHantTw aiInsightSettings = _StringsStringsAiInsightSettingsZhHantTw._(_root);
+	@override late final _StringsStringsAiProviderSettingsZhHantTw aiProviderSettings = _StringsStringsAiProviderSettingsZhHantTw._(_root);
+	@override late final _StringsStringsAiRouteSettingsZhHantTw aiRouteSettings = _StringsStringsAiRouteSettingsZhHantTw._(_root);
+	@override late final _StringsStringsAiServiceDetailZhHantTw aiServiceDetail = _StringsStringsAiServiceDetailZhHantTw._(_root);
+	@override late final _StringsStringsAiServiceModelZhHantTw aiServiceModel = _StringsStringsAiServiceModelZhHantTw._(_root);
+	@override late final _StringsStringsAiServiceWizardZhHantTw aiServiceWizard = _StringsStringsAiServiceWizardZhHantTw._(_root);
+	@override late final _StringsStringsAiSettingsZhHantTw aiSettings = _StringsStringsAiSettingsZhHantTw._(_root);
+	@override late final _StringsStringsAiSummaryZhHantTw aiSummary = _StringsStringsAiSummaryZhHantTw._(_root);
+	@override late final _StringsStringsMemoClipCardZhHantTw memoClipCard = _StringsStringsMemoClipCardZhHantTw._(_root);
+	@override late final _StringsStringsRandomWalkZhHantTw randomWalk = _StringsStringsRandomWalkZhHantTw._(_root);
 }
 
 // Path: strings.common
@@ -20086,6 +20799,343 @@ class _StringsStringsMemoflowMigrationSendMethodZhHantTw extends _StringsStrings
 
 	// Translations
 	@override String draftSummary({required Object drafts, required Object attachments}) => '草稿 ${drafts} 則，草稿附件 ${attachments} 個';
+}
+
+// Path: strings.aiAnalysisPreview
+class _StringsStringsAiAnalysisPreviewZhHantTw extends _StringsStringsAiAnalysisPreviewEn {
+	_StringsStringsAiAnalysisPreviewZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get public => '公開';
+	@override String get private => '私密';
+	@override String get protected => '受保護';
+	@override String get retrievalPreview => '檢索預覽';
+	@override String get matchingMemos => '匹配筆記數';
+	@override String get candidateChunks => '候選分片數';
+	@override String get visibilityScope => '可見性範圍';
+	@override String get noneSelected => '未選擇';
+	@override String get embeddingsReady => '向量已就緒';
+	@override String get embeddingsPending => '向量處理中';
+	@override String get embeddingsFailed => '向量失敗數';
+	@override String get theCandidateSetExceededThe => '候選集超過上限，當前預覽為取樣結果。';
+	@override String get noEvidenceSnippetsAreAvailable => '當前沒有可展示的證據片段。';
+}
+
+// Path: strings.aiInsightPromptEditor
+class _StringsStringsAiInsightPromptEditorZhHantTw extends _StringsStringsAiInsightPromptEditorEn {
+	_StringsStringsAiInsightPromptEditorZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get newCustomTemplate => '新建自定義模板';
+	@override String get editCustomTemplate => '編輯自定義模板';
+	@override String get setTheTitleNoteIcon => '設定標題、說明、圖示和提示詞，方便你區分這個模板的用途。';
+	@override String get title => '標題';
+	@override String get forExampleMyRecentEnergy => '比如：我最近的能量漏口';
+	@override String get description => '說明';
+	@override String get summarizeThisTemplateSAnalysis => '用來概括這個模板的分析角度，方便你自己識別';
+	@override String get prompt => '提示詞';
+	@override String get icon => '圖示';
+}
+
+// Path: strings.aiInsightScreen
+class _StringsStringsAiInsightScreenZhHantTw extends _StringsStringsAiInsightScreenEn {
+	_StringsStringsAiInsightScreenZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get analyzeTheseNotesUsingThe => '請根據我自定義的模板標題、說明和提示詞，結合這些記錄展開分析。';
+	@override String get useMyCustomTitleDescription => '請根據我自定義的標題、說明和提示詞，圍繞這些記錄做一次有深度、有線索的分析。';
+	@override String get letterBack => '情緒地圖';
+	@override String get readThisStretchOfNotes => '分析記錄中的情緒流動，看看最近什麼在持續影響你的狀態。';
+	@override String get customTemplate => '自定義模板';
+	@override String get createAnAiAnalysisPerspective => '建立一個屬於你的 AI 分析視角。';
+}
+
+// Path: strings.aiInsightSettings
+class _StringsStringsAiInsightSettingsZhHantTw extends _StringsStringsAiInsightSettingsEn {
+	_StringsStringsAiInsightSettingsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get aiIsNotConfiguredYet => 'AI 還沒有配置';
+	@override String get chatModelSetupIsMissing => '還缺聊天模型配置';
+	@override String get embeddingModelIsOptionalBut => '未配置向量模型';
+	@override String get configureAChatModelFirst => '請先配置 chat 模型。配置好 chat 後即可開始 AI 總結，之後再補充向量模型可以提升分析準確度。';
+	@override String get aChatModelIsStill => '當前還缺 chat 模型，暫時還不能開始 AI 總結。';
+	@override String get chatIsConfiguredSoAi => '當前已配置 chat 模型，可以開始 AI 總結；但未配置向量模型󿃊I 分析準確度會降低。';
+	@override String get editCustomTemplate => '編輯自定義模板';
+	@override String get updateTheTitlePromptIcon => '修改標題、提示詞、圖示和說明。';
+	@override String get public => '公開';
+	@override String get private => '私密';
+	@override String get protected => '受保護';
+	@override String get checkedVisibilitiesWillBeSent => '勾選後，所選可見性的筆記會直接進入分析。';
+	@override String get openAiSettings => '去 AI 設定';
+}
+
+// Path: strings.aiProviderSettings
+class _StringsStringsAiProviderSettingsZhHantTw extends _StringsStringsAiProviderSettingsEn {
+	_StringsStringsAiProviderSettingsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get llmModel => 'LLM 模型';
+	@override String get embeddingModel => '向量模型';
+	@override String get usedForSummariesStructuredAnalysis => '用於總結、結構化分析與最終生成。';
+	@override String get usedForRetrievalRecallSimilarity => '用於檢索、召回、相似度匹配與證據引用。';
+	@override String get llmAndEmbeddingModelsCan => 'LLM 模型和向量模型可以共用同一個介面與金鑰，也可以分別配置。如果當前 LLM 服務不支援 embeddings，請在這裡單獨配置支援向量的服務。';
+	@override String get apiUrl => '介面地址';
+	@override String get apiKey => '介面金鑰';
+	@override String get usedForSummariesAndStructured => '用於總結與結構化生成';
+	@override String get usedForRetrievalRecallAnd => '用於檢索、召回和相似度匹配';
+}
+
+// Path: strings.aiRouteSettings
+class _StringsStringsAiRouteSettingsZhHantTw extends _StringsStringsAiRouteSettingsEn {
+	_StringsStringsAiRouteSettingsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get defaultRoutes => '預設用途';
+	@override String get generationDefault => '生成預設';
+	@override String get noModelSelected => '未繫結模型';
+	@override String get addACompatibleModelFirst => '請先新增可用模型。';
+	@override String get chooseDefaultModel => '選擇預設模型';
+	@override String get defaultRoutesUpdated => '預設用途已更新。';
+}
+
+// Path: strings.aiServiceDetail
+class _StringsStringsAiServiceDetailZhHantTw extends _StringsStringsAiServiceDetailEn {
+	_StringsStringsAiServiceDetailZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get serviceNotFound => '服務不存在。';
+	@override String get serviceDetails => '服務詳情';
+	@override String get serviceName => '服務名稱';
+	@override String get checking => '檢查中';
+	@override String get check => '檢查';
+	@override String get thisServiceUsuallyDoesNot => '該服務通常不需要 API Key。';
+	@override String get checkConnection => '檢查連線';
+	@override String get extraHeaders => '額外 Headers';
+	@override String get oneHeaderPerLineFormatted => '每行一個，格式 key:value，預設為空可不填寫';
+	@override String get enableService => '啟用服務';
+	@override String get openDocumentation => '開啟官方文件';
+	@override String get connectionStatus => '連線狀態';
+	@override String get lastCheckedNever => '最近校驗：從未檢查';
+	@override String get lastChecked => '最近校驗';
+	@override String get duplicateService => '複製服務';
+	@override String get copyTheServiceAndModels => '複製配置和模型，不會改動預設用途繫結。';
+	@override String get serviceDuplicated => '服務已複製。';
+	@override String get deleteService => '刪除服務';
+	@override String get thisCannotBeUndone => '此操作不可撤銷。';
+	@override String get save => '儲存';
+	@override String get saveChanges => '儲存更改？';
+	@override String get thisAiServiceHasUnsaved => '此 AI 服務有未儲存的修改。你可以儲存後關閉、放棄修改，或繼續編輯。';
+	@override String get continueEditing => '繼續編輯';
+	@override String get discard => '放棄修改';
+	@override String get saveAndClose => '儲存並關閉';
+	@override String get connectionCheckSucceeded => '連線檢查成功。';
+	@override String get connectionCheckFailed => '連線檢查失敗。';
+	@override String get unableToOpenLink => '無法開啟連結。';
+	@override String get failedToSaveService => '服務儲存失敗。';
+	@override String get serviceSaved => '服務已儲存。';
+	@override String get deleteService2 => '刪除服務？';
+	@override String get cancel => '取消';
+	@override String get delete => '刪除';
+	@override String get aiSummary => 'AI 總結';
+	@override String get analysisReport => '分析報告';
+	@override String get quickPrompt => '快速提示詞';
+	@override String get embeddingRetrieval => 'Embedding 檢索';
+	@override String get ready => '可用';
+	@override String get failed => '失敗';
+	@override String get notChecked => '未檢查';
+	@override String get theLastConnectivityCheckPassed => '最近一次檢查通過，服務可正常訪問。';
+	@override String get theLastConnectivityCheckFailed => '最近一次檢查失敗，請確認地址、金鑰和模型。';
+	@override String get connectionHasNotBeenChecked => '還沒有執行過檢查。';
+}
+
+// Path: strings.aiServiceModel
+class _StringsStringsAiServiceModelZhHantTw extends _StringsStringsAiServiceModelEn {
+	_StringsStringsAiServiceModelZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get serviceNotFound => '服務不存在。';
+	@override String get models => '模型管理';
+	@override String get modelLibrary => '模型列表';
+	@override String get searchModelNameOrKey => '搜尋模型名或 Key';
+	@override String get addModel => '新增模型';
+	@override String get syncModels => '同步模型';
+	@override String get filter => '篩選';
+	@override String get sort => '排序';
+	@override String get builtInModels => '內建模型';
+	@override String get quickAddCommonPresetsFor => '直接從當前服務商的常用模型預設裡新增。';
+	@override String get myModels => '我的模型';
+	@override String get noModelsYetAddOne => '還沒有模型，請先新增。';
+	@override String get noMatchingModels => '沒有匹配的模型。';
+	@override String get modelSyncCompleted => '模型同步完成。';
+	@override String get modelSyncFailed => '模型同步失敗。';
+	@override String get allModels => '全部模型';
+	@override String get manualAdded => '手動新增';
+	@override String get synced => '介面同步';
+	@override String get imported => '歷史遷移';
+	@override String get disabled => '已關閉';
+	@override String get nameAZ => '名稱 A-Z';
+	@override String get nameZA => '名稱 Z-A';
+	@override String get bySource => '按來源';
+	@override String get builtInModelAdded => '已新增內建模型。';
+	@override String get modelSaved => '模型已儲存。';
+	@override String get deleteModel => '刪除模型？';
+	@override String get deletingThisModelAlsoRemoves => '刪除後，繫結到這個模型的預設用途會自動解綁。';
+	@override String get cancel => '取消';
+	@override String get delete => '刪除';
+	@override String get manual => '手動';
+	@override String get discovered => '同步';
+	@override String get migrated => '遷移';
+	@override String get aiSummary => 'AI 總結';
+	@override String get analysisReport => '分析報告';
+	@override String get quickPrompt => '快速提示詞';
+	@override String get embeddingRetrieval => 'Embedding 檢索';
+	@override String get added => '已新增';
+	@override String get add => '新增';
+	@override String get disabled2 => '已停用';
+	@override String get edit => '編輯';
+	@override String get deploymentName => 'Deployment 名稱';
+	@override String get modelKey => '模型 Key';
+	@override String get editModel => '編輯模型';
+	@override String get displayName => '顯示名稱';
+	@override String get capabilities => '能力';
+	@override String get enableModel => '啟用模型';
+	@override String get save => '儲存';
+}
+
+// Path: strings.aiServiceWizard
+class _StringsStringsAiServiceWizardZhHantTw extends _StringsStringsAiServiceWizardEn {
+	_StringsStringsAiServiceWizardZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get addService => '新增服務';
+	@override String get createService => '建立服務';
+	@override String get next => '下一步';
+	@override String get back => '上一步';
+	@override String get chooseTemplate => '選擇模板';
+	@override String get configureService => '服務配置';
+	@override String get serviceName => '服務名稱';
+	@override String get extraHeaders => '額外 Headers';
+	@override String get oneHeaderPerLineFormatted => '每行一個，格式 key:value，預設為空可不填寫';
+	@override String get modelRoutes => '模型與用途';
+	@override String get builtInModels => '內建模型';
+	@override String get modelDisplayName => '模型顯示名';
+	@override String get deploymentName => 'Deployment 名稱';
+	@override String get modelKey => '模型 Key';
+	@override String get capabilities => '能力標籤';
+	@override String get useAsGenerationDefault => '設為生成預設';
+	@override String get useAsEmbeddingDefault => '設為 Embedding 預設';
+	@override String get addModel => '增加模型';
+	@override String get modelsToCreate => '待建立模型';
+	@override String get serviceCreated => '服務已建立。';
+	@override String get existingServiceModelsUpdated => '現有服務中的模型已更新。';
+	@override String get modelAddedToExistingService => '模型已新增到現有服務。';
+	@override String get modelAddedToPendingList => '模型已加入待建立列表。';
+	@override String get pleaseEnterAModelKey => '請先填寫模型 Key。';
+	@override String get selectAtLeastOneModel => '請至少選擇一種模型能力。';
+	@override String get pleaseAddAtLeastOne => '請至少新增一個模型。';
+	@override String get unableToOpenLink => '無法開啟連結。';
+	@override String get remove => '移除';
+	@override String get generationDefault => '生成預設';
+	@override String get embeddingDefault => 'Embedding 預設';
+	@override String get searchProviders => '搜尋服務商';
+	@override String get allProvidersAreShownTogether => '所有服務商都在這裡一起顯示，最後一張卡用於新增自定義接入。';
+	@override String get noMatchingProvidersFound => '未找到匹配的服務商。';
+	@override String get openaiCompatibleAnthropicGemini => '可選 OpenAI / Anthropic / Gemini';
+	@override String get addCustomModel => '新增自定義模型';
+	@override String get pickAProtocolFirstThen => '先選擇協議類型，再配置 URL、API Key 和模型。';
+	@override String get forOpenaiCompatibleGatewaysProxies => '適用於 OpenAI 相容閘道器、代理或第三方 API。';
+	@override String get forClaudeAnthropicStyleApis => '適用於 Claude / Anthropic 協議風格 API。';
+	@override String get forGeminiGoogleAiStyle => '適用於 Gemini / Google AI 協議風格 API。';
+	@override String get chooseCustomProviderType => '選擇自定義協議類型';
+	@override String get pickAProtocolFirstYou => '先確定協議類型，下一步再配置 URL、API Key、Headers 和模型。';
+	@override String get cancel => '取消';
+	@override String get configureEndpointManually => '手動配置接入地址';
+}
+
+// Path: strings.aiSettings
+class _StringsStringsAiSettingsZhHantTw extends _StringsStringsAiSettingsEn {
+	_StringsStringsAiSettingsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get addService => '新增服務';
+	@override String get services => '服務列表';
+	@override String get noAiServicesYetTap => '還沒有 AI 服務，點選「新增服務」開始配置。';
+	@override String get baseUrlNotConfigured => '未設定 Base URL';
+	@override String get addModel => '新增模型';
+	@override String get manageService => '管理服務';
+	@override String get modelAdded => '模型已新增。';
+}
+
+// Path: strings.aiSummary
+class _StringsStringsAiSummaryZhHantTw extends _StringsStringsAiSummaryEn {
+	_StringsStringsAiSummaryZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get aiIsNotConfiguredYet => 'AI 還沒有配置，請先配置 chat 模型。';
+	@override String get pleaseConfigureAWorkingChat => '請先配置可用的 chat 模型。';
+	@override String get noEmbeddingModelIsConfigured => '當前未配置向量模型，仍可以生成 AI 總結，但分析準確度會降低。';
+	@override String get thisInsightDrewOnThese => '這次洞察參考了這些片段：';
+	@override String get preparingAnalysis => '正在準備分析環境...';
+	@override String get checkingAnalyzableContent => '正在檢查可分析內容...';
+	@override String get retrievingRelevantNotes => '正在檢索相關筆記...';
+	@override String get organizingKeyEvidence => '正在整理關鍵線索...';
+	@override String get generatingInsights => '正在生成洞察結果...';
+	@override String get finalizingResults => '正在整理最終結果...';
+	@override String get customTemplate => '自定義模板';
+	@override String get shapeThisTemplateAroundYour => '可以按你自己的分析目標來組織這個模板。';
+	@override String get open => '去設定';
+	@override String get aiIsNotConfiguredYet2 => 'AI 還沒有配置';
+	@override String get chatModelSetupIsMissing => '還缺 chat 模型配置';
+	@override String get embeddingModelIsOptionalBut => '未配置向量模型';
+	@override String get configureAChatModelFirst => '請先配置 chat 模型。配好 chat 後即可開始 AI 總結，補充向量模型可以提升分析準確度。';
+	@override String get aChatModelIsStill => '當前還缺 chat 模型，暫時還不能開始 AI 總結。';
+	@override String get chatIsConfiguredSoAi => '當前已配置 chat 模型，可以開始 AI 總結；但未配置向量模型󿃊I 分析準確度會降低。';
+}
+
+// Path: strings.memoClipCard
+class _StringsStringsMemoClipCardZhHantTw extends _StringsStringsMemoClipCardEn {
+	_StringsStringsMemoClipCardZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get wechat => '微信公眾號';
+	@override String get xiaohongshu => '小紅書';
+	@override String get coolapk => '酷安';
+	@override String get web => '網頁';
+}
+
+// Path: strings.randomWalk
+class _StringsStringsRandomWalkZhHantTw extends _StringsStringsRandomWalkEn {
+	_StringsStringsRandomWalkZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get thisInsightDrewOnThese => '這次洞察參考了這些筆記片段：';
 }
 
 // Path: strings.login.mode
@@ -23427,6 +24477,226 @@ extension on Translations {
 			case 'strings.webdavSync.importedToWorkspace': return ({required Object name}) => 'Imported to local workspace: ${name}';
 			case 'strings.webdavSync.restoredFromWebdav': return ({required Object stamp}) => 'Restored from WebDAV ${stamp}';
 			case 'strings.memoflowMigrationSendMethod.draftSummary': return ({required Object drafts, required Object attachments}) => 'Drafts ${drafts}, draft attachments ${attachments}';
+			case 'strings.aiAnalysisPreview.public': return 'Public';
+			case 'strings.aiAnalysisPreview.private': return 'Private';
+			case 'strings.aiAnalysisPreview.protected': return 'Protected';
+			case 'strings.aiAnalysisPreview.retrievalPreview': return 'Retrieval Preview';
+			case 'strings.aiAnalysisPreview.matchingMemos': return 'Matching memos';
+			case 'strings.aiAnalysisPreview.candidateChunks': return 'Candidate chunks';
+			case 'strings.aiAnalysisPreview.visibilityScope': return 'Visibility scope';
+			case 'strings.aiAnalysisPreview.noneSelected': return 'None selected';
+			case 'strings.aiAnalysisPreview.embeddingsReady': return 'Embeddings ready';
+			case 'strings.aiAnalysisPreview.embeddingsPending': return 'Embeddings pending';
+			case 'strings.aiAnalysisPreview.embeddingsFailed': return 'Embeddings failed';
+			case 'strings.aiAnalysisPreview.theCandidateSetExceededThe': return 'The candidate set exceeded the limit, so this preview is sampled.';
+			case 'strings.aiAnalysisPreview.noEvidenceSnippetsAreAvailable': return 'No evidence snippets are available yet.';
+			case 'strings.aiInsightPromptEditor.newCustomTemplate': return 'New Custom Template';
+			case 'strings.aiInsightPromptEditor.editCustomTemplate': return 'Edit Custom Template';
+			case 'strings.aiInsightPromptEditor.setTheTitleNoteIcon': return 'Set the title, note, icon, and prompt so you can quickly recognize this template.';
+			case 'strings.aiInsightPromptEditor.title': return 'Title';
+			case 'strings.aiInsightPromptEditor.forExampleMyRecentEnergy': return 'For example: My Recent Energy Drains';
+			case 'strings.aiInsightPromptEditor.description': return 'Description';
+			case 'strings.aiInsightPromptEditor.summarizeThisTemplateSAnalysis': return 'Summarize this template\'s analysis angle for your own reference';
+			case 'strings.aiInsightPromptEditor.prompt': return 'Prompt';
+			case 'strings.aiInsightPromptEditor.icon': return 'Icon';
+			case 'strings.aiInsightScreen.analyzeTheseNotesUsingThe': return 'Analyze these notes using the custom title, description, and prompt I provided.';
+			case 'strings.aiInsightScreen.useMyCustomTitleDescription': return 'Use my custom title, description, and prompt to analyze these notes in a focused and thoughtful way.';
+			case 'strings.aiInsightScreen.letterBack': return 'Letter Back';
+			case 'strings.aiInsightScreen.readThisStretchOfNotes': return 'Read this stretch of notes back as a gentle reply instead of a report.';
+			case 'strings.aiInsightScreen.customTemplate': return 'Custom Template';
+			case 'strings.aiInsightScreen.createAnAiAnalysisPerspective': return 'Create an AI analysis perspective that fits you.';
+			case 'strings.aiInsightSettings.aiIsNotConfiguredYet': return 'AI is not configured yet';
+			case 'strings.aiInsightSettings.chatModelSetupIsMissing': return 'Chat model setup is missing';
+			case 'strings.aiInsightSettings.embeddingModelIsOptionalBut': return 'Embedding model is optional but recommended';
+			case 'strings.aiInsightSettings.configureAChatModelFirst': return 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
+			case 'strings.aiInsightSettings.aChatModelIsStill': return 'A chat model is still missing, so AI summaries cannot start yet.';
+			case 'strings.aiInsightSettings.chatIsConfiguredSoAi': return 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+			case 'strings.aiInsightSettings.editCustomTemplate': return 'Edit Custom Template';
+			case 'strings.aiInsightSettings.updateTheTitlePromptIcon': return 'Update the title, prompt, icon, and note.';
+			case 'strings.aiInsightSettings.public': return 'Public';
+			case 'strings.aiInsightSettings.private': return 'Private';
+			case 'strings.aiInsightSettings.protected': return 'Protected';
+			case 'strings.aiInsightSettings.checkedVisibilitiesWillBeSent': return 'Checked visibilities will be sent directly into the analysis.';
+			case 'strings.aiInsightSettings.openAiSettings': return 'Open AI Settings';
+			case 'strings.aiProviderSettings.llmModel': return 'LLM Model';
+			case 'strings.aiProviderSettings.embeddingModel': return 'Embedding Model';
+			case 'strings.aiProviderSettings.usedForSummariesStructuredAnalysis': return 'Used for summaries, structured analysis, and final generation.';
+			case 'strings.aiProviderSettings.usedForRetrievalRecallSimilarity': return 'Used for retrieval, recall, similarity matching, and evidence links.';
+			case 'strings.aiProviderSettings.llmAndEmbeddingModelsCan': return 'LLM and embedding models can share the same endpoint and API key, or use separate ones. If your current LLM service does not support embeddings, configure a dedicated embedding service here.';
+			case 'strings.aiProviderSettings.apiUrl': return 'API URL';
+			case 'strings.aiProviderSettings.apiKey': return 'API Key';
+			case 'strings.aiProviderSettings.usedForSummariesAndStructured': return 'Used for summaries and structured generation.';
+			case 'strings.aiProviderSettings.usedForRetrievalRecallAnd': return 'Used for retrieval, recall, and similarity matching.';
+			case 'strings.aiRouteSettings.defaultRoutes': return 'Default Routes';
+			case 'strings.aiRouteSettings.generationDefault': return 'Generation Default';
+			case 'strings.aiRouteSettings.noModelSelected': return 'No model selected';
+			case 'strings.aiRouteSettings.addACompatibleModelFirst': return 'Add a compatible model first.';
+			case 'strings.aiRouteSettings.chooseDefaultModel': return 'Choose Default Model';
+			case 'strings.aiRouteSettings.defaultRoutesUpdated': return 'Default routes updated.';
+			case 'strings.aiServiceDetail.serviceNotFound': return 'Service not found.';
+			case 'strings.aiServiceDetail.serviceDetails': return 'Service Details';
+			case 'strings.aiServiceDetail.serviceName': return 'Service Name';
+			case 'strings.aiServiceDetail.checking': return 'Checking';
+			case 'strings.aiServiceDetail.check': return 'Check';
+			case 'strings.aiServiceDetail.thisServiceUsuallyDoesNot': return 'This service usually does not require an API key.';
+			case 'strings.aiServiceDetail.checkConnection': return 'Check Connection';
+			case 'strings.aiServiceDetail.extraHeaders': return 'Extra Headers';
+			case 'strings.aiServiceDetail.oneHeaderPerLineFormatted': return 'One header per line, formatted as key:value. Optional; leave empty if unused.';
+			case 'strings.aiServiceDetail.enableService': return 'Enable Service';
+			case 'strings.aiServiceDetail.openDocumentation': return 'Open documentation';
+			case 'strings.aiServiceDetail.connectionStatus': return 'Connection Status';
+			case 'strings.aiServiceDetail.lastCheckedNever': return 'Last checked: never';
+			case 'strings.aiServiceDetail.lastChecked': return 'Last checked';
+			case 'strings.aiServiceDetail.duplicateService': return 'Duplicate Service';
+			case 'strings.aiServiceDetail.copyTheServiceAndModels': return 'Copy the service and models without changing route bindings.';
+			case 'strings.aiServiceDetail.serviceDuplicated': return 'Service duplicated.';
+			case 'strings.aiServiceDetail.deleteService': return 'Delete Service';
+			case 'strings.aiServiceDetail.thisCannotBeUndone': return 'This cannot be undone.';
+			case 'strings.aiServiceDetail.save': return 'Save';
+			case 'strings.aiServiceDetail.saveChanges': return 'Save changes?';
+			case 'strings.aiServiceDetail.thisAiServiceHasUnsaved': return 'This AI service has unsaved changes. Save before closing, discard them, or continue editing.';
+			case 'strings.aiServiceDetail.continueEditing': return 'Continue editing';
+			case 'strings.aiServiceDetail.discard': return 'Discard';
+			case 'strings.aiServiceDetail.saveAndClose': return 'Save and close';
+			case 'strings.aiServiceDetail.connectionCheckSucceeded': return 'Connection check succeeded.';
+			case 'strings.aiServiceDetail.connectionCheckFailed': return 'Connection check failed.';
+			case 'strings.aiServiceDetail.unableToOpenLink': return 'Unable to open link.';
+			case 'strings.aiServiceDetail.failedToSaveService': return 'Failed to save service.';
+			case 'strings.aiServiceDetail.serviceSaved': return 'Service saved.';
+			case 'strings.aiServiceDetail.deleteService2': return 'Delete service?';
+			case 'strings.aiServiceDetail.cancel': return 'Cancel';
+			case 'strings.aiServiceDetail.delete': return 'Delete';
+			case 'strings.aiServiceDetail.aiSummary': return 'AI Summary';
+			case 'strings.aiServiceDetail.analysisReport': return 'Analysis Report';
+			case 'strings.aiServiceDetail.quickPrompt': return 'Quick Prompt';
+			case 'strings.aiServiceDetail.embeddingRetrieval': return 'Embedding Retrieval';
+			case 'strings.aiServiceDetail.ready': return 'Ready';
+			case 'strings.aiServiceDetail.failed': return 'Failed';
+			case 'strings.aiServiceDetail.notChecked': return 'Not checked';
+			case 'strings.aiServiceDetail.theLastConnectivityCheckPassed': return 'The last connectivity check passed.';
+			case 'strings.aiServiceDetail.theLastConnectivityCheckFailed': return 'The last connectivity check failed. Verify the URL, key, and model.';
+			case 'strings.aiServiceDetail.connectionHasNotBeenChecked': return 'Connection has not been checked yet.';
+			case 'strings.aiServiceModel.serviceNotFound': return 'Service not found.';
+			case 'strings.aiServiceModel.models': return 'Models';
+			case 'strings.aiServiceModel.modelLibrary': return 'Model Library';
+			case 'strings.aiServiceModel.searchModelNameOrKey': return 'Search model name or key';
+			case 'strings.aiServiceModel.addModel': return 'Add Model';
+			case 'strings.aiServiceModel.syncModels': return 'Sync Models';
+			case 'strings.aiServiceModel.filter': return 'Filter';
+			case 'strings.aiServiceModel.sort': return 'Sort';
+			case 'strings.aiServiceModel.builtInModels': return 'Built-in Models';
+			case 'strings.aiServiceModel.quickAddCommonPresetsFor': return 'Quick add common presets for this provider.';
+			case 'strings.aiServiceModel.myModels': return 'My Models';
+			case 'strings.aiServiceModel.noModelsYetAddOne': return 'No models yet. Add one to get started.';
+			case 'strings.aiServiceModel.noMatchingModels': return 'No matching models.';
+			case 'strings.aiServiceModel.modelSyncCompleted': return 'Model sync completed.';
+			case 'strings.aiServiceModel.modelSyncFailed': return 'Model sync failed.';
+			case 'strings.aiServiceModel.allModels': return 'All Models';
+			case 'strings.aiServiceModel.manualAdded': return 'Manual Added';
+			case 'strings.aiServiceModel.synced': return 'Synced';
+			case 'strings.aiServiceModel.imported': return 'Imported';
+			case 'strings.aiServiceModel.disabled': return 'Disabled';
+			case 'strings.aiServiceModel.nameAZ': return 'Name A-Z';
+			case 'strings.aiServiceModel.nameZA': return 'Name Z-A';
+			case 'strings.aiServiceModel.bySource': return 'By Source';
+			case 'strings.aiServiceModel.builtInModelAdded': return 'Built-in model added.';
+			case 'strings.aiServiceModel.modelSaved': return 'Model saved.';
+			case 'strings.aiServiceModel.deleteModel': return 'Delete model?';
+			case 'strings.aiServiceModel.deletingThisModelAlsoRemoves': return 'Deleting this model also removes any route binding that uses it.';
+			case 'strings.aiServiceModel.cancel': return 'Cancel';
+			case 'strings.aiServiceModel.delete': return 'Delete';
+			case 'strings.aiServiceModel.manual': return 'Manual';
+			case 'strings.aiServiceModel.discovered': return 'Discovered';
+			case 'strings.aiServiceModel.migrated': return 'Migrated';
+			case 'strings.aiServiceModel.aiSummary': return 'AI Summary';
+			case 'strings.aiServiceModel.analysisReport': return 'Analysis Report';
+			case 'strings.aiServiceModel.quickPrompt': return 'Quick Prompt';
+			case 'strings.aiServiceModel.embeddingRetrieval': return 'Embedding Retrieval';
+			case 'strings.aiServiceModel.added': return 'Added';
+			case 'strings.aiServiceModel.add': return 'Add';
+			case 'strings.aiServiceModel.disabled2': return 'Disabled';
+			case 'strings.aiServiceModel.edit': return 'Edit';
+			case 'strings.aiServiceModel.deploymentName': return 'Deployment Name';
+			case 'strings.aiServiceModel.modelKey': return 'Model Key';
+			case 'strings.aiServiceModel.editModel': return 'Edit Model';
+			case 'strings.aiServiceModel.displayName': return 'Display Name';
+			case 'strings.aiServiceModel.capabilities': return 'Capabilities';
+			case 'strings.aiServiceModel.enableModel': return 'Enable Model';
+			case 'strings.aiServiceModel.save': return 'Save';
+			case 'strings.aiServiceWizard.addService': return 'Add Service';
+			case 'strings.aiServiceWizard.createService': return 'Create Service';
+			case 'strings.aiServiceWizard.next': return 'Next';
+			case 'strings.aiServiceWizard.back': return 'Back';
+			case 'strings.aiServiceWizard.chooseTemplate': return 'Choose Template';
+			case 'strings.aiServiceWizard.configureService': return 'Configure Service';
+			case 'strings.aiServiceWizard.serviceName': return 'Service Name';
+			case 'strings.aiServiceWizard.extraHeaders': return 'Extra Headers';
+			case 'strings.aiServiceWizard.oneHeaderPerLineFormatted': return 'One header per line, formatted as key:value. Optional; leave empty if unused.';
+			case 'strings.aiServiceWizard.modelRoutes': return 'Model & Routes';
+			case 'strings.aiServiceWizard.builtInModels': return 'Built-in Models';
+			case 'strings.aiServiceWizard.modelDisplayName': return 'Model Display Name';
+			case 'strings.aiServiceWizard.deploymentName': return 'Deployment Name';
+			case 'strings.aiServiceWizard.modelKey': return 'Model Key';
+			case 'strings.aiServiceWizard.capabilities': return 'Capabilities';
+			case 'strings.aiServiceWizard.useAsGenerationDefault': return 'Use as generation default';
+			case 'strings.aiServiceWizard.useAsEmbeddingDefault': return 'Use as embedding default';
+			case 'strings.aiServiceWizard.addModel': return 'Add Model';
+			case 'strings.aiServiceWizard.modelsToCreate': return 'Models to create';
+			case 'strings.aiServiceWizard.serviceCreated': return 'Service created.';
+			case 'strings.aiServiceWizard.existingServiceModelsUpdated': return 'Existing service models updated.';
+			case 'strings.aiServiceWizard.modelAddedToExistingService': return 'Model added to existing service.';
+			case 'strings.aiServiceWizard.modelAddedToPendingList': return 'Model added to pending list.';
+			case 'strings.aiServiceWizard.pleaseEnterAModelKey': return 'Please enter a model key first.';
+			case 'strings.aiServiceWizard.selectAtLeastOneModel': return 'Select at least one model capability.';
+			case 'strings.aiServiceWizard.pleaseAddAtLeastOne': return 'Please add at least one model.';
+			case 'strings.aiServiceWizard.unableToOpenLink': return 'Unable to open link.';
+			case 'strings.aiServiceWizard.remove': return 'Remove';
+			case 'strings.aiServiceWizard.generationDefault': return 'Generation Default';
+			case 'strings.aiServiceWizard.embeddingDefault': return 'Embedding Default';
+			case 'strings.aiServiceWizard.searchProviders': return 'Search providers';
+			case 'strings.aiServiceWizard.allProvidersAreShownTogether': return 'All providers are shown together. Use the last tile for custom integrations.';
+			case 'strings.aiServiceWizard.noMatchingProvidersFound': return 'No matching providers found.';
+			case 'strings.aiServiceWizard.openaiCompatibleAnthropicGemini': return 'OpenAI-compatible / Anthropic / Gemini';
+			case 'strings.aiServiceWizard.addCustomModel': return 'Add Custom Model';
+			case 'strings.aiServiceWizard.pickAProtocolFirstThen': return 'Pick a protocol first, then configure URL, API key, and models.';
+			case 'strings.aiServiceWizard.forOpenaiCompatibleGatewaysProxies': return 'For OpenAI-compatible gateways, proxies, and third-party APIs.';
+			case 'strings.aiServiceWizard.forClaudeAnthropicStyleApis': return 'For Claude / Anthropic-style APIs.';
+			case 'strings.aiServiceWizard.forGeminiGoogleAiStyle': return 'For Gemini / Google AI-style APIs.';
+			case 'strings.aiServiceWizard.chooseCustomProviderType': return 'Choose Custom Provider Type';
+			case 'strings.aiServiceWizard.pickAProtocolFirstYou': return 'Pick a protocol first. You can configure URL, API key, headers, and models in the next steps.';
+			case 'strings.aiServiceWizard.cancel': return 'Cancel';
+			case 'strings.aiServiceWizard.configureEndpointManually': return 'Configure endpoint manually';
+			case 'strings.aiSettings.addService': return 'Add Service';
+			case 'strings.aiSettings.services': return 'Services';
+			case 'strings.aiSettings.noAiServicesYetTap': return 'No AI services yet. Tap Add Service to get started.';
+			case 'strings.aiSettings.baseUrlNotConfigured': return 'Base URL not configured';
+			case 'strings.aiSettings.addModel': return 'Add Model';
+			case 'strings.aiSettings.manageService': return 'Manage Service';
+			case 'strings.aiSettings.modelAdded': return 'Model added.';
+			case 'strings.aiSummary.aiIsNotConfiguredYet': return 'AI is not configured yet. Please configure a chat model first.';
+			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return 'Please configure a working chat model first.';
+			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return 'No embedding model is configured. AI summaries can still run, but analysis accuracy may be lower.';
+			case 'strings.aiSummary.thisInsightDrewOnThese': return 'This insight drew on these note fragments:';
+			case 'strings.aiSummary.preparingAnalysis': return 'Preparing analysis...';
+			case 'strings.aiSummary.checkingAnalyzableContent': return 'Checking analyzable content...';
+			case 'strings.aiSummary.retrievingRelevantNotes': return 'Retrieving relevant notes...';
+			case 'strings.aiSummary.organizingKeyEvidence': return 'Organizing key evidence...';
+			case 'strings.aiSummary.generatingInsights': return 'Generating insights...';
+			case 'strings.aiSummary.finalizingResults': return 'Finalizing results...';
+			case 'strings.aiSummary.customTemplate': return 'Custom Template';
+			case 'strings.aiSummary.shapeThisTemplateAroundYour': return 'Shape this template around your own analysis goal.';
+			case 'strings.aiSummary.open': return 'Open';
+			case 'strings.aiSummary.aiIsNotConfiguredYet2': return 'AI is not configured yet';
+			case 'strings.aiSummary.chatModelSetupIsMissing': return 'Chat model setup is missing';
+			case 'strings.aiSummary.embeddingModelIsOptionalBut': return 'Embedding model is optional but recommended';
+			case 'strings.aiSummary.configureAChatModelFirst': return 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
+			case 'strings.aiSummary.aChatModelIsStill': return 'A chat model is still missing, so AI summaries cannot start yet.';
+			case 'strings.aiSummary.chatIsConfiguredSoAi': return 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+			case 'strings.memoClipCard.wechat': return 'WeChat';
+			case 'strings.memoClipCard.xiaohongshu': return 'Xiaohongshu';
+			case 'strings.memoClipCard.coolapk': return 'CoolApk';
+			case 'strings.memoClipCard.web': return 'Web';
+			case 'strings.randomWalk.thisInsightDrewOnThese': return 'This insight drew on these note fragments:';
 			default: return null;
 		}
 	}
@@ -34362,6 +35632,226 @@ extension on _StringsZhHans {
 			case 'strings.webdavSync.importedToWorkspace': return ({required Object name}) => '已导入到本地工作区：${name}';
 			case 'strings.webdavSync.restoredFromWebdav': return ({required Object stamp}) => '从 WebDAV 恢复 ${stamp}';
 			case 'strings.memoflowMigrationSendMethod.draftSummary': return ({required Object drafts, required Object attachments}) => '草稿 ${drafts} 条，草稿附件 ${attachments} 个';
+			case 'strings.aiAnalysisPreview.public': return '公开';
+			case 'strings.aiAnalysisPreview.private': return '私密';
+			case 'strings.aiAnalysisPreview.protected': return '受保护';
+			case 'strings.aiAnalysisPreview.retrievalPreview': return '检索预览';
+			case 'strings.aiAnalysisPreview.matchingMemos': return '匹配笔记数';
+			case 'strings.aiAnalysisPreview.candidateChunks': return '候选分片数';
+			case 'strings.aiAnalysisPreview.visibilityScope': return '可见性范围';
+			case 'strings.aiAnalysisPreview.noneSelected': return '未选择';
+			case 'strings.aiAnalysisPreview.embeddingsReady': return '向量已就绪';
+			case 'strings.aiAnalysisPreview.embeddingsPending': return '向量处理中';
+			case 'strings.aiAnalysisPreview.embeddingsFailed': return '向量失败数';
+			case 'strings.aiAnalysisPreview.theCandidateSetExceededThe': return '候选集超过上限，当前预览为采样结果。';
+			case 'strings.aiAnalysisPreview.noEvidenceSnippetsAreAvailable': return '当前没有可展示的证据片段。';
+			case 'strings.aiInsightPromptEditor.newCustomTemplate': return '新建自定义模板';
+			case 'strings.aiInsightPromptEditor.editCustomTemplate': return '编辑自定义模板';
+			case 'strings.aiInsightPromptEditor.setTheTitleNoteIcon': return '设置标题、说明、图标和提示词，方便你区分这个模板的用途。';
+			case 'strings.aiInsightPromptEditor.title': return '标题';
+			case 'strings.aiInsightPromptEditor.forExampleMyRecentEnergy': return '比如：我最近的能量漏口';
+			case 'strings.aiInsightPromptEditor.description': return '说明';
+			case 'strings.aiInsightPromptEditor.summarizeThisTemplateSAnalysis': return '用来概括这个模板的分析角度，方便你自己识别';
+			case 'strings.aiInsightPromptEditor.prompt': return '提示词';
+			case 'strings.aiInsightPromptEditor.icon': return '图标';
+			case 'strings.aiInsightScreen.analyzeTheseNotesUsingThe': return '请根据我自定义的模板标题、说明和提示词，结合这些记录展开分析。';
+			case 'strings.aiInsightScreen.useMyCustomTitleDescription': return '请根据我自定义的标题、说明和提示词，围绕这些记录做一次有深度、有线索的分析。';
+			case 'strings.aiInsightScreen.letterBack': return '情绪地图';
+			case 'strings.aiInsightScreen.readThisStretchOfNotes': return '分析记录中的情绪流动，看看最近什么在持续影响你的状态。';
+			case 'strings.aiInsightScreen.customTemplate': return '自定义模板';
+			case 'strings.aiInsightScreen.createAnAiAnalysisPerspective': return '创建一个属于你的 AI 分析视角。';
+			case 'strings.aiInsightSettings.aiIsNotConfiguredYet': return 'AI 还没有配置';
+			case 'strings.aiInsightSettings.chatModelSetupIsMissing': return '还缺聊天模型配置';
+			case 'strings.aiInsightSettings.embeddingModelIsOptionalBut': return '未配置向量模型';
+			case 'strings.aiInsightSettings.configureAChatModelFirst': return '请先配置 chat 模型。配置好 chat 后即可开始 AI 总结，之后再补充向量模型可以提升分析准确度。';
+			case 'strings.aiInsightSettings.aChatModelIsStill': return '当前还缺 chat 模型，暂时还不能开始 AI 总结。';
+			case 'strings.aiInsightSettings.chatIsConfiguredSoAi': return '当前已配置 chat 模型，可以开始 AI 总结；但未配置向量模型󿃊I 分析准确度会降低。';
+			case 'strings.aiInsightSettings.editCustomTemplate': return '编辑自定义模板';
+			case 'strings.aiInsightSettings.updateTheTitlePromptIcon': return '修改标题、提示词、图标和说明。';
+			case 'strings.aiInsightSettings.public': return '公开';
+			case 'strings.aiInsightSettings.private': return '私密';
+			case 'strings.aiInsightSettings.protected': return '受保护';
+			case 'strings.aiInsightSettings.checkedVisibilitiesWillBeSent': return '勾选后，所选可见性的笔记会直接进入分析。';
+			case 'strings.aiInsightSettings.openAiSettings': return '去 AI 设置';
+			case 'strings.aiProviderSettings.llmModel': return 'LLM 模型';
+			case 'strings.aiProviderSettings.embeddingModel': return '向量模型';
+			case 'strings.aiProviderSettings.usedForSummariesStructuredAnalysis': return '用于总结、结构化分析与最终生成。';
+			case 'strings.aiProviderSettings.usedForRetrievalRecallSimilarity': return '用于检索、召回、相似度匹配与证据引用。';
+			case 'strings.aiProviderSettings.llmAndEmbeddingModelsCan': return 'LLM 模型和向量模型可以共用同一个接口与密钥，也可以分别配置。如果当前 LLM 服务不支持 embeddings，请在这里单独配置支持向量的服务。';
+			case 'strings.aiProviderSettings.apiUrl': return '接口地址';
+			case 'strings.aiProviderSettings.apiKey': return '接口密钥';
+			case 'strings.aiProviderSettings.usedForSummariesAndStructured': return '用于总结与结构化生成';
+			case 'strings.aiProviderSettings.usedForRetrievalRecallAnd': return '用于检索、召回和相似度匹配';
+			case 'strings.aiRouteSettings.defaultRoutes': return '默认用途';
+			case 'strings.aiRouteSettings.generationDefault': return '生成默认';
+			case 'strings.aiRouteSettings.noModelSelected': return '未绑定模型';
+			case 'strings.aiRouteSettings.addACompatibleModelFirst': return '请先添加可用模型。';
+			case 'strings.aiRouteSettings.chooseDefaultModel': return '选择默认模型';
+			case 'strings.aiRouteSettings.defaultRoutesUpdated': return '默认用途已更新。';
+			case 'strings.aiServiceDetail.serviceNotFound': return '服务不存在。';
+			case 'strings.aiServiceDetail.serviceDetails': return '服务详情';
+			case 'strings.aiServiceDetail.serviceName': return '服务名称';
+			case 'strings.aiServiceDetail.checking': return '检查中';
+			case 'strings.aiServiceDetail.check': return '检查';
+			case 'strings.aiServiceDetail.thisServiceUsuallyDoesNot': return '该服务通常不需要 API Key。';
+			case 'strings.aiServiceDetail.checkConnection': return '检查连接';
+			case 'strings.aiServiceDetail.extraHeaders': return '额外 Headers';
+			case 'strings.aiServiceDetail.oneHeaderPerLineFormatted': return '每行一个，格式 key:value，默认为空可不填写';
+			case 'strings.aiServiceDetail.enableService': return '启用服务';
+			case 'strings.aiServiceDetail.openDocumentation': return '打开官方文档';
+			case 'strings.aiServiceDetail.connectionStatus': return '连接状态';
+			case 'strings.aiServiceDetail.lastCheckedNever': return '最近校验：从未检查';
+			case 'strings.aiServiceDetail.lastChecked': return '最近校验';
+			case 'strings.aiServiceDetail.duplicateService': return '复制服务';
+			case 'strings.aiServiceDetail.copyTheServiceAndModels': return '复制配置和模型，不会改动默认用途绑定。';
+			case 'strings.aiServiceDetail.serviceDuplicated': return '服务已复制。';
+			case 'strings.aiServiceDetail.deleteService': return '删除服务';
+			case 'strings.aiServiceDetail.thisCannotBeUndone': return '此操作不可撤销。';
+			case 'strings.aiServiceDetail.save': return '保存';
+			case 'strings.aiServiceDetail.saveChanges': return '保存更改？';
+			case 'strings.aiServiceDetail.thisAiServiceHasUnsaved': return '此 AI 服务有未保存的修改。你可以保存后关闭、放弃修改，或继续编辑。';
+			case 'strings.aiServiceDetail.continueEditing': return '继续编辑';
+			case 'strings.aiServiceDetail.discard': return '放弃修改';
+			case 'strings.aiServiceDetail.saveAndClose': return '保存并关闭';
+			case 'strings.aiServiceDetail.connectionCheckSucceeded': return '连接检查成功。';
+			case 'strings.aiServiceDetail.connectionCheckFailed': return '连接检查失败。';
+			case 'strings.aiServiceDetail.unableToOpenLink': return '无法打开链接。';
+			case 'strings.aiServiceDetail.failedToSaveService': return '服务保存失败。';
+			case 'strings.aiServiceDetail.serviceSaved': return '服务已保存。';
+			case 'strings.aiServiceDetail.deleteService2': return '删除服务？';
+			case 'strings.aiServiceDetail.cancel': return '取消';
+			case 'strings.aiServiceDetail.delete': return '删除';
+			case 'strings.aiServiceDetail.aiSummary': return 'AI 总结';
+			case 'strings.aiServiceDetail.analysisReport': return '分析报告';
+			case 'strings.aiServiceDetail.quickPrompt': return '快速提示词';
+			case 'strings.aiServiceDetail.embeddingRetrieval': return 'Embedding 检索';
+			case 'strings.aiServiceDetail.ready': return '可用';
+			case 'strings.aiServiceDetail.failed': return '失败';
+			case 'strings.aiServiceDetail.notChecked': return '未检查';
+			case 'strings.aiServiceDetail.theLastConnectivityCheckPassed': return '最近一次检查通过，服务可正常访问。';
+			case 'strings.aiServiceDetail.theLastConnectivityCheckFailed': return '最近一次检查失败，请确认地址、密钥和模型。';
+			case 'strings.aiServiceDetail.connectionHasNotBeenChecked': return '还没有执行过检查。';
+			case 'strings.aiServiceModel.serviceNotFound': return '服务不存在。';
+			case 'strings.aiServiceModel.models': return '模型管理';
+			case 'strings.aiServiceModel.modelLibrary': return '模型列表';
+			case 'strings.aiServiceModel.searchModelNameOrKey': return '搜索模型名或 Key';
+			case 'strings.aiServiceModel.addModel': return '添加模型';
+			case 'strings.aiServiceModel.syncModels': return '同步模型';
+			case 'strings.aiServiceModel.filter': return '筛选';
+			case 'strings.aiServiceModel.sort': return '排序';
+			case 'strings.aiServiceModel.builtInModels': return '内置模型';
+			case 'strings.aiServiceModel.quickAddCommonPresetsFor': return '直接从当前服务商的常用模型预设里添加。';
+			case 'strings.aiServiceModel.myModels': return '我的模型';
+			case 'strings.aiServiceModel.noModelsYetAddOne': return '还没有模型，请先添加。';
+			case 'strings.aiServiceModel.noMatchingModels': return '没有匹配的模型。';
+			case 'strings.aiServiceModel.modelSyncCompleted': return '模型同步完成。';
+			case 'strings.aiServiceModel.modelSyncFailed': return '模型同步失败。';
+			case 'strings.aiServiceModel.allModels': return '全部模型';
+			case 'strings.aiServiceModel.manualAdded': return '手动添加';
+			case 'strings.aiServiceModel.synced': return '接口同步';
+			case 'strings.aiServiceModel.imported': return '历史迁移';
+			case 'strings.aiServiceModel.disabled': return '已关闭';
+			case 'strings.aiServiceModel.nameAZ': return '名称 A-Z';
+			case 'strings.aiServiceModel.nameZA': return '名称 Z-A';
+			case 'strings.aiServiceModel.bySource': return '按来源';
+			case 'strings.aiServiceModel.builtInModelAdded': return '已添加内置模型。';
+			case 'strings.aiServiceModel.modelSaved': return '模型已保存。';
+			case 'strings.aiServiceModel.deleteModel': return '删除模型？';
+			case 'strings.aiServiceModel.deletingThisModelAlsoRemoves': return '删除后，绑定到这个模型的默认用途会自动解绑。';
+			case 'strings.aiServiceModel.cancel': return '取消';
+			case 'strings.aiServiceModel.delete': return '删除';
+			case 'strings.aiServiceModel.manual': return '手动';
+			case 'strings.aiServiceModel.discovered': return '同步';
+			case 'strings.aiServiceModel.migrated': return '迁移';
+			case 'strings.aiServiceModel.aiSummary': return 'AI 总结';
+			case 'strings.aiServiceModel.analysisReport': return '分析报告';
+			case 'strings.aiServiceModel.quickPrompt': return '快速提示词';
+			case 'strings.aiServiceModel.embeddingRetrieval': return 'Embedding 检索';
+			case 'strings.aiServiceModel.added': return '已添加';
+			case 'strings.aiServiceModel.add': return '添加';
+			case 'strings.aiServiceModel.disabled2': return '已禁用';
+			case 'strings.aiServiceModel.edit': return '编辑';
+			case 'strings.aiServiceModel.deploymentName': return 'Deployment 名称';
+			case 'strings.aiServiceModel.modelKey': return '模型 Key';
+			case 'strings.aiServiceModel.editModel': return '编辑模型';
+			case 'strings.aiServiceModel.displayName': return '显示名称';
+			case 'strings.aiServiceModel.capabilities': return '能力';
+			case 'strings.aiServiceModel.enableModel': return '启用模型';
+			case 'strings.aiServiceModel.save': return '保存';
+			case 'strings.aiServiceWizard.addService': return '添加服务';
+			case 'strings.aiServiceWizard.createService': return '创建服务';
+			case 'strings.aiServiceWizard.next': return '下一步';
+			case 'strings.aiServiceWizard.back': return '上一步';
+			case 'strings.aiServiceWizard.chooseTemplate': return '选择模板';
+			case 'strings.aiServiceWizard.configureService': return '服务配置';
+			case 'strings.aiServiceWizard.serviceName': return '服务名称';
+			case 'strings.aiServiceWizard.extraHeaders': return '额外 Headers';
+			case 'strings.aiServiceWizard.oneHeaderPerLineFormatted': return '每行一个，格式 key:value，默认为空可不填写';
+			case 'strings.aiServiceWizard.modelRoutes': return '模型与用途';
+			case 'strings.aiServiceWizard.builtInModels': return '内置模型';
+			case 'strings.aiServiceWizard.modelDisplayName': return '模型显示名';
+			case 'strings.aiServiceWizard.deploymentName': return 'Deployment 名称';
+			case 'strings.aiServiceWizard.modelKey': return '模型 Key';
+			case 'strings.aiServiceWizard.capabilities': return '能力标签';
+			case 'strings.aiServiceWizard.useAsGenerationDefault': return '设为生成默认';
+			case 'strings.aiServiceWizard.useAsEmbeddingDefault': return '设为 Embedding 默认';
+			case 'strings.aiServiceWizard.addModel': return '增加模型';
+			case 'strings.aiServiceWizard.modelsToCreate': return '待创建模型';
+			case 'strings.aiServiceWizard.serviceCreated': return '服务已创建。';
+			case 'strings.aiServiceWizard.existingServiceModelsUpdated': return '现有服务中的模型已更新。';
+			case 'strings.aiServiceWizard.modelAddedToExistingService': return '模型已添加到现有服务。';
+			case 'strings.aiServiceWizard.modelAddedToPendingList': return '模型已加入待创建列表。';
+			case 'strings.aiServiceWizard.pleaseEnterAModelKey': return '请先填写模型 Key。';
+			case 'strings.aiServiceWizard.selectAtLeastOneModel': return '请至少选择一种模型能力。';
+			case 'strings.aiServiceWizard.pleaseAddAtLeastOne': return '请至少添加一个模型。';
+			case 'strings.aiServiceWizard.unableToOpenLink': return '无法打开链接。';
+			case 'strings.aiServiceWizard.remove': return '移除';
+			case 'strings.aiServiceWizard.generationDefault': return '生成默认';
+			case 'strings.aiServiceWizard.embeddingDefault': return 'Embedding 默认';
+			case 'strings.aiServiceWizard.searchProviders': return '搜索服务商';
+			case 'strings.aiServiceWizard.allProvidersAreShownTogether': return '所有服务商都在这里一起显示，最后一张卡用于添加自定义接入。';
+			case 'strings.aiServiceWizard.noMatchingProvidersFound': return '未找到匹配的服务商。';
+			case 'strings.aiServiceWizard.openaiCompatibleAnthropicGemini': return '可选 OpenAI / Anthropic / Gemini';
+			case 'strings.aiServiceWizard.addCustomModel': return '添加自定义模型';
+			case 'strings.aiServiceWizard.pickAProtocolFirstThen': return '先选择协议类型，再配置 URL、API Key 和模型。';
+			case 'strings.aiServiceWizard.forOpenaiCompatibleGatewaysProxies': return '适用于 OpenAI 兼容网关、代理或第三方 API。';
+			case 'strings.aiServiceWizard.forClaudeAnthropicStyleApis': return '适用于 Claude / Anthropic 协议风格 API。';
+			case 'strings.aiServiceWizard.forGeminiGoogleAiStyle': return '适用于 Gemini / Google AI 协议风格 API。';
+			case 'strings.aiServiceWizard.chooseCustomProviderType': return '选择自定义协议类型';
+			case 'strings.aiServiceWizard.pickAProtocolFirstYou': return '先确定协议类型，下一步再配置 URL、API Key、Headers 和模型。';
+			case 'strings.aiServiceWizard.cancel': return '取消';
+			case 'strings.aiServiceWizard.configureEndpointManually': return '手动配置接入地址';
+			case 'strings.aiSettings.addService': return '添加服务';
+			case 'strings.aiSettings.services': return '服务列表';
+			case 'strings.aiSettings.noAiServicesYetTap': return '还没有 AI 服务，点击「添加服务」开始配置。';
+			case 'strings.aiSettings.baseUrlNotConfigured': return '未设置 Base URL';
+			case 'strings.aiSettings.addModel': return '添加模型';
+			case 'strings.aiSettings.manageService': return '管理服务';
+			case 'strings.aiSettings.modelAdded': return '模型已添加。';
+			case 'strings.aiSummary.aiIsNotConfiguredYet': return 'AI 还没有配置，请先配置 chat 模型。';
+			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return '请先配置可用的 chat 模型。';
+			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return '当前未配置向量模型，仍可以生成 AI 总结，但分析准确度会降低。';
+			case 'strings.aiSummary.thisInsightDrewOnThese': return '这次洞察参考了这些片段：';
+			case 'strings.aiSummary.preparingAnalysis': return '正在准备分析环境...';
+			case 'strings.aiSummary.checkingAnalyzableContent': return '正在检查可分析内容...';
+			case 'strings.aiSummary.retrievingRelevantNotes': return '正在检索相关笔记...';
+			case 'strings.aiSummary.organizingKeyEvidence': return '正在整理关键线索...';
+			case 'strings.aiSummary.generatingInsights': return '正在生成洞察结果...';
+			case 'strings.aiSummary.finalizingResults': return '正在整理最终结果...';
+			case 'strings.aiSummary.customTemplate': return '自定义模板';
+			case 'strings.aiSummary.shapeThisTemplateAroundYour': return '可以按你自己的分析目标来组织这个模板。';
+			case 'strings.aiSummary.open': return '去设置';
+			case 'strings.aiSummary.aiIsNotConfiguredYet2': return 'AI 还没有配置';
+			case 'strings.aiSummary.chatModelSetupIsMissing': return '还缺 chat 模型配置';
+			case 'strings.aiSummary.embeddingModelIsOptionalBut': return '未配置向量模型';
+			case 'strings.aiSummary.configureAChatModelFirst': return '请先配置 chat 模型。配好 chat 后即可开始 AI 总结，补充向量模型可以提升分析准确度。';
+			case 'strings.aiSummary.aChatModelIsStill': return '当前还缺 chat 模型，暂时还不能开始 AI 总结。';
+			case 'strings.aiSummary.chatIsConfiguredSoAi': return '当前已配置 chat 模型，可以开始 AI 总结；但未配置向量模型󿃊I 分析准确度会降低。';
+			case 'strings.memoClipCard.wechat': return '微信公众号';
+			case 'strings.memoClipCard.xiaohongshu': return '小红书';
+			case 'strings.memoClipCard.coolapk': return '酷安';
+			case 'strings.memoClipCard.web': return '网页';
+			case 'strings.randomWalk.thisInsightDrewOnThese': return '这次洞察参考了这些笔记片段：';
 			default: return null;
 		}
 	}
@@ -36821,6 +38311,226 @@ extension on _StringsZhHantTw {
 			case 'strings.webdavSync.importedToWorkspace': return ({required Object name}) => '已匯入到本機工作區：${name}';
 			case 'strings.webdavSync.restoredFromWebdav': return ({required Object stamp}) => '從 WebDAV 還原 ${stamp}';
 			case 'strings.memoflowMigrationSendMethod.draftSummary': return ({required Object drafts, required Object attachments}) => '草稿 ${drafts} 則，草稿附件 ${attachments} 個';
+			case 'strings.aiAnalysisPreview.public': return '公開';
+			case 'strings.aiAnalysisPreview.private': return '私密';
+			case 'strings.aiAnalysisPreview.protected': return '受保護';
+			case 'strings.aiAnalysisPreview.retrievalPreview': return '檢索預覽';
+			case 'strings.aiAnalysisPreview.matchingMemos': return '匹配筆記數';
+			case 'strings.aiAnalysisPreview.candidateChunks': return '候選分片數';
+			case 'strings.aiAnalysisPreview.visibilityScope': return '可見性範圍';
+			case 'strings.aiAnalysisPreview.noneSelected': return '未選擇';
+			case 'strings.aiAnalysisPreview.embeddingsReady': return '向量已就緒';
+			case 'strings.aiAnalysisPreview.embeddingsPending': return '向量處理中';
+			case 'strings.aiAnalysisPreview.embeddingsFailed': return '向量失敗數';
+			case 'strings.aiAnalysisPreview.theCandidateSetExceededThe': return '候選集超過上限，當前預覽為取樣結果。';
+			case 'strings.aiAnalysisPreview.noEvidenceSnippetsAreAvailable': return '當前沒有可展示的證據片段。';
+			case 'strings.aiInsightPromptEditor.newCustomTemplate': return '新建自定義模板';
+			case 'strings.aiInsightPromptEditor.editCustomTemplate': return '編輯自定義模板';
+			case 'strings.aiInsightPromptEditor.setTheTitleNoteIcon': return '設定標題、說明、圖示和提示詞，方便你區分這個模板的用途。';
+			case 'strings.aiInsightPromptEditor.title': return '標題';
+			case 'strings.aiInsightPromptEditor.forExampleMyRecentEnergy': return '比如：我最近的能量漏口';
+			case 'strings.aiInsightPromptEditor.description': return '說明';
+			case 'strings.aiInsightPromptEditor.summarizeThisTemplateSAnalysis': return '用來概括這個模板的分析角度，方便你自己識別';
+			case 'strings.aiInsightPromptEditor.prompt': return '提示詞';
+			case 'strings.aiInsightPromptEditor.icon': return '圖示';
+			case 'strings.aiInsightScreen.analyzeTheseNotesUsingThe': return '請根據我自定義的模板標題、說明和提示詞，結合這些記錄展開分析。';
+			case 'strings.aiInsightScreen.useMyCustomTitleDescription': return '請根據我自定義的標題、說明和提示詞，圍繞這些記錄做一次有深度、有線索的分析。';
+			case 'strings.aiInsightScreen.letterBack': return '情緒地圖';
+			case 'strings.aiInsightScreen.readThisStretchOfNotes': return '分析記錄中的情緒流動，看看最近什麼在持續影響你的狀態。';
+			case 'strings.aiInsightScreen.customTemplate': return '自定義模板';
+			case 'strings.aiInsightScreen.createAnAiAnalysisPerspective': return '建立一個屬於你的 AI 分析視角。';
+			case 'strings.aiInsightSettings.aiIsNotConfiguredYet': return 'AI 還沒有配置';
+			case 'strings.aiInsightSettings.chatModelSetupIsMissing': return '還缺聊天模型配置';
+			case 'strings.aiInsightSettings.embeddingModelIsOptionalBut': return '未配置向量模型';
+			case 'strings.aiInsightSettings.configureAChatModelFirst': return '請先配置 chat 模型。配置好 chat 後即可開始 AI 總結，之後再補充向量模型可以提升分析準確度。';
+			case 'strings.aiInsightSettings.aChatModelIsStill': return '當前還缺 chat 模型，暫時還不能開始 AI 總結。';
+			case 'strings.aiInsightSettings.chatIsConfiguredSoAi': return '當前已配置 chat 模型，可以開始 AI 總結；但未配置向量模型󿃊I 分析準確度會降低。';
+			case 'strings.aiInsightSettings.editCustomTemplate': return '編輯自定義模板';
+			case 'strings.aiInsightSettings.updateTheTitlePromptIcon': return '修改標題、提示詞、圖示和說明。';
+			case 'strings.aiInsightSettings.public': return '公開';
+			case 'strings.aiInsightSettings.private': return '私密';
+			case 'strings.aiInsightSettings.protected': return '受保護';
+			case 'strings.aiInsightSettings.checkedVisibilitiesWillBeSent': return '勾選後，所選可見性的筆記會直接進入分析。';
+			case 'strings.aiInsightSettings.openAiSettings': return '去 AI 設定';
+			case 'strings.aiProviderSettings.llmModel': return 'LLM 模型';
+			case 'strings.aiProviderSettings.embeddingModel': return '向量模型';
+			case 'strings.aiProviderSettings.usedForSummariesStructuredAnalysis': return '用於總結、結構化分析與最終生成。';
+			case 'strings.aiProviderSettings.usedForRetrievalRecallSimilarity': return '用於檢索、召回、相似度匹配與證據引用。';
+			case 'strings.aiProviderSettings.llmAndEmbeddingModelsCan': return 'LLM 模型和向量模型可以共用同一個介面與金鑰，也可以分別配置。如果當前 LLM 服務不支援 embeddings，請在這裡單獨配置支援向量的服務。';
+			case 'strings.aiProviderSettings.apiUrl': return '介面地址';
+			case 'strings.aiProviderSettings.apiKey': return '介面金鑰';
+			case 'strings.aiProviderSettings.usedForSummariesAndStructured': return '用於總結與結構化生成';
+			case 'strings.aiProviderSettings.usedForRetrievalRecallAnd': return '用於檢索、召回和相似度匹配';
+			case 'strings.aiRouteSettings.defaultRoutes': return '預設用途';
+			case 'strings.aiRouteSettings.generationDefault': return '生成預設';
+			case 'strings.aiRouteSettings.noModelSelected': return '未繫結模型';
+			case 'strings.aiRouteSettings.addACompatibleModelFirst': return '請先新增可用模型。';
+			case 'strings.aiRouteSettings.chooseDefaultModel': return '選擇預設模型';
+			case 'strings.aiRouteSettings.defaultRoutesUpdated': return '預設用途已更新。';
+			case 'strings.aiServiceDetail.serviceNotFound': return '服務不存在。';
+			case 'strings.aiServiceDetail.serviceDetails': return '服務詳情';
+			case 'strings.aiServiceDetail.serviceName': return '服務名稱';
+			case 'strings.aiServiceDetail.checking': return '檢查中';
+			case 'strings.aiServiceDetail.check': return '檢查';
+			case 'strings.aiServiceDetail.thisServiceUsuallyDoesNot': return '該服務通常不需要 API Key。';
+			case 'strings.aiServiceDetail.checkConnection': return '檢查連線';
+			case 'strings.aiServiceDetail.extraHeaders': return '額外 Headers';
+			case 'strings.aiServiceDetail.oneHeaderPerLineFormatted': return '每行一個，格式 key:value，預設為空可不填寫';
+			case 'strings.aiServiceDetail.enableService': return '啟用服務';
+			case 'strings.aiServiceDetail.openDocumentation': return '開啟官方文件';
+			case 'strings.aiServiceDetail.connectionStatus': return '連線狀態';
+			case 'strings.aiServiceDetail.lastCheckedNever': return '最近校驗：從未檢查';
+			case 'strings.aiServiceDetail.lastChecked': return '最近校驗';
+			case 'strings.aiServiceDetail.duplicateService': return '複製服務';
+			case 'strings.aiServiceDetail.copyTheServiceAndModels': return '複製配置和模型，不會改動預設用途繫結。';
+			case 'strings.aiServiceDetail.serviceDuplicated': return '服務已複製。';
+			case 'strings.aiServiceDetail.deleteService': return '刪除服務';
+			case 'strings.aiServiceDetail.thisCannotBeUndone': return '此操作不可撤銷。';
+			case 'strings.aiServiceDetail.save': return '儲存';
+			case 'strings.aiServiceDetail.saveChanges': return '儲存更改？';
+			case 'strings.aiServiceDetail.thisAiServiceHasUnsaved': return '此 AI 服務有未儲存的修改。你可以儲存後關閉、放棄修改，或繼續編輯。';
+			case 'strings.aiServiceDetail.continueEditing': return '繼續編輯';
+			case 'strings.aiServiceDetail.discard': return '放棄修改';
+			case 'strings.aiServiceDetail.saveAndClose': return '儲存並關閉';
+			case 'strings.aiServiceDetail.connectionCheckSucceeded': return '連線檢查成功。';
+			case 'strings.aiServiceDetail.connectionCheckFailed': return '連線檢查失敗。';
+			case 'strings.aiServiceDetail.unableToOpenLink': return '無法開啟連結。';
+			case 'strings.aiServiceDetail.failedToSaveService': return '服務儲存失敗。';
+			case 'strings.aiServiceDetail.serviceSaved': return '服務已儲存。';
+			case 'strings.aiServiceDetail.deleteService2': return '刪除服務？';
+			case 'strings.aiServiceDetail.cancel': return '取消';
+			case 'strings.aiServiceDetail.delete': return '刪除';
+			case 'strings.aiServiceDetail.aiSummary': return 'AI 總結';
+			case 'strings.aiServiceDetail.analysisReport': return '分析報告';
+			case 'strings.aiServiceDetail.quickPrompt': return '快速提示詞';
+			case 'strings.aiServiceDetail.embeddingRetrieval': return 'Embedding 檢索';
+			case 'strings.aiServiceDetail.ready': return '可用';
+			case 'strings.aiServiceDetail.failed': return '失敗';
+			case 'strings.aiServiceDetail.notChecked': return '未檢查';
+			case 'strings.aiServiceDetail.theLastConnectivityCheckPassed': return '最近一次檢查通過，服務可正常訪問。';
+			case 'strings.aiServiceDetail.theLastConnectivityCheckFailed': return '最近一次檢查失敗，請確認地址、金鑰和模型。';
+			case 'strings.aiServiceDetail.connectionHasNotBeenChecked': return '還沒有執行過檢查。';
+			case 'strings.aiServiceModel.serviceNotFound': return '服務不存在。';
+			case 'strings.aiServiceModel.models': return '模型管理';
+			case 'strings.aiServiceModel.modelLibrary': return '模型列表';
+			case 'strings.aiServiceModel.searchModelNameOrKey': return '搜尋模型名或 Key';
+			case 'strings.aiServiceModel.addModel': return '新增模型';
+			case 'strings.aiServiceModel.syncModels': return '同步模型';
+			case 'strings.aiServiceModel.filter': return '篩選';
+			case 'strings.aiServiceModel.sort': return '排序';
+			case 'strings.aiServiceModel.builtInModels': return '內建模型';
+			case 'strings.aiServiceModel.quickAddCommonPresetsFor': return '直接從當前服務商的常用模型預設裡新增。';
+			case 'strings.aiServiceModel.myModels': return '我的模型';
+			case 'strings.aiServiceModel.noModelsYetAddOne': return '還沒有模型，請先新增。';
+			case 'strings.aiServiceModel.noMatchingModels': return '沒有匹配的模型。';
+			case 'strings.aiServiceModel.modelSyncCompleted': return '模型同步完成。';
+			case 'strings.aiServiceModel.modelSyncFailed': return '模型同步失敗。';
+			case 'strings.aiServiceModel.allModels': return '全部模型';
+			case 'strings.aiServiceModel.manualAdded': return '手動新增';
+			case 'strings.aiServiceModel.synced': return '介面同步';
+			case 'strings.aiServiceModel.imported': return '歷史遷移';
+			case 'strings.aiServiceModel.disabled': return '已關閉';
+			case 'strings.aiServiceModel.nameAZ': return '名稱 A-Z';
+			case 'strings.aiServiceModel.nameZA': return '名稱 Z-A';
+			case 'strings.aiServiceModel.bySource': return '按來源';
+			case 'strings.aiServiceModel.builtInModelAdded': return '已新增內建模型。';
+			case 'strings.aiServiceModel.modelSaved': return '模型已儲存。';
+			case 'strings.aiServiceModel.deleteModel': return '刪除模型？';
+			case 'strings.aiServiceModel.deletingThisModelAlsoRemoves': return '刪除後，繫結到這個模型的預設用途會自動解綁。';
+			case 'strings.aiServiceModel.cancel': return '取消';
+			case 'strings.aiServiceModel.delete': return '刪除';
+			case 'strings.aiServiceModel.manual': return '手動';
+			case 'strings.aiServiceModel.discovered': return '同步';
+			case 'strings.aiServiceModel.migrated': return '遷移';
+			case 'strings.aiServiceModel.aiSummary': return 'AI 總結';
+			case 'strings.aiServiceModel.analysisReport': return '分析報告';
+			case 'strings.aiServiceModel.quickPrompt': return '快速提示詞';
+			case 'strings.aiServiceModel.embeddingRetrieval': return 'Embedding 檢索';
+			case 'strings.aiServiceModel.added': return '已新增';
+			case 'strings.aiServiceModel.add': return '新增';
+			case 'strings.aiServiceModel.disabled2': return '已停用';
+			case 'strings.aiServiceModel.edit': return '編輯';
+			case 'strings.aiServiceModel.deploymentName': return 'Deployment 名稱';
+			case 'strings.aiServiceModel.modelKey': return '模型 Key';
+			case 'strings.aiServiceModel.editModel': return '編輯模型';
+			case 'strings.aiServiceModel.displayName': return '顯示名稱';
+			case 'strings.aiServiceModel.capabilities': return '能力';
+			case 'strings.aiServiceModel.enableModel': return '啟用模型';
+			case 'strings.aiServiceModel.save': return '儲存';
+			case 'strings.aiServiceWizard.addService': return '新增服務';
+			case 'strings.aiServiceWizard.createService': return '建立服務';
+			case 'strings.aiServiceWizard.next': return '下一步';
+			case 'strings.aiServiceWizard.back': return '上一步';
+			case 'strings.aiServiceWizard.chooseTemplate': return '選擇模板';
+			case 'strings.aiServiceWizard.configureService': return '服務配置';
+			case 'strings.aiServiceWizard.serviceName': return '服務名稱';
+			case 'strings.aiServiceWizard.extraHeaders': return '額外 Headers';
+			case 'strings.aiServiceWizard.oneHeaderPerLineFormatted': return '每行一個，格式 key:value，預設為空可不填寫';
+			case 'strings.aiServiceWizard.modelRoutes': return '模型與用途';
+			case 'strings.aiServiceWizard.builtInModels': return '內建模型';
+			case 'strings.aiServiceWizard.modelDisplayName': return '模型顯示名';
+			case 'strings.aiServiceWizard.deploymentName': return 'Deployment 名稱';
+			case 'strings.aiServiceWizard.modelKey': return '模型 Key';
+			case 'strings.aiServiceWizard.capabilities': return '能力標籤';
+			case 'strings.aiServiceWizard.useAsGenerationDefault': return '設為生成預設';
+			case 'strings.aiServiceWizard.useAsEmbeddingDefault': return '設為 Embedding 預設';
+			case 'strings.aiServiceWizard.addModel': return '增加模型';
+			case 'strings.aiServiceWizard.modelsToCreate': return '待建立模型';
+			case 'strings.aiServiceWizard.serviceCreated': return '服務已建立。';
+			case 'strings.aiServiceWizard.existingServiceModelsUpdated': return '現有服務中的模型已更新。';
+			case 'strings.aiServiceWizard.modelAddedToExistingService': return '模型已新增到現有服務。';
+			case 'strings.aiServiceWizard.modelAddedToPendingList': return '模型已加入待建立列表。';
+			case 'strings.aiServiceWizard.pleaseEnterAModelKey': return '請先填寫模型 Key。';
+			case 'strings.aiServiceWizard.selectAtLeastOneModel': return '請至少選擇一種模型能力。';
+			case 'strings.aiServiceWizard.pleaseAddAtLeastOne': return '請至少新增一個模型。';
+			case 'strings.aiServiceWizard.unableToOpenLink': return '無法開啟連結。';
+			case 'strings.aiServiceWizard.remove': return '移除';
+			case 'strings.aiServiceWizard.generationDefault': return '生成預設';
+			case 'strings.aiServiceWizard.embeddingDefault': return 'Embedding 預設';
+			case 'strings.aiServiceWizard.searchProviders': return '搜尋服務商';
+			case 'strings.aiServiceWizard.allProvidersAreShownTogether': return '所有服務商都在這裡一起顯示，最後一張卡用於新增自定義接入。';
+			case 'strings.aiServiceWizard.noMatchingProvidersFound': return '未找到匹配的服務商。';
+			case 'strings.aiServiceWizard.openaiCompatibleAnthropicGemini': return '可選 OpenAI / Anthropic / Gemini';
+			case 'strings.aiServiceWizard.addCustomModel': return '新增自定義模型';
+			case 'strings.aiServiceWizard.pickAProtocolFirstThen': return '先選擇協議類型，再配置 URL、API Key 和模型。';
+			case 'strings.aiServiceWizard.forOpenaiCompatibleGatewaysProxies': return '適用於 OpenAI 相容閘道器、代理或第三方 API。';
+			case 'strings.aiServiceWizard.forClaudeAnthropicStyleApis': return '適用於 Claude / Anthropic 協議風格 API。';
+			case 'strings.aiServiceWizard.forGeminiGoogleAiStyle': return '適用於 Gemini / Google AI 協議風格 API。';
+			case 'strings.aiServiceWizard.chooseCustomProviderType': return '選擇自定義協議類型';
+			case 'strings.aiServiceWizard.pickAProtocolFirstYou': return '先確定協議類型，下一步再配置 URL、API Key、Headers 和模型。';
+			case 'strings.aiServiceWizard.cancel': return '取消';
+			case 'strings.aiServiceWizard.configureEndpointManually': return '手動配置接入地址';
+			case 'strings.aiSettings.addService': return '新增服務';
+			case 'strings.aiSettings.services': return '服務列表';
+			case 'strings.aiSettings.noAiServicesYetTap': return '還沒有 AI 服務，點選「新增服務」開始配置。';
+			case 'strings.aiSettings.baseUrlNotConfigured': return '未設定 Base URL';
+			case 'strings.aiSettings.addModel': return '新增模型';
+			case 'strings.aiSettings.manageService': return '管理服務';
+			case 'strings.aiSettings.modelAdded': return '模型已新增。';
+			case 'strings.aiSummary.aiIsNotConfiguredYet': return 'AI 還沒有配置，請先配置 chat 模型。';
+			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return '請先配置可用的 chat 模型。';
+			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return '當前未配置向量模型，仍可以生成 AI 總結，但分析準確度會降低。';
+			case 'strings.aiSummary.thisInsightDrewOnThese': return '這次洞察參考了這些片段：';
+			case 'strings.aiSummary.preparingAnalysis': return '正在準備分析環境...';
+			case 'strings.aiSummary.checkingAnalyzableContent': return '正在檢查可分析內容...';
+			case 'strings.aiSummary.retrievingRelevantNotes': return '正在檢索相關筆記...';
+			case 'strings.aiSummary.organizingKeyEvidence': return '正在整理關鍵線索...';
+			case 'strings.aiSummary.generatingInsights': return '正在生成洞察結果...';
+			case 'strings.aiSummary.finalizingResults': return '正在整理最終結果...';
+			case 'strings.aiSummary.customTemplate': return '自定義模板';
+			case 'strings.aiSummary.shapeThisTemplateAroundYour': return '可以按你自己的分析目標來組織這個模板。';
+			case 'strings.aiSummary.open': return '去設定';
+			case 'strings.aiSummary.aiIsNotConfiguredYet2': return 'AI 還沒有配置';
+			case 'strings.aiSummary.chatModelSetupIsMissing': return '還缺 chat 模型配置';
+			case 'strings.aiSummary.embeddingModelIsOptionalBut': return '未配置向量模型';
+			case 'strings.aiSummary.configureAChatModelFirst': return '請先配置 chat 模型。配好 chat 後即可開始 AI 總結，補充向量模型可以提升分析準確度。';
+			case 'strings.aiSummary.aChatModelIsStill': return '當前還缺 chat 模型，暫時還不能開始 AI 總結。';
+			case 'strings.aiSummary.chatIsConfiguredSoAi': return '當前已配置 chat 模型，可以開始 AI 總結；但未配置向量模型󿃊I 分析準確度會降低。';
+			case 'strings.memoClipCard.wechat': return '微信公眾號';
+			case 'strings.memoClipCard.xiaohongshu': return '小紅書';
+			case 'strings.memoClipCard.coolapk': return '酷安';
+			case 'strings.memoClipCard.web': return '網頁';
+			case 'strings.randomWalk.thisInsightDrewOnThese': return '這次洞察參考了這些筆記片段：';
 			default: return null;
 		}
 	}
