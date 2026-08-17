@@ -15,7 +15,7 @@ common:
 languages:
   system: Seguir sistema
   zhHans: Chinês (simplificado)
-  zhHantTw: Chinês (tradicional, Taiwan)
+  zhHantTw: Chinês (tradicional)
   en: Inglês
   ja: Japonês
   de: Alemão
@@ -24,7 +24,7 @@ languages:
 languagesNative:
   system: Sistema
   zhHans: 简体中文
-  zhHantTw: 繁體中文（中國台灣）
+  zhHantTw: 繁體中文
   en: English
   ja: 日本語
   de: Deutsch
@@ -1488,7 +1488,7 @@ legacy:
   app_language:
     system: Seguir sistema
     zh_hans: Chinês (simplificado)
-    zh_hant_tw: Chinês (tradicional, Taiwan)
+    zh_hant_tw: Chinês (tradicional)
     en: Inglês
     ja: Japonês
     de: Alemão

@@ -15,7 +15,7 @@ common:
 languages:
   system: "跟隨系統"
   zhHans: "簡體中文"
-  zhHantTw: "繁體中文（中國台灣）"
+  zhHantTw: "繁體中文"
   en: "英文"
   ja: "日文"
   de: "德文"
@@ -24,7 +24,7 @@ languages:
 languagesNative:
   system: "系統"
   zhHans: "简体中文"
-  zhHantTw: "繁體中文（中國台灣）"
+  zhHantTw: "繁體中文"
   en: "English"
   ja: "日本語"
   de: "Deutsch"
@@ -1487,7 +1487,7 @@ legacy:
   app_language:
     system: "跟隨系統"
     zh_hans: "簡體中文"
-    zh_hant_tw: "繁體中文（中國台灣）"
+    zh_hant_tw: "繁體中文"
     en: "英語"
     ja: "日語"
     de: "德語"

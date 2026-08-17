@@ -6,7 +6,7 @@
 /// Locales: 7
 /// Strings: 16601 (2371 per locale)
 ///
-/// Built on 2026-08-16 at 18:27 UTC
+/// Built on 2026-08-17 at 14:29 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -254,7 +254,7 @@ class _StringsStringsLanguagesEn {
 	// Translations
 	String get system => 'Follow System';
 	String get zhHans => 'Chinese (Simplified)';
-	String get zhHantTw => 'Chinese (Traditional, China Taiwan)';
+	String get zhHantTw => 'Chinese (Traditional)';
 	String get en => 'English';
 	String get ja => 'Japanese';
 	String get de => 'German';
@@ -271,7 +271,7 @@ class _StringsStringsLanguagesNativeEn {
 	// Translations
 	String get system => 'System';
 	String get zhHans => '简体中文';
-	String get zhHantTw => '繁體中文（中國台灣）';
+	String get zhHantTw => '繁體中文';
 	String get en => 'English';
 	String get ja => '日本語';
 	String get de => 'Deutsch';
@@ -3291,7 +3291,7 @@ class _StringsStringsLegacyAppLanguageEn {
 	// Translations
 	String get system => 'Follow System';
 	String get zh_hans => 'Chinese (Simplified)';
-	String get zh_hant_tw => 'Chinese (Traditional, China Taiwan)';
+	String get zh_hant_tw => 'Chinese (Traditional)';
 	String get en => 'English';
 	String get ja => 'Japanese';
 	String get de => 'German';
@@ -3977,7 +3977,7 @@ class _StringsStringsLanguagesDe extends _StringsStringsLanguagesEn {
 	// Translations
 	@override String get system => 'System folgen';
 	@override String get zhHans => 'Chinesisch (Vereinfacht)';
-	@override String get zhHantTw => 'Chinesisch (Traditionell, China Taiwan)';
+	@override String get zhHantTw => 'Chinesisch (Traditionell)';
 	@override String get en => 'Englisch';
 	@override String get ja => 'Japanisch';
 	@override String get de => 'Deutsch';
@@ -3994,7 +3994,7 @@ class _StringsStringsLanguagesNativeDe extends _StringsStringsLanguagesNativeEn 
 	// Translations
 	@override String get system => 'System';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => 'English';
 	@override String get ja => '日本語';
 	@override String get de => 'Deutsch';
@@ -5947,7 +5947,7 @@ class _StringsStringsLegacyAppLanguageDe extends _StringsStringsLegacyAppLanguag
 	// Translations
 	@override String get system => 'System';
 	@override String get zh_hans => 'Chinesisch (Vereinfacht)';
-	@override String get zh_hant_tw => 'Chinesisch (Traditionell, China Taiwan)';
+	@override String get zh_hant_tw => 'Chinesisch (Traditionell)';
 	@override String get en => 'Englisch';
 	@override String get ja => 'Japanisch';
 	@override String get de => 'Deutsch';
@@ -6633,7 +6633,7 @@ class _StringsStringsLanguagesJa extends _StringsStringsLanguagesEn {
 	// Translations
 	@override String get system => 'システムに従う';
 	@override String get zhHans => '中国語（簡体字）';
-	@override String get zhHantTw => '中国語（繁体字・中国台湾）';
+	@override String get zhHantTw => '中国語（繁体字）';
 	@override String get en => '英語';
 	@override String get ja => '日本語';
 	@override String get de => 'ドイツ語';
@@ -6650,7 +6650,7 @@ class _StringsStringsLanguagesNativeJa extends _StringsStringsLanguagesNativeEn 
 	// Translations
 	@override String get system => 'システム';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => 'English';
 	@override String get ja => '日本語';
 	@override String get de => 'Deutsch';
@@ -8603,7 +8603,7 @@ class _StringsStringsLegacyAppLanguageJa extends _StringsStringsLegacyAppLanguag
 	// Translations
 	@override String get system => 'システムに従う';
 	@override String get zh_hans => '中国語（簡体）';
-	@override String get zh_hant_tw => '中国語（繁体・中国台湾）';
+	@override String get zh_hant_tw => '中国語（繁体）';
 	@override String get en => '英語';
 	@override String get ja => '日本語';
 	@override String get de => 'ドイツ語';
@@ -9289,7 +9289,7 @@ class _StringsStringsLanguagesKo extends _StringsStringsLanguagesEn {
 	// Translations
 	@override String get system => '시스템 설정 따르기';
 	@override String get zhHans => '중국어(간체)';
-	@override String get zhHantTw => '중국어(번체, 대만)';
+	@override String get zhHantTw => '중국어(번체)';
 	@override String get en => '영어';
 	@override String get ja => '일본어';
 	@override String get de => '독일어';
@@ -9306,7 +9306,7 @@ class _StringsStringsLanguagesNativeKo extends _StringsStringsLanguagesNativeEn 
 	// Translations
 	@override String get system => '시스템';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => 'English';
 	@override String get ja => '日本語';
 	@override String get de => 'Deutsch';
@@ -11375,7 +11375,7 @@ class _StringsStringsLegacyAppLanguageKo extends _StringsStringsLegacyAppLanguag
 	// Translations
 	@override String get system => '시스템 설정 따르기';
 	@override String get zh_hans => '중국어(간체)';
-	@override String get zh_hant_tw => '중국어(번체, 대만)';
+	@override String get zh_hant_tw => '중국어(번체)';
 	@override String get en => '영어';
 	@override String get ja => '일본어';
 	@override String get de => '독일어';
@@ -12061,7 +12061,7 @@ class _StringsStringsLanguagesPtBr extends _StringsStringsLanguagesEn {
 	// Translations
 	@override String get system => 'Seguir sistema';
 	@override String get zhHans => 'Chinês (simplificado)';
-	@override String get zhHantTw => 'Chinês (tradicional, Taiwan)';
+	@override String get zhHantTw => 'Chinês (tradicional)';
 	@override String get en => 'Inglês';
 	@override String get ja => 'Japonês';
 	@override String get de => 'Alemão';
@@ -12078,7 +12078,7 @@ class _StringsStringsLanguagesNativePtBr extends _StringsStringsLanguagesNativeE
 	// Translations
 	@override String get system => 'Sistema';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => 'English';
 	@override String get ja => '日本語';
 	@override String get de => 'Deutsch';
@@ -14147,7 +14147,7 @@ class _StringsStringsLegacyAppLanguagePtBr extends _StringsStringsLegacyAppLangu
 	// Translations
 	@override String get system => 'Seguir sistema';
 	@override String get zh_hans => 'Chinês (simplificado)';
-	@override String get zh_hant_tw => 'Chinês (tradicional, Taiwan)';
+	@override String get zh_hant_tw => 'Chinês (tradicional)';
 	@override String get en => 'Inglês';
 	@override String get ja => 'Japonês';
 	@override String get de => 'Alemão';
@@ -14877,7 +14877,7 @@ class _StringsStringsLanguagesZhHans extends _StringsStringsLanguagesEn {
 	// Translations
 	@override String get system => '跟随系统';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁体中文（中国台湾）';
+	@override String get zhHantTw => '繁体中文';
 	@override String get en => '英语';
 	@override String get ja => '日语';
 	@override String get de => '德语';
@@ -14894,7 +14894,7 @@ class _StringsStringsLanguagesNativeZhHans extends _StringsStringsLanguagesNativ
 	// Translations
 	@override String get system => '系统';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => '英语';
 	@override String get ja => '日本語';
 	@override String get de => 'Deutsch';
@@ -17914,7 +17914,7 @@ class _StringsStringsLegacyAppLanguageZhHans extends _StringsStringsLegacyAppLan
 	// Translations
 	@override String get system => '跟随系统';
 	@override String get zh_hans => '简体中文';
-	@override String get zh_hant_tw => '繁体中文（中国台湾）';
+	@override String get zh_hant_tw => '繁体中文';
 	@override String get en => '英语';
 	@override String get ja => '日语';
 	@override String get de => '德语';
@@ -18644,7 +18644,7 @@ class _StringsStringsLanguagesZhHantTw extends _StringsStringsLanguagesEn {
 	// Translations
 	@override String get system => '跟隨系統';
 	@override String get zhHans => '簡體中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => '英文';
 	@override String get ja => '日文';
 	@override String get de => '德文';
@@ -18661,7 +18661,7 @@ class _StringsStringsLanguagesNativeZhHantTw extends _StringsStringsLanguagesNat
 	// Translations
 	@override String get system => '系統';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => 'English';
 	@override String get ja => '日本語';
 	@override String get de => 'Deutsch';
@@ -21681,7 +21681,7 @@ class _StringsStringsLegacyAppLanguageZhHantTw extends _StringsStringsLegacyAppL
 	// Translations
 	@override String get system => '跟隨系統';
 	@override String get zh_hans => '簡體中文';
-	@override String get zh_hant_tw => '繁體中文（中國台灣）';
+	@override String get zh_hant_tw => '繁體中文';
 	@override String get en => '英語';
 	@override String get ja => '日語';
 	@override String get de => '德語';
@@ -22305,7 +22305,7 @@ extension on Translations {
 			case 'strings.common.selectServerVersionRange021To026': return 'Please manually select a server version between 0.21 and 0.26';
 			case 'strings.languages.system': return 'Follow System';
 			case 'strings.languages.zhHans': return 'Chinese (Simplified)';
-			case 'strings.languages.zhHantTw': return 'Chinese (Traditional, China Taiwan)';
+			case 'strings.languages.zhHantTw': return 'Chinese (Traditional)';
 			case 'strings.languages.en': return 'English';
 			case 'strings.languages.ja': return 'Japanese';
 			case 'strings.languages.de': return 'German';
@@ -22313,7 +22313,7 @@ extension on Translations {
 			case 'strings.languages.ko': return 'Korean';
 			case 'strings.languagesNative.system': return 'System';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return 'English';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -23741,7 +23741,7 @@ extension on Translations {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => 'Health check failed: ${e}';
 			case 'strings.legacy.app_language.system': return 'Follow System';
 			case 'strings.legacy.app_language.zh_hans': return 'Chinese (Simplified)';
-			case 'strings.legacy.app_language.zh_hant_tw': return 'Chinese (Traditional, China Taiwan)';
+			case 'strings.legacy.app_language.zh_hant_tw': return 'Chinese (Traditional)';
 			case 'strings.legacy.app_language.en': return 'English';
 			case 'strings.legacy.app_language.ja': return 'Japanese';
 			case 'strings.legacy.app_language.de': return 'German';
@@ -25032,7 +25032,7 @@ extension on _StringsDe {
 			case 'strings.common.serverVersionProbeHint': return 'Vor der Anmeldung werden nur die Kern-APIs der ausgewaehlten Serverversion geprueft.';
 			case 'strings.languages.system': return 'System folgen';
 			case 'strings.languages.zhHans': return 'Chinesisch (Vereinfacht)';
-			case 'strings.languages.zhHantTw': return 'Chinesisch (Traditionell, China Taiwan)';
+			case 'strings.languages.zhHantTw': return 'Chinesisch (Traditionell)';
 			case 'strings.languages.en': return 'Englisch';
 			case 'strings.languages.ja': return 'Japanisch';
 			case 'strings.languages.de': return 'Deutsch';
@@ -25040,7 +25040,7 @@ extension on _StringsDe {
 			case 'strings.languages.ko': return 'Koreanisch';
 			case 'strings.languagesNative.system': return 'System';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return 'English';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -26400,7 +26400,7 @@ extension on _StringsDe {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => 'Health-Check fehlgeschlagen: ${e}';
 			case 'strings.legacy.app_language.system': return 'System';
 			case 'strings.legacy.app_language.zh_hans': return 'Chinesisch (Vereinfacht)';
-			case 'strings.legacy.app_language.zh_hant_tw': return 'Chinesisch (Traditionell, China Taiwan)';
+			case 'strings.legacy.app_language.zh_hant_tw': return 'Chinesisch (Traditionell)';
 			case 'strings.legacy.app_language.en': return 'Englisch';
 			case 'strings.legacy.app_language.ja': return 'Japanisch';
 			case 'strings.legacy.app_language.de': return 'Deutsch';
@@ -27098,7 +27098,7 @@ extension on _StringsJa {
 			case 'strings.common.serverVersionProbeHint': return 'サインインする前に、選択したサーバー バージョンのコア API のみがプローブされます。';
 			case 'strings.languages.system': return 'システムに従う';
 			case 'strings.languages.zhHans': return '中国語（簡体字）';
-			case 'strings.languages.zhHantTw': return '中国語（繁体字・中国台湾）';
+			case 'strings.languages.zhHantTw': return '中国語（繁体字）';
 			case 'strings.languages.en': return '英語';
 			case 'strings.languages.ja': return '日本語';
 			case 'strings.languages.de': return 'ドイツ語';
@@ -27106,7 +27106,7 @@ extension on _StringsJa {
 			case 'strings.languages.ko': return '韓国語';
 			case 'strings.languagesNative.system': return 'システム';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return 'English';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -28465,7 +28465,7 @@ extension on _StringsJa {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => 'ヘルスチェック失敗: ${e}';
 			case 'strings.legacy.app_language.system': return 'システムに従う';
 			case 'strings.legacy.app_language.zh_hans': return '中国語（簡体）';
-			case 'strings.legacy.app_language.zh_hant_tw': return '中国語（繁体・中国台湾）';
+			case 'strings.legacy.app_language.zh_hant_tw': return '中国語（繁体）';
 			case 'strings.legacy.app_language.en': return '英語';
 			case 'strings.legacy.app_language.ja': return '日本語';
 			case 'strings.legacy.app_language.de': return 'ドイツ語';
@@ -29164,7 +29164,7 @@ extension on _StringsKo {
 			case 'strings.common.selectServerVersionRange021To026': return '0.21~0.26 사이의 서버 버전을 수동으로 선택하세요';
 			case 'strings.languages.system': return '시스템 설정 따르기';
 			case 'strings.languages.zhHans': return '중국어(간체)';
-			case 'strings.languages.zhHantTw': return '중국어(번체, 대만)';
+			case 'strings.languages.zhHantTw': return '중국어(번체)';
 			case 'strings.languages.en': return '영어';
 			case 'strings.languages.ja': return '일본어';
 			case 'strings.languages.de': return '독일어';
@@ -29172,7 +29172,7 @@ extension on _StringsKo {
 			case 'strings.languages.ko': return '한국어';
 			case 'strings.languagesNative.system': return '시스템';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return 'English';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -30600,7 +30600,7 @@ extension on _StringsKo {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => '상태 확인 실패: ${e}';
 			case 'strings.legacy.app_language.system': return '시스템 설정 따르기';
 			case 'strings.legacy.app_language.zh_hans': return '중국어(간체)';
-			case 'strings.legacy.app_language.zh_hant_tw': return '중국어(번체, 대만)';
+			case 'strings.legacy.app_language.zh_hant_tw': return '중국어(번체)';
 			case 'strings.legacy.app_language.en': return '영어';
 			case 'strings.legacy.app_language.ja': return '일본어';
 			case 'strings.legacy.app_language.de': return '독일어';
@@ -31336,7 +31336,7 @@ extension on _StringsPtBr {
 			case 'strings.common.selectServerVersionRange021To026': return 'Selecione manualmente uma versão do servidor entre 0.21 e 0.26';
 			case 'strings.languages.system': return 'Seguir sistema';
 			case 'strings.languages.zhHans': return 'Chinês (simplificado)';
-			case 'strings.languages.zhHantTw': return 'Chinês (tradicional, Taiwan)';
+			case 'strings.languages.zhHantTw': return 'Chinês (tradicional)';
 			case 'strings.languages.en': return 'Inglês';
 			case 'strings.languages.ja': return 'Japonês';
 			case 'strings.languages.de': return 'Alemão';
@@ -31344,7 +31344,7 @@ extension on _StringsPtBr {
 			case 'strings.languages.ko': return 'Coreano';
 			case 'strings.languagesNative.system': return 'Sistema';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return 'English';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -32772,7 +32772,7 @@ extension on _StringsPtBr {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => 'Falha na verificação de integridade: ${e}';
 			case 'strings.legacy.app_language.system': return 'Seguir sistema';
 			case 'strings.legacy.app_language.zh_hans': return 'Chinês (simplificado)';
-			case 'strings.legacy.app_language.zh_hant_tw': return 'Chinês (tradicional, Taiwan)';
+			case 'strings.legacy.app_language.zh_hant_tw': return 'Chinês (tradicional)';
 			case 'strings.legacy.app_language.en': return 'Inglês';
 			case 'strings.legacy.app_language.ja': return 'Japonês';
 			case 'strings.legacy.app_language.de': return 'Alemão';
@@ -33508,7 +33508,7 @@ extension on _StringsZhHans {
 			case 'strings.common.selectServerVersionRange021To026': return '请先手动选择 0.21~0.26 服务端版本';
 			case 'strings.languages.system': return '跟随系统';
 			case 'strings.languages.zhHans': return '简体中文';
-			case 'strings.languages.zhHantTw': return '繁体中文（中国台湾）';
+			case 'strings.languages.zhHantTw': return '繁体中文';
 			case 'strings.languages.en': return '英语';
 			case 'strings.languages.ja': return '日语';
 			case 'strings.languages.de': return '德语';
@@ -33516,7 +33516,7 @@ extension on _StringsZhHans {
 			case 'strings.languages.ko': return '韩语';
 			case 'strings.languagesNative.system': return '系统';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return '英语';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -34941,7 +34941,7 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => '健康检查失败：${e}';
 			case 'strings.legacy.app_language.system': return '跟随系统';
 			case 'strings.legacy.app_language.zh_hans': return '简体中文';
-			case 'strings.legacy.app_language.zh_hant_tw': return '繁体中文（中国台湾）';
+			case 'strings.legacy.app_language.zh_hant_tw': return '繁体中文';
 			case 'strings.legacy.app_language.en': return '英语';
 			case 'strings.legacy.app_language.ja': return '日语';
 			case 'strings.legacy.app_language.de': return '德语';
@@ -36235,7 +36235,7 @@ extension on _StringsZhHantTw {
 			case 'strings.common.selectServerVersionRange021To026': return '請先手動選擇 0.21~0.26 伺服器版本';
 			case 'strings.languages.system': return '跟隨系統';
 			case 'strings.languages.zhHans': return '簡體中文';
-			case 'strings.languages.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languages.zhHantTw': return '繁體中文';
 			case 'strings.languages.en': return '英文';
 			case 'strings.languages.ja': return '日文';
 			case 'strings.languages.de': return '德文';
@@ -36243,7 +36243,7 @@ extension on _StringsZhHantTw {
 			case 'strings.languages.ko': return '韓語';
 			case 'strings.languagesNative.system': return '系統';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return 'English';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -37667,7 +37667,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => '健康檢查失敗：${e}';
 			case 'strings.legacy.app_language.system': return '跟隨系統';
 			case 'strings.legacy.app_language.zh_hans': return '簡體中文';
-			case 'strings.legacy.app_language.zh_hant_tw': return '繁體中文（中國台灣）';
+			case 'strings.legacy.app_language.zh_hant_tw': return '繁體中文';
 			case 'strings.legacy.app_language.en': return '英語';
 			case 'strings.legacy.app_language.ja': return '日語';
 			case 'strings.legacy.app_language.de': return '德語';

@@ -15,7 +15,7 @@ common:
 languages:
   system: 시스템 설정 따르기
   zhHans: 중국어(간체)
-  zhHantTw: 중국어(번체, 대만)
+  zhHantTw: 중국어(번체)
   en: 영어
   ja: 일본어
   de: 독일어
@@ -24,7 +24,7 @@ languages:
 languagesNative:
   system: 시스템
   zhHans: 简体中文
-  zhHantTw: 繁體中文（中國台灣）
+  zhHantTw: 繁體中文
   en: English
   ja: 日本語
   de: Deutsch
@@ -1498,7 +1498,7 @@ legacy:
   app_language:
     system: 시스템 설정 따르기
     zh_hans: 중국어(간체)
-    zh_hant_tw: 중국어(번체, 대만)
+    zh_hant_tw: 중국어(번체)
     en: 영어
     ja: 일본어
     de: 독일어
