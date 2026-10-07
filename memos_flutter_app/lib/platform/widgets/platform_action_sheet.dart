@@ -10,6 +10,7 @@ Future<T?> showPlatformActionSheet<T>({
   Color? backgroundColor,
   Color? barrierColor,
   bool showDragHandle = true,
+  AnimationStyle? sheetAnimationStyle,
   bool barrierDismissible = true,
   String? barrierLabel,
   double desktopMaxWidth = 420,
@@ -28,6 +29,7 @@ Future<T?> showPlatformActionSheet<T>({
     barrierDismissible: barrierDismissible,
     barrierLabel: barrierLabel,
     showDragHandle: showDragHandle,
+    sheetAnimationStyle: sheetAnimationStyle,
     desktopMaxWidth: desktopMaxWidth,
     desktopInsetPadding: desktopInsetPadding,
   );

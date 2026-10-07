@@ -53,9 +53,11 @@ abstract final class AppMotion {
   static const double windowsDialogScaleBegin = 0.98;
 
   static bool isEnabled(BuildContext context) {
-    final mediaQuery = MediaQuery.maybeOf(context);
-    if (mediaQuery == null) return true;
-    return !(mediaQuery.disableAnimations || mediaQuery.accessibleNavigation);
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final accessibleNavigation =
+        MediaQuery.maybeAccessibleNavigationOf(context) ?? false;
+    return !(disableAnimations || accessibleNavigation);
   }
 
   static Duration effectiveDuration(BuildContext context, Duration duration) {

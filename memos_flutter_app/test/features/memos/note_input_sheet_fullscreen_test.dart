@@ -52,6 +52,67 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('Android compact and fullscreen compose avoid background blur', (
+    tester,
+  ) async {
+    debugPlatformTargetOverride = TargetPlatform.android;
+    await tester.pumpWidget(
+      _buildHarness(
+        child: const NoteInputSheet(
+          initialText: 'Android draft',
+          ignoreDraft: true,
+          autoFocus: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BackdropFilter), findsNothing);
+    await tester.tap(_expandButton);
+    await tester.pumpAndSettle();
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.text('Android draft'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(_fullscreenTextField).focusNode!.hasFocus,
+      isTrue,
+    );
+    await _disposeHarness(tester);
+  });
+
+  testWidgets('Android compose opens and closes without route animations', (
+    tester,
+  ) async {
+    debugPlatformTargetOverride = TargetPlatform.android;
+    await tester.pumpWidget(
+      _buildHarness(
+        child: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => unawaited(
+              NoteInputSheet.show(
+                context,
+                initialText: 'Immediate draft',
+                ignoreDraft: true,
+                autoFocus: false,
+              ),
+            ),
+            child: const Text('Open compose'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open compose'));
+    await tester.pump();
+    final route = ModalRoute.of(tester.element(find.byType(NoteInputSheet)))!;
+    expect(route.transitionDuration, Duration.zero);
+    expect(route.reverseTransitionDuration, Duration.zero);
+    expect(route.animation!.value, 1);
+    expect(find.text('Immediate draft'), findsOneWidget);
+    Navigator.of(tester.element(find.byType(NoteInputSheet))).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(NoteInputSheet), findsNothing);
+    await _disposeHarness(tester);
+  });
+
   testWidgets('expands from embedded compact control and preserves text', (
     tester,
   ) async {

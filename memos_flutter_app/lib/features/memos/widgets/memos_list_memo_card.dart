@@ -684,7 +684,7 @@ class MemoListCardState extends State<MemoListCard> {
       final previewBg = isDark
           ? MemoFlowPalette.audioSurfaceDark.withValues(alpha: 0.6)
           : MemoFlowPalette.audioSurfaceLight;
-      final maxHeight = MediaQuery.of(context).size.height * 0.4;
+      final maxHeight = MediaQuery.sizeOf(context).height * 0.4;
       return MemoMediaGrid(
         entries: trailingMediaEntries,
         columns: 3,

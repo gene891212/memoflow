@@ -1,10 +1,9 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/memoflow_palette.dart';
 import '../../../i18n/strings.g.dart';
 import '../compose_toolbar_shared.dart';
+import 'memo_compose_backdrop.dart';
 
 class MemoComposeFullscreenSurface extends StatelessWidget {
   const MemoComposeFullscreenSurface({
@@ -59,63 +58,55 @@ class MemoComposeFullscreenSurface extends StatelessWidget {
         ? MemoFlowPalette.borderDark
         : MemoFlowPalette.borderLight;
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: isDark ? 4 : 2,
-          sigmaY: isDark ? 4 : 2,
-        ),
-        child: ColoredBox(
-          color: background.withValues(alpha: 0.96),
-          child: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: Container(
-                color: sheetColor,
-                child: Column(
-                  children: [
-                    MemoComposeFullscreenHeader(
-                      isDark: isDark,
-                      sheetColor: sheetColor,
-                      collapseKey: expandCollapseKey,
-                      closeKey: closeKey,
-                      busy: busy,
-                      onCollapse: onCollapse,
-                      onClose: onClose,
-                    ),
-                    Divider(height: 1, color: borderColor),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ...metadataChildren,
-                            Expanded(child: editor),
-                          ],
-                        ),
+    return MemoComposeBackdrop(
+      isDark: isDark,
+      child: ColoredBox(
+        color: background.withValues(alpha: 0.96),
+        child: SafeArea(
+          child: MemoComposeKeyboardPadding(
+            child: Container(
+              color: sheetColor,
+              child: Column(
+                children: [
+                  MemoComposeFullscreenHeader(
+                    isDark: isDark,
+                    sheetColor: sheetColor,
+                    collapseKey: expandCollapseKey,
+                    closeKey: closeKey,
+                    busy: busy,
+                    onCollapse: onCollapse,
+                    onClose: onClose,
+                  ),
+                  Divider(height: 1, color: borderColor),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ...metadataChildren,
+                          Expanded(child: editor),
+                        ],
                       ),
                     ),
-                    Divider(height: 1, color: borderColor),
-                    MemoComposeFullscreenBottomToolbar(
-                      isDark: isDark,
-                      sheetColor: sheetColor,
-                      preferences: toolbarPreferences,
-                      actions: toolbarActions,
-                      topRowKey: topToolbarKey,
-                      bottomRowKey: bottomToolbarKey,
-                      visibilityLabel: visibilityLabel,
-                      visibilityIcon: visibilityIcon,
-                      visibilityColor: visibilityColor,
-                      visibilityButtonKey: visibilityButtonKey,
-                      busy: busy,
-                      primaryAction: primaryAction,
-                      onVisibilityPressed: onVisibilityPressed,
-                    ),
-                  ],
-                ),
+                  ),
+                  Divider(height: 1, color: borderColor),
+                  MemoComposeFullscreenBottomToolbar(
+                    isDark: isDark,
+                    sheetColor: sheetColor,
+                    preferences: toolbarPreferences,
+                    actions: toolbarActions,
+                    topRowKey: topToolbarKey,
+                    bottomRowKey: bottomToolbarKey,
+                    visibilityLabel: visibilityLabel,
+                    visibilityIcon: visibilityIcon,
+                    visibilityColor: visibilityColor,
+                    visibilityButtonKey: visibilityButtonKey,
+                    busy: busy,
+                    primaryAction: primaryAction,
+                    onVisibilityPressed: onVisibilityPressed,
+                  ),
+                ],
               ),
             ),
           ),

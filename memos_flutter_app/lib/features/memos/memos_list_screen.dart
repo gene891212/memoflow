@@ -337,7 +337,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
 
   @visibleForTesting
   MemosListScreenLayoutState debugBuildCurrentLayoutState() {
-    final mediaQuery = MediaQuery.of(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
     final queryState = buildMemosListScreenQueryState(
       searchQuery: _searchController.text,
       filterDay: _effectiveDayFilter,
@@ -356,7 +356,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     return buildMemosListScreenLayoutState(
       query: queryState,
       desktopPresentation: _resolveCurrentMemosListDesktopPresentation(
-        screenWidth: mediaQuery.size.width,
+        screenWidth: screenWidth,
       ),
       state: widget.state,
       showDrawer: widget.showDrawer,
@@ -485,7 +485,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
   MemosListDesktopPresentation _resolveCurrentMemosListDesktopPresentation({
     double? screenWidth,
   }) {
-    final width = screenWidth ?? MediaQuery.maybeOf(context)?.size.width ?? 0;
+    final width = screenWidth ?? MediaQuery.maybeSizeOf(context)?.width ?? 0;
     return resolveMemosListDesktopPresentation(
       screenWidth: width,
       showDrawer: widget.showDrawer,
@@ -494,7 +494,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
   }
 
   DesktopLayoutSpec _resolveCurrentDesktopLayout() {
-    final width = MediaQuery.maybeOf(context)?.size.width ?? 0;
+    final width = MediaQuery.maybeSizeOf(context)?.width ?? 0;
     return resolveDesktopLayoutPolicy(width, platform: defaultTargetPlatform);
   }
 
@@ -2523,8 +2523,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
 
   bool _isKeyboardVisibleForResume() {
     if (!mounted) return false;
-    final mediaQuery = MediaQuery.maybeOf(context);
-    return (mediaQuery?.viewInsets.bottom ?? 0) > 0;
+    return View.of(context).viewInsets.bottom > 0;
   }
 
   bool _isDesktopShortcutRouteActive() {
@@ -3529,9 +3528,8 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     final filterDay = _effectiveDayFilter;
     final shortcutsAsync = ref.watch(shortcutsProvider);
     final shortcuts = shortcutsAsync.valueOrNull ?? const <Shortcut>[];
-    final mediaQuery = MediaQuery.of(context);
-    final bottomInset = mediaQuery.padding.bottom;
-    final screenWidth = mediaQuery.size.width;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final screenWidth = MediaQuery.sizeOf(context).width;
 
     final queryState = buildMemosListScreenQueryState(
       searchQuery: searchQuery,

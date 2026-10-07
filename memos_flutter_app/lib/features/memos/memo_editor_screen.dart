@@ -284,8 +284,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
 
   bool _isKeyboardVisibleForResume() {
     if (!mounted) return false;
-    final mediaQuery = MediaQuery.maybeOf(context);
-    return (mediaQuery?.viewInsets.bottom ?? 0) > 0;
+    return View.of(context).viewInsets.bottom > 0;
   }
 
   void _requestEditorFocusAfterLayout({
