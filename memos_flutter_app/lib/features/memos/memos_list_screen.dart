@@ -2443,6 +2443,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     if (memoState == null) return;
     final cardTopScrollOffset = memoState.currentCardTopScrollOffset();
     memoState.collapseFromFloating();
+    _floatingCollapseController.removeGeometry(memoUid);
     _restoreFloatingCollapseScrollAnchor(cardTopScrollOffset);
   }
 
@@ -3494,7 +3495,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
           _memoActionDelegate.toggleMemoCheckbox(
             memo,
             index,
-            skipQuotedLines: prefs.collapseReferences,
+            skipQuotedLines: false,
           ),
         ),
         onTap: () {},
@@ -4626,7 +4627,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
               _memoActionDelegate.toggleMemoCheckbox(
                 memo,
                 index,
-                skipQuotedLines: prefs.collapseReferences,
+                skipQuotedLines: false,
               ),
             ),
             onTap: () {

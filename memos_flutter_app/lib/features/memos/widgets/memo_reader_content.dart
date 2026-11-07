@@ -91,12 +91,12 @@ class MemoReaderContent extends ConsumerWidget {
     this.showMetadata = true,
     this.selectable = true,
     this.previewImageOnTap = true,
-    this.mediaMaxHeightFactor = 0.42,
+    this.mediaMaxHeightFactor,
     this.contentOverride,
     this.mediaEntriesOverride,
     this.nonMediaAttachmentsOverride,
     this.showAttachmentsSection = true,
-    this.mediaMaxCount = 18,
+    this.mediaMaxCount,
     this.onTimeTap,
     this.onReplaceAttachment,
   });
@@ -110,12 +110,12 @@ class MemoReaderContent extends ConsumerWidget {
   final bool showMetadata;
   final bool selectable;
   final bool previewImageOnTap;
-  final double mediaMaxHeightFactor;
+  final double? mediaMaxHeightFactor;
   final Widget? contentOverride;
   final List<MemoMediaEntry>? mediaEntriesOverride;
   final List<Attachment>? nonMediaAttachmentsOverride;
   final bool showAttachmentsSection;
-  final int mediaMaxCount;
+  final int? mediaMaxCount;
   final VoidCallback? onTimeTap;
   final Future<void> Function(EditedImageResult result)? onReplaceAttachment;
 
@@ -248,6 +248,7 @@ class MemoReaderContent extends ConsumerWidget {
                 selectable: selectable,
                 blockSpacing: 8,
                 renderImages: renderInlineImages,
+                fullWidthImages: true,
                 tagColors: tagColors,
                 baseUrl: baseUrl,
                 authHeader: authHeader,
@@ -265,9 +266,11 @@ class MemoReaderContent extends ConsumerWidget {
             MemoMediaGrid(
               entries: mediaEntries,
               columns: 3,
+              fullWidthImages: true,
               maxCount: mediaMaxCount,
-              maxHeight:
-                  MediaQuery.of(context).size.height * mediaMaxHeightFactor,
+              maxHeight: mediaMaxHeightFactor == null
+                  ? null
+                  : MediaQuery.of(context).size.height * mediaMaxHeightFactor!,
               preserveSquareTilesWhenHeightLimited: isDesktopTargetPlatform(),
               borderColor: borderColor.withValues(alpha: 0.65),
               backgroundColor: imageBg,

@@ -257,11 +257,6 @@ class MemosListMemoCardContainer extends ConsumerWidget {
         ? MemoInlineImageSyntax.markdownOnly
         : MemoInlineImageSyntax.none;
     final trimmedSearchQuery = searchQuery.trim();
-    final inSearchContext =
-        searching ||
-        windowsHeaderSearchExpanded ||
-        trimmedSearchQuery.isNotEmpty ||
-        selectedQuickSearchKind != null;
 
     return MemoListCard(
       key: memoCardKey,
@@ -272,10 +267,11 @@ class MemosListMemoCardContainer extends ConsumerWidget {
       dateText: _memoDateFormatter.format(displayTime),
       reminderText: reminderText,
       tagColors: tagColors,
-      initiallyExpanded: inSearchContext,
+      initiallyExpanded: true,
       highlightQuery: trimmedSearchQuery.isEmpty ? null : trimmedSearchQuery,
-      collapseLongContent: prefs.collapseLongContent,
-      collapseReferences: prefs.collapseReferences,
+      // Historical preferences must not hide memo content.
+      collapseLongContent: false,
+      collapseReferences: false,
       showEngagement: effectiveShowMemoEngagement,
       isAudioPlaying: removing ? false : isAudioPlaying,
       isAudioLoading: removing ? false : isAudioLoading,

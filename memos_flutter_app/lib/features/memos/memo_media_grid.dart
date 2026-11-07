@@ -39,12 +39,17 @@ List<MemoMediaEntry> buildMemoMediaEntries({
 }
 
 List<MemoMediaEntry> memoTrailingMediaEntriesForInlineBody(
-  List<MemoMediaEntry> entries,
-) {
+  List<MemoMediaEntry> entries, {
+  Set<String>? renderedInlineImageIds,
+}) {
   return entries
       .where(
         (entry) =>
-            entry.isVideo || (entry.isImage && entry.image!.isAttachment),
+            entry.isVideo ||
+            (entry.isImage &&
+                (entry.image!.isAttachment ||
+                    (renderedInlineImageIds != null &&
+                        !renderedInlineImageIds.contains(entry.image!.id)))),
       )
       .toList(growable: false);
 }
@@ -83,6 +88,7 @@ class MemoMediaGrid extends StatelessWidget {
     super.key,
     required this.entries,
     this.columns = 3,
+    this.fullWidthImages = false,
     this.maxCount,
     this.maxHeight,
     this.preserveSquareTilesWhenHeightLimited = false,
@@ -98,6 +104,7 @@ class MemoMediaGrid extends StatelessWidget {
 
   final List<MemoMediaEntry> entries;
   final int columns;
+  final bool fullWidthImages;
   final int? maxCount;
   final double? maxHeight;
   final bool preserveSquareTilesWhenHeightLimited;
@@ -114,7 +121,9 @@ class MemoMediaGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     if (entries.isEmpty) return const SizedBox.shrink();
     final total = entries.length;
-    final visibleCount = maxCount == null ? total : math.min(maxCount!, total);
+    final visibleCount = fullWidthImages || maxCount == null
+        ? total
+        : math.min(maxCount!, total);
     final overflow = total - visibleCount;
     final visible = entries.take(visibleCount).toList(growable: false);
     final galleryItems = entries
@@ -212,7 +221,9 @@ class MemoMediaGrid extends StatelessWidget {
           child: ImagePreviewTile(
             item: entry.toImagePreviewItem(),
             width: double.infinity,
-            height: double.infinity,
+            height: fullWidthImages ? null : double.infinity,
+            fit: fullWidthImages ? BoxFit.contain : BoxFit.cover,
+            preferFullSource: fullWidthImages,
             borderRadius: radius,
             backgroundColor: backgroundColor,
             borderColor: borderColor,
@@ -300,6 +311,41 @@ class MemoMediaGrid extends StatelessWidget {
         final maxWidth = rawWidth.isFinite && rawWidth > 0
             ? rawWidth
             : MediaQuery.of(context).size.width;
+        if (fullWidthImages) {
+          final cacheWidth = resolveThumbnailCacheExtent(
+            maxWidth,
+            MediaQuery.devicePixelRatioOf(context),
+            maxDecodePx: 2048,
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var index = 0; index < visible.length; index++) ...[
+                if (index > 0) SizedBox(height: spacing),
+                if (visible[index].isVideo)
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: buildTile(visible[index], index),
+                  )
+                else if ((visible[index].image!.width ?? 0) > 0 &&
+                    (visible[index].image!.height ?? 0) > 0)
+                  AspectRatio(
+                    aspectRatio:
+                        visible[index].image!.width! /
+                        visible[index].image!.height!,
+                    child: buildTile(
+                      visible[index],
+                      index,
+                      cacheWidth: cacheWidth,
+                    ),
+                  )
+                else
+                  buildTile(visible[index], index, cacheWidth: cacheWidth),
+              ],
+            ],
+          );
+        }
         final totalSpacing = spacing * (columns - 1);
         final availableWidth = math.max(0.0, maxWidth - totalSpacing);
         final unconstrainedTileWidth = availableWidth / columns;

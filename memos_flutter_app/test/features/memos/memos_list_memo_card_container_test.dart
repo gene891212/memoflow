@@ -89,6 +89,71 @@ void main() {
     expect(find.byKey(memoCardActionSecondarySectionKey), findsOneWidget);
     expect(find.byKey(memoCardActionDangerSectionKey), findsOneWidget);
     expect(
+      tester.getSize(find.byKey(memoCardActionPopoverKey)).width,
+      greaterThanOrEqualTo(280),
+    );
+    expect(
+      tester.getSize(find.byKey(memoCardActionPopoverKey)).width,
+      lessThanOrEqualTo(300),
+    );
+    expect(
+      tester
+          .getSize(find.byKey(memoCardActionItemKey(MemoCardAction.edit)))
+          .height,
+      lessThanOrEqualTo(80),
+    );
+    final secondaryRect = tester.getRect(
+      find.byKey(memoCardActionSecondarySectionKey),
+    );
+    final headingRect = tester.getRect(
+      find.text(t.strings.collections.reader.moreSettingsTitle),
+    );
+    final menuRect = tester.getRect(find.byKey(memoCardActionPopoverKey));
+    expect(headingRect.top - secondaryRect.top, closeTo(12, 0.1));
+    expect(headingRect.left - menuRect.left, closeTo(16, 0.1));
+    final firstListRect = tester.getRect(
+      find.byKey(memoCardActionItemKey(MemoCardAction.adjustTime)),
+    );
+    expect(firstListRect.top - headingRect.bottom, closeTo(8, 0.1));
+    for (final action in [
+      MemoCardAction.adjustTime,
+      MemoCardAction.history,
+      MemoCardAction.delete,
+    ]) {
+      final icons = find.descendant(
+        of: find.byKey(memoCardActionItemKey(action)),
+        matching: find.byType(Icon),
+      );
+      expect(
+        tester.getRect(icons.first).left - menuRect.left,
+        closeTo(16, 0.1),
+      );
+      if (action != MemoCardAction.delete) {
+        expect(
+          menuRect.right - tester.getRect(icons.last).right,
+          closeTo(16, 0.1),
+        );
+      }
+    }
+    final deleteRect = tester.getRect(
+      find.byKey(memoCardActionItemKey(MemoCardAction.delete)),
+    );
+    expect(deleteRect.top - secondaryRect.bottom, inInclusiveRange(12, 20));
+    final editLabel = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(memoCardActionItemKey(MemoCardAction.edit)),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(editLabel.style!.fontSize, greaterThanOrEqualTo(14));
+    for (final action in _visiblePopoverActions()) {
+      expect(
+        tester.getSize(find.byKey(memoCardActionItemKey(action))).height,
+        greaterThanOrEqualTo(48),
+        reason: '${action.name} needs a touchable target',
+      );
+    }
+    expect(
       find.text(t.strings.collections.reader.moreSettingsTitle),
       findsOneWidget,
     );
@@ -219,6 +284,49 @@ void main() {
     expect(rect.right, lessThanOrEqualTo(360));
     expect(rect.bottom, lessThanOrEqualTo(480));
   });
+
+  for (final textScale in [1.0, 2.0]) {
+    testWidgets(
+      'narrow memo menu scrolls without overflow at text scale $textScale',
+      (tester) async {
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.binding.setSurfaceSize(const Size(320, 480));
+        final selectedActions = <MemoCardAction>[];
+        await tester.pumpWidget(
+          _buildPopoverEdgeHarness(
+            memo: _buildMemo(),
+            textScaler: TextScaler.linear(textScale),
+            onAction: selectedActions.add,
+          ),
+        );
+        await tester.tap(find.byTooltip('edge-menu'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final rect = tester.getRect(find.byKey(memoCardActionPopoverKey));
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.top, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(320));
+        expect(rect.bottom, lessThanOrEqualTo(480));
+        await tester.drag(
+          find.descendant(
+            of: find.byKey(memoCardActionPopoverKey),
+            matching: find.byType(SingleChildScrollView),
+          ),
+          const Offset(0, -600),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final deleteAction = find.byKey(
+          memoCardActionItemKey(MemoCardAction.delete),
+        );
+        expect(deleteAction.hitTestable(), findsOneWidget);
+        await tester.tap(deleteAction);
+        await tester.pumpAndSettle();
+        expect(selectedActions, [MemoCardAction.delete]);
+        expect(find.byKey(memoCardActionPopoverKey), findsNothing);
+      },
+    );
+  }
 
   testWidgets('button and context menu paths expose shared action metadata', (
     tester,
@@ -685,9 +793,13 @@ void main() {
     final clipCard = _buildClipCardMetadata(memo.uid);
 
     await tester.pumpWidget(
-      _buildHarness(memo: memo, clipCardMetadata: clipCard),
+      _buildHarness(
+        memo: memo,
+        clipCardMetadata: clipCard,
+        wrapInScrollView: true,
+      ),
     );
-    await tester.pumpAndSettle();
+    await _pumpTestFrames(tester);
 
     final card = tester.widget<MemoListCard>(find.byType(MemoListCard));
     expect(card.useExpandedArticleBody, isTrue);
@@ -699,11 +811,11 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.binding.setSurfaceSize(const Size(900, 2200));
 
-      final memo = _buildMemo(content: '# Clip title');
       final body =
           'Intro paragraph.\n\n'
           '<img src="https://example.com/clip.jpg">\n\n'
           '${'Detailed body paragraph. ' * 80}';
+      final memo = _buildMemo(content: '# Clip title\n\n$body');
       const imageEntry = MemoImageEntry(
         id: 'inline_0',
         title: 'clip',
@@ -937,70 +1049,63 @@ void main() {
     },
   );
 
+  testWidgets('normal memo card shows all markdown lines without clipping', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(900, 2200));
+    final memo = _buildMemo(
+      content:
+          '标题 `code`\n\n'
+          '${List<String>.generate(12, (index) => '第 $index 行长内容用于触发折叠预览。').join('\n')}\n\n'
+          '```dart\n'
+          'final x = 1;\n'
+          '```',
+    );
+
+    await tester.pumpWidget(_buildHarness(memo: memo, wrapInScrollView: true));
+    await tester.pumpAndSettle();
+
+    final markdown = tester.widget<MemoMarkdown>(find.byType(MemoMarkdown));
+    expect(markdown.maxLines, isNull);
+    expect(markdown.renderImages, isFalse);
+    expect(markdown.data, contains('第 11 行长内容用于触发折叠预览。'));
+    expect(markdown.data, contains('```dart'));
+    expect(markdown.data.trimRight(), isNot(endsWith('...')));
+    expect(find.byType(OverflowBox), findsNothing);
+  });
+
   testWidgets(
-    'MemoListCard collapsed preview clips markdown without source truncation',
+    'normal memo card renders markdown images and keeps html source',
     (tester) async {
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.binding.setSurfaceSize(const Size(900, 2200));
       final memo = _buildMemo(
         content:
-            '标题 `code`\n\n'
-            '${List<String>.generate(12, (index) => '第 $index 行长内容用于触发折叠预览。').join('\n')}\n\n'
-            '```dart\n'
-            'final x = 1;\n'
-            '```',
+            'before <sup>2</sup>\n\n'
+            '![alt](https://example.com/image.png)\n\n'
+            '<img src="https://example.com/raw.png">\n\n'
+            'after',
       );
 
       await tester.pumpWidget(
         _buildHarness(memo: memo, wrapInScrollView: true),
       );
-      await tester.pumpAndSettle();
+      await _pumpTestFrames(tester);
 
       final markdown = tester.widget<MemoMarkdown>(find.byType(MemoMarkdown));
-      expect(markdown.maxLines, kMemoCardPreviewMaxLines);
-      expect(markdown.renderImages, isFalse);
-      expect(markdown.data, contains('第 11 行长内容用于触发折叠预览。'));
-      expect(markdown.data, contains('```dart'));
-      expect(markdown.data.trimRight(), isNot(endsWith('...')));
-      expect(find.byType(OverflowBox), findsOneWidget);
+      expect(markdown.renderImages, isTrue);
+      expect(markdown.imageSyntax, MemoInlineImageSyntax.markdownOnly);
+      expect(markdown.data, contains('<sup>2</sup>'));
+      expect(markdown.data, contains('![alt](https://example.com/image.png)'));
+      expect(
+        markdown.data,
+        contains('<img src="https://example.com/raw.png">'),
+      );
+      expect(markdown.maxLines, isNull);
+      final grid = tester.widget<MemoMediaGrid>(find.byType(MemoMediaGrid));
+      expect(grid.entries, hasLength(1));
+      expect(grid.entries.single.image?.fullUrl, 'https://example.com/raw.png');
     },
   );
-
-  testWidgets('MemoListCard collapsed preview keeps image syntax image-free', (
-    tester,
-  ) async {
-    final memo = _buildMemo(
-      content:
-          'before <sup>2</sup>\n\n'
-          '![alt](https://example.com/image.png)\n\n'
-          '<img src="https://example.com/raw.png">\n\n'
-          'after',
-    );
-
-    await tester.pumpWidget(_buildHarness(memo: memo));
-    await tester.pumpAndSettle();
-
-    final markdown = tester.widget<MemoMarkdown>(find.byType(MemoMarkdown));
-    expect(markdown.renderImages, isFalse);
-    expect(markdown.imageSyntax, MemoInlineImageSyntax.none);
-    expect(markdown.data, contains('<sup>2</sup>'));
-    expect(markdown.data, contains('![alt](https://example.com/image.png)'));
-    expect(markdown.data, contains('<img src="https://example.com/raw.png">'));
-    expect(
-      find.descendant(
-        of: find.byType(MemoMarkdown),
-        matching: find.byType(Image),
-      ),
-      findsNothing,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(MemoMarkdown),
-        matching: find.byType(CircularProgressIndicator),
-      ),
-      findsNothing,
-    );
-  });
 
   testWidgets(
     'MemoListCard preserves remote inline image request configuration',
@@ -1101,7 +1206,7 @@ void main() {
   );
 
   testWidgets(
-    'MemoListCard expands normal memo cards from clipped markdown preview',
+    'normal memo cards show complete text and quotes despite legacy preferences',
     (tester) async {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.binding.setSurfaceSize(const Size(900, 2200));
@@ -1111,6 +1216,7 @@ void main() {
           'Intro paragraph before the inline image.\n\n'
           '<img src="https://example.com/raw-body.jpg">\n\n'
           '${List<String>.generate(8, (index) => 'Expanded body paragraph $index with enough text to keep the preview truncated.').join('\n\n')}\n\n'
+          '> Quoted content stays visible.\n\n'
           'Tail marker visible after expand.';
       final memo = _buildMemo(content: content);
       final memoCardKey = GlobalKey<MemoListCardState>();
@@ -1124,16 +1230,21 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final card = tester.widget<MemoListCard>(find.byType(MemoListCard));
+      expect(card.initiallyExpanded, isTrue);
+      expect(card.collapseLongContent, isFalse);
+      expect(card.collapseReferences, isFalse);
       var markdown = tester.widget<MemoMarkdown>(find.byType(MemoMarkdown));
       expect(markdown.renderImages, isFalse);
-      expect(markdown.maxLines, kMemoCardPreviewMaxLines);
+      expect(markdown.maxLines, isNull);
       expect(
         markdown.data,
         contains('<img src="https://example.com/raw-body.jpg">'),
       );
       expect(markdown.data, contains('Tail marker visible after expand.'));
       expect(markdown.data.trimRight(), isNot(endsWith('...')));
-      expect(find.text('Expand'), findsOneWidget);
+      expect(markdown.data, contains('> Quoted content stays visible.'));
+      expect(find.text('Expand'), findsNothing);
 
       memoCardKey.currentState!.debugExpandForTest();
       await _pumpTestFrames(tester);
@@ -1153,12 +1264,12 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Collapse'), findsOneWidget);
+      expect(find.text('Collapse'), findsNothing);
     },
   );
 
   testWidgets(
-    'normal memo card expands markdown images inline and suppresses duplicate grid',
+    'normal memo card immediately renders markdown images without duplicate grid',
     (tester) async {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.binding.setSurfaceSize(const Size(900, 2200));
@@ -1178,12 +1289,13 @@ void main() {
           wrapInScrollView: true,
         ),
       );
-      await tester.pumpAndSettle();
+      await _pumpTestFrames(tester);
 
       var markdown = tester.widget<MemoMarkdown>(find.byType(MemoMarkdown));
-      expect(markdown.renderImages, isFalse);
-      expect(markdown.imageSyntax, MemoInlineImageSyntax.none);
-      expect(find.byType(MemoMediaGrid), findsOneWidget);
+      expect(markdown.renderImages, isTrue);
+      expect(markdown.imageSyntax, MemoInlineImageSyntax.markdownOnly);
+      expect(markdown.maxLines, isNull);
+      expect(find.byType(MemoMediaGrid), findsNothing);
 
       memoCardKey.currentState!.debugExpandForTest();
       await _pumpTestFrames(tester);
@@ -1283,7 +1395,7 @@ void main() {
   );
 
   testWidgets(
-    'MemosListMemoCardContainer publishes floating geometry and clears it after floating collapse',
+    'MemosListMemoCardContainer prevents floating collapse of complete content',
     (tester) async {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.binding.setSurfaceSize(const Size(900, 2200));
@@ -1307,27 +1419,63 @@ void main() {
         isEmpty,
       );
 
-      await tester.tap(find.text('Expand'));
-      await _pumpTestFrames(tester);
-
-      expect(
-        publishedGeometries
-            .whereType<MemoFloatingCollapseGeometry>()
-            .isNotEmpty,
-        isTrue,
-      );
-
       memoCardKey.currentState!.collapseFromFloating();
       await _pumpTestFrames(tester);
 
-      expect(publishedGeometries.last, isNull);
-      expect(find.text('Expand'), findsOneWidget);
+      expect(
+        publishedGeometries.whereType<MemoFloatingCollapseGeometry>(),
+        isEmpty,
+      );
+      expect(
+        tester.widget<MemoMarkdown>(find.byType(MemoMarkdown)).maxLines,
+        isNull,
+      );
+      expect(find.text('Expand'), findsNothing);
       expect(find.text('Collapse'), findsNothing);
     },
   );
 
   testWidgets(
-    'MemosListMemoCardContainer clears floating geometry when the card is removed',
+    'normal memo card shows every image beyond the old nine tile limit',
+    (tester) async {
+      final memo = _buildMemo(
+        content: 'All image attachments are visible.',
+        attachments: List<Attachment>.generate(
+          12,
+          (index) => Attachment(
+            name: 'attachments/image-$index',
+            filename: 'image-$index.jpg',
+            type: 'image/jpeg',
+            size: 12,
+            externalLink: 'https://example.com/image-$index.jpg',
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        _buildHarness(memo: memo, wrapInScrollView: true),
+      );
+      await tester.pumpAndSettle();
+
+      final grid = tester.widget<MemoMediaGrid>(find.byType(MemoMediaGrid));
+      expect(grid.entries, hasLength(12));
+      expect(grid.maxCount, isNull);
+      expect(grid.maxHeight, isNull);
+      expect(grid.fullWidthImages, isTrue);
+      expect(find.byType(ImagePreviewTile), findsNWidgets(12));
+      expect(find.text('+3'), findsNothing);
+      final firstTile = tester.getRect(find.byType(ImagePreviewTile).first);
+      expect(firstTile.width, tester.getRect(find.byType(MemoMediaGrid)).width);
+      expect(
+        tester
+            .widget<ImagePreviewTile>(find.byType(ImagePreviewTile).first)
+            .fit,
+        BoxFit.contain,
+      );
+    },
+  );
+
+  testWidgets(
+    'MemosListMemoCardContainer never publishes collapse geometry on removal',
     (tester) async {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.binding.setSurfaceSize(const Size(900, 2200));
@@ -1344,20 +1492,13 @@ void main() {
       );
       await _pumpTestFrames(tester);
 
-      await tester.tap(find.text('Expand'));
-      await _pumpTestFrames(tester);
-
-      expect(
-        publishedGeometries
-            .whereType<MemoFloatingCollapseGeometry>()
-            .isNotEmpty,
-        isTrue,
-      );
-
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
 
-      expect(publishedGeometries.last, isNull);
+      expect(
+        publishedGeometries.whereType<MemoFloatingCollapseGeometry>(),
+        isEmpty,
+      );
     },
   );
 }
@@ -1632,25 +1773,34 @@ Widget _buildTimeAdjustmentHarness(Widget child) {
   );
 }
 
-Widget _buildPopoverEdgeHarness({required LocalMemo memo}) {
+Widget _buildPopoverEdgeHarness({
+  required LocalMemo memo,
+  TextScaler textScaler = TextScaler.noScaling,
+  ValueChanged<MemoCardAction>? onAction,
+}) {
   LocaleSettings.setLocale(AppLocale.en);
   return TranslationProvider(
     child: MaterialApp(
       locale: AppLocale.en.flutterLocale,
       supportedLocales: AppLocaleUtils.supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+        child: child!,
+      ),
       home: Scaffold(
         body: Align(
           alignment: Alignment.bottomRight,
           child: Builder(
             builder: (context) => IconButton(
               tooltip: 'edge-menu',
-              onPressed: () {
-                showMemoCardActionPopover(
+              onPressed: () async {
+                final action = await showMemoCardActionPopover(
                   context: context,
                   memo: memo,
                   anchorContext: context,
                 );
+                if (action != null) onAction?.call(action);
               },
               icon: const Icon(Icons.more_horiz),
             ),

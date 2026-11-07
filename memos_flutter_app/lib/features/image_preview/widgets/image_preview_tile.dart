@@ -18,6 +18,7 @@ class ImagePreviewTile extends StatelessWidget {
     required this.placeholderColor,
     this.iconColor,
     this.fit = BoxFit.cover,
+    this.preferFullSource = false,
     this.cacheWidth,
     this.cacheHeight,
     this.onTap,
@@ -26,13 +27,14 @@ class ImagePreviewTile extends StatelessWidget {
 
   final ImagePreviewItem item;
   final double width;
-  final double height;
+  final double? height;
   final double borderRadius;
   final Color backgroundColor;
   final Color borderColor;
   final Color placeholderColor;
   final Color? iconColor;
   final BoxFit fit;
+  final bool preferFullSource;
   final int? cacheWidth;
   final int? cacheHeight;
   final VoidCallback? onTap;
@@ -62,7 +64,10 @@ class ImagePreviewTile extends StatelessWidget {
   Widget _buildContent() {
     final file = item.localFile;
     if (file != null) {
-      final isSvg = shouldUseSvgRenderer(url: file.path, mimeType: item.mimeType);
+      final isSvg = shouldUseSvgRenderer(
+        url: file.path,
+        mimeType: item.mimeType,
+      );
       if (isSvg) {
         return SvgPicture.file(
           file,
@@ -98,7 +103,9 @@ class ImagePreviewTile extends StatelessWidget {
       );
     }
 
-    final url = item.resolvedTileUrl;
+    final url = preferFullSource
+        ? item.resolvedGalleryUrl
+        : item.resolvedTileUrl;
     if (url == null || url.isEmpty) {
       return _placeholder(Icons.image_outlined);
     }

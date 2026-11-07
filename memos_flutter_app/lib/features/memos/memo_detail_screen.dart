@@ -30,7 +30,6 @@ import '../../state/memos/memo_clip_card_providers.dart';
 import '../../state/memos/memos_providers.dart';
 import '../../state/settings/resolved_preferences_provider.dart';
 import '../../state/settings/device_preferences_provider.dart';
-import '../../state/settings/workspace_preferences_provider.dart';
 import '../../state/tags/tag_color_lookup.dart';
 import '../../state/system/session_provider.dart';
 import '../image_preview/image_preview_item.dart';
@@ -968,11 +967,6 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
     final hapticsEnabled = ref.watch(
       devicePreferencesProvider.select((prefs) => prefs.hapticsEnabled),
     );
-    final collapseReferences = ref.watch(
-      currentWorkspacePreferencesProvider.select(
-        (prefs) => prefs.collapseReferences,
-      ),
-    );
     final effectiveShowMemoEngagement = ref.watch(
       resolvedAppSettingsProvider.select(
         (settings) => settings.effectiveShowMemoEngagement,
@@ -1048,9 +1042,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       onToggleTask: canToggleTasks
           ? (request) {
               maybeHaptic();
-              unawaited(
-                _toggleTask(request, skipReferenceLines: collapseReferences),
-              );
+              unawaited(_toggleTask(request, skipReferenceLines: false));
             }
           : null,
     );
@@ -1386,7 +1378,7 @@ class MemoDocumentPrimaryContent extends ConsumerWidget {
     this.hapticsEnabled = false,
     this.markdownSelectable = true,
     this.showMetadata = true,
-    this.mediaMaxHeightFactor = 0.4,
+    this.mediaMaxHeightFactor,
     this.onDoubleTapEdit,
     this.onTimeTap,
     this.onToggleTask,
@@ -1399,7 +1391,7 @@ class MemoDocumentPrimaryContent extends ConsumerWidget {
   final bool hapticsEnabled;
   final bool markdownSelectable;
   final bool showMetadata;
-  final double mediaMaxHeightFactor;
+  final double? mediaMaxHeightFactor;
   final VoidCallback? onDoubleTapEdit;
   final VoidCallback? onTimeTap;
   final TaskToggleHandler? onToggleTask;
@@ -1412,11 +1404,6 @@ class MemoDocumentPrimaryContent extends ConsumerWidget {
     final clipParts = resolvedData.clipParts;
     final imageEntries = resolvedData.imageEntries;
     final mediaEntries = resolvedData.mediaEntries;
-    final collapseLongContent = ref.watch(
-      currentWorkspacePreferencesProvider.select(
-        (prefs) => prefs.collapseLongContent,
-      ),
-    );
     final contentStyle = Theme.of(context).textTheme.bodyLarge;
     final canEditAttachments = !readOnly && !isArchived;
     final allowImageEdit =
@@ -1429,7 +1416,7 @@ class MemoDocumentPrimaryContent extends ConsumerWidget {
 
     final contentWidget = _CollapsibleText(
       text: resolvedData.displayContentText,
-      collapseEnabled: collapseLongContent,
+      collapseEnabled: false,
       initiallyExpanded: true,
       style: contentStyle,
       hapticsEnabled: hapticsEnabled,
@@ -1479,7 +1466,6 @@ class MemoDocumentPrimaryContent extends ConsumerWidget {
           ),
           showMetadata: showMetadata,
           mediaMaxHeightFactor: mediaMaxHeightFactor,
-          mediaMaxCount: 9,
           contentOverride: contentWidget,
           mediaEntriesOverride: mediaEntries,
           nonMediaAttachmentsOverride: resolvedData.nonImageAttachments,
@@ -2040,6 +2026,7 @@ class _CollapsibleTextState extends State<_CollapsibleText> {
           selectable: widget.markdownSelectable && !showCollapsed,
           blockSpacing: 8,
           renderImages: effectiveImageSyntax.rendersImages,
+          fullWidthImages: !showCollapsed,
           imageSyntax: effectiveImageSyntax,
           baseUrl: widget.baseUrl,
           authHeader: widget.authHeader,

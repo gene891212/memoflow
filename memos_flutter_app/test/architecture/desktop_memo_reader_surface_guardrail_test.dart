@@ -4,6 +4,24 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
+    'shared memo reading UI stays independent of workspace preferences',
+    () async {
+      for (final path in const [
+        'lib/features/memos/memo_detail_screen.dart',
+        'lib/features/memos/widgets/memo_reader_content.dart',
+      ]) {
+        final source = await File(path).readAsString();
+        expect(
+          source,
+          isNot(contains('workspace_preferences_provider.dart')),
+          reason:
+              '$path must receive display inputs rather than reading historical collapse preferences.',
+        );
+      }
+    },
+  );
+
+  test(
     'desktop memo reader opening stays behind the memos feature seam',
     () async {
       final memosListSource = await File(

@@ -34,16 +34,6 @@ class DraftBoxMemoCard extends StatefulWidget {
 class _DraftBoxMemoCardState extends State<DraftBoxMemoCard> {
   static final DateFormat _dateFormatter = DateFormat('yyyy-MM-dd HH:mm');
 
-  var _expanded = false;
-
-  @override
-  void didUpdateWidget(covariant DraftBoxMemoCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.draft.uid != widget.draft.uid) {
-      _expanded = false;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -79,13 +69,10 @@ class _DraftBoxMemoCardState extends State<DraftBoxMemoCard> {
       snapshot.content,
       collapseReferences: false,
       language: language,
-      collapseLongContent: true,
+      collapseLongContent: false,
       fallbackText: snapshot.previewText,
     );
     final previewText = previewPlan.measurementText;
-    final preview = previewPlan.preview;
-    final showToggle = preview.truncated;
-    final showCollapsed = showToggle && !_expanded;
     final markdownText = previewPlan.renderSource;
     final mediaEntries = buildDraftBoxMediaEntries(snapshot);
     final nonMediaAttachmentCount = countDraftNonMediaAttachments(snapshot);
@@ -227,7 +214,6 @@ class _DraftBoxMemoCardState extends State<DraftBoxMemoCard> {
                     languageToken: language.name,
                   ),
                   data: markdownText,
-                  maxLines: showCollapsed ? kMemoCardPreviewMaxLines : null,
                   textStyle: Theme.of(
                     context,
                   ).textTheme.bodyMedium?.copyWith(color: textMain),
@@ -235,33 +221,6 @@ class _DraftBoxMemoCardState extends State<DraftBoxMemoCard> {
                   normalizeHeadings: true,
                   renderImages: false,
                 ),
-              if (showToggle) ...[
-                const SizedBox(height: 4),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => setState(() => _expanded = !_expanded),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      _expanded
-                          ? context.t.strings.legacy.msg_collapse
-                          : context.t.strings.legacy.msg_expand,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: MemoFlowPalette.primary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
               if (mediaEntries.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 KeyedSubtree(
@@ -269,8 +228,7 @@ class _DraftBoxMemoCardState extends State<DraftBoxMemoCard> {
                   child: MemoMediaGrid(
                     entries: mediaEntries,
                     columns: 3,
-                    maxCount: 9,
-                    maxHeight: MediaQuery.of(context).size.height * 0.4,
+                    fullWidthImages: true,
                     preserveSquareTilesWhenHeightLimited:
                         isDesktopTargetPlatform(),
                     radius: 0,

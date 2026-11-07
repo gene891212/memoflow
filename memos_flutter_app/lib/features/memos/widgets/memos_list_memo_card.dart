@@ -276,6 +276,7 @@ class MemoListCardState extends State<MemoListCard> {
   }
 
   void collapseFromFloating() {
+    if (!widget.collapseLongContent && !widget.collapseReferences) return;
     if (!_expanded) return;
     setState(() => _expanded = false);
     _scheduleFloatingGeometryPublish();
@@ -486,6 +487,7 @@ class MemoListCardState extends State<MemoListCard> {
     final attachmentColor = textMain.withValues(alpha: isDark ? 0.55 : 0.6);
     final showSyncStatus = syncStatus != MemoSyncStatus.none;
     final headerMinHeight = 32.0;
+    const headerTopInsetTrim = 5.0;
     final syncIcon = syncStatus == MemoSyncStatus.failed
         ? Icons.error_outline
         : Icons.cloud_upload_outlined;
@@ -574,8 +576,23 @@ class MemoListCardState extends State<MemoListCard> {
     final effectiveInlineImageSyntax = renderExpandedArticleBody
         ? widget.expandedInlineImageSyntax
         : MemoInlineImageSyntax.none;
+    final allInlineImageUrls = renderExpandedArticleBody
+        ? extractMemoImageUrls(memo.content)
+        : const <String>[];
+    final renderedInlineImageUrls = extractMemoImageUrlsForSyntax(
+      contentText,
+      effectiveInlineImageSyntax,
+    ).toSet();
+    final renderedInlineImageIds = <String>{
+      for (var index = 0; index < allInlineImageUrls.length; index++)
+        if (renderedInlineImageUrls.contains(allInlineImageUrls[index]))
+          'inline_$index',
+    };
     final trailingMediaEntries = renderExpandedArticleBody
-        ? memoTrailingMediaEntriesForInlineBody(mediaEntries)
+        ? memoTrailingMediaEntriesForInlineBody(
+            mediaEntries,
+            renderedInlineImageIds: renderedInlineImageIds,
+          )
         : mediaEntries;
     final displayText = showExpandedBody
         ? contentText
@@ -684,12 +701,14 @@ class MemoListCardState extends State<MemoListCard> {
       final previewBg = isDark
           ? MemoFlowPalette.audioSurfaceDark.withValues(alpha: 0.6)
           : MemoFlowPalette.audioSurfaceLight;
-      final maxHeight = MediaQuery.sizeOf(context).height * 0.4;
       return MemoMediaGrid(
         entries: trailingMediaEntries,
         columns: 3,
-        maxCount: 9,
-        maxHeight: maxHeight,
+        fullWidthImages: !collapseLongContent,
+        maxCount: collapseLongContent ? 9 : null,
+        maxHeight: collapseLongContent
+            ? MediaQuery.sizeOf(context).height * 0.4
+            : null,
         preserveSquareTilesWhenHeightLimited: isDesktopTargetPlatform(),
         radius: 0,
         spacing: 4,
@@ -783,6 +802,7 @@ class MemoListCardState extends State<MemoListCard> {
               blockSpacing: renderExpandedArticleBody ? 8 : 4,
               normalizeHeadings: true,
               renderImages: effectiveInlineImageSyntax.rendersImages,
+              fullWidthImages: !collapseLongContent,
               imageSyntax: effectiveInlineImageSyntax,
               tagColors: widget.tagColors,
               baseUrl: widget.baseUrl,
@@ -928,7 +948,15 @@ class MemoListCardState extends State<MemoListCard> {
             ),
             curve: AppMotion.emphasizedEnterCurve,
             key: _cardKey,
-            padding: EdgeInsets.all(cardPadding),
+            // The 32px header row centres an 11px date, leaving ~10px of
+            // empty space above the text. Trim it from the top padding so the
+            // visible top inset matches the bottom one.
+            padding: EdgeInsets.fromLTRB(
+              cardPadding,
+              cardPadding - headerTopInsetTrim,
+              cardPadding,
+              cardPadding,
+            ),
             decoration: BoxDecoration(
               color: cardSurface,
               borderRadius: BorderRadius.circular(cardRadius),

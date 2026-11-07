@@ -2583,7 +2583,7 @@ void main() {
   });
 
   testWidgets(
-    'windows wide layout floating collapse button collapses active memo via screen wiring',
+    'windows wide layout ignores legacy floating collapse for complete memos',
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       tester.view.devicePixelRatio = 1;
@@ -2614,7 +2614,7 @@ void main() {
           tester.state(find.byType(MemoListCard).first) as dynamic;
       memoCardState.debugExpandForTest();
       await _pumpScreenFrames(tester);
-      expect(collapseFinder, findsOneWidget);
+      expect(collapseFinder, findsNothing);
 
       final controller = _screenFloatingCollapseController(tester);
       controller.upsertGeometry(
@@ -2649,7 +2649,7 @@ void main() {
           of: find.byType(MemoListCard).first,
           matching: find.widgetWithText(TextButton, 'Expand'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(_floatingCollapseButton(tester).visible, isFalse);
       expect(controller.value.memoUid, isNull);
@@ -2659,7 +2659,7 @@ void main() {
   );
 
   testWidgets(
-    'windows wide layout floating collapse restores active memo scroll anchor',
+    'windows wide layout legacy collapse keeps full memo and restores scroll anchor',
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -2742,7 +2742,7 @@ void main() {
           of: firstCardFinder,
           matching: find.widgetWithText(TextButton, 'Expand'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(_floatingCollapseButton(tester).visible, isFalse);
       expect(tester.takeException(), isNull);
@@ -2842,7 +2842,7 @@ void main() {
           tester.state(find.byType(MemoListCard).first) as dynamic;
       memoCardState.debugExpandForTest();
       await _pumpScreenFrames(tester);
-      expect(collapseFinder, findsOneWidget);
+      expect(collapseFinder, findsNothing);
 
       final controller = _screenFloatingCollapseController(tester);
       controller.upsertGeometry(

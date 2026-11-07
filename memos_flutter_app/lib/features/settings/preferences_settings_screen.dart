@@ -284,16 +284,6 @@ class PreferencesSettingsScreen extends ConsumerWidget {
                 }
               },
             ),
-            SettingsToggleRow(
-              label: context.t.strings.settings.preferences.collapseLongContent,
-              value: workspacePrefs.collapseLongContent,
-              onChanged: workspaceNotifier.setCollapseLongContent,
-            ),
-            SettingsToggleRow(
-              label: context.t.strings.settings.preferences.collapseReferences,
-              value: workspacePrefs.collapseReferences,
-              onChanged: workspaceNotifier.setCollapseReferences,
-            ),
             if (!resolvedSettings.isLocalLibraryMode)
               SettingsToggleRow(
                 label:

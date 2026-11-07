@@ -119,15 +119,20 @@ void main() {
     );
   });
 
-  testWidgets('draft card preview preserves markdown and html render source', (
+  testWidgets('draft card shows full long markdown and html without collapse', (
     tester,
   ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(900, 1400));
     final draft = _buildDraft(
       uid: 'draft-rich',
       content:
           '上标 x<sup>2</sup>\n'
           '下标 H<sub>2</sub>\n'
-          '这里是 `inline code` 示例',
+          '这里是 `inline code` 示例\n\n'
+          '${'Long draft paragraph. ' * 30}\n\n'
+          '> Quoted draft text.\n\n'
+          'Draft tail marker.',
     );
 
     await tester.pumpWidget(_buildCardHarness(draft: draft));
@@ -139,6 +144,10 @@ void main() {
     expect(markdown.data, contains('<sup>2</sup>'));
     expect(markdown.data, contains('<sub>2</sub>'));
     expect(markdown.data, contains('`inline code`'));
+    expect(markdown.data, contains('> Quoted draft text.'));
+    expect(markdown.data, contains('Draft tail marker.'));
+    expect(find.text('Expand'), findsNothing);
+    expect(find.text('Collapse'), findsNothing);
     expect(find.textContaining('上标', findRichText: true), findsOneWidget);
   });
 

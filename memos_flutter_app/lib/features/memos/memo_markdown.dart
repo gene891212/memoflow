@@ -184,6 +184,7 @@ class MemoMarkdown extends StatelessWidget {
     this.blockSpacing = 6,
     this.shrinkWrap = true,
     this.renderImages = true,
+    this.fullWidthImages = false,
     this.imageSyntax,
     this.tagColors,
     this.onToggleTask,
@@ -207,6 +208,7 @@ class MemoMarkdown extends StatelessWidget {
   final double blockSpacing;
   final bool shrinkWrap;
   final bool renderImages;
+  final bool fullWidthImages;
   final MemoInlineImageSyntax? imageSyntax;
   final TagColorLookup? tagColors;
   final TaskToggleHandler? onToggleTask;
@@ -560,18 +562,30 @@ class MemoMarkdown extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final maxWidth = _resolveImageMaxWidth(constraints, context);
-              final maxHeight = maxImageHeight;
+              final maxHeight = fullWidthImages ? null : maxImageHeight;
               final requestedWidth = _resolveHtmlLength(widthAttr, maxWidth);
-              final requestedHeight = _resolveHtmlLength(heightAttr, maxHeight);
+              final requestedHeight = _resolveHtmlLength(
+                heightAttr,
+                maxHeight ?? maxWidth,
+              );
               double? targetWidth = requestedWidth;
               double? targetHeight = requestedHeight;
 
-              if (targetWidth != null &&
+              if (fullWidthImages) {
+                targetWidth = maxWidth;
+                targetHeight =
+                    requestedWidth != null &&
+                        requestedWidth > 0 &&
+                        requestedHeight != null &&
+                        requestedHeight > 0
+                    ? maxWidth * requestedHeight / requestedWidth
+                    : null;
+              } else if (targetWidth != null &&
                   targetWidth > 0 &&
                   targetHeight != null &&
                   targetHeight > 0) {
                 final widthScale = maxWidth / targetWidth;
-                final heightScale = maxHeight / targetHeight;
+                final heightScale = maxHeight! / targetHeight;
                 final scale = [
                   1.0,
                   widthScale,
@@ -586,7 +600,7 @@ class MemoMarkdown extends StatelessWidget {
                   targetWidth = null;
                 }
                 if (targetHeight != null && targetHeight > 0) {
-                  if (targetHeight > maxHeight) targetHeight = maxHeight;
+                  if (targetHeight > maxHeight!) targetHeight = maxHeight;
                 } else {
                   targetHeight = null;
                 }
@@ -597,10 +611,9 @@ class MemoMarkdown extends StatelessWidget {
                 targetWidth ?? maxWidth,
                 pixelRatio,
               );
-              final cacheHeight = _resolveCacheExtent(
-                targetHeight ?? maxHeight,
-                pixelRatio,
-              );
+              final cacheHeight = fullWidthImages
+                  ? null
+                  : _resolveCacheExtent(targetHeight ?? maxHeight!, pixelRatio);
               _logMemoMarkdownImageLayout(
                 contentText,
                 cacheKey: cacheKey,
@@ -720,7 +733,7 @@ class MemoMarkdown extends StatelessWidget {
               final constrained = ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: maxWidth,
-                  maxHeight: maxHeight,
+                  maxHeight: maxHeight ?? double.infinity,
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
@@ -838,7 +851,8 @@ class MemoMarkdown extends StatelessWidget {
         if (effectiveRenderImages) {
           styles.addAll({
             'max-width': '100%',
-            'max-height': maxImageHeightPx,
+            'max-height': fullWidthImages ? 'none' : maxImageHeightPx,
+            if (fullWidthImages) 'width': '100%',
             'height': 'auto',
           });
         }
@@ -988,7 +1002,7 @@ void _logMemoMarkdownImageLayout(
   required double? targetWidth,
   required double? targetHeight,
   required double maxWidth,
-  required double maxHeight,
+  required double? maxHeight,
   required int? cacheWidth,
   required int? cacheHeight,
   required bool isLocalFile,
@@ -1027,7 +1041,7 @@ void _logMemoMarkdownImageLayout(
     targetWidth?.round().toString(),
     targetHeight?.round().toString(),
     maxWidth.round().toString(),
-    maxHeight.round().toString(),
+    maxHeight?.round().toString(),
     isLocalFile.toString(),
   ].join('|');
   if (!_memoMarkdownDiagnosticLogKeys.add(key)) {
