@@ -28,11 +28,45 @@ class ReminderSettingsScreen extends ConsumerStatefulWidget {
       _ReminderSettingsScreenState();
 }
 
-class _ReminderSettingsScreenState
-    extends ConsumerState<ReminderSettingsScreen> {
+class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
+    with WidgetsBindingObserver {
   var _saving = false;
   var _testing = false;
   int? _androidSdkInt;
+  bool? _writingPermissionGranted;
+  bool? _writingExactGranted;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (Platform.isAndroid) _refreshWritingPermissionStatus();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && Platform.isAndroid) {
+      _refreshWritingPermissionStatus();
+    }
+  }
+
+  Future<void> _refreshWritingPermissionStatus() async {
+    final sdk = await _getAndroidSdkInt();
+    final granted = sdk < 33 || (await Permission.notification.isGranted);
+    final exact = await SystemSettingsLauncher.canScheduleExactAlarms();
+    if (mounted) {
+      setState(() {
+        _writingPermissionGranted = granted;
+        _writingExactGranted = exact;
+      });
+    }
+  }
 
   Future<void> _toggleEnabled(bool value) async {
     if (_saving) return;
@@ -41,7 +75,7 @@ class _ReminderSettingsScreenState
       final notifier = ref.read(reminderSettingsProvider.notifier);
       if (!value) {
         notifier.setEnabled(false);
-        await ref.read(reminderSchedulerProvider).cancelAll();
+        await ref.read(reminderSchedulerProvider).rescheduleAll(force: true);
         return;
       }
       final granted = await _requestPermissions();
@@ -98,6 +132,112 @@ class _ReminderSettingsScreenState
       if (mounted) {
         setState(() => _testing = false);
       }
+    }
+  }
+
+  Future<bool> _requestWritingPermission() async {
+    final sdk = await _getAndroidSdkInt();
+    final granted =
+        sdk < 33 || (await Permission.notification.request()).isGranted;
+    if (granted && mounted) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    }
+    if (!granted && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.t.strings.writingReminder.permissionDenied),
+          action: SnackBarAction(
+            label: context.t.strings.legacy.msg_open,
+            onPressed: () =>
+                _openSystemSetting(SystemSettingsTarget.notifications),
+          ),
+        ),
+      );
+    }
+    return granted;
+  }
+
+  Future<void> _showWritingTimingStatus() async {
+    await _refreshWritingPermissionStatus();
+    final exact = await SystemSettingsLauncher.canScheduleExactAlarms();
+    if (mounted && !exact) {
+      showTopToast(context, context.t.strings.writingReminder.delayed);
+    }
+  }
+
+  void _writingFailed() {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.t.strings.writingReminder.failed)),
+      );
+    }
+  }
+
+  Future<void> _toggleWriting(bool enabled) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final notifier = ref.read(reminderSettingsProvider.notifier);
+    final previous = ref.read(reminderSettingsProvider).writingReminderEnabled;
+    try {
+      if (enabled && !await _requestWritingPermission()) return;
+      await notifier.setWritingReminder(enabled: enabled);
+      await ref.read(reminderSchedulerProvider).rescheduleAll(force: true);
+      if (enabled) await _showWritingTimingStatus();
+    } catch (_) {
+      try {
+        await notifier.setWritingReminder(enabled: previous);
+        await ref.read(reminderSchedulerProvider).rescheduleAll(force: true);
+      } catch (_) {
+        /* The error below also covers restoring the prior schedule. */
+      }
+      _writingFailed();
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _pickWritingTime(ReminderSettings settings) async {
+    if (_saving) return;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: timeOfDayFromMinutes(settings.writingReminderMinutes),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      await ref
+          .read(reminderSettingsProvider.notifier)
+          .setWritingReminder(minutes: minutesFromTimeOfDay(picked));
+      await ref.read(reminderSchedulerProvider).rescheduleAll(force: true);
+      if (settings.writingReminderEnabled) await _showWritingTimingStatus();
+    } catch (_) {
+      _writingFailed();
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _testWritingReminder() async {
+    if (_testing || _saving) return;
+    setState(() => _testing = true);
+    try {
+      if (!await _requestWritingPermission()) return;
+      final result = await ref
+          .read(reminderSchedulerProvider)
+          .scheduleWritingTestReminder();
+      if (!mounted) return;
+      if (!result.ok) {
+        _writingFailed();
+        return;
+      }
+      showTopToast(
+        context,
+        '${context.t.strings.writingReminder.testScheduled}${result.exactUsed ? '' : ' ${context.t.strings.writingReminder.delayed}'}',
+      );
+    } catch (_) {
+      _writingFailed();
+    } finally {
+      if (mounted) setState(() => _testing = false);
     }
   }
 
@@ -177,7 +317,8 @@ class _ReminderSettingsScreenState
         final go =
             await showPlatformAlertDialog<bool>(
               context: context,
-              title: context.t.strings.legacy.msg_exact_alarm_permission_required,
+              title:
+                  context.t.strings.legacy.msg_exact_alarm_permission_required,
               message: context
                   .t
                   .strings
@@ -337,6 +478,64 @@ class _ReminderSettingsScreenState
           ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
             children: [
+              if (Platform.isAndroid) ...[
+                _ToggleCard(
+                  card: card,
+                  textMain: textMain,
+                  textMuted: textMuted,
+                  label: context.t.strings.writingReminder.title,
+                  description: context.t.strings.writingReminder.description,
+                  value: settings.writingReminderEnabled,
+                  onChanged: _toggleWriting,
+                ),
+                if (settings.writingReminderEnabled &&
+                    (_writingPermissionGranted == false ||
+                        _writingExactGranted == false))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      _writingPermissionGranted == false
+                          ? context.t.strings.writingReminder.permissionDenied
+                          : context.t.strings.writingReminder.delayed,
+                      style: TextStyle(fontSize: 12, color: textMuted),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                _Group(
+                  card: card,
+                  divider: divider,
+                  children: [
+                    _SelectRow(
+                      label: context.t.strings.writingReminder.time,
+                      value: _formatTime(
+                        timeOfDayFromMinutes(settings.writingReminderMinutes),
+                      ),
+                      textMain: textMain,
+                      textMuted: textMuted,
+                      onTap: () => _pickWritingTime(settings),
+                    ),
+                    _ActionRow(
+                      label: context.t.strings.writingReminder.test,
+                      actionLabel: context.t.strings.legacy.msg_send,
+                      textMain: textMain,
+                      textMuted: textMuted,
+                      enabled: !_testing && !_saving,
+                      onPressed: _testWritingReminder,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _SectionLabel(
+                  label: context.t.strings.writingReminder.memoSection,
+                  textMuted: textMuted,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  context.t.strings.writingReminder.memoDescription,
+                  style: TextStyle(fontSize: 12, color: textMuted),
+                ),
+                const SizedBox(height: 8),
+              ],
               _ToggleCard(
                 card: card,
                 textMain: textMain,

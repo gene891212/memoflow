@@ -1,3 +1,16 @@
+writingReminder:
+  title: "每日寫作提醒"
+  description: "每天提醒打開 MemoFlow 寫作，獨立於筆記提醒及勿擾時段。"
+  time: "每日時間"
+  test: "測試寫作提醒"
+  testScheduled: "已安排一分鐘後的測試通知。"
+  notificationTitle: "該寫點東西了"
+  notificationBody: "打開 MemoFlow，記錄今天的想法吧。"
+  delayed: "未開啟精確鬧鐘權限，提醒可能稍有延遲。"
+  permissionDenied: "通知權限已關閉，請前往系統設定允許通知以接收寫作提醒。"
+  failed: "無法安排寫作提醒，請重試。"
+  memoSection: "筆記提醒"
+  memoDescription: "下方的通知內容、音效及勿擾時段僅適用於筆記提醒。"
 common:
   back: "返回"
   cancel: "取消"

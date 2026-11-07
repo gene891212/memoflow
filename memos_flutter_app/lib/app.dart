@@ -36,6 +36,7 @@ import 'features/home/home_navigation_host.dart';
 import 'features/import/import_flow_screens.dart';
 import 'features/image_editor/i18n.dart';
 import 'features/lock/app_lock_gate.dart';
+import 'state/settings/app_lock_provider.dart';
 import 'features/memos/memos_list_screen.dart';
 import 'features/memos/recycle_bin_screen.dart';
 import 'features/review/ai_insight_history_screen.dart';
@@ -99,6 +100,31 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
   late final DesktopWindowManager _desktopWindowManager;
   DesktopExitCoordinator? _exitCoordinator;
   late final HomeWidgetsUpdater _homeWidgetsUpdater;
+  ProviderSubscription<AppLockState>? _reminderUnlockSubscription;
+  Completer<void>? _reminderUnlockCompleter;
+
+  Future<void> _waitForReminderHome() {
+    final state = ref.read(appLockProvider);
+    if (state.loaded && !state.locked) return Future<void>.value();
+    if (_reminderUnlockCompleter != null) {
+      return _reminderUnlockCompleter!.future;
+    }
+    final completion = Completer<void>();
+    _reminderUnlockCompleter = completion;
+    _reminderUnlockSubscription = ref.listenManual<AppLockState>(
+      appLockProvider,
+      (_, next) {
+        if (next.loaded && !next.locked) {
+          _reminderUnlockSubscription?.close();
+          _reminderUnlockSubscription = null;
+          _reminderUnlockCompleter = null;
+          completion.complete();
+        }
+      },
+    );
+    return completion.future;
+  }
+
   late final UpdateAnnouncementRunner _updateAnnouncementRunner;
   late final SyncFeedbackPresenter _syncFeedbackPresenter;
   late final ClipboardShareDetector _clipboardShareDetector;
@@ -319,7 +345,10 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       registerDesktopQuickInputHotKey:
           _desktopQuickInputController.registerHotKey,
       applyDebugScreenshotMode: _applyDebugScreenshotMode,
-      reminderTapHandler: ReminderTapHandlerImpl(_navigatorKey).handle,
+      reminderTapHandler: ReminderTapHandlerImpl(
+        _navigatorKey,
+        beforeHomeNavigation: _waitForReminderHome,
+      ).handle,
       scheduleDesktopQuickInputIdlePrewarm:
           _desktopWindowManager.scheduleQuickInputIdlePrewarmOnce,
     );
@@ -1011,6 +1040,9 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _reminderUnlockSubscription?.close();
+    _reminderUnlockCompleter?.complete();
+    _reminderUnlockCompleter = null;
     WidgetsBinding.instance.removeObserver(this);
     setDesktopSettingsWindowVisibilityListener(null);
     _prefsLoadedSub?.close();

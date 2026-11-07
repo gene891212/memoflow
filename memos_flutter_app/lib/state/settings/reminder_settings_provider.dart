@@ -55,6 +55,7 @@ class ReminderSettingsController extends StateNotifier<ReminderSettings> {
 
   Future<void> _loadFromStorage() async {
     final stored = await _repo.read();
+    if (!mounted) return;
     if (stored != null) {
       state = stored;
     } else {
@@ -64,7 +65,7 @@ class ReminderSettingsController extends StateNotifier<ReminderSettings> {
       state = defaults;
       await _repo.write(defaults);
     }
-    _onLoaded?.call();
+    if (mounted) _onLoaded?.call();
   }
 
   void _setAndPersist(ReminderSettings next) {
@@ -100,6 +101,12 @@ class ReminderSettingsController extends StateNotifier<ReminderSettings> {
   }
 
   void setEnabled(bool value) => _setAndPersist(state.copyWith(enabled: value));
+  Future<void> setWritingReminder({bool? enabled, int? minutes}) => setAll(
+    state.copyWith(
+      writingReminderEnabled: enabled,
+      writingReminderMinutes: minutes,
+    ),
+  );
   void setNotificationTitle(String value) =>
       _setAndPersist(state.copyWith(notificationTitle: value));
   void setNotificationBody(String value) =>

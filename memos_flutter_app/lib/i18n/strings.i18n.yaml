@@ -1,3 +1,16 @@
+writingReminder:
+  title: "Daily writing reminder"
+  description: "A daily invitation to write. Independent of memo reminders and quiet hours."
+  time: "Daily time"
+  test: "Test writing reminder"
+  testScheduled: "Test notification scheduled in one minute."
+  notificationTitle: "Time to write something"
+  notificationBody: "Open MemoFlow and capture today's thoughts."
+  delayed: "Exact alarms are unavailable. Reminders may arrive slightly late."
+  permissionDenied: "Notifications are disabled. Allow notifications in system settings to receive writing reminders."
+  failed: "Unable to schedule the writing reminder. Please try again."
+  memoSection: "Memo reminders"
+  memoDescription: "Notification content, sound and quiet hours below apply to memo reminders."
 common:
   back: "Back"
   cancel: "Cancel"
