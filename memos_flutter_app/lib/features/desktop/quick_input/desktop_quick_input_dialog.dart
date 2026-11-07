@@ -8,6 +8,8 @@ import '../../../data/models/memo_template_settings.dart';
 import '../../../state/settings/location_settings_provider.dart';
 import '../../../state/settings/memo_template_settings_provider.dart';
 import '../../../i18n/strings.g.dart';
+import '../../../state/settings/workspace_preferences_provider.dart';
+import '../../memos/compose_toolbar_shared.dart';
 
 class DesktopQuickInputDialog extends ConsumerStatefulWidget {
   const DesktopQuickInputDialog({
@@ -256,6 +258,51 @@ class _DesktopQuickInputDialogState
     final availableTemplates = templateSettings.enabled
         ? templateSettings.templates
         : const <MemoTemplate>[];
+    final toolbarPreferences = ref.watch(
+      currentWorkspacePreferencesProvider.select(
+        (p) => p.memoToolbarPreferences,
+      ),
+    );
+    final callbacks = <MemoToolbarActionId, VoidCallback?>{
+      MemoToolbarActionId.bold: _toggleBold,
+      MemoToolbarActionId.italic: _toggleItalic,
+      MemoToolbarActionId.strikethrough: _toggleStrikethrough,
+      MemoToolbarActionId.inlineCode: _toggleInlineCode,
+      MemoToolbarActionId.underline: _toggleUnderline,
+      MemoToolbarActionId.highlight: _toggleHighlight,
+      MemoToolbarActionId.list: _toggleUnorderedList,
+      MemoToolbarActionId.orderedList: _toggleOrderedList,
+      MemoToolbarActionId.taskList: _toggleTaskList,
+      MemoToolbarActionId.quote: _toggleQuote,
+      MemoToolbarActionId.heading1: _toggleHeading1,
+      MemoToolbarActionId.heading2: _toggleHeading2,
+      MemoToolbarActionId.heading3: _toggleHeading3,
+      MemoToolbarActionId.divider: _insertDivider,
+      MemoToolbarActionId.codeBlock: _insertCodeBlock,
+      MemoToolbarActionId.inlineMath: _insertInlineMath,
+      MemoToolbarActionId.blockMath: _insertBlockMath,
+      MemoToolbarActionId.table: _insertTableTemplate,
+      MemoToolbarActionId.cutParagraph: _cutParagraphs,
+      MemoToolbarActionId.tag: () => _insertText('#'),
+      MemoToolbarActionId.template: () =>
+          _openTemplateMenuFromKey(_templateMenuKey, availableTemplates),
+      MemoToolbarActionId.gallery: widget.onImagePressed,
+      MemoToolbarActionId.link: () => _insertText('@'),
+    };
+    final toolbarLayout = MemoComposeToolbarLayout(
+      preferences: toolbarPreferences,
+      actions: [
+        for (final entry in callbacks.entries)
+          MemoComposeToolbarActionSpec.builtin(
+            id: entry.key,
+            onPressed: entry.value,
+            enabled: entry.value != null,
+            buttonKey: entry.key == MemoToolbarActionId.template
+                ? _templateMenuKey
+                : null,
+          ),
+      ],
+    );
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? const Color(0xFF171717) : const Color(0xFFF4F4F4);
     final border = isDark ? const Color(0xFF2A2A2A) : const Color(0xFFE6E6E6);
@@ -339,229 +386,23 @@ class _DesktopQuickInputDialogState
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildToolbarRow([
-                            _ToolbarButton(
-                              tooltip: context.t.strings.legacy.msg_bold,
-                              onTap: _toggleBold,
-                              icon: Icons.format_bold,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .italic,
-                              onTap: _toggleItalic,
-                              icon: Icons.format_italic,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .strikethrough,
-                              onTap: _toggleStrikethrough,
-                              icon: Icons.format_strikethrough,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .inlineCode,
-                              onTap: _toggleInlineCode,
-                              icon: Icons.code,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context.t.strings.legacy.msg_underline,
-                              onTap: _toggleUnderline,
-                              icon: Icons.format_underlined,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context.t.strings.legacy.msg_highlight,
-                              onTap: _toggleHighlight,
-                              icon: Icons.highlight_alt,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .bulletedList,
-                              onTap: _toggleUnorderedList,
-                              icon: Icons.format_list_bulleted,
-                            ),
-                            _ToolbarButton(
-                              tooltip:
-                                  context.t.strings.legacy.msg_ordered_list,
-                              onTap: _toggleOrderedList,
-                              icon: Icons.format_list_numbered,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .taskList,
-                              onTap: _toggleTaskList,
-                              icon: Icons.check_box_outlined,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .quote,
-                              onTap: _toggleQuote,
-                              icon: Icons.format_quote,
-                            ),
-                          ]),
-                          const SizedBox(height: 6),
-                          _buildToolbarRow([
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .heading1,
-                              onTap: _toggleHeading1,
-                              icon: Icons.looks_one_outlined,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .heading2,
-                              onTap: _toggleHeading2,
-                              icon: Icons.looks_two_outlined,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .heading3,
-                              onTap: _toggleHeading3,
-                              icon: Icons.looks_3_outlined,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .divider,
-                              onTap: _insertDivider,
-                              icon: Icons.horizontal_rule,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context.t.strings.legacy.msg_code_block,
-                              onTap: _insertCodeBlock,
-                              icon: Icons.data_object,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .inlineMath,
-                              onTap: _insertInlineMath,
-                              icon: Icons.functions,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .blockMath,
-                              onTap: _insertBlockMath,
-                              icon: Icons.calculate_outlined,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .table,
-                              onTap: _insertTableTemplate,
-                              icon: Icons.table_chart_outlined,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context
-                                  .t
-                                  .strings
-                                  .settings
-                                  .preferences
-                                  .editorToolbar
-                                  .actions
-                                  .cutParagraph,
-                              onTap: _cutParagraphs,
-                              icon: Icons.content_cut,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context.t.strings.legacy.msg_tag,
-                              onTap: () => _insertText('#'),
-                              icon: Icons.tag_outlined,
-                            ),
-                            _ToolbarButton(
-                              buttonKey: _templateMenuKey,
-                              tooltip: context.t.strings.legacy.msg_template,
-                              onTap: () => _openTemplateMenuFromKey(
-                                _templateMenuKey,
-                                availableTemplates,
-                              ),
-                              icon: Icons.description_outlined,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context.t.strings.legacy.msg_image,
-                              onTap: widget.onImagePressed,
-                              icon: Icons.image_outlined,
-                            ),
-                            _ToolbarButton(
-                              tooltip: context.t.strings.legacy.msg_link,
-                              onTap: () => _insertText('@'),
-                              icon: Icons.alternate_email_rounded,
-                            ),
-                          ]),
+                          for (final row in MemoToolbarRow.values)
+                            if (toolbarLayout
+                                .actionsForRow(row)
+                                .isNotEmpty) ...[
+                              if (row == MemoToolbarRow.bottom &&
+                                  toolbarLayout.topActions.isNotEmpty)
+                                const SizedBox(height: 6),
+                              _buildToolbarRow([
+                                for (final action
+                                    in toolbarLayout.actionsForRow(row))
+                                  MemoComposeToolbarActionButton(
+                                    action: action,
+                                    preferences: toolbarPreferences,
+                                    iconColor: textMuted,
+                                  ),
+                              ]),
+                            ],
                         ],
                       ),
                     ),
@@ -583,33 +424,6 @@ class _DesktopQuickInputDialogState
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ToolbarButton extends StatelessWidget {
-  const _ToolbarButton({
-    this.buttonKey,
-    required this.tooltip,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final Key? buttonKey;
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = isDark ? const Color(0xFFACACAC) : const Color(0xFF9C9C9C);
-    return IconButton(
-      key: buttonKey,
-      tooltip: tooltip,
-      onPressed: onTap,
-      icon: Icon(icon, color: color, size: 22),
-      splashRadius: 18,
     );
   }
 }

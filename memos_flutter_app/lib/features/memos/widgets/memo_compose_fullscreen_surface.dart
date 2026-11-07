@@ -211,16 +211,12 @@ class MemoComposeFullscreenBottomToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasTopActions = _hasVisibleToolbarActionsForRow(
+    final layout = MemoComposeToolbarLayout(
       preferences: preferences,
       actions: actions,
-      row: MemoToolbarRow.top,
     );
-    final hasBottomActions = _hasVisibleToolbarActionsForRow(
-      preferences: preferences,
-      actions: actions,
-      row: MemoToolbarRow.bottom,
-    );
+    final hasTopActions = layout.topActions.isNotEmpty;
+    final hasBottomActions = layout.bottomActions.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
@@ -295,36 +291,16 @@ class MemoComposeFullscreenToolbarStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rowActions = _visibleToolbarActionsForRow(
+    final layout = MemoComposeToolbarLayout(
       preferences: preferences,
       actions: actions,
-      row: row,
     );
+    final rowActions = layout.actionsForRow(row);
     if (rowActions.isEmpty) {
       return const SizedBox.shrink();
     }
 
     final iconColor = isDark ? Colors.white70 : Colors.black54;
-    final disabledColor = iconColor.withValues(alpha: 0.45);
-
-    Widget buildActionButton(MemoComposeToolbarActionSpec action) {
-      final tooltip =
-          action.label ?? action.id.resolveLabel(context, preferences);
-      final actionIcon = action.icon ?? action.id.resolveIcon(preferences);
-      return IconButton(
-        key: action.buttonKey,
-        tooltip: tooltip,
-        onPressed: action.enabled ? action.onPressed : null,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-        splashRadius: 16,
-        icon: Icon(
-          actionIcon,
-          size: 18,
-          color: action.enabled ? iconColor : disabledColor,
-        ),
-      );
-    }
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -334,7 +310,13 @@ class MemoComposeFullscreenToolbarStrip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < rowActions.length; i++) ...[
-            buildActionButton(rowActions[i]),
+            MemoComposeToolbarActionButton(
+              action: rowActions[i],
+              preferences: preferences,
+              iconColor: iconColor,
+              buttonSize: 30,
+              iconSize: 18,
+            ),
             if (i != rowActions.length - 1) const SizedBox(width: 2),
           ],
         ],
@@ -381,35 +363,4 @@ class MemoComposeFullscreenVisibilityButton extends StatelessWidget {
       ),
     );
   }
-}
-
-bool _hasVisibleToolbarActionsForRow({
-  required MemoToolbarPreferences preferences,
-  required List<MemoComposeToolbarActionSpec> actions,
-  required MemoToolbarRow row,
-}) {
-  return _visibleToolbarActionsForRow(
-    preferences: preferences,
-    actions: actions,
-    row: row,
-  ).isNotEmpty;
-}
-
-List<MemoComposeToolbarActionSpec> _visibleToolbarActionsForRow({
-  required MemoToolbarPreferences preferences,
-  required List<MemoComposeToolbarActionSpec> actions,
-  required MemoToolbarRow row,
-}) {
-  final actionMap = <MemoToolbarItemId, MemoComposeToolbarActionSpec>{
-    for (final action in actions) action.id: action,
-  };
-  final supportedItems = actions
-      .where((action) => action.supported)
-      .map((action) => action.id)
-      .toSet();
-  return preferences
-      .visibleItemIdsForRow(row, supportedItems: supportedItems)
-      .map((id) => actionMap[id])
-      .whereType<MemoComposeToolbarActionSpec>()
-      .toList(growable: false);
 }

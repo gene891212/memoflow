@@ -213,8 +213,8 @@ void main() {
     final prefs = container
         .read(currentWorkspacePreferencesProvider)
         .memoToolbarPreferences;
-    expect(prefs.topRow.first, MemoToolbarActionId.list);
-    expect(prefs.topRow[1], MemoToolbarActionId.bold);
+    final boldIndex = prefs.topRow.indexOf(MemoToolbarActionId.bold);
+    expect(prefs.topRow[boldIndex - 1], MemoToolbarActionId.list);
   });
 
   testWidgets('dropping on the row end inserts after the last tool', (
@@ -246,7 +246,7 @@ void main() {
         .read(currentWorkspacePreferencesProvider)
         .memoToolbarPreferences;
     final visibleTop = prefs.visibleActionsForRow(MemoToolbarRow.top);
-    expect(visibleTop.first, MemoToolbarActionId.bold);
+    expect(visibleTop.first, MemoToolbarActionId.heading1);
     expect(visibleTop.last, MemoToolbarActionId.list);
     expect(prefs.hiddenActions.contains(MemoToolbarActionId.list), isFalse);
   });
@@ -257,10 +257,11 @@ void main() {
 
     await _pumpToolbarSettingsScreen(tester, container: container);
 
-    await tester.tap(
+    await tester.ensureVisible(
       find.byKey(const ValueKey('memo-toolbar-clear-all')),
-      warnIfMissed: false,
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('memo-toolbar-clear-all')));
     await tester.pumpAndSettle();
 
     final prefs = container

@@ -136,7 +136,8 @@ extension MemoToolbarActionPresentationX on MemoToolbarActionId {
       MemoToolbarActionId.link => legacy.msg_link,
       MemoToolbarActionId.camera => legacy.msg_capture_photo,
       MemoToolbarActionId.location => legacy.msg_location_2,
-      MemoToolbarActionId.draftBox => context.t.strings.composeToolbarShared.draftBox,
+      MemoToolbarActionId.draftBox =>
+        context.t.strings.composeToolbarShared.draftBox,
     };
   }
 }
@@ -159,6 +160,93 @@ extension MemoToolbarItemPresentationX on MemoToolbarItemId {
     final builtinAction = this.builtinAction;
     if (builtinAction != null) return builtinAction.label(context);
     return preferences.customButtonForItem(this)?.label ?? storageValue;
+  }
+}
+
+/// Resolves supported, visible actions consistently across compose surfaces.
+class MemoComposeToolbarLayout {
+  MemoComposeToolbarLayout({
+    required MemoToolbarPreferences preferences,
+    required List<MemoComposeToolbarActionSpec> actions,
+  }) {
+    final actionMap = {for (final action in actions) action.id: action};
+    final supportedItems = actions
+        .where((action) => action.supported)
+        .map((action) => action.id)
+        .toSet();
+    List<MemoComposeToolbarActionSpec> resolveRow(MemoToolbarRow row) {
+      return preferences
+          .visibleItemIdsForRow(row, supportedItems: supportedItems)
+          .map((id) => actionMap[id])
+          .whereType<MemoComposeToolbarActionSpec>()
+          .toList(growable: false);
+    }
+
+    topActions = resolveRow(MemoToolbarRow.top);
+    bottomActions = resolveRow(MemoToolbarRow.bottom);
+  }
+
+  late final List<MemoComposeToolbarActionSpec> topActions;
+  late final List<MemoComposeToolbarActionSpec> bottomActions;
+
+  List<MemoComposeToolbarActionSpec> actionsForRow(MemoToolbarRow row) =>
+      row == MemoToolbarRow.top ? topActions : bottomActions;
+}
+
+/// Shared by compact, inline, quick-input and fullscreen compose surfaces.
+class MemoComposeToolbarActionButton extends StatelessWidget {
+  const MemoComposeToolbarActionButton({
+    super.key,
+    required this.action,
+    required this.preferences,
+    required this.iconColor,
+    this.buttonSize = 32,
+    this.iconSize = 20,
+  });
+
+  final MemoComposeToolbarActionSpec action;
+  final MemoToolbarPreferences preferences;
+  final Color iconColor;
+  final double buttonSize;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final disabledColor = iconColor.withValues(alpha: 0.45);
+    final headingLevel = switch (action.id.builtinAction) {
+      MemoToolbarActionId.heading1 => 1,
+      MemoToolbarActionId.heading2 => 2,
+      MemoToolbarActionId.heading3 => 3,
+      _ => null,
+    };
+    final enabled = action.enabled && action.onPressed != null;
+    final color = enabled ? iconColor : disabledColor;
+
+    return IconButton(
+      key: action.buttonKey,
+      tooltip: action.label ?? action.id.resolveLabel(context, preferences),
+      onPressed: action.enabled ? action.onPressed : null,
+      padding: EdgeInsets.zero,
+      constraints: BoxConstraints.tightFor(
+        width: buttonSize,
+        height: buttonSize,
+      ),
+      splashRadius: buttonSize / 2 + 2,
+      icon: headingLevel != null
+          ? Text(
+              'H$headingLevel',
+              style: TextStyle(
+                fontSize: iconSize * 0.7,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            )
+          : Icon(
+              action.icon ?? action.id.resolveIcon(preferences),
+              size: iconSize,
+              color: color,
+            ),
+    );
   }
 }
 
@@ -192,7 +280,6 @@ class MemoComposeToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final iconColor = isDark ? Colors.white70 : Colors.black54;
-    final disabledColor = iconColor.withValues(alpha: 0.45);
     final dividerColor = isDark
         ? Colors.white.withValues(alpha: 0.1)
         : Colors.black.withValues(alpha: 0.08);
@@ -200,49 +287,12 @@ class MemoComposeToolbar extends StatelessWidget {
       alpha: isDark ? 0.16 : 0.1,
     );
 
-    final actionMap = <MemoToolbarItemId, MemoComposeToolbarActionSpec>{
-      for (final action in actions) action.id: action,
-    };
-    final supportedItems = actions
-        .where((action) => action.supported)
-        .map((action) => action.id)
-        .toSet();
-
-    final topActions = preferences
-        .visibleItemIdsForRow(
-          MemoToolbarRow.top,
-          supportedItems: supportedItems,
-        )
-        .map((id) => actionMap[id])
-        .whereType<MemoComposeToolbarActionSpec>()
-        .toList(growable: false);
-    final bottomActions = preferences
-        .visibleItemIdsForRow(
-          MemoToolbarRow.bottom,
-          supportedItems: supportedItems,
-        )
-        .map((id) => actionMap[id])
-        .whereType<MemoComposeToolbarActionSpec>()
-        .toList(growable: false);
-
-    Widget buildActionButton(MemoComposeToolbarActionSpec action) {
-      final tooltip =
-          action.label ?? action.id.resolveLabel(context, preferences);
-      final actionIcon = action.icon ?? action.id.resolveIcon(preferences);
-      return IconButton(
-        key: action.buttonKey,
-        tooltip: tooltip,
-        onPressed: action.enabled ? action.onPressed : null,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-        splashRadius: 18,
-        icon: Icon(
-          actionIcon,
-          size: 20,
-          color: action.enabled ? iconColor : disabledColor,
-        ),
-      );
-    }
+    final layout = MemoComposeToolbarLayout(
+      preferences: preferences,
+      actions: actions,
+    );
+    final topActions = layout.topActions;
+    final bottomActions = layout.bottomActions;
 
     Widget buildRow(List<MemoComposeToolbarActionSpec> rowActions, Key key) {
       return Row(
@@ -250,7 +300,11 @@ class MemoComposeToolbar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < rowActions.length; i++) ...[
-            buildActionButton(rowActions[i]),
+            MemoComposeToolbarActionButton(
+              action: rowActions[i],
+              preferences: preferences,
+              iconColor: iconColor,
+            ),
             if (i != rowActions.length - 1) const SizedBox(width: 6),
           ],
         ],

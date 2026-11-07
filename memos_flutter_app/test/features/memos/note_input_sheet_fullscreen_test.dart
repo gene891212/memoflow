@@ -30,6 +30,7 @@ import 'package:memos_flutter_app/data/models/webdav_sync_meta.dart';
 import 'package:memos_flutter_app/data/models/workspace_preferences.dart';
 import 'package:memos_flutter_app/data/repositories/memo_template_settings_repository.dart';
 import 'package:memos_flutter_app/features/memos/note_input_sheet.dart';
+import 'package:memos_flutter_app/features/desktop/quick_input/desktop_quick_input_dialog.dart';
 import 'package:memos_flutter_app/features/share/share_clip_models.dart';
 import 'package:memos_flutter_app/i18n/strings.g.dart';
 import 'package:memos_flutter_app/platform/platform_target.dart';
@@ -50,6 +51,65 @@ void main() {
   tearDown(() {
     debugPlatformTargetOverride = null;
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('heading selection applies and toggles across compose surfaces', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _buildHarness(
+        child: const NoteInputSheet(
+          initialText: 'Draft heading',
+          ignoreDraft: true,
+          autoFocus: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final compactField = tester.widget<TextField>(find.byType(TextField).first);
+    compactField.controller!.selection = const TextSelection.collapsed(
+      offset: 0,
+    );
+    expect(find.text('H1'), findsOneWidget);
+    expect(find.text('H2'), findsOneWidget);
+    expect(find.text('H3'), findsOneWidget);
+    await tester.tap(find.text('H2'));
+    await tester.pumpAndSettle();
+    expect(compactField.controller!.text, '## Draft heading');
+
+    await tester.tap(_expandButton);
+    await tester.pumpAndSettle();
+    expect(find.text('H1'), findsOneWidget);
+    expect(find.text('H2'), findsOneWidget);
+    expect(find.text('H3'), findsOneWidget);
+    await tester.tap(find.text('H2'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(_fullscreenTextField).controller!.text,
+      'Draft heading',
+    );
+    await _disposeHarness(tester);
+  });
+
+  testWidgets('desktop quick input uses basic formatting and heading buttons', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _buildHarness(
+        child: const DesktopQuickInputDialog(initialText: 'Quick heading'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Quote'), findsNothing);
+    expect(find.text('H1'), findsOneWidget);
+    expect(find.text('H2'), findsOneWidget);
+    expect(find.text('H3'), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    field.controller!.selection = const TextSelection.collapsed(offset: 0);
+    await tester.tap(find.text('H3'));
+    await tester.pumpAndSettle();
+    expect(field.controller!.text, '### Quick heading');
+    await _disposeHarness(tester);
   });
 
   testWidgets('Android compact and fullscreen compose avoid background blur', (
