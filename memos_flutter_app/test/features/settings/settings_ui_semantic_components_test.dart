@@ -54,14 +54,22 @@ void main() {
     expect(rows.every((row) => row.tileColor == tokens.rowBackground), isTrue);
     expect(rows.every((row) => row.hoverColor == tokens.rowHover), isTrue);
     expect(rows.every((row) => row.splashColor == tokens.rowPressed), isTrue);
-    expect(tester.widget<Divider>(find.byType(Divider)).color, tokens.divider);
+    final home = tokens.homeHierarchy;
+    expect(tester.widget<Divider>(find.byType(Divider)).color, home.divider);
     expect(_hasDecoratedBoxColor(tester, tokens.sectionBackground), isTrue);
 
+    // Sub-pages share the settings home card treatment so the two levels read
+    // as one hierarchy instead of flat boxes.
     final section = tester.widget<PlatformListSection>(
       find.byType(PlatformListSection),
     );
-    expect(section.style?.borderRadius, isNull);
-    expect(section.style?.boxShadow, isNull);
+    expect(section.style?.borderColor, home.border);
+    expect(section.style?.dividerColor, home.divider);
+    expect(
+      section.style?.borderRadius,
+      BorderRadius.circular(home.sectionRadius),
+    );
+    expect(section.style?.boxShadow, home.sectionShadow);
   });
 
   testWidgets('settings section rows resolve dark mode surface tokens', (
@@ -77,14 +85,22 @@ void main() {
     expect(rows.every((row) => row.tileColor == tokens.rowBackground), isTrue);
     expect(rows.every((row) => row.hoverColor == tokens.rowHover), isTrue);
     expect(rows.every((row) => row.splashColor == tokens.rowPressed), isTrue);
-    expect(tester.widget<Divider>(find.byType(Divider)).color, tokens.divider);
+    final home = tokens.homeHierarchy;
+    expect(tester.widget<Divider>(find.byType(Divider)).color, home.divider);
     expect(_hasDecoratedBoxColor(tester, tokens.sectionBackground), isTrue);
 
+    // Sub-pages share the settings home card treatment so the two levels read
+    // as one hierarchy instead of flat boxes.
     final section = tester.widget<PlatformListSection>(
       find.byType(PlatformListSection),
     );
-    expect(section.style?.borderRadius, isNull);
-    expect(section.style?.boxShadow, isNull);
+    expect(section.style?.borderColor, home.border);
+    expect(section.style?.dividerColor, home.divider);
+    expect(
+      section.style?.borderRadius,
+      BorderRadius.circular(home.sectionRadius),
+    );
+    expect(section.style?.boxShadow, home.sectionShadow);
   });
 
   Future<void> pumpSettingsHomeHierarchyForBrightness(

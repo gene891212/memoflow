@@ -745,8 +745,11 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                     Expanded(
                       child: Text(
                         title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: 18,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.2,
                           color: textMain,

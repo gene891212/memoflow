@@ -46,16 +46,19 @@ class SettingsPageTokens {
   final bool isDark;
 
   PlatformListSectionStyle get listSectionStyle {
+    final home = homeHierarchy;
     return PlatformListSectionStyle(
       sectionColor: sectionBackground,
       rowColor: rowBackground,
-      borderColor: border,
-      dividerColor: divider,
+      borderColor: home.border,
+      dividerColor: home.divider,
       hoverColor: rowHover,
       focusColor: rowHover,
       pressedColor: rowPressed,
       selectedRowColor: rowSelected,
       cupertinoBackgroundColor: background,
+      borderRadius: BorderRadius.circular(home.sectionRadius),
+      boxShadow: home.sectionShadow,
     );
   }
 
@@ -1110,16 +1113,20 @@ class SettingsFeatureModule extends StatelessWidget {
   Widget build(BuildContext context) {
     final experience = resolvePlatformExperience(context);
     final isDesktop = experience.formFactor == PlatformFormFactor.desktop;
-    final radius = BorderRadius.circular(isDesktop ? 10 : 14);
     final tokens = settingsPageTokens(context);
+    final home = tokens.homeHierarchy;
+    final radius = BorderRadius.circular(home.shortcutRadius);
 
     return Padding(
-      padding: EdgeInsets.only(bottom: isDesktop ? 6 : 8),
+      padding: EdgeInsets.only(bottom: home.shortcutSpacing),
       child: Material(
-        color: tokens.rowBackground,
+        color: home.cardBackground,
+        elevation: home.cardElevation,
+        shadowColor: home.shadowColor,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(color: tokens.border),
+          side: BorderSide(color: home.border),
         ),
         clipBehavior: Clip.antiAlias,
         child: IntrinsicHeight(

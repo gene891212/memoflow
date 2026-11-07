@@ -135,22 +135,29 @@ class PlatformListSection extends StatelessWidget {
         style: style,
         child: Padding(
           padding: padding ?? EdgeInsets.zero,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: style?.sectionColor ?? colorScheme.surface,
-              borderRadius: borderRadius,
-              border: style?.borderColor == null
-                  ? null
-                  : Border.all(color: style!.borderColor!),
-              boxShadow: style?.boxShadow,
-            ),
-            child: ClipRRect(
-              borderRadius: borderRadius,
-              child: Material(
-                color: Colors.transparent,
-                child: Column(children: _decoratedChildren(context)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (header != null) _PlatformSectionLabel(child: header!),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: style?.sectionColor ?? colorScheme.surface,
+                  borderRadius: borderRadius,
+                  border: style?.borderColor == null
+                      ? null
+                      : Border.all(color: style!.borderColor!),
+                  boxShadow: style?.boxShadow,
+                ),
+                child: ClipRRect(
+                  borderRadius: borderRadius,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Column(children: _decoratedChildren(context)),
+                  ),
+                ),
               ),
-            ),
+              if (footer != null) _PlatformSectionLabel(child: footer!),
+            ],
           ),
         ),
       );
