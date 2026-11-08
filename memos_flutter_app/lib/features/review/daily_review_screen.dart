@@ -280,6 +280,9 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
       next,
     ) {
       next.whenData((entries) {
+        // A new emission for the query already on screen is a change to the
+        // memos (a sync, an edit), not a new draw.
+        final sameQuery = _resolvedQueryKey == _activeQueryKey;
         _resolvedQueryKey = _activeQueryKey;
         unawaited(
           _prefetchCreatorsByName(
@@ -288,7 +291,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                 .where((name) => name.isNotEmpty),
           ),
         );
-        final changed = _syncDeck(entries);
+        final changed = _syncDeck(entries, keepOrder: sameQuery);
         if (!changed || !mounted) return;
         setState(() {});
       });
@@ -506,7 +509,14 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
     return true;
   }
 
-  bool _syncDeck(List<RandomWalkDeckEntry> entries) {
+  /// Takes [entries] as the deck. With [keepOrder], the deck on screen keeps
+  /// its order and its front card: entries still present are updated in
+  /// place, removed ones drop out and new ones go to the end. Otherwise (a new
+  /// query or draw) the deck starts over from its first card.
+  bool _syncDeck(List<RandomWalkDeckEntry> entries, {required bool keepOrder}) {
+    if (keepOrder && _deck.isNotEmpty) {
+      entries = _mergeIntoCurrentDeck(entries);
+    }
     final keys = entries.map((entry) => entry.key).toList(growable: false);
     final revisions = entries
         .map((entry) => entry.revisionKey)
@@ -520,12 +530,36 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
       return true;
     }
 
+    final frontKey = keepOrder && _deck.isNotEmpty
+        ? _deck[_cursor % _deck.length].key
+        : null;
     _deckKeys = keys;
     _deckRevisionKeys = revisions;
     _deck = entries;
     _deckVersion += 1;
-    _cursor = 0;
+    if (frontKey == null || entries.isEmpty) {
+      _cursor = 0;
+    } else {
+      final frontIndex = keys.indexOf(frontKey);
+      _cursor = frontIndex >= 0
+          ? frontIndex
+          : _cursor.clamp(0, entries.length - 1);
+    }
     return true;
+  }
+
+  List<RandomWalkDeckEntry> _mergeIntoCurrentDeck(
+    List<RandomWalkDeckEntry> entries,
+  ) {
+    final byKey = <String, RandomWalkDeckEntry>{
+      for (final entry in entries) entry.key: entry,
+    };
+    final merged = <RandomWalkDeckEntry>[
+      for (final entry in _deck)
+        if (byKey.containsKey(entry.key)) byKey.remove(entry.key)!,
+    ];
+    merged.addAll(entries.where((entry) => byKey.containsKey(entry.key)));
+    return merged;
   }
 
   void _startAudioProgressTimer() {
@@ -1640,7 +1674,9 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                               backgroundCardCount: backgroundCardCount,
                               backgroundCardScale: 0.92,
                               backgroundCardOffset: const Offset(0, 24),
-                              initialIndex: 0,
+                              initialIndex: deck.isEmpty
+                                  ? 0
+                                  : _cursor % deck.length,
                               loop: canLoopCards,
                               isDisabled: !canLoopCards,
                               swipeOptions: const SwipeOptions.symmetric(
@@ -1805,7 +1841,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
       }
 
       final pageBody = deckAsync.when(
-        data: buildDeckBody,
+        data: (_) => buildDeckBody(_deck),
         loading: () => canUseCachedDeck
             ? buildDeckBody(_deck)
             : const Center(child: CircularProgressIndicator()),
