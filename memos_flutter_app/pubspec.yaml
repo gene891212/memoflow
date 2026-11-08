@@ -112,6 +112,7 @@ dependencies:
   bonsoir: ^6.0.2
   pretty_qr_code: ^3.6.0
   charset: ^2.0.1
+  geocoding: ^5.0.1
 
 dev_dependencies:
   flutter_test:

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:memos_flutter_app/data/location/device_location_service.dart';
 import 'package:memos_flutter_app/data/models/location_settings.dart';
 import 'package:memos_flutter_app/data/repositories/location_settings_repository.dart';
 import 'package:memos_flutter_app/features/settings/location_settings_screen.dart';
@@ -12,19 +13,76 @@ import 'package:memos_flutter_app/state/settings/location_settings_provider.dart
 import 'settings_test_harness.dart';
 
 void main() {
-  testWidgets('location settings uses seams and preserves writes', (
+  testWidgets('system provider is the default and asks for no API key', (
     tester,
   ) async {
-    late _FakeLocationSettingsController controller;
-
     await tester.pumpWidget(
       buildSettingsTestApp(
         home: const LocationSettingsScreen(),
         overrides: [
+          locationSettingsProvider.overrideWith(
+            (ref) =>
+                _FakeLocationSettingsController(ref, LocationSettings.defaults),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SettingsInputRow), findsNothing);
+    expect(find.text('System location (no API key)'), findsOneWidget);
+  });
+
+  testWidgets('turning location on asks for permission and reports denial', (
+    tester,
+  ) async {
+    var requests = 0;
+    await tester.pumpWidget(
+      buildSettingsTestApp(
+        home: LocationSettingsScreen(
+          requestLocationPermission: () async {
+            requests++;
+            throw LocationException('permission_denied');
+          },
+        ),
+        overrides: [
+          locationSettingsProvider.overrideWith(
+            (ref) =>
+                _FakeLocationSettingsController(ref, LocationSettings.defaults),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    tester
+        .widget<PlatformSwitch>(find.byType(PlatformSwitch).first)
+        .onChanged
+        ?.call(true);
+    await tester.pump();
+
+    expect(requests, 1);
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('location settings uses seams and preserves writes', (
+    tester,
+  ) async {
+    late _FakeLocationSettingsController controller;
+    var permissionRequests = 0;
+
+    await tester.pumpWidget(
+      buildSettingsTestApp(
+        home: LocationSettingsScreen(
+          requestLocationPermission: () async => permissionRequests++,
+        ),
+        overrides: [
           locationSettingsProvider.overrideWith((ref) {
             controller = _FakeLocationSettingsController(
               ref,
-              LocationSettings.defaults,
+              LocationSettings.defaults.copyWith(
+                provider: LocationServiceProvider.amap,
+              ),
             );
             return controller;
           }),
@@ -49,6 +107,7 @@ void main() {
     );
     enableSwitch.onChanged?.call(true);
     await tester.pump();
+    expect(permissionRequests, 1);
 
     expect(controller.state.enabled, isTrue);
 

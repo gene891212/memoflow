@@ -18,6 +18,7 @@ import 'location_picker_dialog.dart';
 import 'location_picker_i18n.dart';
 import 'location_picker_logger.dart';
 import 'location_picker_sheet.dart';
+import 'system_location_picker.dart';
 
 const _fallbackPickerCenter = CanonicalCoordinate(
   latitude: 39.9042,
@@ -82,6 +83,21 @@ Future<MemoLocation?> showLocationPickerSheetOrDialog({
     'provider_ready',
     context: {'provider': settings.provider.name},
   );
+
+  if (settings.provider == LocationServiceProvider.system) {
+    final result = await showSystemLocationPicker(
+      context: context,
+      adapter: const LocationProviderBundleFactory().create(settings).adapter,
+      settings: settings,
+      useDialog: Platform.isWindows || Platform.isMacOS,
+      initialLocation: initialLocation,
+    );
+    LocationPickerLogger.info(
+      'system_picker_closed',
+      context: {'saved': result != null},
+    );
+    return result;
+  }
 
   CanonicalCoordinate center;
   var initialZoom = _defaultPickerZoom;

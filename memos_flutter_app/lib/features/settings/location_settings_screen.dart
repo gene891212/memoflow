@@ -1,13 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/location/device_location_service.dart';
+import '../../data/logs/log_manager.dart';
 import '../../data/models/location_settings.dart';
 import '../../state/settings/location_settings_provider.dart';
 import '../../i18n/strings.g.dart';
+import '../location_picker/location_picker_i18n.dart';
 import 'settings_ui.dart';
 
+typedef LocationPermissionRequester = Future<void> Function();
+
 class LocationSettingsScreen extends ConsumerStatefulWidget {
-  const LocationSettingsScreen({super.key});
+  const LocationSettingsScreen({super.key, this.requestLocationPermission});
+
+  /// Shows the system permission dialog; throws [LocationException] when the
+  /// user refuses. Defaults to [DeviceLocationService.ensurePermission].
+  final LocationPermissionRequester? requestLocationPermission;
 
   @override
   ConsumerState<LocationSettingsScreen> createState() =>
@@ -60,6 +71,28 @@ class _LocationSettingsScreenState
     setState(() => _dirty = true);
   }
 
+  /// Asks for location permission up front, when the user turns location on
+  /// or picks the system provider, instead of waiting for the first pick.
+  Future<void> _requestPermission() async {
+    final request =
+        widget.requestLocationPermission ??
+        DeviceLocationService().ensurePermission;
+    try {
+      await request();
+    } on LocationException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(localizeLocationPickerError(context, error.code))),
+      );
+    } catch (error, stackTrace) {
+      LogManager.instance.warn(
+        'LocationSettings: permission_request_failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(locationSettingsProvider);
@@ -78,8 +111,10 @@ class _LocationSettingsScreenState
                   .legacy
                   .msg_show_location_metadata_memos_not_configured,
               value: settings.enabled,
-              onChanged: (value) =>
-                  ref.read(locationSettingsProvider.notifier).setEnabled(value),
+              onChanged: (value) {
+                ref.read(locationSettingsProvider.notifier).setEnabled(value);
+                if (value) unawaited(_requestPermission());
+              },
             ),
           ],
         ),
@@ -87,17 +122,20 @@ class _LocationSettingsScreenState
         SettingsSection(
           header: Text(context.t.strings.legacy.msg_provider),
           footer: Text(
-            context
-                .t
-                .strings
-                .legacy
-                .msg_memoflow_uses_system_location_permission_get,
+            settings.provider == LocationServiceProvider.system
+                ? context.t.strings.locationPicker.systemProviderFooter
+                : context
+                      .t
+                      .strings
+                      .legacy
+                      .msg_memoflow_uses_system_location_permission_get,
           ),
           children: [
             SettingsMenuRow<LocationServiceProvider>(
               label: context.t.strings.legacy.msg_provider,
               value: settings.provider,
               values: const [
+                LocationServiceProvider.system,
                 LocationServiceProvider.amap,
                 LocationServiceProvider.baidu,
                 LocationServiceProvider.google,
@@ -106,6 +144,10 @@ class _LocationSettingsScreenState
               onChanged: (value) {
                 _markDirty();
                 ref.read(locationSettingsProvider.notifier).setProvider(value);
+                if (value == LocationServiceProvider.system &&
+                    settings.enabled) {
+                  unawaited(_requestPermission());
+                }
               },
             ),
             if (settings.provider == LocationServiceProvider.amap) ...[
@@ -132,8 +174,8 @@ class _LocationSettingsScreenState
             ],
             if (settings.provider == LocationServiceProvider.baidu)
               SettingsInputRow(
-                label: 'Baidu AK',
-                hint: 'Enter your Baidu AK',
+                label: context.t.strings.locationPicker.baiduKeyLabel,
+                hint: context.t.strings.locationPicker.baiduKeyHint,
                 controller: _baiduWebKeyController,
                 onChanged: (v) {
                   _markDirty();
@@ -142,8 +184,8 @@ class _LocationSettingsScreenState
               ),
             if (settings.provider == LocationServiceProvider.google)
               SettingsInputRow(
-                label: 'Google API Key',
-                hint: 'Enter your Google Maps API Key',
+                label: context.t.strings.locationPicker.googleKeyLabel,
+                hint: context.t.strings.locationPicker.googleKeyHint,
                 controller: _googleApiKeyController,
                 onChanged: (v) {
                   _markDirty();
@@ -169,9 +211,13 @@ class _LocationSettingsScreenState
 
   String _providerLabel(BuildContext context, LocationServiceProvider value) {
     return switch (value) {
+      LocationServiceProvider.system =>
+        context.t.strings.locationPicker.systemProviderLabel,
       LocationServiceProvider.amap => context.t.strings.legacy.msg_amap_web_api,
-      LocationServiceProvider.baidu => 'Baidu Map API',
-      LocationServiceProvider.google => 'Google Maps API',
+      LocationServiceProvider.baidu =>
+        context.t.strings.locationPicker.baiduProviderLabel,
+      LocationServiceProvider.google =>
+        context.t.strings.locationPicker.googleProviderLabel,
     };
   }
 }

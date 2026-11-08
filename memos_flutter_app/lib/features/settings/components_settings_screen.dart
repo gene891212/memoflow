@@ -252,6 +252,7 @@ bool _imageBedConfigured(ImageBedSettings settings) {
 
 bool _locationConfigured(LocationSettings settings) {
   return switch (settings.provider) {
+    LocationServiceProvider.system => true,
     LocationServiceProvider.amap =>
       settings.amapWebKey.trim().isNotEmpty &&
           settings.amapSecurityKey.trim().isNotEmpty,

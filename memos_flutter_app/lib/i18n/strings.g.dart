@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 16685 (2383 per locale)
+/// Strings: 16769 (2395 per locale)
 ///
-/// Built on 2026-11-08 at 17:25 UTC
+/// Built on 2026-11-08 at 17:24 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -382,6 +382,18 @@ class _StringsStringsLocationPickerEn {
 	String get providerMissingBaiduKey => 'Baidu AK is required before selecting a location.';
 	String get providerMissingGoogleKey => 'Google Maps API Key is required before selecting a location.';
 	String get providerUnsupportedPlatform => 'Embedded map picker is only available on Android and Windows.';
+	String get systemProviderLabel => 'System location (no API key)';
+	String get systemProviderFooter => 'MemoFlow gets coordinates with the system location permission and looks up the address with the system geocoder. No API key is needed. Address lookup depends on the device and may not work on every phone; you can always type the place name yourself.';
+	String get systemPlaceName => 'Place name';
+	String get systemPlaceNameHint => 'The name shown on the memo';
+	String get systemRelocate => 'Locate again';
+	String get systemNoAddress => 'The system could not find an address here. You can type a name yourself.';
+	String get baiduProviderLabel => 'Baidu Map API';
+	String get baiduKeyLabel => 'Baidu AK';
+	String get baiduKeyHint => 'Enter your Baidu AK';
+	String get googleProviderLabel => 'Google Maps API';
+	String get googleKeyLabel => 'Google API Key';
+	String get googleKeyHint => 'Enter your Google Maps API Key';
 }
 
 // Path: strings.aiInsight
@@ -1524,7 +1536,7 @@ class _StringsStringsLegacyEn {
 	String get msg_keeping_more_versions_uses_more_storage => 'Keeping more versions uses more storage. Consider cleaning old versions.';
 	String get msg_delete_webhook => 'Delete Webhook';
 	String get msg_prompt => 'Prompt';
-	String get msg_location_precision => 'Location precision';
+	String get msg_location_precision => 'Address detail';
 	String get msg_password_required => 'Password required';
 	String get msg_exit_app => 'Exit app';
 	String get msg_thanks_energy_fully_restored => 'Thanks! Energy fully restored ⚡';
@@ -4123,6 +4135,18 @@ class _StringsStringsLocationPickerDe extends _StringsStringsLocationPickerEn {
 	@override String get providerMissingBaiduKey => 'Vor der Standortauswahl wird der Baidu AK benötigt.';
 	@override String get providerMissingGoogleKey => 'Vor der Standortauswahl wird der Google Maps API Key benötigt.';
 	@override String get providerUnsupportedPlatform => 'Der eingebettete Kartenwähler ist nur auf Android und Windows verfügbar.';
+	@override String get systemProviderLabel => 'Systemstandort (ohne API-Schlüssel)';
+	@override String get systemProviderFooter => 'MemoFlow ermittelt die Koordinaten über die Standortberechtigung des Systems und sucht die Adresse mit dem Geocoder des Systems. Ein API-Schlüssel ist nicht nötig. Die Adresssuche hängt vom Gerät ab und funktioniert nicht auf jedem Telefon; den Ortsnamen kannst du jederzeit selbst eingeben.';
+	@override String get systemPlaceName => 'Ortsname';
+	@override String get systemPlaceNameHint => 'Der Name, der am Memo angezeigt wird';
+	@override String get systemRelocate => 'Erneut orten';
+	@override String get systemNoAddress => 'Das System hat hier keine Adresse gefunden. Du kannst selbst einen Namen eingeben.';
+	@override String get baiduProviderLabel => 'Baidu Map API';
+	@override String get baiduKeyLabel => 'Baidu AK';
+	@override String get baiduKeyHint => 'Baidu AK eingeben';
+	@override String get googleProviderLabel => 'Google Maps API';
+	@override String get googleKeyLabel => 'Google-API-Schlüssel';
+	@override String get googleKeyHint => 'Google-Maps-API-Schlüssel eingeben';
 }
 
 // Path: strings.aiInsight
@@ -5264,7 +5288,7 @@ class _StringsStringsLegacyDe extends _StringsStringsLegacyEn {
 	@override String get msg_keeping_more_versions_uses_more_storage => 'Das Beibehalten mehrerer Versionen benötigt mehr Speicherplatz. Erwäge, alte Versionen zu bereinigen.';
 	@override String get msg_delete_webhook => 'Webhook löschen';
 	@override String get msg_prompt => 'Eingabeaufforderung';
-	@override String get msg_location_precision => 'Standortgenauigkeit';
+	@override String get msg_location_precision => 'Adressdetail';
 	@override String get msg_password_required => 'Passwort erforderlich';
 	@override String get msg_exit_app => 'App beenden';
 	@override String get msg_thanks_energy_fully_restored => 'Danke! Energie vollständig wiederhergestellt ⚡';
@@ -6779,6 +6803,18 @@ class _StringsStringsLocationPickerJa extends _StringsStringsLocationPickerEn {
 	@override String get providerMissingBaiduKey => '位置を選択する前に、Baidu AK の設定が必要です。';
 	@override String get providerMissingGoogleKey => '位置を選択する前に、Google Maps API Key の設定が必要です。';
 	@override String get providerUnsupportedPlatform => '埋め込み地図ピッカーは Android と Windows でのみ利用できます。';
+	@override String get systemProviderLabel => 'システムの位置情報（API キー不要）';
+	@override String get systemProviderFooter => 'MemoFlow はシステムの位置情報権限で座標を取得し、システムのジオコーダーで住所を調べます。API キーは不要です。住所を調べられるかは端末によって異なり、すべてのスマートフォンで使えるとは限りません。場所の名前はいつでも自分で入力できます。';
+	@override String get systemPlaceName => '場所の名前';
+	@override String get systemPlaceNameHint => 'メモに表示される名前';
+	@override String get systemRelocate => '再取得';
+	@override String get systemNoAddress => 'この場所の住所が見つかりませんでした。名前を自分で入力できます。';
+	@override String get baiduProviderLabel => 'Baidu Map API';
+	@override String get baiduKeyLabel => 'Baidu AK';
+	@override String get baiduKeyHint => 'Baidu AK を入力';
+	@override String get googleProviderLabel => 'Google Maps API';
+	@override String get googleKeyLabel => 'Google API キー';
+	@override String get googleKeyHint => 'Google Maps API キーを入力';
 }
 
 // Path: strings.aiInsight
@@ -7919,7 +7955,7 @@ class _StringsStringsLegacyJa extends _StringsStringsLegacyEn {
 	@override String get msg_keeping_more_versions_uses_more_storage => 'より多くのバージョンを保持すると、より多くのストレージを使用します。古いバージョンの整理を検討してください。';
 	@override String get msg_delete_webhook => 'Webhookを削除';
 	@override String get msg_prompt => 'プロンプト';
-	@override String get msg_location_precision => '位置情報の精度';
+	@override String get msg_location_precision => '住所の詳しさ';
 	@override String get msg_password_required => 'パスワードが必要です';
 	@override String get msg_exit_app => 'アプリを終了';
 	@override String get msg_thanks_energy_fully_restored => 'ありがとうございます！エネルギーが完全に回復しました⚡';
@@ -9435,6 +9471,18 @@ class _StringsStringsLocationPickerKo extends _StringsStringsLocationPickerEn {
 	@override String get providerMissingBaiduKey => '위치를 선택하려면 Baidu AK가 필요합니다.';
 	@override String get providerMissingGoogleKey => '위치를 선택하려면 Google 지도 API 키가 필요합니다.';
 	@override String get providerUnsupportedPlatform => '내장된 지도 선택기는 Android 및 Windows에서만 사용할 수 있습니다.';
+	@override String get systemProviderLabel => '시스템 위치 (API 키 불필요)';
+	@override String get systemProviderFooter => 'MemoFlow는 시스템 위치 권한으로 좌표를 얻고 시스템 지오코더로 주소를 찾습니다. API 키가 필요 없습니다. 주소 조회는 기기에 따라 다르며 모든 휴대폰에서 작동하지 않을 수 있습니다. 장소 이름은 언제든 직접 입력할 수 있습니다.';
+	@override String get systemPlaceName => '장소 이름';
+	@override String get systemPlaceNameHint => '메모에 표시될 이름';
+	@override String get systemRelocate => '다시 위치 찾기';
+	@override String get systemNoAddress => '시스템이 이 위치의 주소를 찾지 못했습니다. 이름을 직접 입력할 수 있습니다.';
+	@override String get baiduProviderLabel => 'Baidu Map API';
+	@override String get baiduKeyLabel => 'Baidu AK';
+	@override String get baiduKeyHint => 'Baidu AK를 입력하세요';
+	@override String get googleProviderLabel => 'Google Maps API';
+	@override String get googleKeyLabel => 'Google API 키';
+	@override String get googleKeyHint => 'Google Maps API 키를 입력하세요';
 }
 
 // Path: strings.aiInsight
@@ -10577,7 +10625,7 @@ class _StringsStringsLegacyKo extends _StringsStringsLegacyEn {
 	@override String get msg_keeping_more_versions_uses_more_storage => '더 많은 버전을 유지하면 더 많은 저장용량을 사용합니다. 이전 버전을 정리하는 것이 좋습니다.';
 	@override String get msg_delete_webhook => '웹훅 삭제';
 	@override String get msg_prompt => '즉각적인';
-	@override String get msg_location_precision => '위치 정밀도';
+	@override String get msg_location_precision => '주소 상세 수준';
 	@override String get msg_password_required => '비밀번호가 필요합니다';
 	@override String get msg_exit_app => '앱 종료';
 	@override String get msg_thanks_energy_fully_restored => '감사해요! 에너지가 완전히 회복되었습니다 ⚡';
@@ -12207,6 +12255,18 @@ class _StringsStringsLocationPickerPtBr extends _StringsStringsLocationPickerEn 
 	@override String get providerMissingBaiduKey => 'Baidu AK é necessário antes de selecionar um local.';
 	@override String get providerMissingGoogleKey => 'Mapas Google A chave API é necessária antes de selecionar um local.';
 	@override String get providerUnsupportedPlatform => 'O seletor de mapa incorporado está disponível apenas em Android e Windows.';
+	@override String get systemProviderLabel => 'Localização do sistema (sem chave de API)';
+	@override String get systemProviderFooter => 'O MemoFlow obtém as coordenadas com a permissão de localização do sistema e busca o endereço com o geocodificador do sistema. Não é preciso chave de API. A busca de endereço depende do aparelho e pode não funcionar em todos os celulares; você sempre pode digitar o nome do lugar.';
+	@override String get systemPlaceName => 'Nome do lugar';
+	@override String get systemPlaceNameHint => 'O nome exibido no memo';
+	@override String get systemRelocate => 'Localizar novamente';
+	@override String get systemNoAddress => 'O sistema não encontrou um endereço aqui. Você pode digitar um nome.';
+	@override String get baiduProviderLabel => 'Baidu Map API';
+	@override String get baiduKeyLabel => 'Baidu AK';
+	@override String get baiduKeyHint => 'Digite sua Baidu AK';
+	@override String get googleProviderLabel => 'Google Maps API';
+	@override String get googleKeyLabel => 'Chave de API do Google';
+	@override String get googleKeyHint => 'Digite sua chave de API do Google Maps';
 }
 
 // Path: strings.aiInsight
@@ -13349,7 +13409,7 @@ class _StringsStringsLegacyPtBr extends _StringsStringsLegacyEn {
 	@override String get msg_keeping_more_versions_uses_more_storage => 'Manter mais versões consome mais armazenamento. Considere limpar versões antigas.';
 	@override String get msg_delete_webhook => 'Excluir webhook';
 	@override String get msg_prompt => 'Alerta';
-	@override String get msg_location_precision => 'Precisão de localização';
+	@override String get msg_location_precision => 'Detalhe do endereço';
 	@override String get msg_password_required => 'Senha necessária';
 	@override String get msg_exit_app => 'Sair do aplicativo';
 	@override String get msg_thanks_energy_fully_restored => 'Obrigado! Energia totalmente restaurada ⚡';
@@ -15043,6 +15103,18 @@ class _StringsStringsLocationPickerZhHans extends _StringsStringsLocationPickerE
 	@override String get providerMissingBaiduKey => '选择位置前需要先配置百度地图 AK。';
 	@override String get providerMissingGoogleKey => '选择位置前需要先配置 Google Maps API Key。';
 	@override String get providerUnsupportedPlatform => '嵌入式地图选点仅支持 Android 和 Windows。';
+	@override String get systemProviderLabel => '系统定位（免 API Key）';
+	@override String get systemProviderFooter => '定位将使用系统权限获取经纬度，并通过系统内置的地理编码查询地址，不需要 API Key。能否查到地址取决于设备，不一定每台手机都支持；查不到时也可以自己输入地点名称。';
+	@override String get systemPlaceName => '地点名称';
+	@override String get systemPlaceNameHint => '显示在笔记上的名称';
+	@override String get systemRelocate => '重新定位';
+	@override String get systemNoAddress => '系统查不到这里的地址，可以自己输入名称。';
+	@override String get baiduProviderLabel => '百度地图 API';
+	@override String get baiduKeyLabel => '百度地图 AK';
+	@override String get baiduKeyHint => '请输入百度地图 AK';
+	@override String get googleProviderLabel => 'Google Maps API';
+	@override String get googleKeyLabel => 'Google API Key';
+	@override String get googleKeyHint => '请输入 Google Maps API Key';
 }
 
 // Path: strings.aiInsight
@@ -16182,7 +16254,7 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_keeping_more_versions_uses_more_storage => '增加保留数量会占用更多存储空间，建议定期清理旧版本。';
 	@override String get msg_delete_webhook => '删除网络回调';
 	@override String get msg_prompt => '提示词 (Prompt)';
-	@override String get msg_location_precision => '定位精度';
+	@override String get msg_location_precision => '地址详细程度';
 	@override String get msg_password_required => '需要密码';
 	@override String get msg_exit_app => '退出应用';
 	@override String get msg_thanks_energy_fully_restored => '收到心意！能量已充满 ⚡';
@@ -18848,6 +18920,18 @@ class _StringsStringsLocationPickerZhHantTw extends _StringsStringsLocationPicke
 	@override String get providerMissingBaiduKey => '選擇位置前需要先設定百度地圖 AK。';
 	@override String get providerMissingGoogleKey => '選擇位置前需要先設定 Google Maps API Key。';
 	@override String get providerUnsupportedPlatform => '嵌入式地圖選點僅支援 Android 和 Windows。';
+	@override String get systemProviderLabel => '系統定位（免 API Key）';
+	@override String get systemProviderFooter => '定位將使用系統權限取得經緯度，並透過系統內建的地理編碼查詢地址，不需要 API Key。能否查到地址取決於裝置，不一定每支手機都支援；查不到時也可以自己輸入地點名稱。';
+	@override String get systemPlaceName => '地點名稱';
+	@override String get systemPlaceNameHint => '顯示在筆記上的名稱';
+	@override String get systemRelocate => '重新定位';
+	@override String get systemNoAddress => '系統查不到這裡的地址，可以自己輸入名稱。';
+	@override String get baiduProviderLabel => '百度地圖 API';
+	@override String get baiduKeyLabel => '百度地圖 AK';
+	@override String get baiduKeyHint => '請輸入百度地圖 AK';
+	@override String get googleProviderLabel => 'Google Maps API';
+	@override String get googleKeyLabel => 'Google API Key';
+	@override String get googleKeyHint => '請輸入 Google Maps API Key';
 }
 
 // Path: strings.aiInsight
@@ -19986,7 +20070,7 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_keeping_more_versions_uses_more_storage => '增加保留數量會佔用更多儲存空間，建議定期清理舊版本。';
 	@override String get msg_delete_webhook => '刪除網路回呼';
 	@override String get msg_prompt => '提示詞 (Prompt)';
-	@override String get msg_location_precision => '定位精度';
+	@override String get msg_location_precision => '地址詳細程度';
 	@override String get msg_password_required => '需要密碼';
 	@override String get msg_exit_app => '退出應用';
 	@override String get msg_thanks_energy_fully_restored => '收到心意！能量已充滿 ⚡';
@@ -22597,6 +22681,18 @@ extension on Translations {
 			case 'strings.locationPicker.providerMissingBaiduKey': return 'Baidu AK is required before selecting a location.';
 			case 'strings.locationPicker.providerMissingGoogleKey': return 'Google Maps API Key is required before selecting a location.';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return 'Embedded map picker is only available on Android and Windows.';
+			case 'strings.locationPicker.systemProviderLabel': return 'System location (no API key)';
+			case 'strings.locationPicker.systemProviderFooter': return 'MemoFlow gets coordinates with the system location permission and looks up the address with the system geocoder. No API key is needed. Address lookup depends on the device and may not work on every phone; you can always type the place name yourself.';
+			case 'strings.locationPicker.systemPlaceName': return 'Place name';
+			case 'strings.locationPicker.systemPlaceNameHint': return 'The name shown on the memo';
+			case 'strings.locationPicker.systemRelocate': return 'Locate again';
+			case 'strings.locationPicker.systemNoAddress': return 'The system could not find an address here. You can type a name yourself.';
+			case 'strings.locationPicker.baiduProviderLabel': return 'Baidu Map API';
+			case 'strings.locationPicker.baiduKeyLabel': return 'Baidu AK';
+			case 'strings.locationPicker.baiduKeyHint': return 'Enter your Baidu AK';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Google API Key';
+			case 'strings.locationPicker.googleKeyHint': return 'Enter your Google Maps API Key';
 			case 'strings.aiInsight.title': return 'AI Insight';
 			case 'strings.aiInsight.subtitle': return 'Let AI help you understand your notes from different angles.';
 			case 'strings.aiInsight.settingsTitle': return 'AI Analysis Settings';
@@ -23767,7 +23863,7 @@ extension on Translations {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return 'Keeping more versions uses more storage. Consider cleaning old versions.';
 			case 'strings.legacy.msg_delete_webhook': return 'Delete Webhook';
 			case 'strings.legacy.msg_prompt': return 'Prompt';
-			case 'strings.legacy.msg_location_precision': return 'Location precision';
+			case 'strings.legacy.msg_location_precision': return 'Address detail';
 			case 'strings.legacy.msg_password_required': return 'Password required';
 			case 'strings.legacy.msg_exit_app': return 'Exit app';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return 'Thanks! Energy fully restored ⚡';
@@ -25342,6 +25438,18 @@ extension on _StringsDe {
 			case 'strings.locationPicker.providerMissingBaiduKey': return 'Vor der Standortauswahl wird der Baidu AK benötigt.';
 			case 'strings.locationPicker.providerMissingGoogleKey': return 'Vor der Standortauswahl wird der Google Maps API Key benötigt.';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return 'Der eingebettete Kartenwähler ist nur auf Android und Windows verfügbar.';
+			case 'strings.locationPicker.systemProviderLabel': return 'Systemstandort (ohne API-Schlüssel)';
+			case 'strings.locationPicker.systemProviderFooter': return 'MemoFlow ermittelt die Koordinaten über die Standortberechtigung des Systems und sucht die Adresse mit dem Geocoder des Systems. Ein API-Schlüssel ist nicht nötig. Die Adresssuche hängt vom Gerät ab und funktioniert nicht auf jedem Telefon; den Ortsnamen kannst du jederzeit selbst eingeben.';
+			case 'strings.locationPicker.systemPlaceName': return 'Ortsname';
+			case 'strings.locationPicker.systemPlaceNameHint': return 'Der Name, der am Memo angezeigt wird';
+			case 'strings.locationPicker.systemRelocate': return 'Erneut orten';
+			case 'strings.locationPicker.systemNoAddress': return 'Das System hat hier keine Adresse gefunden. Du kannst selbst einen Namen eingeben.';
+			case 'strings.locationPicker.baiduProviderLabel': return 'Baidu Map API';
+			case 'strings.locationPicker.baiduKeyLabel': return 'Baidu AK';
+			case 'strings.locationPicker.baiduKeyHint': return 'Baidu AK eingeben';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Google-API-Schlüssel';
+			case 'strings.locationPicker.googleKeyHint': return 'Google-Maps-API-Schlüssel eingeben';
 			case 'strings.aiInsight.cards.actionExtraction.description': return 'Verwandeln Sie Reflexionen in konkrete naechste Schritte, die Sie ausprobieren, testen oder weiterverfolgen koennen.';
 			case 'strings.aiInsight.cards.actionExtraction.title': return 'Handlungsableitung';
 			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return 'Erkennen Sie uebersehene Signale oder subtile Muster, die beim Schreiben leicht untergehen.';
@@ -26495,7 +26603,7 @@ extension on _StringsDe {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return 'Das Beibehalten mehrerer Versionen benötigt mehr Speicherplatz. Erwäge, alte Versionen zu bereinigen.';
 			case 'strings.legacy.msg_delete_webhook': return 'Webhook löschen';
 			case 'strings.legacy.msg_prompt': return 'Eingabeaufforderung';
-			case 'strings.legacy.msg_location_precision': return 'Standortgenauigkeit';
+			case 'strings.legacy.msg_location_precision': return 'Adressdetail';
 			case 'strings.legacy.msg_password_required': return 'Passwort erforderlich';
 			case 'strings.legacy.msg_exit_app': return 'App beenden';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return 'Danke! Energie vollständig wiederhergestellt ⚡';
@@ -27408,6 +27516,18 @@ extension on _StringsJa {
 			case 'strings.locationPicker.providerMissingBaiduKey': return '位置を選択する前に、Baidu AK の設定が必要です。';
 			case 'strings.locationPicker.providerMissingGoogleKey': return '位置を選択する前に、Google Maps API Key の設定が必要です。';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return '埋め込み地図ピッカーは Android と Windows でのみ利用できます。';
+			case 'strings.locationPicker.systemProviderLabel': return 'システムの位置情報（API キー不要）';
+			case 'strings.locationPicker.systemProviderFooter': return 'MemoFlow はシステムの位置情報権限で座標を取得し、システムのジオコーダーで住所を調べます。API キーは不要です。住所を調べられるかは端末によって異なり、すべてのスマートフォンで使えるとは限りません。場所の名前はいつでも自分で入力できます。';
+			case 'strings.locationPicker.systemPlaceName': return '場所の名前';
+			case 'strings.locationPicker.systemPlaceNameHint': return 'メモに表示される名前';
+			case 'strings.locationPicker.systemRelocate': return '再取得';
+			case 'strings.locationPicker.systemNoAddress': return 'この場所の住所が見つかりませんでした。名前を自分で入力できます。';
+			case 'strings.locationPicker.baiduProviderLabel': return 'Baidu Map API';
+			case 'strings.locationPicker.baiduKeyLabel': return 'Baidu AK';
+			case 'strings.locationPicker.baiduKeyHint': return 'Baidu AK を入力';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Google API キー';
+			case 'strings.locationPicker.googleKeyHint': return 'Google Maps API キーを入力';
 			case 'strings.aiInsight.title': return 'AI要約';
 			case 'strings.aiInsight.subtitle': return 'AI があなたの記録をさまざまな角度から読み解くのを手伝います';
 			case 'strings.aiInsight.settingsTitle': return 'AI分析設定';
@@ -28560,7 +28680,7 @@ extension on _StringsJa {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return 'より多くのバージョンを保持すると、より多くのストレージを使用します。古いバージョンの整理を検討してください。';
 			case 'strings.legacy.msg_delete_webhook': return 'Webhookを削除';
 			case 'strings.legacy.msg_prompt': return 'プロンプト';
-			case 'strings.legacy.msg_location_precision': return '位置情報の精度';
+			case 'strings.legacy.msg_location_precision': return '住所の詳しさ';
 			case 'strings.legacy.msg_password_required': return 'パスワードが必要です';
 			case 'strings.legacy.msg_exit_app': return 'アプリを終了';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return 'ありがとうございます！エネルギーが完全に回復しました⚡';
@@ -29474,6 +29594,18 @@ extension on _StringsKo {
 			case 'strings.locationPicker.providerMissingBaiduKey': return '위치를 선택하려면 Baidu AK가 필요합니다.';
 			case 'strings.locationPicker.providerMissingGoogleKey': return '위치를 선택하려면 Google 지도 API 키가 필요합니다.';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return '내장된 지도 선택기는 Android 및 Windows에서만 사용할 수 있습니다.';
+			case 'strings.locationPicker.systemProviderLabel': return '시스템 위치 (API 키 불필요)';
+			case 'strings.locationPicker.systemProviderFooter': return 'MemoFlow는 시스템 위치 권한으로 좌표를 얻고 시스템 지오코더로 주소를 찾습니다. API 키가 필요 없습니다. 주소 조회는 기기에 따라 다르며 모든 휴대폰에서 작동하지 않을 수 있습니다. 장소 이름은 언제든 직접 입력할 수 있습니다.';
+			case 'strings.locationPicker.systemPlaceName': return '장소 이름';
+			case 'strings.locationPicker.systemPlaceNameHint': return '메모에 표시될 이름';
+			case 'strings.locationPicker.systemRelocate': return '다시 위치 찾기';
+			case 'strings.locationPicker.systemNoAddress': return '시스템이 이 위치의 주소를 찾지 못했습니다. 이름을 직접 입력할 수 있습니다.';
+			case 'strings.locationPicker.baiduProviderLabel': return 'Baidu Map API';
+			case 'strings.locationPicker.baiduKeyLabel': return 'Baidu AK';
+			case 'strings.locationPicker.baiduKeyHint': return 'Baidu AK를 입력하세요';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Google API 키';
+			case 'strings.locationPicker.googleKeyHint': return 'Google Maps API 키를 입력하세요';
 			case 'strings.aiInsight.title': return 'AI 요약';
 			case 'strings.aiInsight.subtitle': return 'AI는 다양한 각도에서 메모를 이해할 수 있도록 도와드립니다.';
 			case 'strings.aiInsight.settingsTitle': return 'AI 분석 설정';
@@ -30643,7 +30775,7 @@ extension on _StringsKo {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return '더 많은 버전을 유지하면 더 많은 저장용량을 사용합니다. 이전 버전을 정리하는 것이 좋습니다.';
 			case 'strings.legacy.msg_delete_webhook': return '웹훅 삭제';
 			case 'strings.legacy.msg_prompt': return '즉각적인';
-			case 'strings.legacy.msg_location_precision': return '위치 정밀도';
+			case 'strings.legacy.msg_location_precision': return '주소 상세 수준';
 			case 'strings.legacy.msg_password_required': return '비밀번호가 필요합니다';
 			case 'strings.legacy.msg_exit_app': return '앱 종료';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return '감사해요! 에너지가 완전히 회복되었습니다 ⚡';
@@ -31646,6 +31778,18 @@ extension on _StringsPtBr {
 			case 'strings.locationPicker.providerMissingBaiduKey': return 'Baidu AK é necessário antes de selecionar um local.';
 			case 'strings.locationPicker.providerMissingGoogleKey': return 'Mapas Google A chave API é necessária antes de selecionar um local.';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return 'O seletor de mapa incorporado está disponível apenas em Android e Windows.';
+			case 'strings.locationPicker.systemProviderLabel': return 'Localização do sistema (sem chave de API)';
+			case 'strings.locationPicker.systemProviderFooter': return 'O MemoFlow obtém as coordenadas com a permissão de localização do sistema e busca o endereço com o geocodificador do sistema. Não é preciso chave de API. A busca de endereço depende do aparelho e pode não funcionar em todos os celulares; você sempre pode digitar o nome do lugar.';
+			case 'strings.locationPicker.systemPlaceName': return 'Nome do lugar';
+			case 'strings.locationPicker.systemPlaceNameHint': return 'O nome exibido no memo';
+			case 'strings.locationPicker.systemRelocate': return 'Localizar novamente';
+			case 'strings.locationPicker.systemNoAddress': return 'O sistema não encontrou um endereço aqui. Você pode digitar um nome.';
+			case 'strings.locationPicker.baiduProviderLabel': return 'Baidu Map API';
+			case 'strings.locationPicker.baiduKeyLabel': return 'Baidu AK';
+			case 'strings.locationPicker.baiduKeyHint': return 'Digite sua Baidu AK';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Chave de API do Google';
+			case 'strings.locationPicker.googleKeyHint': return 'Digite sua chave de API do Google Maps';
 			case 'strings.aiInsight.title': return 'Resumo AI';
 			case 'strings.aiInsight.subtitle': return 'Deixe o AI ajudá-lo a entender suas anotações de diferentes ângulos.';
 			case 'strings.aiInsight.settingsTitle': return 'Configurações de análise AI';
@@ -32815,7 +32959,7 @@ extension on _StringsPtBr {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return 'Manter mais versões consome mais armazenamento. Considere limpar versões antigas.';
 			case 'strings.legacy.msg_delete_webhook': return 'Excluir webhook';
 			case 'strings.legacy.msg_prompt': return 'Alerta';
-			case 'strings.legacy.msg_location_precision': return 'Precisão de localização';
+			case 'strings.legacy.msg_location_precision': return 'Detalhe do endereço';
 			case 'strings.legacy.msg_password_required': return 'Senha necessária';
 			case 'strings.legacy.msg_exit_app': return 'Sair do aplicativo';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return 'Obrigado! Energia totalmente restaurada ⚡';
@@ -33828,6 +33972,18 @@ extension on _StringsZhHans {
 			case 'strings.locationPicker.providerMissingBaiduKey': return '选择位置前需要先配置百度地图 AK。';
 			case 'strings.locationPicker.providerMissingGoogleKey': return '选择位置前需要先配置 Google Maps API Key。';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return '嵌入式地图选点仅支持 Android 和 Windows。';
+			case 'strings.locationPicker.systemProviderLabel': return '系统定位（免 API Key）';
+			case 'strings.locationPicker.systemProviderFooter': return '定位将使用系统权限获取经纬度，并通过系统内置的地理编码查询地址，不需要 API Key。能否查到地址取决于设备，不一定每台手机都支持；查不到时也可以自己输入地点名称。';
+			case 'strings.locationPicker.systemPlaceName': return '地点名称';
+			case 'strings.locationPicker.systemPlaceNameHint': return '显示在笔记上的名称';
+			case 'strings.locationPicker.systemRelocate': return '重新定位';
+			case 'strings.locationPicker.systemNoAddress': return '系统查不到这里的地址，可以自己输入名称。';
+			case 'strings.locationPicker.baiduProviderLabel': return '百度地图 API';
+			case 'strings.locationPicker.baiduKeyLabel': return '百度地图 AK';
+			case 'strings.locationPicker.baiduKeyHint': return '请输入百度地图 AK';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Google API Key';
+			case 'strings.locationPicker.googleKeyHint': return '请输入 Google Maps API Key';
 			case 'strings.aiInsight.title': return 'AI 总结';
 			case 'strings.aiInsight.subtitle': return '让 AI 帮你从不同角度理解你的记录';
 			case 'strings.aiInsight.settingsTitle': return 'AI 分析设置';
@@ -34995,7 +35151,7 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return '增加保留数量会占用更多存储空间，建议定期清理旧版本。';
 			case 'strings.legacy.msg_delete_webhook': return '删除网络回调';
 			case 'strings.legacy.msg_prompt': return '提示词 (Prompt)';
-			case 'strings.legacy.msg_location_precision': return '定位精度';
+			case 'strings.legacy.msg_location_precision': return '地址详细程度';
 			case 'strings.legacy.msg_password_required': return '需要密码';
 			case 'strings.legacy.msg_exit_app': return '退出应用';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return '收到心意！能量已充满 ⚡';
@@ -36583,6 +36739,18 @@ extension on _StringsZhHantTw {
 			case 'strings.locationPicker.providerMissingBaiduKey': return '選擇位置前需要先設定百度地圖 AK。';
 			case 'strings.locationPicker.providerMissingGoogleKey': return '選擇位置前需要先設定 Google Maps API Key。';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return '嵌入式地圖選點僅支援 Android 和 Windows。';
+			case 'strings.locationPicker.systemProviderLabel': return '系統定位（免 API Key）';
+			case 'strings.locationPicker.systemProviderFooter': return '定位將使用系統權限取得經緯度，並透過系統內建的地理編碼查詢地址，不需要 API Key。能否查到地址取決於裝置，不一定每支手機都支援；查不到時也可以自己輸入地點名稱。';
+			case 'strings.locationPicker.systemPlaceName': return '地點名稱';
+			case 'strings.locationPicker.systemPlaceNameHint': return '顯示在筆記上的名稱';
+			case 'strings.locationPicker.systemRelocate': return '重新定位';
+			case 'strings.locationPicker.systemNoAddress': return '系統查不到這裡的地址，可以自己輸入名稱。';
+			case 'strings.locationPicker.baiduProviderLabel': return '百度地圖 API';
+			case 'strings.locationPicker.baiduKeyLabel': return '百度地圖 AK';
+			case 'strings.locationPicker.baiduKeyHint': return '請輸入百度地圖 AK';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Google API Key';
+			case 'strings.locationPicker.googleKeyHint': return '請輸入 Google Maps API Key';
 			case 'strings.aiInsight.cards.actionExtraction.description': return '從筆記裡整理出可以去做的事。';
 			case 'strings.aiInsight.cards.actionExtraction.title': return '行動提煉';
 			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return '找出容易被忽略的細節和模式。';
@@ -37749,7 +37917,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return '增加保留數量會佔用更多儲存空間，建議定期清理舊版本。';
 			case 'strings.legacy.msg_delete_webhook': return '刪除網路回呼';
 			case 'strings.legacy.msg_prompt': return '提示詞 (Prompt)';
-			case 'strings.legacy.msg_location_precision': return '定位精度';
+			case 'strings.legacy.msg_location_precision': return '地址詳細程度';
 			case 'strings.legacy.msg_password_required': return '需要密碼';
 			case 'strings.legacy.msg_exit_app': return '退出應用';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return '收到心意！能量已充滿 ⚡';

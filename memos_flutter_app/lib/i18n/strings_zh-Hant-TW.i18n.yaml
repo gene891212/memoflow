@@ -213,6 +213,18 @@ locationPicker:
   providerMissingBaiduKey: "選擇位置前需要先設定百度地圖 AK。"
   providerMissingGoogleKey: "選擇位置前需要先設定 Google Maps API Key。"
   providerUnsupportedPlatform: "嵌入式地圖選點僅支援 Android 和 Windows。"
+  systemProviderLabel: "系統定位（免 API Key）"
+  systemProviderFooter: "定位將使用系統權限取得經緯度，並透過系統內建的地理編碼查詢地址，不需要 API Key。能否查到地址取決於裝置，不一定每支手機都支援；查不到時也可以自己輸入地點名稱。"
+  systemPlaceName: "地點名稱"
+  systemPlaceNameHint: "顯示在筆記上的名稱"
+  systemRelocate: "重新定位"
+  systemNoAddress: "系統查不到這裡的地址，可以自己輸入名稱。"
+  baiduProviderLabel: "百度地圖 API"
+  baiduKeyLabel: "百度地圖 AK"
+  baiduKeyHint: "請輸入百度地圖 AK"
+  googleProviderLabel: "Google Maps API"
+  googleKeyLabel: "Google API Key"
+  googleKeyHint: "請輸入 Google Maps API Key"
 
 aiInsight:
   cards:
@@ -1399,7 +1411,7 @@ legacy:
   msg_keeping_more_versions_uses_more_storage: "增加保留數量會佔用更多儲存空間，建議定期清理舊版本。"
   msg_delete_webhook: "刪除網路回呼"
   msg_prompt: "提示詞 (Prompt)"
-  msg_location_precision: "定位精度"
+  msg_location_precision: "地址詳細程度"
   msg_password_required: "需要密碼"
   msg_exit_app: "退出應用"
   msg_thanks_energy_fully_restored: "收到心意！能量已充滿 ⚡"

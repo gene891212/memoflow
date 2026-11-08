@@ -1,6 +1,8 @@
 enum LocationPrecision { province, city, district, street }
 
-enum LocationServiceProvider { amap, baidu, google }
+/// `system` uses the OS geocoder and needs no API key; the others are web map
+/// services that need the user's own key.
+enum LocationServiceProvider { system, amap, baidu, google }
 
 const _locationPrecisionKeys = <LocationPrecision, String>{
   LocationPrecision.province: 'province',
@@ -17,12 +19,14 @@ const _locationPrecisionValues = <String, LocationPrecision>{
 };
 
 const _locationServiceProviderKeys = <LocationServiceProvider, String>{
+  LocationServiceProvider.system: 'system',
   LocationServiceProvider.amap: 'amap',
   LocationServiceProvider.baidu: 'baidu',
   LocationServiceProvider.google: 'google',
 };
 
 const _locationServiceProviderValues = <String, LocationServiceProvider>{
+  'system': LocationServiceProvider.system,
   'amap': LocationServiceProvider.amap,
   'baidu': LocationServiceProvider.baidu,
   'google': LocationServiceProvider.google,
@@ -35,15 +39,15 @@ LocationPrecision parseLocationPrecision(String? raw) {
 }
 
 LocationServiceProvider parseLocationServiceProvider(String? raw) {
-  if (raw == null) return LocationServiceProvider.amap;
+  if (raw == null) return LocationServiceProvider.system;
   final key = raw.trim().toLowerCase();
-  return _locationServiceProviderValues[key] ?? LocationServiceProvider.amap;
+  return _locationServiceProviderValues[key] ?? LocationServiceProvider.system;
 }
 
 class LocationSettings {
   static const defaults = LocationSettings(
     enabled: false,
-    provider: LocationServiceProvider.amap,
+    provider: LocationServiceProvider.system,
     amapWebKey: '',
     amapSecurityKey: '',
     baiduWebKey: '',

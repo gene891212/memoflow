@@ -8,6 +8,8 @@ import '../logs/network_log_buffer.dart';
 import '../logs/network_log_store.dart';
 import '../models/location_settings.dart';
 import 'amap_geocoder.dart';
+import 'models/canonical_coordinate.dart';
+import 'providers/system_location_provider_adapter.dart';
 
 class LocationGeocoder {
   LocationGeocoder({
@@ -34,6 +36,7 @@ class LocationGeocoder {
          logManager: logManager,
        );
 
+  final SystemLocationProviderAdapter _system = SystemLocationProviderAdapter();
   final AmapGeocoder _amap;
   final _BaiduGeocoder _baidu;
   final _GoogleGeocoder _google;
@@ -44,6 +47,14 @@ class LocationGeocoder {
     required LocationSettings settings,
   }) async {
     switch (settings.provider) {
+      case LocationServiceProvider.system:
+        return _system.reverseGeocode(
+          coordinate: CanonicalCoordinate(
+            latitude: latitude,
+            longitude: longitude,
+          ),
+          settings: settings,
+        );
       case LocationServiceProvider.amap:
         final apiKey = settings.amapWebKey.trim();
         if (apiKey.isEmpty) return null;
