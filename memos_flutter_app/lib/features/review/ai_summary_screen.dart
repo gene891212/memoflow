@@ -884,8 +884,11 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
                       child: Container(color: bg.withValues(alpha: 0.9)),
                     ),
                   )),
+      // The divider belongs to the desktop title bar; on a phone no other
+      // top-level page draws a line under its app bar.
       bottom:
           isReport ||
+              !useDesktopSidePane ||
               !shouldRenderDesktopTopLevelToolbarDivider(
                 platform: desktopPlatform,
                 navigationMode: desktopNavigationMode,
