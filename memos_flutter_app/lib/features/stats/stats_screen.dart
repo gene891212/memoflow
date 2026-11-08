@@ -16,6 +16,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/app_localization.dart';
 import '../../core/memoflow_palette.dart';
+import '../../core/memoflow_surfaces.dart';
 import '../../core/top_toast.dart';
 import '../../data/models/app_preferences.dart';
 import '../../data/models/local_memo.dart';
@@ -102,6 +103,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   late DateTime _selectedMonth;
   DateTime? _selectedDay;
   _StatsScreenView _selectedView = _StatsScreenView.data;
+  // The in-page title only renders while capturing the share poster; on
+  // screen the app bar already shows the page name.
+  bool _capturingPoster = false;
   final _posterBoundaryKey = GlobalKey();
   final ValueNotifier<Duration> _idleAudioPosition = ValueNotifier(
     Duration.zero,
@@ -341,6 +345,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   }
 
   Future<XFile?> _capturePosterFile() async {
+    setState(() => _capturingPoster = true);
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return null;
+      return await _renderPosterFile();
+    } finally {
+      if (mounted) setState(() => _capturingPoster = false);
+    }
+  }
+
+  Future<XFile?> _renderPosterFile() async {
     final boundary = _posterBoundaryKey.currentContext?.findRenderObject();
     if (boundary is! RenderRepaintBoundary) {
       showTopToast(context, context.t.strings.legacy.msg_poster_not_ready_yet);
@@ -522,10 +537,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final headerChildren = <Widget>[
       if (showContentTitle) ...[
         Text(
-          context.t.strings.legacy.msg_memo_stats,
+          context.t.strings.legacy.msg_monthly_stats,
           style: TextStyle(
             fontSize: 22,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: textMain,
           ),
         ),
@@ -595,7 +610,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         card: card,
                         textMain: textMain,
                         textMuted: textMuted,
-                        title: '\u5e74\u5ea6\u7b14\u8bb0\u70ed\u529b\u56fe',
+                        title: context.t.strings.legacy.msg_activity_heatmap,
                         dailyCounts: lastYear,
                         isDark: isDark,
                         compact: false,
@@ -678,7 +693,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           card: card,
           textMain: textMain,
           textMuted: textMuted,
-          title: '\u5e74\u5ea6\u7b14\u8bb0\u70ed\u529b\u56fe',
+          title: context.t.strings.legacy.msg_activity_heatmap,
           dailyCounts: lastYear,
           isDark: isDark,
         ),
@@ -743,10 +758,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final headerChildren = <Widget>[
       if (showContentTitle) ...[
         Text(
-          context.t.strings.legacy.msg_memo_stats,
+          context.t.strings.legacy.msg_monthly_stats,
           style: TextStyle(
             fontSize: 22,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: textMain,
           ),
         ),
@@ -870,14 +885,14 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                             'MemoFlow',
                             style: TextStyle(
                               fontSize: 24,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                               color: textMain,
                               letterSpacing: 0.2,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            context.t.strings.legacy.msg_memo_stats,
+                            context.t.strings.legacy.msg_monthly_stats,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -1154,7 +1169,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   card: card,
                   textMain: textMain,
                   textMuted: textMuted,
-                  showContentTitle: !embedded,
+                  showContentTitle: !embedded && _capturingPoster,
                 );
               }
               return _buildDataStatsContent(
@@ -1175,7 +1190,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 textMain: textMain,
                 textMuted: textMuted,
                 isDark: isDark,
-                showContentTitle: !embedded,
+                showContentTitle: !embedded && _capturingPoster,
               );
             },
           ),
@@ -1210,19 +1225,20 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   ),
                   Expanded(
                     child: Text(
-                      context.t.strings.legacy.msg_memo_stats,
+                      context.t.strings.legacy.msg_monthly_stats,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: textMain,
                       ),
                     ),
                   ),
-                  TextButton(
+                  IconButton(
+                    tooltip: context.t.strings.legacy.msg_share,
+                    icon: Icon(PlatformIcons.share),
                     onPressed: shareStats,
-                    child: Text(context.t.strings.legacy.msg_share),
                   ),
                 ],
               ),
@@ -1242,7 +1258,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       child: PlatformPage(
         backgroundColor: bg,
         desktopWindowChromeSafeArea: true,
-        title: const Text('MemoFlow'),
+        title: Text(context.t.strings.legacy.msg_monthly_stats),
         leading: widget.showBackButton
             ? IconButton(
                 tooltip: context.t.strings.legacy.msg_back,
@@ -1251,16 +1267,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               )
             : null,
         actions: [
-          TextButton(
+          IconButton(
+            tooltip: context.t.strings.legacy.msg_share,
+            icon: Icon(PlatformIcons.share),
             onPressed: shareStats,
-            child: Text(
-              context.t.strings.legacy.msg_share,
-              style: TextStyle(
-                color: MemoFlowPalette.primary.withValues(
-                  alpha: isDark ? 0.9 : 1.0,
-                ),
-              ),
-            ),
           ),
         ],
         body: statsBody,
@@ -1396,7 +1406,7 @@ class _CalendarMonthCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 24,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: textMain,
             ),
           ),
@@ -1728,7 +1738,9 @@ class _CalendarSelectedDayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final countLabel = memoCount == null
         ? context.t.strings.stats.loading
-        : context.t.strings.stats.memoCountLabel(count: _formatNumber(memoCount!));
+        : context.t.strings.stats.memoCountLabel(
+            count: _formatNumber(memoCount!),
+          );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 0, 2, 2),
@@ -1741,7 +1753,7 @@ class _CalendarSelectedDayHeader extends StatelessWidget {
             _formatSelectedDayTitle(context, selectedDay),
             style: TextStyle(
               fontSize: 17,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: textMain,
             ),
           ),
@@ -1894,23 +1906,9 @@ class _MonthStatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                  color: Colors.black.withValues(alpha: 0.06),
-                ),
-              ],
-      ),
+      decoration: memoFlowCardDecoration(context, color: card),
       child: Column(
         children: [
           Row(
@@ -2197,7 +2195,7 @@ class _Metric extends StatelessWidget {
           value,
           style: TextStyle(
             fontSize: big ? 26 : 22,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
             color: textMain,
             letterSpacing: -0.2,
           ),
@@ -2340,19 +2338,7 @@ class _HeatmapCardState extends State<_HeatmapCard> {
 
     return Container(
       padding: EdgeInsets.all(widget.compact ? 10 : 12),
-      decoration: BoxDecoration(
-        color: widget.card,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: widget.isDark
-            ? null
-            : [
-                BoxShadow(
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                  color: Colors.black.withValues(alpha: 0.06),
-                ),
-              ],
-      ),
+      decoration: memoFlowCardDecoration(context, color: widget.card),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final hasBoundedHeight = constraints.maxHeight.isFinite;
@@ -2365,7 +2351,7 @@ class _HeatmapCardState extends State<_HeatmapCard> {
                       widget.title,
                       style: TextStyle(
                         fontSize: titleSize,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: widget.textMain,
                       ),
                     ),
@@ -2580,8 +2566,11 @@ class _YearHeatmap extends StatelessWidget {
           );
           if (!inRange) return cell;
 
-          final tooltip =
-              '${DateFormat('yyyy-MM-dd').format(day)}  ${_formatNumber(count)}\u6761\u7b14\u8bb0';
+          final tooltip = _buildCalendarDayTooltip(
+            context,
+            day: day,
+            count: count,
+          );
           return Tooltip(
             message: tooltip,
             waitDuration: const Duration(milliseconds: 250),
@@ -2647,19 +2636,7 @@ class _MiniStatCard extends StatelessWidget {
         : Color.lerp(card, Colors.white, 0.35) ?? card;
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: cardSurface,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                  color: Colors.black.withValues(alpha: 0.06),
-                ),
-              ],
-      ),
+      decoration: memoFlowCardDecoration(context, color: cardSurface),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2671,7 +2648,7 @@ class _MiniStatCard extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: textMuted,
                 ),
               ),
@@ -2682,7 +2659,7 @@ class _MiniStatCard extends StatelessWidget {
             value,
             style: TextStyle(
               fontSize: 22,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: textMain,
             ),
           ),
@@ -2721,14 +2698,13 @@ class _MonthlyOverviewCardNew extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final titleChild = Text(
       title,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontSize: 18,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         color: textMain,
       ),
     );
@@ -2739,19 +2715,7 @@ class _MonthlyOverviewCardNew extends StatelessWidget {
     );
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                  color: Colors.black.withValues(alpha: 0.06),
-                ),
-              ],
-      ),
+      decoration: memoFlowCardDecoration(context, color: card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2867,7 +2831,7 @@ class _MetricKVNew extends StatelessWidget {
                       text: numberText,
                       style: TextStyle(
                         fontSize: 42,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                         color: textMain,
                         height: 1,
                       ),
@@ -2887,7 +2851,7 @@ class _MetricKVNew extends StatelessWidget {
                 value,
                 style: TextStyle(
                   fontSize: 42,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: textMain,
                   height: 1,
                 ),
@@ -2941,19 +2905,7 @@ class _DailyTrendCardNew extends StatelessWidget {
         : averageCount.toStringAsFixed(1);
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                  color: Colors.black.withValues(alpha: 0.06),
-                ),
-              ],
-      ),
+      decoration: memoFlowCardDecoration(context, color: card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2966,7 +2918,7 @@ class _DailyTrendCardNew extends StatelessWidget {
                 context.t.strings.legacy.msg_daily_memo_trend,
                 style: TextStyle(
                   fontSize: 18,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: textMain,
                 ),
               ),
@@ -3162,19 +3114,7 @@ class _AnnualInsightsCardNew extends StatelessWidget {
 
         return Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: card,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                      color: Colors.black.withValues(alpha: 0.06),
-                    ),
-                  ],
-          ),
+          decoration: memoFlowCardDecoration(context, color: card),
           child: hasBoundedHeight ? cloud : SizedBox(height: 220, child: cloud),
         );
       },
@@ -3233,26 +3173,24 @@ class _TagWordCloudNewState extends State<_TagWordCloudNew> {
   Widget build(BuildContext context) {
     final effectiveTagCount = _effectiveTagCount(widget.slices);
     if (effectiveTagCount < _minTagCountForCloud) {
-      return Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: widget.textMuted.withValues(
-            alpha: widget.isDark ? 0.08 : 0.06,
-          ),
-          border: Border.all(
-            color: widget.textMuted.withValues(
-              alpha: widget.isDark ? 0.2 : 0.14,
-            ),
-          ),
-        ),
-        child: Center(
-          child: Text(
-            context.t.strings.legacy.msg_need_at_least_five_tags,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: widget.textMuted,
-            ),
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.sell_outlined, size: 32, color: widget.textMuted),
+              const SizedBox(height: 10),
+              Text(
+                context.t.strings.legacy.msg_need_at_least_five_tags,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.45,
+                  color: widget.textMuted,
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -3931,19 +3869,7 @@ class _YearCharsTrendCardNew extends StatelessWidget {
 
         return Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: card,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                      color: Colors.black.withValues(alpha: 0.06),
-                    ),
-                  ],
-          ),
+          decoration: memoFlowCardDecoration(context, color: card),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -3951,7 +3877,7 @@ class _YearCharsTrendCardNew extends StatelessWidget {
                 context.t.strings.legacy.msg_yearly_character_trend,
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: textMain,
                 ),
               ),
@@ -4274,22 +4200,9 @@ class _MiniStatCardNew extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final content = Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                  color: Colors.black.withValues(alpha: 0.06),
-                ),
-              ],
-      ),
+      decoration: memoFlowCardDecoration(context, color: card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -4302,7 +4215,7 @@ class _MiniStatCardNew extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: textMuted,
                   ),
                   maxLines: 1,
@@ -4319,7 +4232,7 @@ class _MiniStatCardNew extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 36,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: textMain,
                   height: 1,
                 ),
@@ -4330,7 +4243,7 @@ class _MiniStatCardNew extends StatelessWidget {
               value,
               style: TextStyle(
                 fontSize: 36,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 color: textMain,
                 height: 1,
               ),
@@ -4579,7 +4492,10 @@ String _buildCalendarDayTooltip(
   required int count,
 }) {
   final dateLabel = DateFormat('yyyy-MM-dd').format(day);
-  return context.t.strings.stats.dateMemoCount(date: dateLabel, count: _formatNumber(count));
+  return context.t.strings.stats.dateMemoCount(
+    date: dateLabel,
+    count: _formatNumber(count),
+  );
 }
 
 Map<DateTime, int> _lastNDaysCounts(

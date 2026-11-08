@@ -203,7 +203,7 @@ locationPicker:
   providerMissingGoogleKey: 위치를 선택하려면 Google 지도 API 키가 필요합니다.
   providerUnsupportedPlatform: 내장된 지도 선택기는 Android 및 Windows에서만 사용할 수 있습니다.
 aiInsight:
-  title: AI 인사이트 스튜디오
+  title: AI 요약
   subtitle: AI는 다양한 각도에서 메모를 이해할 수 있도록 도와드립니다.
   settingsTitle: AI 분석 설정
   startAnalysis: 분석 시작

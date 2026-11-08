@@ -439,7 +439,7 @@ void main() {
     expect(find.byType(DesktopShellHost), findsOneWidget);
     expect(find.byType(AppDrawer), findsOneWidget);
     expect(find.byType(StatsScreen), findsOneWidget);
-    expect(find.text('Memo stats'), findsOneWidget);
+    expect(find.text('Monthly stats'), findsOneWidget);
     expect(
       find.textContaining(
         'Memo hidden behind stats utility',

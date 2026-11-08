@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -19,6 +20,7 @@ import '../../core/desktop_window_controls.dart';
 import '../../core/drawer_navigation.dart';
 import '../../core/log_sanitizer.dart';
 import '../../core/memoflow_palette.dart';
+import '../../core/memoflow_surfaces.dart';
 import '../../core/platform_layout.dart';
 import '../../core/top_toast.dart';
 import '../../core/tags.dart';
@@ -51,6 +53,7 @@ import 'ai_insight_settings_sheet.dart';
 import 'ai_insight_prompt_editor_screen.dart';
 import 'quick_prompt_editor_screen.dart';
 import '../../i18n/strings.g.dart';
+import '../../platform/platform_icons.dart';
 
 class AiSummaryScreen extends ConsumerStatefulWidget {
   const AiSummaryScreen({
@@ -796,14 +799,16 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
         navigationContext: desktopNavigationContext,
         title: IgnorePointer(
           ignoring: enableWindowsDragToMove,
-          child: Text(
-            titleText,
-            style: TextStyle(fontWeight: FontWeight.w700, color: textMain),
-          ),
+          child: Text(titleText, style: TextStyle(color: textMain)),
         ),
       ),
-      centerTitle: !useDesktopSidePane,
+      centerTitle: false,
       backgroundColor: useDesktopSidePane ? bg : Colors.transparent,
+      // A transparent background makes AppBar guess a dark bar and switch
+      // the status bar to light icons; follow the page brightness instead.
+      systemOverlayStyle: Theme.of(context).brightness == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
@@ -814,7 +819,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
             navigationMode: desktopNavigationMode,
             navigationContext: desktopNavigationContext,
           ) ??
-          46,
+          kToolbarHeight,
       leading: resolveDesktopTopLevelLeading(
         platform: desktopPlatform,
         navigationMode: desktopNavigationMode,
@@ -828,7 +833,8 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
                 badgeBorderColor: bg,
               )
             : IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new),
+                tooltip: context.t.strings.legacy.msg_back,
+                icon: Icon(PlatformIcons.back),
                 color: textMain,
                 onPressed: () => _backToAllMemos(context),
               ),
@@ -836,12 +842,13 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       actions: [
         if (isReport)
           IconButton(
-            icon: const Icon(Icons.share),
-            color: MemoFlowPalette.primary,
+            tooltip: context.t.strings.legacy.msg_share,
+            icon: Icon(PlatformIcons.share),
+            color: textMain,
             onPressed: _shareReport,
           ),
         if (!isReport) ...[
-          IconButton.outlined(
+          IconButton(
             key: const Key('aiSummaryToggleDefaultTemplatesButton'),
             tooltip: defaultTemplatesCollapsed
                 ? templateStrings.showDefault
@@ -853,28 +860,21 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
                     !defaultTemplatesCollapsed,
                   );
             },
-            style: IconButton.styleFrom(foregroundColor: textMain),
+            color: textMain,
             icon: Icon(
               defaultTemplatesCollapsed
                   ? Icons.visibility_off_outlined
-                  : Icons.visibility_rounded,
+                  : Icons.visibility_outlined,
             ),
           ),
-          IconButton.filled(
+          IconButton(
             key: const Key('aiSummaryAddCustomTemplateButton'),
             tooltip: templateStrings.newTemplate,
             onPressed: canAddCustomTemplate
                 ? _openCreateCustomTemplateEditor
                 : null,
-            style: IconButton.styleFrom(
-              backgroundColor: MemoFlowPalette.primary,
-              disabledBackgroundColor: MemoFlowPalette.primary.withValues(
-                alpha: 0.35,
-              ),
-              foregroundColor: Colors.white,
-              disabledForegroundColor: Colors.white.withValues(alpha: 0.72),
-            ),
-            icon: const Icon(Icons.add_rounded),
+            color: textMain,
+            icon: Icon(PlatformIcons.add),
           ),
         ],
         IconButton(
@@ -1044,6 +1044,16 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
             border: border,
             textMain: textMain,
             textMuted: textMuted,
+            // The app bar already names the page, except on macOS with the
+            // expanded sidebar where the top-level title is omitted.
+            showPageTitle: shouldOmitDesktopTopLevelChrome(
+              platform: Theme.of(context).platform,
+              navigationMode: useDesktopSidePane
+                  ? DesktopTitlebarNavigationMode.expandedSidebar
+                  : DesktopTitlebarNavigationMode.hidden,
+              navigationContext:
+                  DesktopTitlebarNavigationContext.topLevelDestination,
+            ),
           ),
         if (isReport)
           _buildBottomBar(
@@ -1124,6 +1134,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
     required Color border,
     required Color textMain,
     required Color textMuted,
+    required bool showPageTitle,
   }) {
     final settings = ref.watch(aiSettingsProvider);
     final customTemplates = settings.customInsightTemplates;
@@ -1138,6 +1149,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
     final crossAxisCount = isNarrow ? 2 : 3;
     final width = MediaQuery.sizeOf(context).width;
     final horizontalPadding = isNarrow ? 20.0 : 28.0;
+    final templateCardExtent = _aiTemplateCardExtent(context);
 
     final hasGenerationConfig = hasConfiguredChatRoute(
       settings,
@@ -1154,7 +1166,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
           crossAxisCount: crossAxisCount,
           crossAxisSpacing: 14,
           mainAxisSpacing: 14,
-          childAspectRatio: isNarrow ? 0.92 : 1.08,
+          mainAxisExtent: templateCardExtent,
         ),
         itemBuilder: (context, index) {
           final definition = visibleAiInsightDefinitions[index];
@@ -1179,7 +1191,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
           crossAxisCount: crossAxisCount,
           crossAxisSpacing: 14,
           mainAxisSpacing: 14,
-          childAspectRatio: isNarrow ? 0.92 : 1.08,
+          mainAxisExtent: templateCardExtent,
         ),
         itemBuilder: (context, index) {
           final template = customTemplates[index];
@@ -1263,17 +1275,18 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    context.t.strings.aiInsight.title,
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: textMain,
+                  if (showPageTitle) ...[
+                    Text(
+                      context.t.strings.aiInsight.title,
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: textMain,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 26),
+                  ],
                   if (!hasGenerationConfig || !hasEmbeddingConfig) ...[
-                    const SizedBox(height: 18),
                     _AiSettingsBanner(
                       hasGenerationConfig: hasGenerationConfig,
                       hasEmbeddingConfig: hasEmbeddingConfig,
@@ -2160,18 +2173,7 @@ class _AiInsightCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: borderColor),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
+          decoration: memoFlowCardDecoration(context, color: cardColor),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2201,15 +2203,9 @@ class _AiInsightCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: Text(
-                  definition.description(context),
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.45,
-                    color: textMuted,
-                  ),
+                child: _AiCardDescription(
+                  text: definition.description(context),
+                  color: textMuted,
                 ),
               ),
               const SizedBox(height: 10),
@@ -2225,6 +2221,58 @@ class _AiInsightCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Height of an AI template card: the fixed parts (padding, icon, gaps,
+/// chevron, border), the title line and three description lines, scaled with
+/// the system text size. A fixed aspect ratio left narrow phones with no room
+/// for the description at all.
+double _aiTemplateCardExtent(BuildContext context) {
+  final scaler = MediaQuery.textScalerOf(context);
+  const fixedParts = 16 + 42 + 12 + 8 + 10 + 22 + 16 + 2;
+  final titleLine = scaler.scale(16) * 1.5;
+  final descriptionLines =
+      scaler.scale(_AiCardDescription._fontSize) *
+      _AiCardDescription._lineHeight *
+      3;
+  return fixedParts + titleLine + descriptionLines;
+}
+
+/// Card description that shows only whole lines in the space the grid cell
+/// leaves, so the text ends in an ellipsis instead of being cut mid-line.
+class _AiCardDescription extends StatelessWidget {
+  const _AiCardDescription({required this.text, required this.color});
+
+  static const double _fontSize = 13;
+  static const double _lineHeight = 1.45;
+  static const int _maxLines = 4;
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final linePixels =
+            MediaQuery.textScalerOf(context).scale(_fontSize) * _lineHeight;
+        final fittingLines = constraints.maxHeight.isFinite
+            ? (constraints.maxHeight / linePixels).floor()
+            : _maxLines;
+        if (fittingLines < 1) return const SizedBox.shrink();
+        return Text(
+          text,
+          maxLines: fittingLines.clamp(1, _maxLines),
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: _fontSize,
+            height: _lineHeight,
+            color: color,
+          ),
+        );
+      },
     );
   }
 }
@@ -2272,18 +2320,7 @@ class _AiCustomInsightCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: borderColor),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
+          decoration: memoFlowCardDecoration(context, color: cardColor),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2351,16 +2388,7 @@ class _AiCustomInsightCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: Text(
-                  description,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.45,
-                    color: textMuted,
-                  ),
-                ),
+                child: _AiCardDescription(text: description, color: textMuted),
               ),
               const SizedBox(height: 10),
               Align(
@@ -2403,11 +2431,7 @@ class _AiCustomTemplateEmptyState extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: borderColor),
-      ),
+      decoration: memoFlowCardDecoration(context, color: cardColor),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2521,11 +2545,7 @@ class _AiSettingsBanner extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor),
-      ),
+      decoration: memoFlowCardDecoration(context, color: cardColor),
       child: Row(
         children: [
           Container(

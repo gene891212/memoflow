@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/memoflow_surfaces.dart';
 import '../../core/tag_colors.dart';
 import '../../data/models/memo_collection.dart';
 import '../../i18n/strings.g.dart';
@@ -226,63 +227,8 @@ class CollectionLoadingView extends StatelessWidget {
   }
 }
 
-class CollectionStatusView extends StatelessWidget {
-  const CollectionStatusView({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.description,
-    this.action,
-    this.centered = true,
-    this.compact = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? description;
-  final Widget? action;
-  final bool centered;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final muted = isDark ? Colors.white70 : Colors.black54;
-    final content = Padding(
-      padding: EdgeInsets.all(compact ? 12 : 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: compact ? 36 : 46, color: muted),
-          SizedBox(height: compact ? 10 : 14),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: compact ? 17 : 20,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          if (description != null && description!.trim().isNotEmpty) ...[
-            SizedBox(height: compact ? 6 : 8),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: compact ? 360 : 420),
-              child: Text(
-                description!,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: muted, height: 1.45),
-              ),
-            ),
-          ],
-          if (action != null) ...[SizedBox(height: compact ? 14 : 18), action!],
-        ],
-      ),
-    );
-
-    if (!centered) return content;
-    return Center(child: content);
-  }
-}
+/// Kept as the collections-facing name for the shared status view.
+typedef CollectionStatusView = MemoFlowStatusView;
 
 class CollectionErrorView extends StatelessWidget {
   const CollectionErrorView({

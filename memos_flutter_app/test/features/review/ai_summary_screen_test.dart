@@ -646,7 +646,9 @@ Future<void> main() async {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('AI Insight Studio'), findsNWidgets(2));
+    // Only the app bar names the page; the in-page title is reserved for
+    // macOS with the expanded sidebar, where the app bar title is omitted.
+    expect(find.text('AI Insight'), findsOneWidget);
     expect(find.text('Letter Back'), findsOneWidget);
 
     await tester.tap(find.text('Letter Back'));
@@ -1236,7 +1238,7 @@ Future<void> main() async {
 
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await _pumpUntilFound(tester, find.text('AI Insight Studio'));
+    await _pumpUntilFound(tester, find.text('AI Insight'));
     await _pumpUntilFound(tester, find.byTooltip('History'));
 
     await tester.tap(find.byTooltip('History'));

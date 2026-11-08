@@ -6,7 +6,7 @@
 /// Locales: 7
 /// Strings: 16637 (2376 per locale)
 ///
-/// Built on 2026-10-04 at 18:27 UTC
+/// Built on 2026-11-08 at 07:04 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -393,7 +393,7 @@ class _StringsStringsAiInsightEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	String get title => 'AI Insight Studio';
+	String get title => 'AI Insight';
 	String get subtitle => 'Let AI help you understand your notes from different angles.';
 	String get settingsTitle => 'AI Analysis Settings';
 	String get startAnalysis => 'Start Analysis';
@@ -1096,7 +1096,7 @@ class _StringsStringsLegacyEn {
 	String get msg_saved_2 => 'Saved';
 	String get msg_import_export => 'Import / Export';
 	String get msg_created_2 => 'Created';
-	String get msg_ai_summary => 'AI Summary';
+	String get msg_ai_summary => 'AI Insight';
 	String get msg_progress => 'Progress';
 	String get msg_replace_memo_image => 'Replace memo image';
 	String get msg_app_settings => 'App settings';
@@ -1396,7 +1396,7 @@ class _StringsStringsLegacyEn {
 	String get msg_suggested_tags => 'Suggested tags';
 	String get msg_energy_restored => '⚡ ENERGY RESTORED';
 	String get msg_username_2 => 'Username';
-	String get msg_ai_summary_report => 'AI Summary Report';
+	String get msg_ai_summary_report => 'AI Insight Report';
 	String get msg_all_tags => 'All Tags';
 	String get msg_preferences => 'Preferences';
 	String get msg_image_bed_3 => 'Image Bed';
@@ -2770,7 +2770,7 @@ class _StringsStringsAiServiceDetailEn {
 	String get deleteService2 => 'Delete service?';
 	String get cancel => 'Cancel';
 	String get delete => 'Delete';
-	String get aiSummary => 'AI Summary';
+	String get aiSummary => 'AI Insight';
 	String get analysisReport => 'Analysis Report';
 	String get quickPrompt => 'Quick Prompt';
 	String get embeddingRetrieval => 'Embedding Retrieval';
@@ -2824,7 +2824,7 @@ class _StringsStringsAiServiceModelEn {
 	String get manual => 'Manual';
 	String get discovered => 'Discovered';
 	String get migrated => 'Migrated';
-	String get aiSummary => 'AI Summary';
+	String get aiSummary => 'AI Insight';
 	String get analysisReport => 'Analysis Report';
 	String get quickPrompt => 'Quick Prompt';
 	String get embeddingRetrieval => 'Embedding Retrieval';
@@ -9428,7 +9428,7 @@ class _StringsStringsAiInsightKo extends _StringsStringsAiInsightEn {
 	@override final _StringsKo _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'AI 인사이트 스튜디오';
+	@override String get title => 'AI 요약';
 	@override String get subtitle => 'AI는 다양한 각도에서 메모를 이해할 수 있도록 도와드립니다.';
 	@override String get settingsTitle => 'AI 분석 설정';
 	@override String get startAnalysis => '분석 시작';
@@ -12200,7 +12200,7 @@ class _StringsStringsAiInsightPtBr extends _StringsStringsAiInsightEn {
 	@override final _StringsPtBr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'AI Insight Studio';
+	@override String get title => 'Resumo AI';
 	@override String get subtitle => 'Deixe o AI ajudá-lo a entender suas anotações de diferentes ângulos.';
 	@override String get settingsTitle => 'Configurações de análise AI';
 	@override String get startAnalysis => 'Iniciar análise';
@@ -22551,7 +22551,7 @@ extension on Translations {
 			case 'strings.locationPicker.providerMissingBaiduKey': return 'Baidu AK is required before selecting a location.';
 			case 'strings.locationPicker.providerMissingGoogleKey': return 'Google Maps API Key is required before selecting a location.';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return 'Embedded map picker is only available on Android and Windows.';
-			case 'strings.aiInsight.title': return 'AI Insight Studio';
+			case 'strings.aiInsight.title': return 'AI Insight';
 			case 'strings.aiInsight.subtitle': return 'Let AI help you understand your notes from different angles.';
 			case 'strings.aiInsight.settingsTitle': return 'AI Analysis Settings';
 			case 'strings.aiInsight.startAnalysis': return 'Start Analysis';
@@ -23290,7 +23290,7 @@ extension on Translations {
 			case 'strings.legacy.msg_saved_2': return 'Saved';
 			case 'strings.legacy.msg_import_export': return 'Import / Export';
 			case 'strings.legacy.msg_created_2': return 'Created';
-			case 'strings.legacy.msg_ai_summary': return 'AI Summary';
+			case 'strings.legacy.msg_ai_summary': return 'AI Insight';
 			case 'strings.legacy.msg_progress': return 'Progress';
 			case 'strings.legacy.msg_replace_memo_image': return 'Replace memo image';
 			case 'strings.legacy.msg_app_settings': return 'App settings';
@@ -23590,7 +23590,7 @@ extension on Translations {
 			case 'strings.legacy.msg_suggested_tags': return 'Suggested tags';
 			case 'strings.legacy.msg_energy_restored': return '⚡ ENERGY RESTORED';
 			case 'strings.legacy.msg_username_2': return 'Username';
-			case 'strings.legacy.msg_ai_summary_report': return 'AI Summary Report';
+			case 'strings.legacy.msg_ai_summary_report': return 'AI Insight Report';
 			case 'strings.legacy.msg_all_tags': return 'All Tags';
 			case 'strings.legacy.msg_preferences': return 'Preferences';
 			case 'strings.legacy.msg_image_bed_3': return 'Image Bed';
@@ -24915,7 +24915,7 @@ extension on Translations {
 			case 'strings.aiServiceDetail.deleteService2': return 'Delete service?';
 			case 'strings.aiServiceDetail.cancel': return 'Cancel';
 			case 'strings.aiServiceDetail.delete': return 'Delete';
-			case 'strings.aiServiceDetail.aiSummary': return 'AI Summary';
+			case 'strings.aiServiceDetail.aiSummary': return 'AI Insight';
 			case 'strings.aiServiceDetail.analysisReport': return 'Analysis Report';
 			case 'strings.aiServiceDetail.quickPrompt': return 'Quick Prompt';
 			case 'strings.aiServiceDetail.embeddingRetrieval': return 'Embedding Retrieval';
@@ -24960,7 +24960,7 @@ extension on Translations {
 			case 'strings.aiServiceModel.manual': return 'Manual';
 			case 'strings.aiServiceModel.discovered': return 'Discovered';
 			case 'strings.aiServiceModel.migrated': return 'Migrated';
-			case 'strings.aiServiceModel.aiSummary': return 'AI Summary';
+			case 'strings.aiServiceModel.aiSummary': return 'AI Insight';
 			case 'strings.aiServiceModel.analysisReport': return 'Analysis Report';
 			case 'strings.aiServiceModel.quickPrompt': return 'Quick Prompt';
 			case 'strings.aiServiceModel.embeddingRetrieval': return 'Embedding Retrieval';
@@ -29410,7 +29410,7 @@ extension on _StringsKo {
 			case 'strings.locationPicker.providerMissingBaiduKey': return '위치를 선택하려면 Baidu AK가 필요합니다.';
 			case 'strings.locationPicker.providerMissingGoogleKey': return '위치를 선택하려면 Google 지도 API 키가 필요합니다.';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return '내장된 지도 선택기는 Android 및 Windows에서만 사용할 수 있습니다.';
-			case 'strings.aiInsight.title': return 'AI 인사이트 스튜디오';
+			case 'strings.aiInsight.title': return 'AI 요약';
 			case 'strings.aiInsight.subtitle': return 'AI는 다양한 각도에서 메모를 이해할 수 있도록 도와드립니다.';
 			case 'strings.aiInsight.settingsTitle': return 'AI 분석 설정';
 			case 'strings.aiInsight.startAnalysis': return '분석 시작';
@@ -31582,7 +31582,7 @@ extension on _StringsPtBr {
 			case 'strings.locationPicker.providerMissingBaiduKey': return 'Baidu AK é necessário antes de selecionar um local.';
 			case 'strings.locationPicker.providerMissingGoogleKey': return 'Mapas Google A chave API é necessária antes de selecionar um local.';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return 'O seletor de mapa incorporado está disponível apenas em Android e Windows.';
-			case 'strings.aiInsight.title': return 'AI Insight Studio';
+			case 'strings.aiInsight.title': return 'Resumo AI';
 			case 'strings.aiInsight.subtitle': return 'Deixe o AI ajudá-lo a entender suas anotações de diferentes ângulos.';
 			case 'strings.aiInsight.settingsTitle': return 'Configurações de análise AI';
 			case 'strings.aiInsight.startAnalysis': return 'Iniciar análise';

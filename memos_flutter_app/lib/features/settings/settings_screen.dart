@@ -314,7 +314,7 @@ class SettingsScreen extends ConsumerWidget
                       Expanded(
                         child: SettingsHomeShortcutTile(
                           icon: Icons.calendar_month_outlined,
-                          label: context.t.strings.legacy.msg_stats,
+                          label: context.t.strings.legacy.msg_monthly_stats,
                           onTap: () {
                             haptic();
                             pushSettingsPage((_) => const StatsScreen());

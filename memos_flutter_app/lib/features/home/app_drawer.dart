@@ -356,7 +356,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
           AppDrawerDestinationItem(
             id: AppDrawerDestination.aiSummary.name,
             label: context.t.strings.legacy.msg_ai_summary,
-            icon: Icons.track_changes,
+            icon: Icons.auto_awesome,
             selected: selected == AppDrawerDestination.aiSummary,
             onTap: () => onSelect(AppDrawerDestination.aiSummary),
           ),
@@ -990,7 +990,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                   _NavButton(
                     selected: selected == AppDrawerDestination.aiSummary,
                     label: context.t.strings.legacy.msg_ai_summary,
-                    icon: Icons.track_changes,
+                    icon: Icons.auto_awesome,
                     onTap: () => onSelect(AppDrawerDestination.aiSummary),
                     textMain: textMain,
                     hover: hover,

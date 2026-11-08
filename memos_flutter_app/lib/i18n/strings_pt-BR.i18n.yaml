@@ -202,7 +202,7 @@ locationPicker:
   providerMissingGoogleKey: Mapas Google A chave API é necessária antes de selecionar um local.
   providerUnsupportedPlatform: O seletor de mapa incorporado está disponível apenas em Android e Windows.
 aiInsight:
-  title: AI Insight Studio
+  title: Resumo AI
   subtitle: Deixe o AI ajudá-lo a entender suas anotações de diferentes ângulos.
   settingsTitle: Configurações de análise AI
   startAnalysis: Iniciar análise

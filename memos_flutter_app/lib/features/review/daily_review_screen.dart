@@ -7,6 +7,7 @@ import 'package:appinio_swiper/appinio_swiper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -14,6 +15,7 @@ import '../../core/app_localization.dart';
 import '../../core/attachment_toast.dart';
 import '../../core/drawer_navigation.dart';
 import '../../core/memoflow_palette.dart';
+import '../../core/memoflow_surfaces.dart';
 import '../../core/platform_layout.dart';
 import '../../core/tag_colors.dart';
 import '../../core/tags.dart';
@@ -32,6 +34,7 @@ import '../../state/review/ai_analysis_provider.dart';
 import '../../state/sync/sync_coordinator_provider.dart';
 import '../../state/system/local_library_provider.dart';
 import '../../state/tags/tag_color_lookup.dart';
+import '../../platform/platform_icons.dart';
 import '../../platform/platform_route.dart';
 import '../home/app_drawer.dart';
 import '../home/app_drawer_destination_builder.dart';
@@ -1438,11 +1441,9 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
 
       Widget buildDeckBody(List<RandomWalkDeckEntry> entries) {
         if (entries.isEmpty) {
-          return Center(
-            child: Text(
-              context.t.strings.legacy.msg_no_content_yet,
-              style: TextStyle(color: textMuted),
-            ),
+          return MemoFlowStatusView(
+            icon: Icons.explore_outlined,
+            title: context.t.strings.legacy.msg_no_content_yet,
           );
         }
 
@@ -1787,6 +1788,11 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
               widget.presentation != HomeScreenPresentation.embeddedBottomNav,
           appBar: AppBar(
             backgroundColor: useDesktopSidePane ? bg : Colors.transparent,
+            // A transparent background makes AppBar guess a dark bar and
+            // switch the status bar to light icons; follow the page instead.
+            systemOverlayStyle: isDark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
             elevation: 0,
             scrolledUnderElevation: 0,
             surfaceTintColor: Colors.transparent,
@@ -1798,7 +1804,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                   navigationMode: desktopNavigationMode,
                   navigationContext: desktopNavigationContext,
                 ) ??
-                46,
+                kToolbarHeight,
             iconTheme: IconThemeData(color: textMain),
             leading: resolveDesktopTopLevelLeading(
               platform: desktopPlatform,
@@ -1815,7 +1821,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                     )
                   : IconButton(
                       tooltip: context.t.strings.legacy.msg_back,
-                      icon: const Icon(Icons.arrow_back),
+                      icon: Icon(PlatformIcons.back),
                       onPressed: _back,
                     ),
             ),
@@ -1825,10 +1831,10 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
               navigationContext: desktopNavigationContext,
               title: Text(
                 context.t.strings.legacy.msg_random_review,
-                style: TextStyle(fontWeight: FontWeight.w700, color: textMain),
+                style: TextStyle(color: textMain),
               ),
             ),
-            centerTitle: !useDesktopSidePane,
+            centerTitle: false,
             actions: [
               IconButton(
                 tooltip: context.t.strings.legacy.msg_filter,
