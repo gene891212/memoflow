@@ -24,6 +24,7 @@ import 'image_compression_settings_screen.dart';
 import 'location_settings_screen.dart';
 import 'template_settings_screen.dart';
 import 'webdav_sync_screen.dart';
+import 'writing_reminder_settings_screen.dart';
 import '../../i18n/strings.g.dart';
 import 'settings_ui.dart';
 
@@ -74,6 +75,19 @@ class ComponentsSettingsScreen extends ConsumerWidget {
             ),
           ),
         ),
+        if (Platform.isAndroid)
+          SettingsFeatureModule(
+            title: context.t.strings.writingReminder.title,
+            tooltip: context.t.strings.writingReminder.description,
+            status: _enabledStatus(reminderSettings.writingReminderEnabled),
+            value: reminderSettings.writingReminderEnabled,
+            onChanged: (v) => setDailyWritingReminderEnabled(context, ref, v),
+            onOpen: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const WritingReminderSettingsScreen(),
+              ),
+            ),
+          ),
         SettingsFeatureModule(
           title: context.t.strings.legacy.msg_third_party_share,
           tooltip: context

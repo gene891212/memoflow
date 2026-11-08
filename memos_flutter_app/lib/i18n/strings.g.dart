@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 16691 (2384 per locale)
+/// Strings: 16685 (2383 per locale)
 ///
-/// Built on 2026-11-08 at 12:46 UTC
+/// Built on 2026-11-08 at 17:25 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -232,7 +232,7 @@ class _StringsStringsWritingReminderEn {
 
 	// Translations
 	String get title => 'Daily writing reminder';
-	String get description => 'A daily invitation to write. Independent of memo reminders and quiet hours.';
+	String get description => 'Reminds you to open MemoFlow and write at the same time every day.';
 	String get time => 'Daily time';
 	String get test => 'Test writing reminder';
 	String get testScheduled => 'Test notification scheduled in one minute.';
@@ -241,8 +241,6 @@ class _StringsStringsWritingReminderEn {
 	String get delayed => 'Exact alarms are unavailable. Reminders may arrive slightly late.';
 	String get permissionDenied => 'Notifications are disabled. Allow notifications in system settings to receive writing reminders.';
 	String get failed => 'Unable to schedule the writing reminder. Please try again.';
-	String get memoSection => 'Memo reminders';
-	String get memoDescription => 'Notification content, sound and quiet hours below apply to memo reminders.';
 }
 
 // Path: strings.common
@@ -14895,7 +14893,7 @@ class _StringsStringsWritingReminderZhHans extends _StringsStringsWritingReminde
 
 	// Translations
 	@override String get title => '每日写作提醒';
-	@override String get description => '每天提醒打开 MemoFlow 写作，独立于笔记提醒及勿扰时段。';
+	@override String get description => '每天在固定时间提醒你打开 MemoFlow 写作。';
 	@override String get time => '每日时间';
 	@override String get test => '测试写作提醒';
 	@override String get testScheduled => '已安排一分钟后的测试通知。';
@@ -14904,8 +14902,6 @@ class _StringsStringsWritingReminderZhHans extends _StringsStringsWritingReminde
 	@override String get delayed => '未开启精确闹钟权限，提醒可能稍有延迟。';
 	@override String get permissionDenied => '通知权限已关闭，请前往系统设置允许通知以接收写作提醒。';
 	@override String get failed => '无法安排写作提醒，请重试。';
-	@override String get memoSection => '笔记提醒';
-	@override String get memoDescription => '下方的通知内容、音效及勿扰时段仅适用于笔记提醒。';
 }
 
 // Path: strings.common
@@ -18702,7 +18698,7 @@ class _StringsStringsWritingReminderZhHantTw extends _StringsStringsWritingRemin
 
 	// Translations
 	@override String get title => '每日寫作提醒';
-	@override String get description => '每天提醒打開 MemoFlow 寫作，獨立於筆記提醒及勿擾時段。';
+	@override String get description => '每天在固定時間提醒你打開 MemoFlow 寫作。';
 	@override String get time => '每日時間';
 	@override String get test => '測試寫作提醒';
 	@override String get testScheduled => '已安排一分鐘後的測試通知。';
@@ -18711,8 +18707,6 @@ class _StringsStringsWritingReminderZhHantTw extends _StringsStringsWritingRemin
 	@override String get delayed => '未開啟精確鬧鐘權限，提醒可能稍有延遲。';
 	@override String get permissionDenied => '通知權限已關閉，請前往系統設定允許通知以接收寫作提醒。';
 	@override String get failed => '無法安排寫作提醒，請重試。';
-	@override String get memoSection => '筆記提醒';
-	@override String get memoDescription => '下方的通知內容、音效及勿擾時段僅適用於筆記提醒。';
 }
 
 // Path: strings.common
@@ -22411,7 +22405,7 @@ extension on Translations {
 	dynamic _flatMapFunction(String path) {
 		switch (path) {
 			case 'strings.writingReminder.title': return 'Daily writing reminder';
-			case 'strings.writingReminder.description': return 'A daily invitation to write. Independent of memo reminders and quiet hours.';
+			case 'strings.writingReminder.description': return 'Reminds you to open MemoFlow and write at the same time every day.';
 			case 'strings.writingReminder.time': return 'Daily time';
 			case 'strings.writingReminder.test': return 'Test writing reminder';
 			case 'strings.writingReminder.testScheduled': return 'Test notification scheduled in one minute.';
@@ -22420,8 +22414,6 @@ extension on Translations {
 			case 'strings.writingReminder.delayed': return 'Exact alarms are unavailable. Reminders may arrive slightly late.';
 			case 'strings.writingReminder.permissionDenied': return 'Notifications are disabled. Allow notifications in system settings to receive writing reminders.';
 			case 'strings.writingReminder.failed': return 'Unable to schedule the writing reminder. Please try again.';
-			case 'strings.writingReminder.memoSection': return 'Memo reminders';
-			case 'strings.writingReminder.memoDescription': return 'Notification content, sound and quiet hours below apply to memo reminders.';
 			case 'strings.common.back': return 'Back';
 			case 'strings.common.cancel': return 'Cancel';
 			case 'strings.common.confirm': return 'Confirm';
@@ -33644,7 +33636,7 @@ extension on _StringsZhHans {
 	dynamic _flatMapFunction(String path) {
 		switch (path) {
 			case 'strings.writingReminder.title': return '每日写作提醒';
-			case 'strings.writingReminder.description': return '每天提醒打开 MemoFlow 写作，独立于笔记提醒及勿扰时段。';
+			case 'strings.writingReminder.description': return '每天在固定时间提醒你打开 MemoFlow 写作。';
 			case 'strings.writingReminder.time': return '每日时间';
 			case 'strings.writingReminder.test': return '测试写作提醒';
 			case 'strings.writingReminder.testScheduled': return '已安排一分钟后的测试通知。';
@@ -33653,8 +33645,6 @@ extension on _StringsZhHans {
 			case 'strings.writingReminder.delayed': return '未开启精确闹钟权限，提醒可能稍有延迟。';
 			case 'strings.writingReminder.permissionDenied': return '通知权限已关闭，请前往系统设置允许通知以接收写作提醒。';
 			case 'strings.writingReminder.failed': return '无法安排写作提醒，请重试。';
-			case 'strings.writingReminder.memoSection': return '笔记提醒';
-			case 'strings.writingReminder.memoDescription': return '下方的通知内容、音效及勿扰时段仅适用于笔记提醒。';
 			case 'strings.common.back': return '返回';
 			case 'strings.common.cancel': return '取消';
 			case 'strings.common.confirm': return '确认';
@@ -36401,7 +36391,7 @@ extension on _StringsZhHantTw {
 	dynamic _flatMapFunction(String path) {
 		switch (path) {
 			case 'strings.writingReminder.title': return '每日寫作提醒';
-			case 'strings.writingReminder.description': return '每天提醒打開 MemoFlow 寫作，獨立於筆記提醒及勿擾時段。';
+			case 'strings.writingReminder.description': return '每天在固定時間提醒你打開 MemoFlow 寫作。';
 			case 'strings.writingReminder.time': return '每日時間';
 			case 'strings.writingReminder.test': return '測試寫作提醒';
 			case 'strings.writingReminder.testScheduled': return '已安排一分鐘後的測試通知。';
@@ -36410,8 +36400,6 @@ extension on _StringsZhHantTw {
 			case 'strings.writingReminder.delayed': return '未開啟精確鬧鐘權限，提醒可能稍有延遲。';
 			case 'strings.writingReminder.permissionDenied': return '通知權限已關閉，請前往系統設定允許通知以接收寫作提醒。';
 			case 'strings.writingReminder.failed': return '無法安排寫作提醒，請重試。';
-			case 'strings.writingReminder.memoSection': return '筆記提醒';
-			case 'strings.writingReminder.memoDescription': return '下方的通知內容、音效及勿擾時段僅適用於筆記提醒。';
 			case 'strings.common.back': return '返回';
 			case 'strings.common.cancel': return '取消';
 			case 'strings.common.confirm': return '確認';

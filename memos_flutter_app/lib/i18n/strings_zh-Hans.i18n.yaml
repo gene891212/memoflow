@@ -1,6 +1,6 @@
 writingReminder:
   title: "每日写作提醒"
-  description: "每天提醒打开 MemoFlow 写作，独立于笔记提醒及勿扰时段。"
+  description: "每天在固定时间提醒你打开 MemoFlow 写作。"
   time: "每日时间"
   test: "测试写作提醒"
   testScheduled: "已安排一分钟后的测试通知。"
@@ -9,8 +9,6 @@ writingReminder:
   delayed: "未开启精确闹钟权限，提醒可能稍有延迟。"
   permissionDenied: "通知权限已关闭，请前往系统设置允许通知以接收写作提醒。"
   failed: "无法安排写作提醒，请重试。"
-  memoSection: "笔记提醒"
-  memoDescription: "下方的通知内容、音效及勿扰时段仅适用于笔记提醒。"
 common:
   back: "返回"
   cancel: "取消"
