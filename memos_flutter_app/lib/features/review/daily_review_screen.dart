@@ -1659,8 +1659,8 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                                   },
                               cardBuilder: (context, index) {
                                 final entry = deck[index];
-                                // Background cards show only their frame;
-                                // their content fades in at the front.
+                                // Only the front card takes taps and hero
+                                // flights; the ones behind it draw the same.
                                 final isFront =
                                     deck.isEmpty ||
                                     index == _cursor % deck.length;
@@ -1687,7 +1687,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                                             ? entry.fullBodyText!.trim()
                                             : history.summary.trim(),
                                         headerText: headerText,
-                                        contentVisible: isFront,
+                                        isFront: isFront,
                                         card: card,
                                         textMain: textMain,
                                         textMuted: textMuted,
@@ -1755,7 +1755,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                                           'daily-review:${entry.key}:$index',
                                       headerText: headerText,
                                       headerAvatar: headerAvatar,
-                                      contentVisible: isFront,
+                                      isFront: isFront,
                                       card: card,
                                       textMain: textMain,
                                       textMuted: textMuted,
@@ -2056,13 +2056,13 @@ class _RandomWalkAiHistoryCard extends StatelessWidget {
     required this.textMuted,
     required this.isDark,
     required this.onTap,
-    this.contentVisible = true,
+    this.isFront = true,
   });
 
   final AiSavedAnalysisHistoryEntry entry;
   final String bodyText;
   final String headerText;
-  final bool contentVisible;
+  final bool isFront;
   final Color card;
   final Color textMain;
   final Color textMuted;
@@ -2078,7 +2078,7 @@ class _RandomWalkAiHistoryCard extends StatelessWidget {
       textMain: textMain,
       isDark: isDark,
       headerText: headerText,
-      contentVisible: contentVisible,
+      isFront: isFront,
       body: MemoMarkdown(
         data: bodyText.trim(),
         textStyle: Theme.of(
@@ -2107,7 +2107,7 @@ class _RandomWalkCardShell extends StatelessWidget {
     this.headerAvatar,
     this.location,
     this.createRectTween,
-    this.contentVisible = true,
+    this.isFront = true,
   });
 
   final Object heroTag;
@@ -2121,39 +2121,31 @@ class _RandomWalkCardShell extends StatelessWidget {
   final Widget? location;
   final CreateRectTween? createRectTween;
 
-  /// False for cards behind the front one: they keep their size but show
-  /// only the frame, and fade their content in once they come to the front.
-  final bool contentVisible;
+  /// False for cards behind the front one. They draw their content too, so
+  /// the card coming up during a swipe is already filled in, but take no taps
+  /// and no part in hero flights.
+  final bool isFront;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final height = _randomWalkCardHeight(constraints);
-        if (!contentVisible) {
-          return Align(
-            alignment: Alignment.topCenter,
-            child: Container(
-              width: double.infinity,
-              height: height,
-              decoration: memoFlowCardDecoration(context, color: card),
-            ),
-          );
-        }
+        // The widget tree is the same whether or not the card is in front, so
+        // a card keeps its built content when it comes to the front.
         final cardWidget = GestureDetector(
-          onTap: onTap,
-          child: Hero(
-            tag: heroTag,
-            createRectTween: createRectTween,
-            child: RepaintBoundary(
-              child: Container(
-                width: double.infinity,
-                height: height,
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-                decoration: memoFlowCardDecoration(context, color: card),
-                child: AnimatedOpacity(
-                  opacity: contentVisible ? 1 : 0,
-                  duration: const Duration(milliseconds: 180),
+          onTap: isFront ? onTap : null,
+          child: HeroMode(
+            enabled: isFront,
+            child: Hero(
+              tag: heroTag,
+              createRectTween: createRectTween,
+              child: RepaintBoundary(
+                child: Container(
+                  width: double.infinity,
+                  height: height,
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                  decoration: memoFlowCardDecoration(context, color: card),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2186,7 +2178,7 @@ class _RandomWalkCardShell extends StatelessWidget {
                       ],
                       const SizedBox(height: 10),
                       Expanded(
-                        child: _FadeWhenOverflowing(color: card, child: body),
+                        child: _BottomFade(color: card, child: body),
                       ),
                     ],
                   ),
@@ -2207,82 +2199,44 @@ double _randomWalkCardHeight(BoxConstraints constraints) {
   return math.min(constraints.maxHeight, constraints.maxWidth * 1.35);
 }
 
-/// Shows [child] clipped to the available height and fades its bottom edge
-/// only when it does not fit.
-class _FadeWhenOverflowing extends StatefulWidget {
-  const _FadeWhenOverflowing({required this.color, required this.child});
+/// Shows [child] clipped to the available height with its bottom edge faded
+/// into the card. Cards have a fixed size, so short bodies end above the fade,
+/// where it is the card colour on the card colour and cannot be seen; drawing
+/// it always avoids a frame where a long body is cut without it.
+class _BottomFade extends StatelessWidget {
+  const _BottomFade({required this.color, required this.child});
 
   final Color color;
   final Widget child;
 
   @override
-  State<_FadeWhenOverflowing> createState() => _FadeWhenOverflowingState();
-}
-
-class _FadeWhenOverflowingState extends State<_FadeWhenOverflowing> {
-  final ScrollController _controller = ScrollController();
-  bool _overflowing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
-  }
-
-  @override
-  void didUpdateWidget(covariant _FadeWhenOverflowing oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _check() {
-    if (!mounted || !_controller.hasClients) return;
-    final overflowing = _controller.position.maxScrollExtent > 0;
-    if (overflowing != _overflowing) {
-      setState(() => _overflowing = overflowing);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollMetricsNotification>(
-      onNotification: (_) {
-        _check();
-        return false;
-      },
-      child: Stack(
-        children: [
-          SingleChildScrollView(
-            controller: _controller,
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: SingleChildScrollView(
             physics: const NeverScrollableScrollPhysics(),
-            child: widget.child,
+            child: child,
           ),
-          if (_overflowing)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 48,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [widget.color.withAlpha(0), widget.color],
-                    ),
-                  ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 48,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [color.withAlpha(0), color],
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -2307,7 +2261,7 @@ class _RandomWalkCard extends StatelessWidget {
     this.audioDurationListenable,
     this.onAudioTap,
     this.onToggleTask,
-    this.contentVisible = true,
+    this.isFront = true,
   });
 
   final LocalMemo memo;
@@ -2330,7 +2284,7 @@ class _RandomWalkCard extends StatelessWidget {
   final ValueListenable<Duration?>? audioDurationListenable;
   final VoidCallback? onAudioTap;
   final TaskToggleHandler? onToggleTask;
-  final bool contentVisible;
+  final bool isFront;
 
   @override
   Widget build(BuildContext context) {
@@ -2457,7 +2411,7 @@ class _RandomWalkCard extends StatelessWidget {
       isDark: isDark,
       headerText: headerText,
       headerAvatar: headerAvatar,
-      contentVisible: contentVisible,
+      isFront: isFront,
       location: hasLocation
           ? MemoLocationLine(
               location: location,
