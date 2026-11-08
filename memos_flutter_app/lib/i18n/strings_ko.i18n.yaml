@@ -251,7 +251,7 @@ aiInsight:
     customSubtitle: 다양한 분석 목표에 맞게 최대 10개의 템플릿을 생성하세요.
     newTemplate: 새 템플릿
     emptyTitle: 아직 맞춤 템플릿이 없습니다.
-    emptyDescription: 다양한 통찰력 각도에 대해 최대 10개의 템플릿을 만듭니다.
+    emptyDescription: "다양한 통찰력 각도에 대해 최대 $max개의 템플릿을 만듭니다."
     maxTemplatesReached: 최대 $max 템플릿을 추가할 수 있습니다.
     deleteDialogTitle: 맞춤 템플릿 삭제
     deleteDialogDescription: 이 템플릿을 삭제해도 기존 기록은 삭제되지 않습니다.

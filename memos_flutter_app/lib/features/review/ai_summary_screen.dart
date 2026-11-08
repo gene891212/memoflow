@@ -1176,6 +1176,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
             borderColor: border,
             textMain: textMain,
             textMuted: textMuted,
+            enabled: hasGenerationConfig,
             onTap: () => _openInsightSettings(definition),
           );
         },
@@ -1241,6 +1242,12 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       title: templateStrings.defaultTitle,
       textMain: textMain,
       textMuted: textMuted,
+      trailing: hasGenerationConfig
+          ? null
+          : Text(
+              templateStrings.needsSetup,
+              style: TextStyle(fontSize: 13, color: textMuted),
+            ),
     );
 
     final customSectionHeader = AiSummarySectionHeader(
@@ -1256,7 +1263,9 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       textMain: textMain,
       textMuted: textMuted,
       title: templateStrings.emptyTitle,
-      description: templateStrings.emptyDescription,
+      description: templateStrings.emptyDescription(
+        max: customTemplateAccess.activeTemplateLimit,
+      ),
     );
 
     return ListView(
@@ -1286,7 +1295,14 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
                     ),
                     const SizedBox(height: 26),
                   ],
-                  if (!hasGenerationConfig || !hasEmbeddingConfig) ...[
+                  if (!hasGenerationConfig)
+                    _AiSetupCard(
+                      cardColor: card,
+                      textMain: textMain,
+                      textMuted: textMuted,
+                      onSetUp: _openAiSettings,
+                    )
+                  else if (!hasEmbeddingConfig) ...[
                     _AiSettingsBanner(
                       hasGenerationConfig: hasGenerationConfig,
                       hasEmbeddingConfig: hasEmbeddingConfig,
@@ -2148,6 +2164,7 @@ class _AiInsightCard extends StatelessWidget {
     required this.textMain,
     required this.textMuted,
     required this.onTap,
+    this.enabled = true,
   });
 
   final AiInsightDefinition definition;
@@ -2157,9 +2174,13 @@ class _AiInsightCard extends StatelessWidget {
   final Color textMuted;
   final VoidCallback onTap;
 
+  /// False until a chat model is configured. The card is dimmed but still
+  /// opens its settings sheet, where Start Analysis stays disabled.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final card = Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
@@ -2215,6 +2236,8 @@ class _AiInsightCard extends StatelessWidget {
         ),
       ),
     );
+    if (enabled) return card;
+    return Opacity(opacity: 0.45, child: card);
   }
 }
 
@@ -2508,6 +2531,76 @@ class AiSummarySectionHeader extends StatelessWidget {
           Flexible(child: trailing!),
         ],
       ],
+    );
+  }
+}
+
+/// Leads the page when no chat model is configured: nothing else on the page
+/// works until one is.
+class _AiSetupCard extends StatelessWidget {
+  const _AiSetupCard({
+    required this.cardColor,
+    required this.textMain,
+    required this.textMuted,
+    required this.onSetUp,
+  });
+
+  final Color cardColor;
+  final Color textMain;
+  final Color textMuted;
+  final VoidCallback onSetUp;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.t.strings.aiSummary;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: memoFlowCardDecoration(context, color: cardColor),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: MemoFlowPalette.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              color: MemoFlowPalette.primary,
+              size: 22,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            strings.setupTitle,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: textMain,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            strings.setupDescription,
+            style: TextStyle(fontSize: 14, height: 1.5, color: textMuted),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: onSetUp,
+            style: FilledButton.styleFrom(
+              backgroundColor: MemoFlowPalette.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(strings.setupAction),
+          ),
+        ],
+      ),
     );
   }
 }

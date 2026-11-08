@@ -256,7 +256,7 @@ aiInsight:
     noteCount: "$count notes"
     tokenCount: "$count tokens"
   templates:
-    defaultTitle: "Default Templates"
+    defaultTitle: "Built-in Templates"
     defaultSubtitle: "Start with the built-in analysis views."
     showDefault: "Show default templates"
     hideDefault: "Hide default templates"
@@ -265,38 +265,39 @@ aiInsight:
     customSubtitle: "Create up to 10 templates for different analysis goals."
     newTemplate: "New Template"
     emptyTitle: "No custom templates yet"
-    emptyDescription: "Create up to 10 templates for different insight angles."
+    emptyDescription: "Write your own prompts, up to $max."
     maxTemplatesReached: "You can add up to $max templates."
     deleteDialogTitle: "Delete custom template"
     deleteDialogDescription: "Deleting this template will not remove existing history."
     moreActions: "More actions"
     editAction: "Edit"
     deleteAction: "Delete"
+    needsSetup: "Available after setup"
   cards:
     todayClues:
       title: "Today Clues"
-      description: "AI highlights the recent events, tensions, and open loops that deserve your attention first."
+      description: "Find what stands out in recent notes and questions still open."
     emotionMap:
       title: "Emotion Map"
-      description: "Analyze the emotional flow in your notes and see what has been shaping your state lately."
+      description: "See how your mood has changed lately and what is affecting it."
     themeResonance:
-      title: "Theme Resonance"
-      description: "Find repeated themes across recent notes and surface what you keep returning to."
+      title: "Recurring Themes"
+      description: "Find the topics that keep coming up in recent notes."
     thoughtTrace:
-      title: "Thought Trace"
-      description: "Reveal hidden assumptions, unresolved questions, and lines of thinking worth exploring further."
+      title: "Thought Review"
+      description: "Sort out the ideas, questions, and assumptions in your notes."
     blindSpotDiscovery:
       title: "Blind Spot Discovery"
-      description: "Spot overlooked signals or subtle patterns that are easy to miss while writing."
+      description: "Find details and patterns that are easy to miss."
     relationshipView:
       title: "Relationship View"
-      description: "Reframe your notes through the lens of people, interactions, and changing relationship dynamics."
+      description: "Look at your notes in terms of people and interactions."
     actionExtraction:
       title: "Action Extraction"
-      description: "Turn reflections into concrete next actions you can try, test, or follow up on."
+      description: "Turn your notes into things you can actually do."
     longTermTrajectory:
       title: "Long-term Trajectory"
-      description: "Look across time and identify meaningful shifts, recurring cycles, and long-term change."
+      description: "See changes and trends over a longer period."
 
 aiProxy:
   title: "Proxy Settings"
@@ -2813,12 +2814,12 @@ aiSettings:
   modelAdded: "Model added."
 
 aiSummary:
-  leaveSpaceTitle: "A little space, for now"
+  leaveSpaceTitle: "Less certain"
   openOriginalNote: "Open note"
-  reportBack: "Back to studio"
-  reportReferenceTitle: "Fragments behind this insight"
-  reportReferenceSubtitle: "Open any note fragment here without interrupting the insight."
-  reportStaleWarning: "This insight was generated from an older set of note clues. Regenerate it if you want it to feel closer to now."
+  reportBack: "Back to AI Insight"
+  reportReferenceTitle: "Referenced notes"
+  reportReferenceSubtitle: "Notes mentioned in this result."
+  reportStaleWarning: "This result was generated from older notes. You can generate it again."
   aiIsNotConfiguredYet: "AI is not configured yet. Please configure a chat model first."
   pleaseConfigureAWorkingChat: "Please configure a working chat model first."
   noEmbeddingModelIsConfigured: "No embedding model is configured. AI summaries can still run, but analysis accuracy may be lower."
@@ -2838,6 +2839,9 @@ aiSummary:
   configureAChatModelFirst: "Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy."
   aChatModelIsStill: "A chat model is still missing, so AI summaries cannot start yet."
   chatIsConfiguredSoAi: "Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower."
+  setupTitle: "Set up an AI service first"
+  setupDescription: "AI Insight needs a chat model. Once it is set up, the templates below are ready to use."
+  setupAction: "Set up AI service"
 
 memoClipCard:
   wechat: "WeChat"

@@ -219,28 +219,28 @@ locationPicker:
 aiInsight:
   cards:
     actionExtraction:
-      description: 從記錄中提煉出值得嘗試的行動，讓反思更容易落地。
+      description: "從筆記裡整理出可以去做的事。"
       title: 行動提煉
     blindSpotDiscovery:
-      description: 找出記錄裡容易被忽視的訊號、細節或隱藏模式。
+      description: "找出容易被忽略的細節和模式。"
       title: 盲點發現
     emotionMap:
-      description: 分析記錄中的情緒流動，看看最近什麼在持續影響你的狀態。
+      description: "看看最近的情緒變化，以及什麼在影響你。"
       title: 情緒地圖
     longTermTrajectory:
-      description: 從更長的時間跨度觀察你的變化，識別階段性趨勢與迴圈。
+      description: "看較長一段時間的變化和趨勢。"
       title: 長期軌跡
     relationshipView:
-      description: 從人與關係的角度重新理解這些記錄，看見互動中的變化。
+      description: "從人際互動的角度看這些筆記。"
       title: 關係視角
     themeResonance:
-      description: 識別最近反覆出現的主題，幫你看見自己正在持續關注什麼。
-      title: 主題諧鳴
+      description: "找出最近筆記裡一直出現的主題。"
+      title: "重複主題"
     thoughtTrace:
-      description: 梳理記錄中的思路、疑問與潛在假設，幫助你繼續往下想。
-      title: 思維跡象
+      description: "整理筆記裡的想法、疑問和假設。"
+      title: "思路整理"
     todayClues:
-      description: AI 找出最近記錄中最值得關注的事件、問題和懸而未決的線索。
+      description: "找出最近筆記裡值得注意的事，和還沒解決的問題。"
       title: 今日線索
   common:
     disabled: 未開啟
@@ -275,21 +275,22 @@ aiInsight:
   subtitle: 讓 AI 幫你從不同角度理解你的記錄
   templates:
     customSubtitle: 為不同的分析目標建立最多 10 個模板。
-    customTitle: 自定義模板
+    customTitle: "自訂模板"
     defaultSubtitle: 使用內建的分析視角快速開始。
-    defaultTitle: 預設模板
+    defaultTitle: "內建模板"
     deleteAction: 刪除
     deleteDialogDescription: 刪除後不會影響已經產生的歷史記錄。
     deleteDialogTitle: 刪除自定義模板
     editAction: 編輯
-    emptyDescription: 你可以建立最多 10 個模板，用於不同的分析視角。
-    emptyTitle: 還沒有自定義模板
+    emptyDescription: "寫自己的提示詞，最多 $max 個。"
+    emptyTitle: "還沒有自訂模板"
     hiddenHint: 預設模板已隱藏。
     hideDefault: 隱藏預設模板
     maxTemplatesReached: 最多可新增 $max 個模板。
     moreActions: 更多操作
     newTemplate: 新增模板
     showDefault: 顯示預設模板
+    needsSetup: "設定後可用"
   timeRange:
     customRange: 自定義範圍
     last30Days: 最近 30 天
@@ -2625,12 +2626,12 @@ aiInsightScreen:
   createAnAiAnalysisPerspective: "建立一個屬於你的 AI 分析視角。"
 
 aiInsightSettings:
-  aiIsNotConfiguredYet: "AI 還沒有配置"
-  chatModelSetupIsMissing: "還缺聊天模型配置"
-  embeddingModelIsOptionalBut: "未配置向量模型"
-  configureAChatModelFirst: "請先配置 chat 模型。配置好 chat 後即可開始 AI 總結，之後再補充向量模型可以提升分析準確度。"
-  aChatModelIsStill: "當前還缺 chat 模型，暫時還不能開始 AI 總結。"
-  chatIsConfiguredSoAi: "當前已配置 chat 模型，可以開始 AI 總結；但未配置向量模型󿃊I 分析準確度會降低。"
+  aiIsNotConfiguredYet: "還沒設定 AI 服務"
+  chatModelSetupIsMissing: "還沒設定聊天模型"
+  embeddingModelIsOptionalBut: "還沒設定向量模型"
+  configureAChatModelFirst: "請先設定聊天模型，設定好就能開始 AI 總結。之後再加上向量模型，分析會更準確。"
+  aChatModelIsStill: "還沒設定聊天模型，暫時不能開始 AI 總結。"
+  chatIsConfiguredSoAi: "已設定聊天模型，可以開始 AI 總結。沒有向量模型時，分析準確度會降低。"
   editCustomTemplate: "編輯自定義模板"
   updateTheTitlePromptIcon: "修改標題、提示詞、圖示和說明。"
   public: "公開"
@@ -2814,15 +2815,15 @@ aiSettings:
   modelAdded: "模型已新增。"
 
 aiSummary:
-  leaveSpaceTitle: "這次我先替你留一點空白"
+  leaveSpaceTitle: "不確定的部分"
   openOriginalNote: "打開原筆記"
-  reportBack: "回到 AI 思考室"
-  reportReferenceTitle: "這次洞察參考了這些片段"
-  reportReferenceSubtitle: "不想打斷正文，所以我把它們放在了這裡。"
-  reportStaleWarning: "這份洞察基於較早的一批筆記線索生成。如果你想讓它更貼近此刻，可以重新生成一次。"
-  aiIsNotConfiguredYet: "AI 還沒有配置，請先配置 chat 模型。"
-  pleaseConfigureAWorkingChat: "請先配置可用的 chat 模型。"
-  noEmbeddingModelIsConfigured: "當前未配置向量模型，仍可以生成 AI 總結，但分析準確度會降低。"
+  reportBack: "返回 AI 總結"
+  reportReferenceTitle: "參考的筆記"
+  reportReferenceSubtitle: "結果裡提到的筆記列在這裡。"
+  reportStaleWarning: "這份結果是用較早的筆記產生的，可以重新產生。"
+  aiIsNotConfiguredYet: "還沒設定 AI 服務，請先設定聊天模型。"
+  pleaseConfigureAWorkingChat: "請先設定可用的聊天模型。"
+  noEmbeddingModelIsConfigured: "目前沒有設定向量模型，仍然可以產生 AI 總結，但分析準確度會降低。"
   thisInsightDrewOnThese: "這次洞察參考了這些片段："
   preparingAnalysis: "正在準備分析環境..."
   checkingAnalyzableContent: "正在檢查可分析內容..."
@@ -2833,12 +2834,15 @@ aiSummary:
   customTemplate: "自定義模板"
   shapeThisTemplateAroundYour: "可以按你自己的分析目標來組織這個模板。"
   open: "去設定"
-  aiIsNotConfiguredYet2: "AI 還沒有配置"
-  chatModelSetupIsMissing: "還缺 chat 模型配置"
-  embeddingModelIsOptionalBut: "未配置向量模型"
-  configureAChatModelFirst: "請先配置 chat 模型。配好 chat 後即可開始 AI 總結，補充向量模型可以提升分析準確度。"
-  aChatModelIsStill: "當前還缺 chat 模型，暫時還不能開始 AI 總結。"
-  chatIsConfiguredSoAi: "當前已配置 chat 模型，可以開始 AI 總結；但未配置向量模型󿃊I 分析準確度會降低。"
+  aiIsNotConfiguredYet2: "還沒設定 AI 服務"
+  chatModelSetupIsMissing: "還沒設定聊天模型"
+  embeddingModelIsOptionalBut: "還沒設定向量模型"
+  configureAChatModelFirst: "請先設定聊天模型，設定好就能開始 AI 總結。之後再加上向量模型，分析會更準確。"
+  aChatModelIsStill: "還沒設定聊天模型，暫時不能開始 AI 總結。"
+  chatIsConfiguredSoAi: "已設定聊天模型，可以開始 AI 總結。沒有向量模型時，分析準確度會降低。"
+  setupTitle: "先設定 AI 服務"
+  setupDescription: "AI 總結需要一個聊天模型。設定好之後，下面的模板就能用。"
+  setupAction: "設定 AI 服務"
 
 memoClipCard:
   wechat: "微信公眾號"

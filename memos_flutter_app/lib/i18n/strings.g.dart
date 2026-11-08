@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 16673 (2381 per locale)
+/// Strings: 16685 (2383 per locale)
 ///
-/// Built on 2026-11-08 at 09:53 UTC
+/// Built on 2026-11-08 at 10:01 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -2924,12 +2924,12 @@ class _StringsStringsAiSummaryEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	String get leaveSpaceTitle => 'A little space, for now';
+	String get leaveSpaceTitle => 'Less certain';
 	String get openOriginalNote => 'Open note';
-	String get reportBack => 'Back to studio';
-	String get reportReferenceTitle => 'Fragments behind this insight';
-	String get reportReferenceSubtitle => 'Open any note fragment here without interrupting the insight.';
-	String get reportStaleWarning => 'This insight was generated from an older set of note clues. Regenerate it if you want it to feel closer to now.';
+	String get reportBack => 'Back to AI Insight';
+	String get reportReferenceTitle => 'Referenced notes';
+	String get reportReferenceSubtitle => 'Notes mentioned in this result.';
+	String get reportStaleWarning => 'This result was generated from older notes. You can generate it again.';
 	String get aiIsNotConfiguredYet => 'AI is not configured yet. Please configure a chat model first.';
 	String get pleaseConfigureAWorkingChat => 'Please configure a working chat model first.';
 	String get noEmbeddingModelIsConfigured => 'No embedding model is configured. AI summaries can still run, but analysis accuracy may be lower.';
@@ -2949,6 +2949,9 @@ class _StringsStringsAiSummaryEn {
 	String get configureAChatModelFirst => 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
 	String get aChatModelIsStill => 'A chat model is still missing, so AI summaries cannot start yet.';
 	String get chatIsConfiguredSoAi => 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+	String get setupTitle => 'Set up an AI service first';
+	String get setupDescription => 'AI Insight needs a chat model. Once it is set up, the templates below are ready to use.';
+	String get setupAction => 'Set up AI service';
 }
 
 // Path: strings.memoClipCard
@@ -3281,7 +3284,7 @@ class _StringsStringsAiInsightTemplatesEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	String get defaultTitle => 'Default Templates';
+	String get defaultTitle => 'Built-in Templates';
 	String get defaultSubtitle => 'Start with the built-in analysis views.';
 	String get showDefault => 'Show default templates';
 	String get hideDefault => 'Hide default templates';
@@ -3290,13 +3293,14 @@ class _StringsStringsAiInsightTemplatesEn {
 	String get customSubtitle => 'Create up to 10 templates for different analysis goals.';
 	String get newTemplate => 'New Template';
 	String get emptyTitle => 'No custom templates yet';
-	String get emptyDescription => 'Create up to 10 templates for different insight angles.';
+	String emptyDescription({required Object max}) => 'Write your own prompts, up to ${max}.';
 	String maxTemplatesReached({required Object max}) => 'You can add up to ${max} templates.';
 	String get deleteDialogTitle => 'Delete custom template';
 	String get deleteDialogDescription => 'Deleting this template will not remove existing history.';
 	String get moreActions => 'More actions';
 	String get editAction => 'Edit';
 	String get deleteAction => 'Delete';
+	String get needsSetup => 'Available after setup';
 }
 
 // Path: strings.aiInsight.cards
@@ -3779,7 +3783,7 @@ class _StringsStringsAiInsightCardsTodayCluesEn {
 
 	// Translations
 	String get title => 'Today Clues';
-	String get description => 'AI highlights the recent events, tensions, and open loops that deserve your attention first.';
+	String get description => 'Find what stands out in recent notes and questions still open.';
 }
 
 // Path: strings.aiInsight.cards.emotionMap
@@ -3790,7 +3794,7 @@ class _StringsStringsAiInsightCardsEmotionMapEn {
 
 	// Translations
 	String get title => 'Emotion Map';
-	String get description => 'Analyze the emotional flow in your notes and see what has been shaping your state lately.';
+	String get description => 'See how your mood has changed lately and what is affecting it.';
 }
 
 // Path: strings.aiInsight.cards.themeResonance
@@ -3800,8 +3804,8 @@ class _StringsStringsAiInsightCardsThemeResonanceEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	String get title => 'Theme Resonance';
-	String get description => 'Find repeated themes across recent notes and surface what you keep returning to.';
+	String get title => 'Recurring Themes';
+	String get description => 'Find the topics that keep coming up in recent notes.';
 }
 
 // Path: strings.aiInsight.cards.thoughtTrace
@@ -3811,8 +3815,8 @@ class _StringsStringsAiInsightCardsThoughtTraceEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	String get title => 'Thought Trace';
-	String get description => 'Reveal hidden assumptions, unresolved questions, and lines of thinking worth exploring further.';
+	String get title => 'Thought Review';
+	String get description => 'Sort out the ideas, questions, and assumptions in your notes.';
 }
 
 // Path: strings.aiInsight.cards.blindSpotDiscovery
@@ -3823,7 +3827,7 @@ class _StringsStringsAiInsightCardsBlindSpotDiscoveryEn {
 
 	// Translations
 	String get title => 'Blind Spot Discovery';
-	String get description => 'Spot overlooked signals or subtle patterns that are easy to miss while writing.';
+	String get description => 'Find details and patterns that are easy to miss.';
 }
 
 // Path: strings.aiInsight.cards.relationshipView
@@ -3834,7 +3838,7 @@ class _StringsStringsAiInsightCardsRelationshipViewEn {
 
 	// Translations
 	String get title => 'Relationship View';
-	String get description => 'Reframe your notes through the lens of people, interactions, and changing relationship dynamics.';
+	String get description => 'Look at your notes in terms of people and interactions.';
 }
 
 // Path: strings.aiInsight.cards.actionExtraction
@@ -3845,7 +3849,7 @@ class _StringsStringsAiInsightCardsActionExtractionEn {
 
 	// Translations
 	String get title => 'Action Extraction';
-	String get description => 'Turn reflections into concrete next actions you can try, test, or follow up on.';
+	String get description => 'Turn your notes into things you can actually do.';
 }
 
 // Path: strings.aiInsight.cards.longTermTrajectory
@@ -3856,7 +3860,7 @@ class _StringsStringsAiInsightCardsLongTermTrajectoryEn {
 
 	// Translations
 	String get title => 'Long-term Trajectory';
-	String get description => 'Look across time and identify meaningful shifts, recurring cycles, and long-term change.';
+	String get description => 'See changes and trends over a longer period.';
 }
 
 // Path: strings.legacy.ai_summary.system
@@ -11374,7 +11378,7 @@ class _StringsStringsAiInsightTemplatesKo extends _StringsStringsAiInsightTempla
 	@override String get customSubtitle => '다양한 분석 목표에 맞게 최대 10개의 템플릿을 생성하세요.';
 	@override String get newTemplate => '새 템플릿';
 	@override String get emptyTitle => '아직 맞춤 템플릿이 없습니다.';
-	@override String get emptyDescription => '다양한 통찰력 각도에 대해 최대 10개의 템플릿을 만듭니다.';
+	@override String emptyDescription({required Object max}) => '다양한 통찰력 각도에 대해 최대 ${max}개의 템플릿을 만듭니다.';
 	@override String maxTemplatesReached({required Object max}) => '최대 ${max} 템플릿을 추가할 수 있습니다.';
 	@override String get deleteDialogTitle => '맞춤 템플릿 삭제';
 	@override String get deleteDialogDescription => '이 템플릿을 삭제해도 기존 기록은 삭제되지 않습니다.';
@@ -14146,7 +14150,7 @@ class _StringsStringsAiInsightTemplatesPtBr extends _StringsStringsAiInsightTemp
 	@override String get customSubtitle => 'Crie até 10 modelos para diferentes objetivos de análise.';
 	@override String get newTemplate => 'Novo modelo';
 	@override String get emptyTitle => 'Ainda não há modelos personalizados';
-	@override String get emptyDescription => 'Crie até 10 modelos para diferentes ângulos de visão.';
+	@override String emptyDescription({required Object max}) => 'Crie até ${max} modelos para diferentes ângulos de visão.';
 	@override String maxTemplatesReached({required Object max}) => 'Você pode adicionar até modelos ${max}.';
 	@override String get deleteDialogTitle => 'Excluir modelo personalizado';
 	@override String get deleteDialogDescription => 'Excluir este modelo não removerá o histórico existente.';
@@ -17581,12 +17585,12 @@ class _StringsStringsAiSummaryZhHans extends _StringsStringsAiSummaryEn {
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
-	@override String get leaveSpaceTitle => '这次我先替你留一点空白';
+	@override String get leaveSpaceTitle => '不确定的部分';
 	@override String get openOriginalNote => '打开原笔记';
-	@override String get reportBack => '回到 AI 思考室';
-	@override String get reportReferenceTitle => '这次洞察参考了这些片段';
-	@override String get reportReferenceSubtitle => '不想打断正文，所以我把它们放在了这里。';
-	@override String get reportStaleWarning => '这份洞察基于较早的一批笔记线索生成。如果你想让它更贴近此刻，可以重新生成一次。';
+	@override String get reportBack => '返回 AI 总结';
+	@override String get reportReferenceTitle => '参考的笔记';
+	@override String get reportReferenceSubtitle => '结果里提到的笔记列在这里。';
+	@override String get reportStaleWarning => '这份结果是用较早的笔记生成的，可以重新生成。';
 	@override String get aiIsNotConfiguredYet => 'AI 还没有配置，请先配置 chat 模型。';
 	@override String get pleaseConfigureAWorkingChat => '请先配置可用的 chat 模型。';
 	@override String get noEmbeddingModelIsConfigured => '当前未配置向量模型，仍可以生成 AI 总结，但分析准确度会降低。';
@@ -17606,6 +17610,9 @@ class _StringsStringsAiSummaryZhHans extends _StringsStringsAiSummaryEn {
 	@override String get configureAChatModelFirst => '请先配置 chat 模型。配好 chat 后即可开始 AI 总结，补充向量模型可以提升分析准确度。';
 	@override String get aChatModelIsStill => '当前还缺 chat 模型，暂时还不能开始 AI 总结。';
 	@override String get chatIsConfiguredSoAi => '当前已配置 chat 模型，可以开始 AI 总结；但未配置向量模型󿃊I 分析准确度会降低。';
+	@override String get setupTitle => '先配置 AI 服务';
+	@override String get setupDescription => 'AI 总结需要一个聊天模型。配置好之后，下面的模板就能用。';
+	@override String get setupAction => '配置 AI 服务';
 }
 
 // Path: strings.memoClipCard
@@ -17938,7 +17945,7 @@ class _StringsStringsAiInsightTemplatesZhHans extends _StringsStringsAiInsightTe
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
-	@override String get defaultTitle => '默认模板';
+	@override String get defaultTitle => '内置模板';
 	@override String get defaultSubtitle => '使用内置分析视角快速开始。';
 	@override String get showDefault => '显示默认模板';
 	@override String get hideDefault => '隐藏默认模板';
@@ -17947,13 +17954,14 @@ class _StringsStringsAiInsightTemplatesZhHans extends _StringsStringsAiInsightTe
 	@override String get customSubtitle => '为不同分析目标创建最多 10 个模板。';
 	@override String get newTemplate => '新增模板';
 	@override String get emptyTitle => '还没有自定义模板';
-	@override String get emptyDescription => '你可以创建最多 10 个模板，用于不同的分析视角。';
+	@override String emptyDescription({required Object max}) => '写自己的提示词，最多 ${max} 个。';
 	@override String maxTemplatesReached({required Object max}) => '最多可添加 ${max} 个模板。';
 	@override String get deleteDialogTitle => '删除自定义模板';
 	@override String get deleteDialogDescription => '删除后不会影响已经生成的历史记录。';
 	@override String get moreActions => '更多操作';
 	@override String get editAction => '编辑';
 	@override String get deleteAction => '删除';
+	@override String get needsSetup => '设置后可用';
 }
 
 // Path: strings.aiInsight.cards
@@ -18436,7 +18444,7 @@ class _StringsStringsAiInsightCardsTodayCluesZhHans extends _StringsStringsAiIns
 
 	// Translations
 	@override String get title => '今日线索';
-	@override String get description => 'AI 找出最近记录中最值得关注的事件、问题和悬而未决的线索。';
+	@override String get description => '找出最近笔记里值得注意的事，和还没解决的问题。';
 }
 
 // Path: strings.aiInsight.cards.emotionMap
@@ -18447,7 +18455,7 @@ class _StringsStringsAiInsightCardsEmotionMapZhHans extends _StringsStringsAiIns
 
 	// Translations
 	@override String get title => '情绪地图';
-	@override String get description => '分析记录中的情绪流动，看看最近什么在持续影响你的状态。';
+	@override String get description => '看看最近的情绪变化，以及什么在影响你。';
 }
 
 // Path: strings.aiInsight.cards.themeResonance
@@ -18457,8 +18465,8 @@ class _StringsStringsAiInsightCardsThemeResonanceZhHans extends _StringsStringsA
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '主题谐鸣';
-	@override String get description => '识别最近反复出现的主题，帮你看见自己正在持续关注什么。';
+	@override String get title => '重复主题';
+	@override String get description => '找出最近笔记里一直出现的主题。';
 }
 
 // Path: strings.aiInsight.cards.thoughtTrace
@@ -18468,8 +18476,8 @@ class _StringsStringsAiInsightCardsThoughtTraceZhHans extends _StringsStringsAiI
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '思维迹象';
-	@override String get description => '梳理记录中的思路、疑问与潜在假设，帮助你继续往下想。';
+	@override String get title => '思路整理';
+	@override String get description => '整理笔记里的想法、疑问和假设。';
 }
 
 // Path: strings.aiInsight.cards.blindSpotDiscovery
@@ -18480,7 +18488,7 @@ class _StringsStringsAiInsightCardsBlindSpotDiscoveryZhHans extends _StringsStri
 
 	// Translations
 	@override String get title => '盲点发现';
-	@override String get description => '找出记录里容易被忽视的信号、细节或隐藏模式。';
+	@override String get description => '找出容易被忽略的细节和模式。';
 }
 
 // Path: strings.aiInsight.cards.relationshipView
@@ -18491,7 +18499,7 @@ class _StringsStringsAiInsightCardsRelationshipViewZhHans extends _StringsString
 
 	// Translations
 	@override String get title => '关系视角';
-	@override String get description => '从人与关系的角度重新理解这些记录，看见互动中的变化。';
+	@override String get description => '从人际互动的角度看这些笔记。';
 }
 
 // Path: strings.aiInsight.cards.actionExtraction
@@ -18502,7 +18510,7 @@ class _StringsStringsAiInsightCardsActionExtractionZhHans extends _StringsString
 
 	// Translations
 	@override String get title => '行动提炼';
-	@override String get description => '从记录中提炼出值得尝试的行动，让反思更容易落地。';
+	@override String get description => '从笔记里整理出可以去做的事。';
 }
 
 // Path: strings.aiInsight.cards.longTermTrajectory
@@ -18513,7 +18521,7 @@ class _StringsStringsAiInsightCardsLongTermTrajectoryZhHans extends _StringsStri
 
 	// Translations
 	@override String get title => '长期轨迹';
-	@override String get description => '从更长的时间跨度观察你的变化，识别阶段性趋势与循环。';
+	@override String get description => '看较长一段时间的变化和趋势。';
 }
 
 // Path: strings.legacy.ai_summary.system
@@ -21144,12 +21152,12 @@ class _StringsStringsAiInsightSettingsZhHantTw extends _StringsStringsAiInsightS
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get aiIsNotConfiguredYet => 'AI 還沒有配置';
-	@override String get chatModelSetupIsMissing => '還缺聊天模型配置';
-	@override String get embeddingModelIsOptionalBut => '未配置向量模型';
-	@override String get configureAChatModelFirst => '請先配置 chat 模型。配置好 chat 後即可開始 AI 總結，之後再補充向量模型可以提升分析準確度。';
-	@override String get aChatModelIsStill => '當前還缺 chat 模型，暫時還不能開始 AI 總結。';
-	@override String get chatIsConfiguredSoAi => '當前已配置 chat 模型，可以開始 AI 總結；但未配置向量模型󿃊I 分析準確度會降低。';
+	@override String get aiIsNotConfiguredYet => '還沒設定 AI 服務';
+	@override String get chatModelSetupIsMissing => '還沒設定聊天模型';
+	@override String get embeddingModelIsOptionalBut => '還沒設定向量模型';
+	@override String get configureAChatModelFirst => '請先設定聊天模型，設定好就能開始 AI 總結。之後再加上向量模型，分析會更準確。';
+	@override String get aChatModelIsStill => '還沒設定聊天模型，暫時不能開始 AI 總結。';
+	@override String get chatIsConfiguredSoAi => '已設定聊天模型，可以開始 AI 總結。沒有向量模型時，分析準確度會降低。';
 	@override String get editCustomTemplate => '編輯自定義模板';
 	@override String get updateTheTitlePromptIcon => '修改標題、提示詞、圖示和說明。';
 	@override String get public => '公開';
@@ -21382,15 +21390,15 @@ class _StringsStringsAiSummaryZhHantTw extends _StringsStringsAiSummaryEn {
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get leaveSpaceTitle => '這次我先替你留一點空白';
+	@override String get leaveSpaceTitle => '不確定的部分';
 	@override String get openOriginalNote => '打開原筆記';
-	@override String get reportBack => '回到 AI 思考室';
-	@override String get reportReferenceTitle => '這次洞察參考了這些片段';
-	@override String get reportReferenceSubtitle => '不想打斷正文，所以我把它們放在了這裡。';
-	@override String get reportStaleWarning => '這份洞察基於較早的一批筆記線索生成。如果你想讓它更貼近此刻，可以重新生成一次。';
-	@override String get aiIsNotConfiguredYet => 'AI 還沒有配置，請先配置 chat 模型。';
-	@override String get pleaseConfigureAWorkingChat => '請先配置可用的 chat 模型。';
-	@override String get noEmbeddingModelIsConfigured => '當前未配置向量模型，仍可以生成 AI 總結，但分析準確度會降低。';
+	@override String get reportBack => '返回 AI 總結';
+	@override String get reportReferenceTitle => '參考的筆記';
+	@override String get reportReferenceSubtitle => '結果裡提到的筆記列在這裡。';
+	@override String get reportStaleWarning => '這份結果是用較早的筆記產生的，可以重新產生。';
+	@override String get aiIsNotConfiguredYet => '還沒設定 AI 服務，請先設定聊天模型。';
+	@override String get pleaseConfigureAWorkingChat => '請先設定可用的聊天模型。';
+	@override String get noEmbeddingModelIsConfigured => '目前沒有設定向量模型，仍然可以產生 AI 總結，但分析準確度會降低。';
 	@override String get thisInsightDrewOnThese => '這次洞察參考了這些片段：';
 	@override String get preparingAnalysis => '正在準備分析環境...';
 	@override String get checkingAnalyzableContent => '正在檢查可分析內容...';
@@ -21401,12 +21409,15 @@ class _StringsStringsAiSummaryZhHantTw extends _StringsStringsAiSummaryEn {
 	@override String get customTemplate => '自定義模板';
 	@override String get shapeThisTemplateAroundYour => '可以按你自己的分析目標來組織這個模板。';
 	@override String get open => '去設定';
-	@override String get aiIsNotConfiguredYet2 => 'AI 還沒有配置';
-	@override String get chatModelSetupIsMissing => '還缺 chat 模型配置';
-	@override String get embeddingModelIsOptionalBut => '未配置向量模型';
-	@override String get configureAChatModelFirst => '請先配置 chat 模型。配好 chat 後即可開始 AI 總結，補充向量模型可以提升分析準確度。';
-	@override String get aChatModelIsStill => '當前還缺 chat 模型，暫時還不能開始 AI 總結。';
-	@override String get chatIsConfiguredSoAi => '當前已配置 chat 模型，可以開始 AI 總結；但未配置向量模型󿃊I 分析準確度會降低。';
+	@override String get aiIsNotConfiguredYet2 => '還沒設定 AI 服務';
+	@override String get chatModelSetupIsMissing => '還沒設定聊天模型';
+	@override String get embeddingModelIsOptionalBut => '還沒設定向量模型';
+	@override String get configureAChatModelFirst => '請先設定聊天模型，設定好就能開始 AI 總結。之後再加上向量模型，分析會更準確。';
+	@override String get aChatModelIsStill => '還沒設定聊天模型，暫時不能開始 AI 總結。';
+	@override String get chatIsConfiguredSoAi => '已設定聊天模型，可以開始 AI 總結。沒有向量模型時，分析準確度會降低。';
+	@override String get setupTitle => '先設定 AI 服務';
+	@override String get setupDescription => 'AI 總結需要一個聊天模型。設定好之後，下面的模板就能用。';
+	@override String get setupAction => '設定 AI 服務';
 }
 
 // Path: strings.memoClipCard
@@ -21743,21 +21754,22 @@ class _StringsStringsAiInsightTemplatesZhHantTw extends _StringsStringsAiInsight
 
 	// Translations
 	@override String get customSubtitle => '為不同的分析目標建立最多 10 個模板。';
-	@override String get customTitle => '自定義模板';
+	@override String get customTitle => '自訂模板';
 	@override String get defaultSubtitle => '使用內建的分析視角快速開始。';
-	@override String get defaultTitle => '預設模板';
+	@override String get defaultTitle => '內建模板';
 	@override String get deleteAction => '刪除';
 	@override String get deleteDialogDescription => '刪除後不會影響已經產生的歷史記錄。';
 	@override String get deleteDialogTitle => '刪除自定義模板';
 	@override String get editAction => '編輯';
-	@override String get emptyDescription => '你可以建立最多 10 個模板，用於不同的分析視角。';
-	@override String get emptyTitle => '還沒有自定義模板';
+	@override String emptyDescription({required Object max}) => '寫自己的提示詞，最多 ${max} 個。';
+	@override String get emptyTitle => '還沒有自訂模板';
 	@override String get hiddenHint => '預設模板已隱藏。';
 	@override String get hideDefault => '隱藏預設模板';
 	@override String maxTemplatesReached({required Object max}) => '最多可新增 ${max} 個模板。';
 	@override String get moreActions => '更多操作';
 	@override String get newTemplate => '新增模板';
 	@override String get showDefault => '顯示預設模板';
+	@override String get needsSetup => '設定後可用';
 }
 
 // Path: strings.aiInsight.timeRange
@@ -22236,7 +22248,7 @@ class _StringsStringsAiInsightCardsActionExtractionZhHantTw extends _StringsStri
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '從記錄中提煉出值得嘗試的行動，讓反思更容易落地。';
+	@override String get description => '從筆記裡整理出可以去做的事。';
 	@override String get title => '行動提煉';
 }
 
@@ -22247,7 +22259,7 @@ class _StringsStringsAiInsightCardsBlindSpotDiscoveryZhHantTw extends _StringsSt
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '找出記錄裡容易被忽視的訊號、細節或隱藏模式。';
+	@override String get description => '找出容易被忽略的細節和模式。';
 	@override String get title => '盲點發現';
 }
 
@@ -22258,7 +22270,7 @@ class _StringsStringsAiInsightCardsEmotionMapZhHantTw extends _StringsStringsAiI
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '分析記錄中的情緒流動，看看最近什麼在持續影響你的狀態。';
+	@override String get description => '看看最近的情緒變化，以及什麼在影響你。';
 	@override String get title => '情緒地圖';
 }
 
@@ -22269,7 +22281,7 @@ class _StringsStringsAiInsightCardsLongTermTrajectoryZhHantTw extends _StringsSt
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '從更長的時間跨度觀察你的變化，識別階段性趨勢與迴圈。';
+	@override String get description => '看較長一段時間的變化和趨勢。';
 	@override String get title => '長期軌跡';
 }
 
@@ -22280,7 +22292,7 @@ class _StringsStringsAiInsightCardsRelationshipViewZhHantTw extends _StringsStri
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '從人與關係的角度重新理解這些記錄，看見互動中的變化。';
+	@override String get description => '從人際互動的角度看這些筆記。';
 	@override String get title => '關係視角';
 }
 
@@ -22291,8 +22303,8 @@ class _StringsStringsAiInsightCardsThemeResonanceZhHantTw extends _StringsString
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '識別最近反覆出現的主題，幫你看見自己正在持續關注什麼。';
-	@override String get title => '主題諧鳴';
+	@override String get description => '找出最近筆記裡一直出現的主題。';
+	@override String get title => '重複主題';
 }
 
 // Path: strings.aiInsight.cards.thoughtTrace
@@ -22302,8 +22314,8 @@ class _StringsStringsAiInsightCardsThoughtTraceZhHantTw extends _StringsStringsA
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '梳理記錄中的思路、疑問與潛在假設，幫助你繼續往下想。';
-	@override String get title => '思維跡象';
+	@override String get description => '整理筆記裡的想法、疑問和假設。';
+	@override String get title => '思路整理';
 }
 
 // Path: strings.aiInsight.cards.todayClues
@@ -22313,7 +22325,7 @@ class _StringsStringsAiInsightCardsTodayCluesZhHantTw extends _StringsStringsAiI
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => 'AI 找出最近記錄中最值得關注的事件、問題和懸而未決的線索。';
+	@override String get description => '找出最近筆記裡值得注意的事，和還沒解決的問題。';
 	@override String get title => '今日線索';
 }
 
@@ -22620,7 +22632,7 @@ extension on Translations {
 			case 'strings.aiInsight.contentPreview.emptyState': return 'No notes match the current settings. Try changing the time range or privacy scope.';
 			case 'strings.aiInsight.contentPreview.noteCount': return ({required Object count}) => '${count} notes';
 			case 'strings.aiInsight.contentPreview.tokenCount': return ({required Object count}) => '${count} tokens';
-			case 'strings.aiInsight.templates.defaultTitle': return 'Default Templates';
+			case 'strings.aiInsight.templates.defaultTitle': return 'Built-in Templates';
 			case 'strings.aiInsight.templates.defaultSubtitle': return 'Start with the built-in analysis views.';
 			case 'strings.aiInsight.templates.showDefault': return 'Show default templates';
 			case 'strings.aiInsight.templates.hideDefault': return 'Hide default templates';
@@ -22629,29 +22641,30 @@ extension on Translations {
 			case 'strings.aiInsight.templates.customSubtitle': return 'Create up to 10 templates for different analysis goals.';
 			case 'strings.aiInsight.templates.newTemplate': return 'New Template';
 			case 'strings.aiInsight.templates.emptyTitle': return 'No custom templates yet';
-			case 'strings.aiInsight.templates.emptyDescription': return 'Create up to 10 templates for different insight angles.';
+			case 'strings.aiInsight.templates.emptyDescription': return ({required Object max}) => 'Write your own prompts, up to ${max}.';
 			case 'strings.aiInsight.templates.maxTemplatesReached': return ({required Object max}) => 'You can add up to ${max} templates.';
 			case 'strings.aiInsight.templates.deleteDialogTitle': return 'Delete custom template';
 			case 'strings.aiInsight.templates.deleteDialogDescription': return 'Deleting this template will not remove existing history.';
 			case 'strings.aiInsight.templates.moreActions': return 'More actions';
 			case 'strings.aiInsight.templates.editAction': return 'Edit';
 			case 'strings.aiInsight.templates.deleteAction': return 'Delete';
+			case 'strings.aiInsight.templates.needsSetup': return 'Available after setup';
 			case 'strings.aiInsight.cards.todayClues.title': return 'Today Clues';
-			case 'strings.aiInsight.cards.todayClues.description': return 'AI highlights the recent events, tensions, and open loops that deserve your attention first.';
+			case 'strings.aiInsight.cards.todayClues.description': return 'Find what stands out in recent notes and questions still open.';
 			case 'strings.aiInsight.cards.emotionMap.title': return 'Emotion Map';
-			case 'strings.aiInsight.cards.emotionMap.description': return 'Analyze the emotional flow in your notes and see what has been shaping your state lately.';
-			case 'strings.aiInsight.cards.themeResonance.title': return 'Theme Resonance';
-			case 'strings.aiInsight.cards.themeResonance.description': return 'Find repeated themes across recent notes and surface what you keep returning to.';
-			case 'strings.aiInsight.cards.thoughtTrace.title': return 'Thought Trace';
-			case 'strings.aiInsight.cards.thoughtTrace.description': return 'Reveal hidden assumptions, unresolved questions, and lines of thinking worth exploring further.';
+			case 'strings.aiInsight.cards.emotionMap.description': return 'See how your mood has changed lately and what is affecting it.';
+			case 'strings.aiInsight.cards.themeResonance.title': return 'Recurring Themes';
+			case 'strings.aiInsight.cards.themeResonance.description': return 'Find the topics that keep coming up in recent notes.';
+			case 'strings.aiInsight.cards.thoughtTrace.title': return 'Thought Review';
+			case 'strings.aiInsight.cards.thoughtTrace.description': return 'Sort out the ideas, questions, and assumptions in your notes.';
 			case 'strings.aiInsight.cards.blindSpotDiscovery.title': return 'Blind Spot Discovery';
-			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return 'Spot overlooked signals or subtle patterns that are easy to miss while writing.';
+			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return 'Find details and patterns that are easy to miss.';
 			case 'strings.aiInsight.cards.relationshipView.title': return 'Relationship View';
-			case 'strings.aiInsight.cards.relationshipView.description': return 'Reframe your notes through the lens of people, interactions, and changing relationship dynamics.';
+			case 'strings.aiInsight.cards.relationshipView.description': return 'Look at your notes in terms of people and interactions.';
 			case 'strings.aiInsight.cards.actionExtraction.title': return 'Action Extraction';
-			case 'strings.aiInsight.cards.actionExtraction.description': return 'Turn reflections into concrete next actions you can try, test, or follow up on.';
+			case 'strings.aiInsight.cards.actionExtraction.description': return 'Turn your notes into things you can actually do.';
 			case 'strings.aiInsight.cards.longTermTrajectory.title': return 'Long-term Trajectory';
-			case 'strings.aiInsight.cards.longTermTrajectory.description': return 'Look across time and identify meaningful shifts, recurring cycles, and long-term change.';
+			case 'strings.aiInsight.cards.longTermTrajectory.description': return 'See changes and trends over a longer period.';
 			case 'strings.aiProxy.title': return 'Proxy Settings';
 			case 'strings.aiProxy.notConfigured': return 'Not configured';
 			case 'strings.aiProxy.statusHttp': return ({required Object host, required Object port}) => 'HTTP · ${host}:${port}';
@@ -25069,12 +25082,12 @@ extension on Translations {
 			case 'strings.aiSettings.addModel': return 'Add Model';
 			case 'strings.aiSettings.manageService': return 'Manage Service';
 			case 'strings.aiSettings.modelAdded': return 'Model added.';
-			case 'strings.aiSummary.leaveSpaceTitle': return 'A little space, for now';
+			case 'strings.aiSummary.leaveSpaceTitle': return 'Less certain';
 			case 'strings.aiSummary.openOriginalNote': return 'Open note';
-			case 'strings.aiSummary.reportBack': return 'Back to studio';
-			case 'strings.aiSummary.reportReferenceTitle': return 'Fragments behind this insight';
-			case 'strings.aiSummary.reportReferenceSubtitle': return 'Open any note fragment here without interrupting the insight.';
-			case 'strings.aiSummary.reportStaleWarning': return 'This insight was generated from an older set of note clues. Regenerate it if you want it to feel closer to now.';
+			case 'strings.aiSummary.reportBack': return 'Back to AI Insight';
+			case 'strings.aiSummary.reportReferenceTitle': return 'Referenced notes';
+			case 'strings.aiSummary.reportReferenceSubtitle': return 'Notes mentioned in this result.';
+			case 'strings.aiSummary.reportStaleWarning': return 'This result was generated from older notes. You can generate it again.';
 			case 'strings.aiSummary.aiIsNotConfiguredYet': return 'AI is not configured yet. Please configure a chat model first.';
 			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return 'Please configure a working chat model first.';
 			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return 'No embedding model is configured. AI summaries can still run, but analysis accuracy may be lower.';
@@ -25094,6 +25107,9 @@ extension on Translations {
 			case 'strings.aiSummary.configureAChatModelFirst': return 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
 			case 'strings.aiSummary.aChatModelIsStill': return 'A chat model is still missing, so AI summaries cannot start yet.';
 			case 'strings.aiSummary.chatIsConfiguredSoAi': return 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+			case 'strings.aiSummary.setupTitle': return 'Set up an AI service first';
+			case 'strings.aiSummary.setupDescription': return 'AI Insight needs a chat model. Once it is set up, the templates below are ready to use.';
+			case 'strings.aiSummary.setupAction': return 'Set up AI service';
 			case 'strings.memoClipCard.wechat': return 'WeChat';
 			case 'strings.memoClipCard.xiaohongshu': return 'Xiaohongshu';
 			case 'strings.memoClipCard.coolapk': return 'CoolApk';
@@ -29500,7 +29516,7 @@ extension on _StringsKo {
 			case 'strings.aiInsight.templates.customSubtitle': return '다양한 분석 목표에 맞게 최대 10개의 템플릿을 생성하세요.';
 			case 'strings.aiInsight.templates.newTemplate': return '새 템플릿';
 			case 'strings.aiInsight.templates.emptyTitle': return '아직 맞춤 템플릿이 없습니다.';
-			case 'strings.aiInsight.templates.emptyDescription': return '다양한 통찰력 각도에 대해 최대 10개의 템플릿을 만듭니다.';
+			case 'strings.aiInsight.templates.emptyDescription': return ({required Object max}) => '다양한 통찰력 각도에 대해 최대 ${max}개의 템플릿을 만듭니다.';
 			case 'strings.aiInsight.templates.maxTemplatesReached': return ({required Object max}) => '최대 ${max} 템플릿을 추가할 수 있습니다.';
 			case 'strings.aiInsight.templates.deleteDialogTitle': return '맞춤 템플릿 삭제';
 			case 'strings.aiInsight.templates.deleteDialogDescription': return '이 템플릿을 삭제해도 기존 기록은 삭제되지 않습니다.';
@@ -31672,7 +31688,7 @@ extension on _StringsPtBr {
 			case 'strings.aiInsight.templates.customSubtitle': return 'Crie até 10 modelos para diferentes objetivos de análise.';
 			case 'strings.aiInsight.templates.newTemplate': return 'Novo modelo';
 			case 'strings.aiInsight.templates.emptyTitle': return 'Ainda não há modelos personalizados';
-			case 'strings.aiInsight.templates.emptyDescription': return 'Crie até 10 modelos para diferentes ângulos de visão.';
+			case 'strings.aiInsight.templates.emptyDescription': return ({required Object max}) => 'Crie até ${max} modelos para diferentes ângulos de visão.';
 			case 'strings.aiInsight.templates.maxTemplatesReached': return ({required Object max}) => 'Você pode adicionar até modelos ${max}.';
 			case 'strings.aiInsight.templates.deleteDialogTitle': return 'Excluir modelo personalizado';
 			case 'strings.aiInsight.templates.deleteDialogDescription': return 'Excluir este modelo não removerá o histórico existente.';
@@ -33847,7 +33863,7 @@ extension on _StringsZhHans {
 			case 'strings.aiInsight.contentPreview.emptyState': return '当前设置下没有可发送的记录，试试调整时间范围或隐私范围。';
 			case 'strings.aiInsight.contentPreview.noteCount': return ({required Object count}) => '${count} 条记录';
 			case 'strings.aiInsight.contentPreview.tokenCount': return ({required Object count}) => '${count} 个 Token';
-			case 'strings.aiInsight.templates.defaultTitle': return '默认模板';
+			case 'strings.aiInsight.templates.defaultTitle': return '内置模板';
 			case 'strings.aiInsight.templates.defaultSubtitle': return '使用内置分析视角快速开始。';
 			case 'strings.aiInsight.templates.showDefault': return '显示默认模板';
 			case 'strings.aiInsight.templates.hideDefault': return '隐藏默认模板';
@@ -33856,29 +33872,30 @@ extension on _StringsZhHans {
 			case 'strings.aiInsight.templates.customSubtitle': return '为不同分析目标创建最多 10 个模板。';
 			case 'strings.aiInsight.templates.newTemplate': return '新增模板';
 			case 'strings.aiInsight.templates.emptyTitle': return '还没有自定义模板';
-			case 'strings.aiInsight.templates.emptyDescription': return '你可以创建最多 10 个模板，用于不同的分析视角。';
+			case 'strings.aiInsight.templates.emptyDescription': return ({required Object max}) => '写自己的提示词，最多 ${max} 个。';
 			case 'strings.aiInsight.templates.maxTemplatesReached': return ({required Object max}) => '最多可添加 ${max} 个模板。';
 			case 'strings.aiInsight.templates.deleteDialogTitle': return '删除自定义模板';
 			case 'strings.aiInsight.templates.deleteDialogDescription': return '删除后不会影响已经生成的历史记录。';
 			case 'strings.aiInsight.templates.moreActions': return '更多操作';
 			case 'strings.aiInsight.templates.editAction': return '编辑';
 			case 'strings.aiInsight.templates.deleteAction': return '删除';
+			case 'strings.aiInsight.templates.needsSetup': return '设置后可用';
 			case 'strings.aiInsight.cards.todayClues.title': return '今日线索';
-			case 'strings.aiInsight.cards.todayClues.description': return 'AI 找出最近记录中最值得关注的事件、问题和悬而未决的线索。';
+			case 'strings.aiInsight.cards.todayClues.description': return '找出最近笔记里值得注意的事，和还没解决的问题。';
 			case 'strings.aiInsight.cards.emotionMap.title': return '情绪地图';
-			case 'strings.aiInsight.cards.emotionMap.description': return '分析记录中的情绪流动，看看最近什么在持续影响你的状态。';
-			case 'strings.aiInsight.cards.themeResonance.title': return '主题谐鸣';
-			case 'strings.aiInsight.cards.themeResonance.description': return '识别最近反复出现的主题，帮你看见自己正在持续关注什么。';
-			case 'strings.aiInsight.cards.thoughtTrace.title': return '思维迹象';
-			case 'strings.aiInsight.cards.thoughtTrace.description': return '梳理记录中的思路、疑问与潜在假设，帮助你继续往下想。';
+			case 'strings.aiInsight.cards.emotionMap.description': return '看看最近的情绪变化，以及什么在影响你。';
+			case 'strings.aiInsight.cards.themeResonance.title': return '重复主题';
+			case 'strings.aiInsight.cards.themeResonance.description': return '找出最近笔记里一直出现的主题。';
+			case 'strings.aiInsight.cards.thoughtTrace.title': return '思路整理';
+			case 'strings.aiInsight.cards.thoughtTrace.description': return '整理笔记里的想法、疑问和假设。';
 			case 'strings.aiInsight.cards.blindSpotDiscovery.title': return '盲点发现';
-			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return '找出记录里容易被忽视的信号、细节或隐藏模式。';
+			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return '找出容易被忽略的细节和模式。';
 			case 'strings.aiInsight.cards.relationshipView.title': return '关系视角';
-			case 'strings.aiInsight.cards.relationshipView.description': return '从人与关系的角度重新理解这些记录，看见互动中的变化。';
+			case 'strings.aiInsight.cards.relationshipView.description': return '从人际互动的角度看这些笔记。';
 			case 'strings.aiInsight.cards.actionExtraction.title': return '行动提炼';
-			case 'strings.aiInsight.cards.actionExtraction.description': return '从记录中提炼出值得尝试的行动，让反思更容易落地。';
+			case 'strings.aiInsight.cards.actionExtraction.description': return '从笔记里整理出可以去做的事。';
 			case 'strings.aiInsight.cards.longTermTrajectory.title': return '长期轨迹';
-			case 'strings.aiInsight.cards.longTermTrajectory.description': return '从更长的时间跨度观察你的变化，识别阶段性趋势与循环。';
+			case 'strings.aiInsight.cards.longTermTrajectory.description': return '看较长一段时间的变化和趋势。';
 			case 'strings.aiProxy.title': return '代理设置';
 			case 'strings.aiProxy.notConfigured': return '未配置';
 			case 'strings.aiProxy.statusHttp': return ({required Object host, required Object port}) => 'HTTP · ${host}:${port}';
@@ -36296,12 +36313,12 @@ extension on _StringsZhHans {
 			case 'strings.aiSettings.addModel': return '添加模型';
 			case 'strings.aiSettings.manageService': return '管理服务';
 			case 'strings.aiSettings.modelAdded': return '模型已添加。';
-			case 'strings.aiSummary.leaveSpaceTitle': return '这次我先替你留一点空白';
+			case 'strings.aiSummary.leaveSpaceTitle': return '不确定的部分';
 			case 'strings.aiSummary.openOriginalNote': return '打开原笔记';
-			case 'strings.aiSummary.reportBack': return '回到 AI 思考室';
-			case 'strings.aiSummary.reportReferenceTitle': return '这次洞察参考了这些片段';
-			case 'strings.aiSummary.reportReferenceSubtitle': return '不想打断正文，所以我把它们放在了这里。';
-			case 'strings.aiSummary.reportStaleWarning': return '这份洞察基于较早的一批笔记线索生成。如果你想让它更贴近此刻，可以重新生成一次。';
+			case 'strings.aiSummary.reportBack': return '返回 AI 总结';
+			case 'strings.aiSummary.reportReferenceTitle': return '参考的笔记';
+			case 'strings.aiSummary.reportReferenceSubtitle': return '结果里提到的笔记列在这里。';
+			case 'strings.aiSummary.reportStaleWarning': return '这份结果是用较早的笔记生成的，可以重新生成。';
 			case 'strings.aiSummary.aiIsNotConfiguredYet': return 'AI 还没有配置，请先配置 chat 模型。';
 			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return '请先配置可用的 chat 模型。';
 			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return '当前未配置向量模型，仍可以生成 AI 总结，但分析准确度会降低。';
@@ -36321,6 +36338,9 @@ extension on _StringsZhHans {
 			case 'strings.aiSummary.configureAChatModelFirst': return '请先配置 chat 模型。配好 chat 后即可开始 AI 总结，补充向量模型可以提升分析准确度。';
 			case 'strings.aiSummary.aChatModelIsStill': return '当前还缺 chat 模型，暂时还不能开始 AI 总结。';
 			case 'strings.aiSummary.chatIsConfiguredSoAi': return '当前已配置 chat 模型，可以开始 AI 总结；但未配置向量模型󿃊I 分析准确度会降低。';
+			case 'strings.aiSummary.setupTitle': return '先配置 AI 服务';
+			case 'strings.aiSummary.setupDescription': return 'AI 总结需要一个聊天模型。配置好之后，下面的模板就能用。';
+			case 'strings.aiSummary.setupAction': return '配置 AI 服务';
 			case 'strings.memoClipCard.wechat': return '微信公众号';
 			case 'strings.memoClipCard.xiaohongshu': return '小红书';
 			case 'strings.memoClipCard.coolapk': return '酷安';
@@ -36565,21 +36585,21 @@ extension on _StringsZhHantTw {
 			case 'strings.locationPicker.providerMissingBaiduKey': return '選擇位置前需要先設定百度地圖 AK。';
 			case 'strings.locationPicker.providerMissingGoogleKey': return '選擇位置前需要先設定 Google Maps API Key。';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return '嵌入式地圖選點僅支援 Android 和 Windows。';
-			case 'strings.aiInsight.cards.actionExtraction.description': return '從記錄中提煉出值得嘗試的行動，讓反思更容易落地。';
+			case 'strings.aiInsight.cards.actionExtraction.description': return '從筆記裡整理出可以去做的事。';
 			case 'strings.aiInsight.cards.actionExtraction.title': return '行動提煉';
-			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return '找出記錄裡容易被忽視的訊號、細節或隱藏模式。';
+			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return '找出容易被忽略的細節和模式。';
 			case 'strings.aiInsight.cards.blindSpotDiscovery.title': return '盲點發現';
-			case 'strings.aiInsight.cards.emotionMap.description': return '分析記錄中的情緒流動，看看最近什麼在持續影響你的狀態。';
+			case 'strings.aiInsight.cards.emotionMap.description': return '看看最近的情緒變化，以及什麼在影響你。';
 			case 'strings.aiInsight.cards.emotionMap.title': return '情緒地圖';
-			case 'strings.aiInsight.cards.longTermTrajectory.description': return '從更長的時間跨度觀察你的變化，識別階段性趨勢與迴圈。';
+			case 'strings.aiInsight.cards.longTermTrajectory.description': return '看較長一段時間的變化和趨勢。';
 			case 'strings.aiInsight.cards.longTermTrajectory.title': return '長期軌跡';
-			case 'strings.aiInsight.cards.relationshipView.description': return '從人與關係的角度重新理解這些記錄，看見互動中的變化。';
+			case 'strings.aiInsight.cards.relationshipView.description': return '從人際互動的角度看這些筆記。';
 			case 'strings.aiInsight.cards.relationshipView.title': return '關係視角';
-			case 'strings.aiInsight.cards.themeResonance.description': return '識別最近反覆出現的主題，幫你看見自己正在持續關注什麼。';
-			case 'strings.aiInsight.cards.themeResonance.title': return '主題諧鳴';
-			case 'strings.aiInsight.cards.thoughtTrace.description': return '梳理記錄中的思路、疑問與潛在假設，幫助你繼續往下想。';
-			case 'strings.aiInsight.cards.thoughtTrace.title': return '思維跡象';
-			case 'strings.aiInsight.cards.todayClues.description': return 'AI 找出最近記錄中最值得關注的事件、問題和懸而未決的線索。';
+			case 'strings.aiInsight.cards.themeResonance.description': return '找出最近筆記裡一直出現的主題。';
+			case 'strings.aiInsight.cards.themeResonance.title': return '重複主題';
+			case 'strings.aiInsight.cards.thoughtTrace.description': return '整理筆記裡的想法、疑問和假設。';
+			case 'strings.aiInsight.cards.thoughtTrace.title': return '思路整理';
+			case 'strings.aiInsight.cards.todayClues.description': return '找出最近筆記裡值得注意的事，和還沒解決的問題。';
 			case 'strings.aiInsight.cards.todayClues.title': return '今日線索';
 			case 'strings.aiInsight.common.disabled': return '未開啟';
 			case 'strings.aiInsight.common.enabled': return '已開啟';
@@ -36609,21 +36629,22 @@ extension on _StringsZhHantTw {
 			case 'strings.aiInsight.startAnalysis': return '開始分析';
 			case 'strings.aiInsight.subtitle': return '讓 AI 幫你從不同角度理解你的記錄';
 			case 'strings.aiInsight.templates.customSubtitle': return '為不同的分析目標建立最多 10 個模板。';
-			case 'strings.aiInsight.templates.customTitle': return '自定義模板';
+			case 'strings.aiInsight.templates.customTitle': return '自訂模板';
 			case 'strings.aiInsight.templates.defaultSubtitle': return '使用內建的分析視角快速開始。';
-			case 'strings.aiInsight.templates.defaultTitle': return '預設模板';
+			case 'strings.aiInsight.templates.defaultTitle': return '內建模板';
 			case 'strings.aiInsight.templates.deleteAction': return '刪除';
 			case 'strings.aiInsight.templates.deleteDialogDescription': return '刪除後不會影響已經產生的歷史記錄。';
 			case 'strings.aiInsight.templates.deleteDialogTitle': return '刪除自定義模板';
 			case 'strings.aiInsight.templates.editAction': return '編輯';
-			case 'strings.aiInsight.templates.emptyDescription': return '你可以建立最多 10 個模板，用於不同的分析視角。';
-			case 'strings.aiInsight.templates.emptyTitle': return '還沒有自定義模板';
+			case 'strings.aiInsight.templates.emptyDescription': return ({required Object max}) => '寫自己的提示詞，最多 ${max} 個。';
+			case 'strings.aiInsight.templates.emptyTitle': return '還沒有自訂模板';
 			case 'strings.aiInsight.templates.hiddenHint': return '預設模板已隱藏。';
 			case 'strings.aiInsight.templates.hideDefault': return '隱藏預設模板';
 			case 'strings.aiInsight.templates.maxTemplatesReached': return ({required Object max}) => '最多可新增 ${max} 個模板。';
 			case 'strings.aiInsight.templates.moreActions': return '更多操作';
 			case 'strings.aiInsight.templates.newTemplate': return '新增模板';
 			case 'strings.aiInsight.templates.showDefault': return '顯示預設模板';
+			case 'strings.aiInsight.templates.needsSetup': return '設定後可用';
 			case 'strings.aiInsight.timeRange.customRange': return '自定義範圍';
 			case 'strings.aiInsight.timeRange.last30Days': return '最近 30 天';
 			case 'strings.aiInsight.timeRange.last3Days': return '最近 3 天';
@@ -38872,12 +38893,12 @@ extension on _StringsZhHantTw {
 			case 'strings.aiInsightScreen.readThisStretchOfNotes': return '分析記錄中的情緒流動，看看最近什麼在持續影響你的狀態。';
 			case 'strings.aiInsightScreen.customTemplate': return '自定義模板';
 			case 'strings.aiInsightScreen.createAnAiAnalysisPerspective': return '建立一個屬於你的 AI 分析視角。';
-			case 'strings.aiInsightSettings.aiIsNotConfiguredYet': return 'AI 還沒有配置';
-			case 'strings.aiInsightSettings.chatModelSetupIsMissing': return '還缺聊天模型配置';
-			case 'strings.aiInsightSettings.embeddingModelIsOptionalBut': return '未配置向量模型';
-			case 'strings.aiInsightSettings.configureAChatModelFirst': return '請先配置 chat 模型。配置好 chat 後即可開始 AI 總結，之後再補充向量模型可以提升分析準確度。';
-			case 'strings.aiInsightSettings.aChatModelIsStill': return '當前還缺 chat 模型，暫時還不能開始 AI 總結。';
-			case 'strings.aiInsightSettings.chatIsConfiguredSoAi': return '當前已配置 chat 模型，可以開始 AI 總結；但未配置向量模型󿃊I 分析準確度會降低。';
+			case 'strings.aiInsightSettings.aiIsNotConfiguredYet': return '還沒設定 AI 服務';
+			case 'strings.aiInsightSettings.chatModelSetupIsMissing': return '還沒設定聊天模型';
+			case 'strings.aiInsightSettings.embeddingModelIsOptionalBut': return '還沒設定向量模型';
+			case 'strings.aiInsightSettings.configureAChatModelFirst': return '請先設定聊天模型，設定好就能開始 AI 總結。之後再加上向量模型，分析會更準確。';
+			case 'strings.aiInsightSettings.aChatModelIsStill': return '還沒設定聊天模型，暫時不能開始 AI 總結。';
+			case 'strings.aiInsightSettings.chatIsConfiguredSoAi': return '已設定聊天模型，可以開始 AI 總結。沒有向量模型時，分析準確度會降低。';
 			case 'strings.aiInsightSettings.editCustomTemplate': return '編輯自定義模板';
 			case 'strings.aiInsightSettings.updateTheTitlePromptIcon': return '修改標題、提示詞、圖示和說明。';
 			case 'strings.aiInsightSettings.public': return '公開';
@@ -39047,15 +39068,15 @@ extension on _StringsZhHantTw {
 			case 'strings.aiSettings.addModel': return '新增模型';
 			case 'strings.aiSettings.manageService': return '管理服務';
 			case 'strings.aiSettings.modelAdded': return '模型已新增。';
-			case 'strings.aiSummary.leaveSpaceTitle': return '這次我先替你留一點空白';
+			case 'strings.aiSummary.leaveSpaceTitle': return '不確定的部分';
 			case 'strings.aiSummary.openOriginalNote': return '打開原筆記';
-			case 'strings.aiSummary.reportBack': return '回到 AI 思考室';
-			case 'strings.aiSummary.reportReferenceTitle': return '這次洞察參考了這些片段';
-			case 'strings.aiSummary.reportReferenceSubtitle': return '不想打斷正文，所以我把它們放在了這裡。';
-			case 'strings.aiSummary.reportStaleWarning': return '這份洞察基於較早的一批筆記線索生成。如果你想讓它更貼近此刻，可以重新生成一次。';
-			case 'strings.aiSummary.aiIsNotConfiguredYet': return 'AI 還沒有配置，請先配置 chat 模型。';
-			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return '請先配置可用的 chat 模型。';
-			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return '當前未配置向量模型，仍可以生成 AI 總結，但分析準確度會降低。';
+			case 'strings.aiSummary.reportBack': return '返回 AI 總結';
+			case 'strings.aiSummary.reportReferenceTitle': return '參考的筆記';
+			case 'strings.aiSummary.reportReferenceSubtitle': return '結果裡提到的筆記列在這裡。';
+			case 'strings.aiSummary.reportStaleWarning': return '這份結果是用較早的筆記產生的，可以重新產生。';
+			case 'strings.aiSummary.aiIsNotConfiguredYet': return '還沒設定 AI 服務，請先設定聊天模型。';
+			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return '請先設定可用的聊天模型。';
+			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return '目前沒有設定向量模型，仍然可以產生 AI 總結，但分析準確度會降低。';
 			case 'strings.aiSummary.thisInsightDrewOnThese': return '這次洞察參考了這些片段：';
 			case 'strings.aiSummary.preparingAnalysis': return '正在準備分析環境...';
 			case 'strings.aiSummary.checkingAnalyzableContent': return '正在檢查可分析內容...';
@@ -39066,12 +39087,15 @@ extension on _StringsZhHantTw {
 			case 'strings.aiSummary.customTemplate': return '自定義模板';
 			case 'strings.aiSummary.shapeThisTemplateAroundYour': return '可以按你自己的分析目標來組織這個模板。';
 			case 'strings.aiSummary.open': return '去設定';
-			case 'strings.aiSummary.aiIsNotConfiguredYet2': return 'AI 還沒有配置';
-			case 'strings.aiSummary.chatModelSetupIsMissing': return '還缺 chat 模型配置';
-			case 'strings.aiSummary.embeddingModelIsOptionalBut': return '未配置向量模型';
-			case 'strings.aiSummary.configureAChatModelFirst': return '請先配置 chat 模型。配好 chat 後即可開始 AI 總結，補充向量模型可以提升分析準確度。';
-			case 'strings.aiSummary.aChatModelIsStill': return '當前還缺 chat 模型，暫時還不能開始 AI 總結。';
-			case 'strings.aiSummary.chatIsConfiguredSoAi': return '當前已配置 chat 模型，可以開始 AI 總結；但未配置向量模型󿃊I 分析準確度會降低。';
+			case 'strings.aiSummary.aiIsNotConfiguredYet2': return '還沒設定 AI 服務';
+			case 'strings.aiSummary.chatModelSetupIsMissing': return '還沒設定聊天模型';
+			case 'strings.aiSummary.embeddingModelIsOptionalBut': return '還沒設定向量模型';
+			case 'strings.aiSummary.configureAChatModelFirst': return '請先設定聊天模型，設定好就能開始 AI 總結。之後再加上向量模型，分析會更準確。';
+			case 'strings.aiSummary.aChatModelIsStill': return '還沒設定聊天模型，暫時不能開始 AI 總結。';
+			case 'strings.aiSummary.chatIsConfiguredSoAi': return '已設定聊天模型，可以開始 AI 總結。沒有向量模型時，分析準確度會降低。';
+			case 'strings.aiSummary.setupTitle': return '先設定 AI 服務';
+			case 'strings.aiSummary.setupDescription': return 'AI 總結需要一個聊天模型。設定好之後，下面的模板就能用。';
+			case 'strings.aiSummary.setupAction': return '設定 AI 服務';
 			case 'strings.memoClipCard.wechat': return '微信公眾號';
 			case 'strings.memoClipCard.xiaohongshu': return '小紅書';
 			case 'strings.memoClipCard.coolapk': return '酷安';

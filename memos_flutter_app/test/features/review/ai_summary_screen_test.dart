@@ -736,7 +736,7 @@ Future<void> main() async {
       );
 
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Open'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Set up AI service'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
@@ -794,7 +794,7 @@ Future<void> main() async {
       );
 
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Open'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Set up AI service'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
@@ -849,7 +849,7 @@ Future<void> main() async {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('Default Templates'), findsOneWidget);
+      expect(find.text('Built-in Templates'), findsOneWidget);
       expect(find.text('Custom Templates'), findsOneWidget);
       expect(find.text('Weekly Lens'), findsOneWidget);
       expect(
@@ -862,7 +862,7 @@ Future<void> main() async {
               find.byKey(const Key('aiSummaryToggleDefaultTemplatesButton')),
             )
             .dy,
-        lessThan(tester.getTopLeft(find.text('Default Templates')).dy),
+        lessThan(tester.getTopLeft(find.text('Built-in Templates')).dy),
       );
       expect(
         tester

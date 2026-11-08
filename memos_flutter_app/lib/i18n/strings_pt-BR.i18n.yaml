@@ -250,7 +250,7 @@ aiInsight:
     customSubtitle: Crie até 10 modelos para diferentes objetivos de análise.
     newTemplate: Novo modelo
     emptyTitle: Ainda não há modelos personalizados
-    emptyDescription: Crie até 10 modelos para diferentes ângulos de visão.
+    emptyDescription: "Crie até $max modelos para diferentes ângulos de visão."
     maxTemplatesReached: Você pode adicionar até modelos $max.
     deleteDialogTitle: Excluir modelo personalizado
     deleteDialogDescription: Excluir este modelo não removerá o histórico existente.
