@@ -496,7 +496,7 @@ legacy:
   msg_playback_failed: "播放失敗: $e"
   msg_path_copied: "路徑已複製"
   msg_auth_settings: "認證設定"
-  msg_randomly_draw_memo_cards: "隨機抽一則舊筆記來重讀"
+  msg_randomly_draw_memo_cards: "翻開舊時刻、偶遇過去的自己"
   msg_random_walk_days_ago_exact: "$days\u5929\u524d"
   msg_random_walk_day_period_dawn: "\u6e05\u6668"
   msg_random_walk_day_period_morning: "\u4e0a\u5348"
@@ -2852,6 +2852,8 @@ memoClipCard:
 
 randomWalk:
   thisInsightDrewOnThese: "這次洞察參考了這些筆記片段："
+  deckFinishedTitle: "這一輪都翻完了"
+  drawAgain: "再抽一輪"
 
 
 aiProviderTemplates:

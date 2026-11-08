@@ -83,6 +83,10 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
   final _creatorFetching = <String>{};
   int _deckVersion = 0;
   int _cursor = 0;
+
+  /// True once the last card of the draw has been swiped away. The deck does
+  /// not loop, so it stops here until the user draws again.
+  bool _deckFinished = false;
   String? _activeQueryKey;
   String? _resolvedQueryKey;
   final _audioPlayer = AudioPlayer();
@@ -329,17 +333,20 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
     setState(() => _creatorCache.addAll(updates));
   }
 
-  /// "yyyy-MM-dd HH:mm · N days ago": the home list's date format, with the
-  /// distance in days that makes a random pick interesting.
-  String _formatCardHeader(DateTime dt) {
-    String two(int v) => v.toString().padLeft(2, '0');
-    final date =
-        '${dt.year}-${two(dt.month)}-${two(dt.day)} ${two(dt.hour)}:${two(dt.minute)}';
+  /// "N days ago, afternoon": the heading a Random Review card leads with.
+  String _formatCardHeaderPrimary(DateTime dt) {
     final daysAgo = formatExactDaysAgo(
       exactDaysAgo(dt, DateTime.now()),
       context.appLanguage,
     );
-    return '$date \u00B7 $daysAgo';
+    return '$daysAgo · ${resolveDayPeriod(dt, context)}';
+  }
+
+  /// "yyyy-MM-dd HH:mm": the home list's date format, under the heading.
+  String _formatCardHeaderSecondary(DateTime dt) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${dt.year}-${two(dt.month)}-${two(dt.day)} '
+        '${two(dt.hour)}:${two(dt.minute)}';
   }
 
   String _resolveAvatarUrl(String rawUrl, Uri? baseUrl) {
@@ -378,7 +385,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
     required Color borderColor,
     required Color textColor,
     required bool isDark,
-    double size = 80,
+    double size = 40,
   }) {
     final resolvedUrl = _resolveAvatarUrl(rawAvatarUrl, baseUrl);
     final bg = isDark
@@ -484,6 +491,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
     _deckVersion += 1;
     if (frontKey == null || entries.isEmpty) {
       _cursor = 0;
+      _deckFinished = false;
     } else {
       final frontIndex = keys.indexOf(frontKey);
       _cursor = frontIndex >= 0
@@ -865,7 +873,14 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
     _selectedSource = source;
     _selectedTags = normalizedTags;
     _selectedDateRange = normalizedRange;
+    _redraw();
+  }
+
+  /// Draws a fresh deck: a new sample, back to the first card.
+  void _redraw() {
     _sampleSeed = _nextSampleSeed();
+    _cursor = 0;
+    _deckFinished = false;
     _subscribeDeck();
     unawaited(_stopAudioPlayback());
     if (!mounted) return;
@@ -1493,7 +1508,6 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
         final deck = entries;
         final total = deck.length;
         final displayIndex = total == 0 ? 0 : (_cursor + 1).clamp(1, total);
-        final canLoopCards = deck.length > 1;
         final backgroundCardCount = deck.length <= 2
             ? 0
             : math.min(3, deck.length - 2);
@@ -1586,188 +1600,227 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                 ),
               ),
             const SizedBox(height: 10),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 60, 24, 140),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final maxCardWidth = useDesktopSidePane
-                        ? math.min(
-                            kMemoFlowDesktopMemoCardMaxWidth,
-                            constraints.maxWidth,
-                          )
-                        : constraints.maxWidth;
-                    return Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: maxCardWidth),
-                        child: _HomeSwipeExclusionReporter(
-                          key: _deckSwipeExclusionKey,
-                          destination: HomeRootDestination.dailyReview,
-                          navigationHost: widget.embeddedNavigationHost,
-                          child: AppinioSwiper(
-                            key: ValueKey(_deckVersion),
-                            duration: const Duration(milliseconds: 160),
-                            // The swiper only looks at how far the card was
-                            // dragged, and the first touch slop does not
-                            // count, so a short quick swipe needs a low bar.
-                            threshold: 30,
-                            cardCount: deck.length,
-                            backgroundCardCount: backgroundCardCount,
-                            backgroundCardScale: 0.92,
-                            backgroundCardOffset: const Offset(0, 24),
-                            initialIndex: deck.isEmpty
-                                ? 0
-                                : _cursor % deck.length,
-                            loop: canLoopCards,
-                            isDisabled: !canLoopCards,
-                            swipeOptions: const SwipeOptions.symmetric(
-                              horizontal: true,
-                            ),
-                            maxAngle: 14,
-                            onSwipeEnd: (previousIndex, targetIndex, activity) {
-                              if (!mounted) return;
-                              unawaited(_stopAudioPlayback());
-                              setState(() {
-                                _cursor = deck.isEmpty
-                                    ? 0
-                                    : targetIndex % deck.length;
-                              });
-                            },
-                            cardBuilder: (context, index) {
-                              final entry = deck[index];
-                              // Only the front card takes taps and hero
-                              // flights; the ones behind it draw the same.
-                              final isFront =
-                                  deck.isEmpty ||
-                                  index == _cursor % deck.length;
-                              if (entry.isAiHistory) {
-                                final history = entry.historyEntry!;
-                                final createdAt =
-                                    DateTime.fromMillisecondsSinceEpoch(
-                                      history.createdTime,
-                                      isUtc: true,
-                                    ).toLocal();
-                                final headerText = _formatCardHeader(createdAt);
+            if (_deckFinished)
+              Expanded(
+                child: MemoFlowStatusView(
+                  icon: Icons.explore_outlined,
+                  title: context.t.strings.randomWalk.deckFinishedTitle,
+                  action: FilledButton.icon(
+                    onPressed: _redraw,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(context.t.strings.randomWalk.drawAgain),
+                  ),
+                ),
+              )
+            else
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 60, 24, 140),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final maxCardWidth = useDesktopSidePane
+                          ? math.min(
+                              kMemoFlowDesktopMemoCardMaxWidth,
+                              constraints.maxWidth,
+                            )
+                          : constraints.maxWidth;
+                      return Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: maxCardWidth),
+                          child: _HomeSwipeExclusionReporter(
+                            key: _deckSwipeExclusionKey,
+                            destination: HomeRootDestination.dailyReview,
+                            navigationHost: widget.embeddedNavigationHost,
+                            child: AppinioSwiper(
+                              key: ValueKey(_deckVersion),
+                              duration: const Duration(milliseconds: 60),
+                              // The swiper only looks at how far the card was
+                              // dragged, and the first touch slop does not
+                              // count, so a short quick swipe needs a low bar.
+                              threshold: 30,
+                              cardCount: deck.length,
+                              backgroundCardCount: backgroundCardCount,
+                              backgroundCardScale: 0.92,
+                              backgroundCardOffset: const Offset(0, 24),
+                              initialIndex: deck.isEmpty
+                                  ? 0
+                                  : _cursor % deck.length,
+                              // A draw is a finite stack: it runs out at the last
+                              // card instead of looping back to the first.
+                              loop: false,
+                              swipeOptions: const SwipeOptions.symmetric(
+                                horizontal: true,
+                              ),
+                              maxAngle: 14,
+                              onSwipeEnd: (previousIndex, targetIndex, activity) {
+                                if (!mounted) return;
+                                unawaited(_stopAudioPlayback());
+                                setState(() {
+                                  if (deck.isEmpty) {
+                                    _cursor = 0;
+                                    return;
+                                  }
+                                  if (targetIndex >= deck.length) {
+                                    // The last card is gone. Keep the cursor on
+                                    // it so the counter reads "N / N".
+                                    _cursor = deck.length - 1;
+                                    _deckFinished = true;
+                                    return;
+                                  }
+                                  _cursor = targetIndex;
+                                });
+                              },
+                              cardBuilder: (context, index) {
+                                final entry = deck[index];
+                                // Only the front card takes taps and hero
+                                // flights; the ones behind it draw the same.
+                                final isFront =
+                                    deck.isEmpty ||
+                                    index == _cursor % deck.length;
+                                if (entry.isAiHistory) {
+                                  final history = entry.historyEntry!;
+                                  final createdAt =
+                                      DateTime.fromMillisecondsSinceEpoch(
+                                        history.createdTime,
+                                        isUtc: true,
+                                      ).toLocal();
+                                  return KeyedSubtree(
+                                    key: ValueKey(entry.key),
+                                    child: RepaintBoundary(
+                                      child: _RandomWalkAiHistoryCard(
+                                        entry: history,
+                                        bodyText:
+                                            entry.fullBodyText
+                                                    ?.trim()
+                                                    .isNotEmpty ==
+                                                true
+                                            ? entry.fullBodyText!.trim()
+                                            : history.summary.trim(),
+                                        headerPrimaryText:
+                                            _formatCardHeaderPrimary(createdAt),
+                                        headerSecondaryText:
+                                            _formatCardHeaderSecondary(
+                                              createdAt,
+                                            ),
+                                        headerAvatar: _buildHeaderAvatar(
+                                          rawAvatarUrl:
+                                              currentUser?.avatarUrl ?? '',
+                                          baseUrl: baseUrl,
+                                          fallback: _currentUserFallbackLabel(
+                                            currentUser,
+                                            localLibrary,
+                                          ),
+                                          borderColor: avatarBorderColor,
+                                          textColor: textMain,
+                                          isDark: isDark,
+                                        ),
+                                        isFront: isFront,
+                                        card: card,
+                                        textMain: textMain,
+                                        textMuted: textMuted,
+                                        isDark: isDark,
+                                        onTap: () => unawaited(
+                                          _openAiHistoryEntry(history),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
+                                final memo = entry.memo!;
+                                final createdAt = memo.createTime;
+                                final creator =
+                                    _creatorCache[entry.creatorRef?.trim() ??
+                                        ''];
+                                final avatarFallback =
+                                    entry.memoOrigin ==
+                                        RandomWalkMemoOrigin.explore
+                                    ? (creator?.displayName.trim().isNotEmpty ==
+                                              true
+                                          ? creator!.displayName.trim()
+                                          : creator?.username
+                                                    .trim()
+                                                    .isNotEmpty ==
+                                                true
+                                          ? creator!.username.trim()
+                                          : entry.creatorFallback)
+                                    : _currentUserFallbackLabel(
+                                        currentUser,
+                                        localLibrary,
+                                      );
+                                final avatarUrl =
+                                    entry.memoOrigin ==
+                                        RandomWalkMemoOrigin.explore
+                                    ? creator?.avatarUrl ?? ''
+                                    : currentUser?.avatarUrl ?? '';
+                                final headerAvatar = _buildHeaderAvatar(
+                                  rawAvatarUrl: avatarUrl,
+                                  baseUrl: baseUrl,
+                                  fallback: avatarFallback,
+                                  borderColor: avatarBorderColor,
+                                  textColor: textMain,
+                                  isDark: isDark,
+                                );
+                                final isAudioActive =
+                                    _playingMemoUid == memo.uid;
+                                final canToggleTasks =
+                                    entry.memoOrigin ==
+                                    RandomWalkMemoOrigin.localAll;
                                 return KeyedSubtree(
                                   key: ValueKey(entry.key),
                                   child: RepaintBoundary(
-                                    child: _RandomWalkAiHistoryCard(
-                                      entry: history,
-                                      bodyText:
-                                          entry.fullBodyText
-                                                  ?.trim()
-                                                  .isNotEmpty ==
-                                              true
-                                          ? entry.fullBodyText!.trim()
-                                          : history.summary.trim(),
-                                      headerText: headerText,
+                                    child: _RandomWalkCard(
+                                      memo: memo,
+                                      heroTag:
+                                          'daily-review:${entry.key}:$index',
+                                      headerPrimaryText:
+                                          _formatCardHeaderPrimary(createdAt),
+                                      headerSecondaryText:
+                                          _formatCardHeaderSecondary(createdAt),
+                                      headerAvatar: headerAvatar,
                                       isFront: isFront,
                                       card: card,
                                       textMain: textMain,
                                       textMuted: textMuted,
                                       isDark: isDark,
-                                      onTap: () => unawaited(
-                                        _openAiHistoryEntry(history),
-                                      ),
+                                      baseUrl: baseUrl,
+                                      authHeader: authHeader,
+                                      rebaseAbsoluteFileUrlForV024:
+                                          rebaseAbsoluteFileUrlForV024,
+                                      attachAuthForSameOriginAbsolute:
+                                          attachAuthForSameOriginAbsolute,
+                                      audioPlaying:
+                                          isAudioActive && _audioPlayer.playing,
+                                      audioLoading:
+                                          isAudioActive && _audioLoading,
+                                      audioPositionListenable: isAudioActive
+                                          ? _audioPositionNotifier
+                                          : null,
+                                      audioDurationListenable: isAudioActive
+                                          ? _audioDurationNotifier
+                                          : null,
+                                      onAudioTap: () =>
+                                          unawaited(_toggleAudioPlayback(memo)),
+                                      onToggleTask: canToggleTasks
+                                          ? (request) => unawaited(
+                                              _toggleMemoCheckbox(
+                                                memo,
+                                                request.taskIndex,
+                                              ),
+                                            )
+                                          : null,
                                     ),
                                   ),
                                 );
-                              }
-                              final memo = entry.memo!;
-                              final createdAt = memo.createTime;
-                              final headerText = _formatCardHeader(createdAt);
-                              final fromExplore =
-                                  entry.memoOrigin ==
-                                  RandomWalkMemoOrigin.explore;
-                              final creator =
-                                  _creatorCache[entry.creatorRef?.trim() ?? ''];
-                              final avatarFallback =
-                                  entry.memoOrigin ==
-                                      RandomWalkMemoOrigin.explore
-                                  ? (creator?.displayName.trim().isNotEmpty ==
-                                            true
-                                        ? creator!.displayName.trim()
-                                        : creator?.username.trim().isNotEmpty ==
-                                              true
-                                        ? creator!.username.trim()
-                                        : entry.creatorFallback)
-                                  : _currentUserFallbackLabel(
-                                      currentUser,
-                                      localLibrary,
-                                    );
-                              final avatarUrl =
-                                  entry.memoOrigin ==
-                                      RandomWalkMemoOrigin.explore
-                                  ? creator?.avatarUrl ?? ''
-                                  : currentUser?.avatarUrl ?? '';
-                              // The user's own notes need no avatar; only notes
-                              // from Explore show whose they are.
-                              final headerAvatar = fromExplore
-                                  ? _buildHeaderAvatar(
-                                      rawAvatarUrl: avatarUrl,
-                                      baseUrl: baseUrl,
-                                      fallback: avatarFallback,
-                                      borderColor: avatarBorderColor,
-                                      textColor: textMain,
-                                      isDark: isDark,
-                                    )
-                                  : null;
-                              final isAudioActive = _playingMemoUid == memo.uid;
-                              final canToggleTasks =
-                                  entry.memoOrigin ==
-                                  RandomWalkMemoOrigin.localAll;
-                              return KeyedSubtree(
-                                key: ValueKey(entry.key),
-                                child: RepaintBoundary(
-                                  child: _RandomWalkCard(
-                                    memo: memo,
-                                    heroTag: 'daily-review:${entry.key}:$index',
-                                    headerText: headerText,
-                                    headerAvatar: headerAvatar,
-                                    isFront: isFront,
-                                    card: card,
-                                    textMain: textMain,
-                                    textMuted: textMuted,
-                                    isDark: isDark,
-                                    baseUrl: baseUrl,
-                                    authHeader: authHeader,
-                                    rebaseAbsoluteFileUrlForV024:
-                                        rebaseAbsoluteFileUrlForV024,
-                                    attachAuthForSameOriginAbsolute:
-                                        attachAuthForSameOriginAbsolute,
-                                    audioPlaying:
-                                        isAudioActive && _audioPlayer.playing,
-                                    audioLoading:
-                                        isAudioActive && _audioLoading,
-                                    audioPositionListenable: isAudioActive
-                                        ? _audioPositionNotifier
-                                        : null,
-                                    audioDurationListenable: isAudioActive
-                                        ? _audioDurationNotifier
-                                        : null,
-                                    onAudioTap: () =>
-                                        unawaited(_toggleAudioPlayback(memo)),
-                                    onToggleTask: canToggleTasks
-                                        ? (request) => unawaited(
-                                            _toggleMemoCheckbox(
-                                              memo,
-                                              request.taskIndex,
-                                            ),
-                                          )
-                                        : null,
-                                  ),
-                                ),
-                              );
-                            },
+                              },
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
             const SizedBox(height: 22),
           ],
         );
@@ -2019,7 +2072,9 @@ class _RandomWalkAiHistoryCard extends StatelessWidget {
   const _RandomWalkAiHistoryCard({
     required this.entry,
     required this.bodyText,
-    required this.headerText,
+    required this.headerPrimaryText,
+    required this.headerSecondaryText,
+    required this.headerAvatar,
     required this.card,
     required this.textMain,
     required this.textMuted,
@@ -2030,7 +2085,9 @@ class _RandomWalkAiHistoryCard extends StatelessWidget {
 
   final AiSavedAnalysisHistoryEntry entry;
   final String bodyText;
-  final String headerText;
+  final String headerPrimaryText;
+  final String headerSecondaryText;
+  final Widget? headerAvatar;
   final bool isFront;
   final Color card;
   final Color textMain;
@@ -2045,8 +2102,11 @@ class _RandomWalkAiHistoryCard extends StatelessWidget {
       onTap: onTap,
       card: card,
       textMain: textMain,
+      textMuted: textMuted,
       isDark: isDark,
-      headerText: headerText,
+      headerPrimaryText: headerPrimaryText,
+      headerSecondaryText: headerSecondaryText,
+      headerAvatar: headerAvatar,
       isFront: isFront,
       body: MemoMarkdown(
         data: bodyText.trim(),
@@ -2061,8 +2121,8 @@ class _RandomWalkAiHistoryCard extends StatelessWidget {
   }
 }
 
-/// Card frame shared by Random Review cards. It follows the home memo card:
-/// date line on top, body below. Every card has the same size, so the deck
+/// Card frame shared by Random Review cards: the "N days ago" heading with the
+/// date under it on top, body below. Every card has the same size, so the deck
 /// does not resize as cards turn; long bodies fade out at the bottom.
 class _RandomWalkCardShell extends StatelessWidget {
   const _RandomWalkCardShell({
@@ -2070,8 +2130,10 @@ class _RandomWalkCardShell extends StatelessWidget {
     required this.onTap,
     required this.card,
     required this.textMain,
+    required this.textMuted,
     required this.isDark,
-    required this.headerText,
+    required this.headerPrimaryText,
+    required this.headerSecondaryText,
     required this.body,
     this.headerAvatar,
     this.location,
@@ -2083,8 +2145,10 @@ class _RandomWalkCardShell extends StatelessWidget {
   final VoidCallback onTap;
   final Color card;
   final Color textMain;
+  final Color textMuted;
   final bool isDark;
-  final String headerText;
+  final String headerPrimaryText;
+  final String headerSecondaryText;
   final Widget body;
   final Widget? headerAvatar;
   final Widget? location;
@@ -2119,20 +2183,39 @@ class _RandomWalkCardShell extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
-                            child: Text(
-                              headerText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.0,
-                                color: textMain.withValues(
-                                  alpha: isDark ? 0.4 : 0.5,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  headerPrimaryText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.25,
+                                    color: textMain,
+                                  ),
                                 ),
-                              ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  headerSecondaryText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: textMuted.withValues(alpha: 0.72),
+                                  ),
+                                ),
+                                if (location != null) ...[
+                                  const SizedBox(height: 6),
+                                  location!,
+                                ],
+                              ],
                             ),
                           ),
                           if (headerAvatar != null) ...[
@@ -2141,11 +2224,7 @@ class _RandomWalkCardShell extends StatelessWidget {
                           ],
                         ],
                       ),
-                      if (location != null) ...[
-                        const SizedBox(height: 2),
-                        location!,
-                      ],
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 18),
                       Expanded(
                         child: _BottomFade(color: card, child: body),
                       ),
@@ -2214,7 +2293,8 @@ class _RandomWalkCard extends StatelessWidget {
   const _RandomWalkCard({
     required this.memo,
     required this.heroTag,
-    required this.headerText,
+    required this.headerPrimaryText,
+    required this.headerSecondaryText,
     required this.headerAvatar,
     required this.card,
     required this.textMain,
@@ -2235,9 +2315,8 @@ class _RandomWalkCard extends StatelessWidget {
 
   final LocalMemo memo;
   final Object heroTag;
-  final String headerText;
-
-  /// Null for the user's own notes.
+  final String headerPrimaryText;
+  final String headerSecondaryText;
   final Widget? headerAvatar;
   final Color card;
   final Color textMain;
@@ -2377,8 +2456,10 @@ class _RandomWalkCard extends StatelessWidget {
       },
       card: card,
       textMain: textMain,
+      textMuted: textMuted,
       isDark: isDark,
-      headerText: headerText,
+      headerPrimaryText: headerPrimaryText,
+      headerSecondaryText: headerSecondaryText,
       headerAvatar: headerAvatar,
       isFront: isFront,
       location: hasLocation
