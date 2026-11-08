@@ -32,7 +32,6 @@ Future<bool> setDailyWritingReminderEnabled(
     if (enabled && !await _requestWritingPermission(context)) return false;
     await notifier.setWritingReminder(enabled: enabled);
     await scheduler.rescheduleAll(force: true);
-    if (enabled && context.mounted) await _warnIfInexact(context);
     return true;
   } catch (_) {
     try {
@@ -87,13 +86,6 @@ Future<bool> _requestWritingPermission(BuildContext context) async {
   return false;
 }
 
-Future<void> _warnIfInexact(BuildContext context) async {
-  final exact = await SystemSettingsLauncher.canScheduleExactAlarms();
-  if (context.mounted && !exact) {
-    showTopToast(context, context.t.strings.writingReminder.delayed);
-  }
-}
-
 void _showWritingFailed(BuildContext context) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(content: Text(context.t.strings.writingReminder.failed)),
@@ -114,7 +106,6 @@ class _WritingReminderSettingsScreenState
   var _saving = false;
   var _testing = false;
   bool? _notificationsAllowed;
-  bool? _exactAllowed;
 
   @override
   void initState() {
@@ -137,12 +128,8 @@ class _WritingReminderSettingsScreenState
   Future<void> _refreshPermissionStatus() async {
     if (!Platform.isAndroid) return;
     final granted = await _notificationsGranted();
-    final exact = await SystemSettingsLauncher.canScheduleExactAlarms();
     if (!mounted) return;
-    setState(() {
-      _notificationsAllowed = granted;
-      _exactAllowed = exact;
-    });
+    setState(() => _notificationsAllowed = granted);
   }
 
   Future<void> _toggle(bool enabled) async {
@@ -169,9 +156,6 @@ class _WritingReminderSettingsScreenState
           .read(reminderSettingsProvider.notifier)
           .setWritingReminder(minutes: minutesFromTimeOfDay(picked));
       await ref.read(reminderSchedulerProvider).rescheduleAll(force: true);
-      if (settings.writingReminderEnabled && mounted) {
-        await _warnIfInexact(context);
-      }
     } catch (_) {
       if (mounted) _showWritingFailed(context);
     } finally {
@@ -211,7 +195,6 @@ class _WritingReminderSettingsScreenState
     if (_notificationsAllowed == false) {
       return context.t.strings.writingReminder.permissionDenied;
     }
-    if (_exactAllowed == false) return context.t.strings.writingReminder.delayed;
     return null;
   }
 

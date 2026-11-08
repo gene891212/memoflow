@@ -14,6 +14,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/app_localization.dart';
+import '../../core/memoflow_palette.dart';
 import '../../application/reminders/daily_writing_schedule.dart';
 import '../../application/reminders/reminder_reconciler.dart';
 import '../../application/desktop/desktop_tray_controller.dart';
@@ -177,7 +178,7 @@ class ReminderScheduler {
     }
 
     const initializationSettings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      android: AndroidInitializationSettings('@drawable/ic_stat_notification'),
     );
     await _plugin.initialize(
       initializationSettings,
@@ -476,6 +477,7 @@ class ReminderScheduler {
         importance: Importance.high,
         priority: Priority.high,
         playSound: true,
+        color: MemoFlowPalette.primary,
       ),
     );
     return _scheduleZoned(
@@ -1096,6 +1098,7 @@ class ReminderScheduler {
       vibrationPattern: vibrationPattern,
       category: AndroidNotificationCategory.reminder,
       visibility: NotificationVisibility.private,
+      color: MemoFlowPalette.primary,
     );
   }
 
