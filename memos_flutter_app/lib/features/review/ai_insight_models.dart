@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/app_localization.dart';
 import '../../data/ai/ai_analysis_models.dart'
     show
         AiAnalysisTemplateSnapshot,
         AiRetrievalPreviewItem,
         AiRetrievalPreviewPayload;
 import '../../i18n/strings.g.dart';
+import 'ai_insight_default_prompts_zh_hant.dart';
 
 enum AiInsightId {
   todayClues,
@@ -276,8 +278,14 @@ bool _isBuiltinInsightPromptTemplate(
   if (normalized.isEmpty) {
     return false;
   }
-  if (normalized == defaultInsightPromptTemplate(context, insightId).trim()) {
-    return true;
+  // Any language's built-in default counts, so switching between Simplified
+  // and Traditional Chinese (or English) still picks up the new default
+  // instead of treating the old one as a user customization.
+  for (final language in _PromptLanguage.values) {
+    final builtin = _builtinInsightPromptTemplate(context, insightId, language);
+    if (normalized == builtin.trim()) {
+      return true;
+    }
   }
   final legacy = _legacyInsightPromptTemplate(context, insightId)?.trim();
   return legacy != null && legacy.isNotEmpty && normalized == legacy;
@@ -327,12 +335,37 @@ String? _legacyInsightPromptTemplate(
   };
 }
 
+enum _PromptLanguage { en, zhHans, zhHant }
+
+_PromptLanguage _promptLanguageOf(BuildContext context) {
+  final locale = Localizations.localeOf(context);
+  if (locale.languageCode.toLowerCase() != 'zh') return _PromptLanguage.en;
+  return isTraditionalChineseLocale(locale)
+      ? _PromptLanguage.zhHant
+      : _PromptLanguage.zhHans;
+}
+
 String defaultInsightPromptTemplate(
   BuildContext context,
   AiInsightId insightId,
 ) {
-  final isZh =
-      Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
+  return _builtinInsightPromptTemplate(
+    context,
+    insightId,
+    _promptLanguageOf(context),
+  );
+}
+
+String _builtinInsightPromptTemplate(
+  BuildContext context,
+  AiInsightId insightId,
+  _PromptLanguage language,
+) {
+  if (language == _PromptLanguage.zhHant) {
+    final zhHant = zhHantDefaultInsightPrompt(insightId);
+    if (zhHant != null) return zhHant;
+  }
+  final isZh = language != _PromptLanguage.en;
   return switch (insightId) {
     AiInsightId.todayClues =>
       isZh

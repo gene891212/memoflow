@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 16637 (2376 per locale)
+/// Strings: 16664 (2380 per locale)
 ///
-/// Built on 2026-11-08 at 07:04 UTC
+/// Built on 2026-11-08 at 08:41 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -2649,6 +2649,7 @@ class _StringsStringsAiInsightPromptEditorEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
+	String get restoreDefault => 'Restore Default';
 	String get newCustomTemplate => 'New Custom Template';
 	String get editCustomTemplate => 'Edit Custom Template';
 	String get setTheTitleNoteIcon => 'Set the title, note, icon, and prompt so you can quickly recognize this template.';
@@ -2920,6 +2921,12 @@ class _StringsStringsAiSummaryEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
+	String get leaveSpaceTitle => 'A little space, for now';
+	String get openOriginalNote => 'Open note';
+	String get reportBack => 'Back to studio';
+	String get reportReferenceTitle => 'Fragments behind this insight';
+	String get reportReferenceSubtitle => 'Open any note fragment here without interrupting the insight.';
+	String get reportStaleWarning => 'This insight was generated from an older set of note clues. Regenerate it if you want it to feel closer to now.';
 	String get aiIsNotConfiguredYet => 'AI is not configured yet. Please configure a chat model first.';
 	String get pleaseConfigureAWorkingChat => 'Please configure a working chat model first.';
 	String get noEmbeddingModelIsConfigured => 'No embedding model is configured. AI summaries can still run, but analysis accuracy may be lower.';
@@ -3012,6 +3019,8 @@ class _StringsStringsAiInsightHistoryEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
+	String get emptyTitle => 'No past insights yet';
+	String get emptyDescription => 'Every completed AI insight will show up here.';
 	String get title => 'Insight History';
 	String get openFailed => 'This history entry cannot be opened right now.';
 	String get staleLabel => 'Notes updated';
@@ -17294,6 +17303,7 @@ class _StringsStringsAiInsightPromptEditorZhHans extends _StringsStringsAiInsigh
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
+	@override String get restoreDefault => '恢复默认';
 	@override String get newCustomTemplate => '新建自定义模板';
 	@override String get editCustomTemplate => '编辑自定义模板';
 	@override String get setTheTitleNoteIcon => '设置标题、说明、图标和提示词，方便你区分这个模板的用途。';
@@ -17565,6 +17575,12 @@ class _StringsStringsAiSummaryZhHans extends _StringsStringsAiSummaryEn {
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
+	@override String get leaveSpaceTitle => '这次我先替你留一点空白';
+	@override String get openOriginalNote => '打开原笔记';
+	@override String get reportBack => '回到 AI 思考室';
+	@override String get reportReferenceTitle => '这次洞察参考了这些片段';
+	@override String get reportReferenceSubtitle => '不想打断正文，所以我把它们放在了这里。';
+	@override String get reportStaleWarning => '这份洞察基于较早的一批笔记线索生成。如果你想让它更贴近此刻，可以重新生成一次。';
 	@override String get aiIsNotConfiguredYet => 'AI 还没有配置，请先配置 chat 模型。';
 	@override String get pleaseConfigureAWorkingChat => '请先配置可用的 chat 模型。';
 	@override String get noEmbeddingModelIsConfigured => '当前未配置向量模型，仍可以生成 AI 总结，但分析准确度会降低。';
@@ -17657,6 +17673,8 @@ class _StringsStringsAiInsightHistoryZhHans extends _StringsStringsAiInsightHist
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
+	@override String get emptyTitle => '还没有历史思考';
+	@override String get emptyDescription => '每次完成 AI 思考，都会在这里留下记录。';
 	@override String get title => '历史思考';
 	@override String get openFailed => '这条历史暂时打不开。';
 	@override String get staleLabel => '笔记已更新';
@@ -21083,6 +21101,7 @@ class _StringsStringsAiInsightPromptEditorZhHantTw extends _StringsStringsAiInsi
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
+	@override String get restoreDefault => '恢復預設';
 	@override String get newCustomTemplate => '新建自定義模板';
 	@override String get editCustomTemplate => '編輯自定義模板';
 	@override String get setTheTitleNoteIcon => '設定標題、說明、圖示和提示詞，方便你區分這個模板的用途。';
@@ -21354,6 +21373,12 @@ class _StringsStringsAiSummaryZhHantTw extends _StringsStringsAiSummaryEn {
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
+	@override String get leaveSpaceTitle => '這次我先替你留一點空白';
+	@override String get openOriginalNote => '打開原筆記';
+	@override String get reportBack => '回到 AI 思考室';
+	@override String get reportReferenceTitle => '這次洞察參考了這些片段';
+	@override String get reportReferenceSubtitle => '不想打斷正文，所以我把它們放在了這裡。';
+	@override String get reportStaleWarning => '這份洞察基於較早的一批筆記線索生成。如果你想讓它更貼近此刻，可以重新生成一次。';
 	@override String get aiIsNotConfiguredYet => 'AI 還沒有配置，請先配置 chat 模型。';
 	@override String get pleaseConfigureAWorkingChat => '請先配置可用的 chat 模型。';
 	@override String get noEmbeddingModelIsConfigured => '當前未配置向量模型，仍可以生成 AI 總結，但分析準確度會降低。';
@@ -21446,6 +21471,8 @@ class _StringsStringsAiInsightHistoryZhHantTw extends _StringsStringsAiInsightHi
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
+	@override String get emptyTitle => '還沒有歷史思考';
+	@override String get emptyDescription => '每次完成 AI 思考，都會在這裡留下記錄。';
 	@override String get title => '歷史思考';
 	@override String get openFailed => '這則歷史暫時打不開。';
 	@override String get staleLabel => '筆記已更新';
@@ -24839,6 +24866,7 @@ extension on Translations {
 			case 'strings.aiAnalysisPreview.embeddingPending': return 'Pending';
 			case 'strings.aiAnalysisPreview.embeddingFailed': return 'Failed';
 			case 'strings.aiAnalysisPreview.embeddingStale': return 'Stale';
+			case 'strings.aiInsightPromptEditor.restoreDefault': return 'Restore Default';
 			case 'strings.aiInsightPromptEditor.newCustomTemplate': return 'New Custom Template';
 			case 'strings.aiInsightPromptEditor.editCustomTemplate': return 'Edit Custom Template';
 			case 'strings.aiInsightPromptEditor.setTheTitleNoteIcon': return 'Set the title, note, icon, and prompt so you can quickly recognize this template.';
@@ -25029,6 +25057,12 @@ extension on Translations {
 			case 'strings.aiSettings.addModel': return 'Add Model';
 			case 'strings.aiSettings.manageService': return 'Manage Service';
 			case 'strings.aiSettings.modelAdded': return 'Model added.';
+			case 'strings.aiSummary.leaveSpaceTitle': return 'A little space, for now';
+			case 'strings.aiSummary.openOriginalNote': return 'Open note';
+			case 'strings.aiSummary.reportBack': return 'Back to studio';
+			case 'strings.aiSummary.reportReferenceTitle': return 'Fragments behind this insight';
+			case 'strings.aiSummary.reportReferenceSubtitle': return 'Open any note fragment here without interrupting the insight.';
+			case 'strings.aiSummary.reportStaleWarning': return 'This insight was generated from an older set of note clues. Regenerate it if you want it to feel closer to now.';
 			case 'strings.aiSummary.aiIsNotConfiguredYet': return 'AI is not configured yet. Please configure a chat model first.';
 			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return 'Please configure a working chat model first.';
 			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return 'No embedding model is configured. AI summaries can still run, but analysis accuracy may be lower.';
@@ -25076,6 +25110,8 @@ extension on Translations {
 			case 'strings.aiAnalysis.findPassagesAboutCalmingRecovery': return 'Find passages about calming, recovery, stability, and restoring balance.';
 			case 'strings.aiAnalysis.findPassagesAboutEmotionalRelationship': return 'Find passages about emotional relationship themes, recurring people, and interaction patterns.';
 			case 'strings.aiAnalysis.theEmbeddingModelFailed5': return 'The embedding model failed 5 times in a row, so I stopped further requests. Please check the embedding model, base URL, and API key, then try again.';
+			case 'strings.aiInsightHistory.emptyTitle': return 'No past insights yet';
+			case 'strings.aiInsightHistory.emptyDescription': return 'Every completed AI insight will show up here.';
 			case 'strings.aiInsightHistory.title': return 'Insight History';
 			case 'strings.aiInsightHistory.openFailed': return 'This history entry cannot be opened right now.';
 			case 'strings.aiInsightHistory.staleLabel': return 'Notes updated';
@@ -36054,6 +36090,7 @@ extension on _StringsZhHans {
 			case 'strings.aiAnalysisPreview.embeddingPending': return '处理中';
 			case 'strings.aiAnalysisPreview.embeddingFailed': return '失败';
 			case 'strings.aiAnalysisPreview.embeddingStale': return '已失效';
+			case 'strings.aiInsightPromptEditor.restoreDefault': return '恢复默认';
 			case 'strings.aiInsightPromptEditor.newCustomTemplate': return '新建自定义模板';
 			case 'strings.aiInsightPromptEditor.editCustomTemplate': return '编辑自定义模板';
 			case 'strings.aiInsightPromptEditor.setTheTitleNoteIcon': return '设置标题、说明、图标和提示词，方便你区分这个模板的用途。';
@@ -36244,6 +36281,12 @@ extension on _StringsZhHans {
 			case 'strings.aiSettings.addModel': return '添加模型';
 			case 'strings.aiSettings.manageService': return '管理服务';
 			case 'strings.aiSettings.modelAdded': return '模型已添加。';
+			case 'strings.aiSummary.leaveSpaceTitle': return '这次我先替你留一点空白';
+			case 'strings.aiSummary.openOriginalNote': return '打开原笔记';
+			case 'strings.aiSummary.reportBack': return '回到 AI 思考室';
+			case 'strings.aiSummary.reportReferenceTitle': return '这次洞察参考了这些片段';
+			case 'strings.aiSummary.reportReferenceSubtitle': return '不想打断正文，所以我把它们放在了这里。';
+			case 'strings.aiSummary.reportStaleWarning': return '这份洞察基于较早的一批笔记线索生成。如果你想让它更贴近此刻，可以重新生成一次。';
 			case 'strings.aiSummary.aiIsNotConfiguredYet': return 'AI 还没有配置，请先配置 chat 模型。';
 			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return '请先配置可用的 chat 模型。';
 			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return '当前未配置向量模型，仍可以生成 AI 总结，但分析准确度会降低。';
@@ -36291,6 +36334,8 @@ extension on _StringsZhHans {
 			case 'strings.aiAnalysis.findPassagesAboutCalmingRecovery': return '找出让你缓和、恢复、安定、重建秩序的因素。';
 			case 'strings.aiAnalysis.findPassagesAboutEmotionalRelationship': return '找出与情绪有关的人际关系、反复出现的人和互动主题。';
 			case 'strings.aiAnalysis.theEmbeddingModelFailed5': return '向量模型已经连续 5 次请求失败，我先帮你停下来了。请检查 embedding 模型、Base URL 和 API Key 是否正确，然后再试一次。';
+			case 'strings.aiInsightHistory.emptyTitle': return '还没有历史思考';
+			case 'strings.aiInsightHistory.emptyDescription': return '每次完成 AI 思考，都会在这里留下记录。';
 			case 'strings.aiInsightHistory.title': return '历史思考';
 			case 'strings.aiInsightHistory.openFailed': return '这条历史暂时打不开。';
 			case 'strings.aiInsightHistory.staleLabel': return '笔记已更新';
@@ -38793,6 +38838,7 @@ extension on _StringsZhHantTw {
 			case 'strings.aiAnalysisPreview.embeddingPending': return '處理中';
 			case 'strings.aiAnalysisPreview.embeddingFailed': return '失敗';
 			case 'strings.aiAnalysisPreview.embeddingStale': return '已失效';
+			case 'strings.aiInsightPromptEditor.restoreDefault': return '恢復預設';
 			case 'strings.aiInsightPromptEditor.newCustomTemplate': return '新建自定義模板';
 			case 'strings.aiInsightPromptEditor.editCustomTemplate': return '編輯自定義模板';
 			case 'strings.aiInsightPromptEditor.setTheTitleNoteIcon': return '設定標題、說明、圖示和提示詞，方便你區分這個模板的用途。';
@@ -38983,6 +39029,12 @@ extension on _StringsZhHantTw {
 			case 'strings.aiSettings.addModel': return '新增模型';
 			case 'strings.aiSettings.manageService': return '管理服務';
 			case 'strings.aiSettings.modelAdded': return '模型已新增。';
+			case 'strings.aiSummary.leaveSpaceTitle': return '這次我先替你留一點空白';
+			case 'strings.aiSummary.openOriginalNote': return '打開原筆記';
+			case 'strings.aiSummary.reportBack': return '回到 AI 思考室';
+			case 'strings.aiSummary.reportReferenceTitle': return '這次洞察參考了這些片段';
+			case 'strings.aiSummary.reportReferenceSubtitle': return '不想打斷正文，所以我把它們放在了這裡。';
+			case 'strings.aiSummary.reportStaleWarning': return '這份洞察基於較早的一批筆記線索生成。如果你想讓它更貼近此刻，可以重新生成一次。';
 			case 'strings.aiSummary.aiIsNotConfiguredYet': return 'AI 還沒有配置，請先配置 chat 模型。';
 			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return '請先配置可用的 chat 模型。';
 			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return '當前未配置向量模型，仍可以生成 AI 總結，但分析準確度會降低。';
@@ -39030,6 +39082,8 @@ extension on _StringsZhHantTw {
 			case 'strings.aiAnalysis.findPassagesAboutCalmingRecovery': return '找出讓你緩和、恢復、安定、重建秩序的因素。';
 			case 'strings.aiAnalysis.findPassagesAboutEmotionalRelationship': return '找出與情緒有關的人際關係、反覆出現的人和互動主題。';
 			case 'strings.aiAnalysis.theEmbeddingModelFailed5': return '向量模型已經連續 5 次請求失敗，我先幫你停下來了。請檢查 embedding 模型、Base URL 和 API Key 是否正確，然後再試一次。';
+			case 'strings.aiInsightHistory.emptyTitle': return '還沒有歷史思考';
+			case 'strings.aiInsightHistory.emptyDescription': return '每次完成 AI 思考，都會在這裡留下記錄。';
 			case 'strings.aiInsightHistory.title': return '歷史思考';
 			case 'strings.aiInsightHistory.openFailed': return '這則歷史暫時打不開。';
 			case 'strings.aiInsightHistory.staleLabel': return '筆記已更新';

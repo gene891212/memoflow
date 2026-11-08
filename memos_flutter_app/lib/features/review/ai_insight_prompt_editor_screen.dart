@@ -511,11 +511,7 @@ class _AiInsightPromptEditorScreenState
       actions: [
         TextButton(
           onPressed: _restoreDefaultPlaceholder,
-          child: Text(
-            Localizations.localeOf(context).languageCode.toLowerCase() == 'zh'
-                ? '\u6062\u590d\u9ed8\u8ba4'
-                : 'Restore Default',
-          ),
+          child: Text(context.t.strings.aiInsightPromptEditor.restoreDefault),
         ),
       ],
       body: SafeArea(

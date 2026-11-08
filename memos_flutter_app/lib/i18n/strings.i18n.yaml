@@ -2601,6 +2601,7 @@ aiAnalysisPreview:
   embeddingStale: "Stale"
 
 aiInsightPromptEditor:
+  restoreDefault: "Restore Default"
   newCustomTemplate: "New Custom Template"
   editCustomTemplate: "Edit Custom Template"
   setTheTitleNoteIcon: "Set the title, note, icon, and prompt so you can quickly recognize this template."
@@ -2809,6 +2810,12 @@ aiSettings:
   modelAdded: "Model added."
 
 aiSummary:
+  leaveSpaceTitle: "A little space, for now"
+  openOriginalNote: "Open note"
+  reportBack: "Back to studio"
+  reportReferenceTitle: "Fragments behind this insight"
+  reportReferenceSubtitle: "Open any note fragment here without interrupting the insight."
+  reportStaleWarning: "This insight was generated from an older set of note clues. Regenerate it if you want it to feel closer to now."
   aiIsNotConfiguredYet: "AI is not configured yet. Please configure a chat model first."
   pleaseConfigureAWorkingChat: "Please configure a working chat model first."
   noEmbeddingModelIsConfigured: "No embedding model is configured. AI summaries can still run, but analysis accuracy may be lower."
@@ -2867,6 +2874,8 @@ aiAnalysis:
 
 
 aiInsightHistory:
+  emptyTitle: "No past insights yet"
+  emptyDescription: "Every completed AI insight will show up here."
   title: "Insight History"
   openFailed: "This history entry cannot be opened right now."
   staleLabel: "Notes updated"

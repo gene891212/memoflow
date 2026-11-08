@@ -1801,6 +1801,11 @@ extension on _AiSummaryScreenState {
       '先不',
       '暂时',
       '也许',
+      // Traditional Chinese forms, so zh-Hant replies are detected too.
+      '還看不清',
+      '不夠',
+      '暫時',
+      '也許',
       'not yet',
       'not clear',
       'not enough',
@@ -1867,9 +1872,7 @@ extension on _AiSummaryScreenState {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _isZhLocale()
-                ? '\u8fd9\u6b21\u6211\u5148\u66ff\u4f60\u7559\u4e00\u70b9\u7a7a\u767d'
-                : 'A little space, for now',
+            context.t.strings.aiSummary.leaveSpaceTitle,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -1977,9 +1980,7 @@ extension on _AiSummaryScreenState {
                       textColor: textColor,
                       borderColor: borderColor,
                       onTap: () => _openEvidenceMemo(evidences[index]),
-                      openLabel: _isZhLocale()
-                          ? '\u6253\u5f00\u539f\u7b14\u8bb0'
-                          : 'Open note',
+                      openLabel: context.t.strings.aiSummary.openOriginalNote,
                     ),
                     if (index != evidences.length - 1)
                       const SizedBox(height: 10),
@@ -2064,27 +2065,19 @@ extension on _AiSummaryScreenState {
   }
 
   String _reportBackLabel() {
-    return _isZhLocale()
-        ? '\u56de\u5230 AI \u601d\u8003\u5ba4'
-        : 'Back to studio';
+    return context.t.strings.aiSummary.reportBack;
   }
 
   String _reportReferenceTitle() {
-    return _isZhLocale()
-        ? '\u8fd9\u6b21\u6d1e\u5bdf\u53c2\u8003\u4e86\u8fd9\u4e9b\u7247\u6bb5'
-        : 'Fragments behind this insight';
+    return context.t.strings.aiSummary.reportReferenceTitle;
   }
 
   String _reportReferenceSubtitle() {
-    return _isZhLocale()
-        ? '\u4e0d\u60f3\u6253\u65ad\u6b63\u6587\uff0c\u6240\u4ee5\u6211\u628a\u5b83\u4eec\u653e\u5728\u4e86\u8fd9\u91cc\u3002'
-        : 'Open any note fragment here without interrupting the insight.';
+    return context.t.strings.aiSummary.reportReferenceSubtitle;
   }
 
   String _reportStaleWarning() {
-    return _isZhLocale()
-        ? '\u8fd9\u4efd\u6d1e\u5bdf\u57fa\u4e8e\u8f83\u65e9\u7684\u4e00\u6279\u7b14\u8bb0\u7ebf\u7d22\u751f\u6210\u3002\u5982\u679c\u4f60\u60f3\u8ba9\u5b83\u66f4\u8d34\u8fd1\u6b64\u523b\uff0c\u53ef\u4ee5\u91cd\u65b0\u751f\u6210\u4e00\u6b21\u3002'
-        : 'This insight was generated from an older set of note clues. Regenerate it if you want it to feel closer to now.';
+    return context.t.strings.aiSummary.reportStaleWarning;
   }
 
   Future<void> _openEvidenceMemo(AiAnalysisEvidenceData evidence) async {

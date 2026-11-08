@@ -2600,6 +2600,7 @@ aiAnalysisPreview:
   embeddingStale: "已失效"
 
 aiInsightPromptEditor:
+  restoreDefault: "恢复默认"
   newCustomTemplate: "新建自定义模板"
   editCustomTemplate: "编辑自定义模板"
   setTheTitleNoteIcon: "设置标题、说明、图标和提示词，方便你区分这个模板的用途。"
@@ -2808,6 +2809,12 @@ aiSettings:
   modelAdded: "模型已添加。"
 
 aiSummary:
+  leaveSpaceTitle: "这次我先替你留一点空白"
+  openOriginalNote: "打开原笔记"
+  reportBack: "回到 AI 思考室"
+  reportReferenceTitle: "这次洞察参考了这些片段"
+  reportReferenceSubtitle: "不想打断正文，所以我把它们放在了这里。"
+  reportStaleWarning: "这份洞察基于较早的一批笔记线索生成。如果你想让它更贴近此刻，可以重新生成一次。"
   aiIsNotConfiguredYet: "AI 还没有配置，请先配置 chat 模型。"
   pleaseConfigureAWorkingChat: "请先配置可用的 chat 模型。"
   noEmbeddingModelIsConfigured: "当前未配置向量模型，仍可以生成 AI 总结，但分析准确度会降低。"
@@ -2866,6 +2873,8 @@ aiAnalysis:
 
 
 aiInsightHistory:
+  emptyTitle: "还没有历史思考"
+  emptyDescription: "每次完成 AI 思考，都会在这里留下记录。"
   title: "历史思考"
   openFailed: "这条历史暂时打不开。"
   staleLabel: "笔记已更新"

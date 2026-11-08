@@ -24,6 +24,10 @@ AppLanguage appLanguageFromLocale(Locale locale) {
   }
 }
 
+/// Whether [locale] is Traditional Chinese: script Hant, or a TW/HK/MO region.
+bool isTraditionalChineseLocale(Locale locale) =>
+    _isTraditionalZhLocale(locale);
+
 bool _isTraditionalZhLocale(Locale locale) {
   if (locale.languageCode.toLowerCase() != 'zh') return false;
   final script = locale.scriptCode?.toLowerCase();
