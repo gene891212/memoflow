@@ -6,7 +6,6 @@ import 'dart:io';
 import 'package:appinio_swiper/appinio_swiper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,9 +83,6 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
   final _creatorFetching = <String>{};
   int _deckVersion = 0;
   int _cursor = 0;
-  final _swiperController = AppinioSwiperController();
-  VelocityTracker? _flickTracker;
-  Offset? _flickStart;
   String? _activeQueryKey;
   String? _resolvedQueryKey;
   final _audioPlayer = AudioPlayer();
@@ -153,7 +149,6 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
 
   @override
   void dispose() {
-    _swiperController.dispose();
     widget.embeddedNavigationHost?.clearGlobalSwipeExclusionRects(
       HomeRootDestination.dailyReview,
     );
@@ -345,56 +340,6 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
       context.appLanguage,
     );
     return '$date \u00B7 $daysAgo';
-  }
-
-  // The swiper only turns a card once it has been dragged past its threshold,
-  // and the drag only starts counting after the touch slop, so a quick flick
-  // springs back. A fast enough horizontal release turns the card anyway.
-  static const double _flickMinVelocity = 600;
-  static const double _flickMinDistance = 24;
-
-  void _onDeckPointerDown(PointerDownEvent event) {
-    _flickTracker = VelocityTracker.withKind(event.kind)
-      ..addPosition(event.timeStamp, event.position);
-    _flickStart = event.position;
-  }
-
-  void _onDeckPointerMove(PointerMoveEvent event) {
-    _flickTracker?.addPosition(event.timeStamp, event.position);
-  }
-
-  void _onDeckPointerUp(PointerUpEvent event, {required bool enabled}) {
-    final tracker = _flickTracker;
-    final start = _flickStart;
-    _flickTracker = null;
-    _flickStart = null;
-    if (!enabled || tracker == null || start == null) return;
-    tracker.addPosition(event.timeStamp, event.position);
-    final velocity = tracker.getVelocity().pixelsPerSecond;
-    final distance = event.position - start;
-    if (velocity.dx.abs() < _flickMinVelocity ||
-        velocity.dx.abs() < velocity.dy.abs() ||
-        distance.dx.abs() < _flickMinDistance ||
-        distance.dx.sign != velocity.dx.sign) {
-      return;
-    }
-    // Past the threshold the swiper turns the card itself.
-    final progress = _swiperController.swipeProgress;
-    if (progress != null && progress.dx.abs() >= 1) return;
-    final toLeft = velocity.dx < 0;
-    // The swiper handles the same pointer-up after this listener and starts
-    // its spring-back; run after it so the swipe replaces the spring-back.
-    scheduleMicrotask(() {
-      if (!mounted) return;
-      unawaited(
-        toLeft ? _swiperController.swipeLeft() : _swiperController.swipeRight(),
-      );
-    });
-  }
-
-  void _onDeckPointerCancel(PointerCancelEvent event) {
-    _flickTracker = null;
-    _flickStart = null;
   }
 
   String _resolveAvatarUrl(String rawUrl, Uri? baseUrl) {
@@ -1660,173 +1605,161 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                           key: _deckSwipeExclusionKey,
                           destination: HomeRootDestination.dailyReview,
                           navigationHost: widget.embeddedNavigationHost,
-                          child: Listener(
-                            onPointerDown: _onDeckPointerDown,
-                            onPointerMove: _onDeckPointerMove,
-                            onPointerUp: (event) =>
-                                _onDeckPointerUp(event, enabled: canLoopCards),
-                            onPointerCancel: _onDeckPointerCancel,
-                            child: AppinioSwiper(
-                              key: ValueKey(_deckVersion),
-                              controller: _swiperController,
-                              duration: const Duration(milliseconds: 160),
-                              cardCount: deck.length,
-                              backgroundCardCount: backgroundCardCount,
-                              backgroundCardScale: 0.92,
-                              backgroundCardOffset: const Offset(0, 24),
-                              initialIndex: deck.isEmpty
-                                  ? 0
-                                  : _cursor % deck.length,
-                              loop: canLoopCards,
-                              isDisabled: !canLoopCards,
-                              swipeOptions: const SwipeOptions.symmetric(
-                                horizontal: true,
-                              ),
-                              maxAngle: 14,
-                              onSwipeEnd:
-                                  (previousIndex, targetIndex, activity) {
-                                    if (!mounted) return;
-                                    unawaited(_stopAudioPlayback());
-                                    setState(() {
-                                      _cursor = deck.isEmpty
-                                          ? 0
-                                          : targetIndex % deck.length;
-                                    });
-                                  },
-                              cardBuilder: (context, index) {
-                                final entry = deck[index];
-                                // Only the front card takes taps and hero
-                                // flights; the ones behind it draw the same.
-                                final isFront =
-                                    deck.isEmpty ||
-                                    index == _cursor % deck.length;
-                                if (entry.isAiHistory) {
-                                  final history = entry.historyEntry!;
-                                  final createdAt =
-                                      DateTime.fromMillisecondsSinceEpoch(
-                                        history.createdTime,
-                                        isUtc: true,
-                                      ).toLocal();
-                                  final headerText = _formatCardHeader(
-                                    createdAt,
-                                  );
-                                  return KeyedSubtree(
-                                    key: ValueKey(entry.key),
-                                    child: RepaintBoundary(
-                                      child: _RandomWalkAiHistoryCard(
-                                        entry: history,
-                                        bodyText:
-                                            entry.fullBodyText
-                                                    ?.trim()
-                                                    .isNotEmpty ==
-                                                true
-                                            ? entry.fullBodyText!.trim()
-                                            : history.summary.trim(),
-                                        headerText: headerText,
-                                        isFront: isFront,
-                                        card: card,
-                                        textMain: textMain,
-                                        textMuted: textMuted,
-                                        isDark: isDark,
-                                        onTap: () => unawaited(
-                                          _openAiHistoryEntry(history),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                }
-                                final memo = entry.memo!;
-                                final createdAt = memo.createTime;
+                          child: AppinioSwiper(
+                            key: ValueKey(_deckVersion),
+                            duration: const Duration(milliseconds: 160),
+                            // The swiper only looks at how far the card was
+                            // dragged, and the first touch slop does not
+                            // count, so a short quick swipe needs a low bar.
+                            threshold: 30,
+                            cardCount: deck.length,
+                            backgroundCardCount: backgroundCardCount,
+                            backgroundCardScale: 0.92,
+                            backgroundCardOffset: const Offset(0, 24),
+                            initialIndex: deck.isEmpty
+                                ? 0
+                                : _cursor % deck.length,
+                            loop: canLoopCards,
+                            isDisabled: !canLoopCards,
+                            swipeOptions: const SwipeOptions.symmetric(
+                              horizontal: true,
+                            ),
+                            maxAngle: 14,
+                            onSwipeEnd: (previousIndex, targetIndex, activity) {
+                              if (!mounted) return;
+                              unawaited(_stopAudioPlayback());
+                              setState(() {
+                                _cursor = deck.isEmpty
+                                    ? 0
+                                    : targetIndex % deck.length;
+                              });
+                            },
+                            cardBuilder: (context, index) {
+                              final entry = deck[index];
+                              // Only the front card takes taps and hero
+                              // flights; the ones behind it draw the same.
+                              final isFront =
+                                  deck.isEmpty ||
+                                  index == _cursor % deck.length;
+                              if (entry.isAiHistory) {
+                                final history = entry.historyEntry!;
+                                final createdAt =
+                                    DateTime.fromMillisecondsSinceEpoch(
+                                      history.createdTime,
+                                      isUtc: true,
+                                    ).toLocal();
                                 final headerText = _formatCardHeader(createdAt);
-                                final fromExplore =
-                                    entry.memoOrigin ==
-                                    RandomWalkMemoOrigin.explore;
-                                final creator =
-                                    _creatorCache[entry.creatorRef?.trim() ??
-                                        ''];
-                                final avatarFallback =
-                                    entry.memoOrigin ==
-                                        RandomWalkMemoOrigin.explore
-                                    ? (creator?.displayName.trim().isNotEmpty ==
-                                              true
-                                          ? creator!.displayName.trim()
-                                          : creator?.username
-                                                    .trim()
-                                                    .isNotEmpty ==
-                                                true
-                                          ? creator!.username.trim()
-                                          : entry.creatorFallback)
-                                    : _currentUserFallbackLabel(
-                                        currentUser,
-                                        localLibrary,
-                                      );
-                                final avatarUrl =
-                                    entry.memoOrigin ==
-                                        RandomWalkMemoOrigin.explore
-                                    ? creator?.avatarUrl ?? ''
-                                    : currentUser?.avatarUrl ?? '';
-                                // The user's own notes need no avatar; only notes
-                                // from Explore show whose they are.
-                                final headerAvatar = fromExplore
-                                    ? _buildHeaderAvatar(
-                                        rawAvatarUrl: avatarUrl,
-                                        baseUrl: baseUrl,
-                                        fallback: avatarFallback,
-                                        borderColor: avatarBorderColor,
-                                        textColor: textMain,
-                                        isDark: isDark,
-                                      )
-                                    : null;
-                                final isAudioActive =
-                                    _playingMemoUid == memo.uid;
-                                final canToggleTasks =
-                                    entry.memoOrigin ==
-                                    RandomWalkMemoOrigin.localAll;
                                 return KeyedSubtree(
                                   key: ValueKey(entry.key),
                                   child: RepaintBoundary(
-                                    child: _RandomWalkCard(
-                                      memo: memo,
-                                      heroTag:
-                                          'daily-review:${entry.key}:$index',
+                                    child: _RandomWalkAiHistoryCard(
+                                      entry: history,
+                                      bodyText:
+                                          entry.fullBodyText
+                                                  ?.trim()
+                                                  .isNotEmpty ==
+                                              true
+                                          ? entry.fullBodyText!.trim()
+                                          : history.summary.trim(),
                                       headerText: headerText,
-                                      headerAvatar: headerAvatar,
                                       isFront: isFront,
                                       card: card,
                                       textMain: textMain,
                                       textMuted: textMuted,
                                       isDark: isDark,
-                                      baseUrl: baseUrl,
-                                      authHeader: authHeader,
-                                      rebaseAbsoluteFileUrlForV024:
-                                          rebaseAbsoluteFileUrlForV024,
-                                      attachAuthForSameOriginAbsolute:
-                                          attachAuthForSameOriginAbsolute,
-                                      audioPlaying:
-                                          isAudioActive && _audioPlayer.playing,
-                                      audioLoading:
-                                          isAudioActive && _audioLoading,
-                                      audioPositionListenable: isAudioActive
-                                          ? _audioPositionNotifier
-                                          : null,
-                                      audioDurationListenable: isAudioActive
-                                          ? _audioDurationNotifier
-                                          : null,
-                                      onAudioTap: () =>
-                                          unawaited(_toggleAudioPlayback(memo)),
-                                      onToggleTask: canToggleTasks
-                                          ? (request) => unawaited(
-                                              _toggleMemoCheckbox(
-                                                memo,
-                                                request.taskIndex,
-                                              ),
-                                            )
-                                          : null,
+                                      onTap: () => unawaited(
+                                        _openAiHistoryEntry(history),
+                                      ),
                                     ),
                                   ),
                                 );
-                              },
-                            ),
+                              }
+                              final memo = entry.memo!;
+                              final createdAt = memo.createTime;
+                              final headerText = _formatCardHeader(createdAt);
+                              final fromExplore =
+                                  entry.memoOrigin ==
+                                  RandomWalkMemoOrigin.explore;
+                              final creator =
+                                  _creatorCache[entry.creatorRef?.trim() ?? ''];
+                              final avatarFallback =
+                                  entry.memoOrigin ==
+                                      RandomWalkMemoOrigin.explore
+                                  ? (creator?.displayName.trim().isNotEmpty ==
+                                            true
+                                        ? creator!.displayName.trim()
+                                        : creator?.username.trim().isNotEmpty ==
+                                              true
+                                        ? creator!.username.trim()
+                                        : entry.creatorFallback)
+                                  : _currentUserFallbackLabel(
+                                      currentUser,
+                                      localLibrary,
+                                    );
+                              final avatarUrl =
+                                  entry.memoOrigin ==
+                                      RandomWalkMemoOrigin.explore
+                                  ? creator?.avatarUrl ?? ''
+                                  : currentUser?.avatarUrl ?? '';
+                              // The user's own notes need no avatar; only notes
+                              // from Explore show whose they are.
+                              final headerAvatar = fromExplore
+                                  ? _buildHeaderAvatar(
+                                      rawAvatarUrl: avatarUrl,
+                                      baseUrl: baseUrl,
+                                      fallback: avatarFallback,
+                                      borderColor: avatarBorderColor,
+                                      textColor: textMain,
+                                      isDark: isDark,
+                                    )
+                                  : null;
+                              final isAudioActive = _playingMemoUid == memo.uid;
+                              final canToggleTasks =
+                                  entry.memoOrigin ==
+                                  RandomWalkMemoOrigin.localAll;
+                              return KeyedSubtree(
+                                key: ValueKey(entry.key),
+                                child: RepaintBoundary(
+                                  child: _RandomWalkCard(
+                                    memo: memo,
+                                    heroTag: 'daily-review:${entry.key}:$index',
+                                    headerText: headerText,
+                                    headerAvatar: headerAvatar,
+                                    isFront: isFront,
+                                    card: card,
+                                    textMain: textMain,
+                                    textMuted: textMuted,
+                                    isDark: isDark,
+                                    baseUrl: baseUrl,
+                                    authHeader: authHeader,
+                                    rebaseAbsoluteFileUrlForV024:
+                                        rebaseAbsoluteFileUrlForV024,
+                                    attachAuthForSameOriginAbsolute:
+                                        attachAuthForSameOriginAbsolute,
+                                    audioPlaying:
+                                        isAudioActive && _audioPlayer.playing,
+                                    audioLoading:
+                                        isAudioActive && _audioLoading,
+                                    audioPositionListenable: isAudioActive
+                                        ? _audioPositionNotifier
+                                        : null,
+                                    audioDurationListenable: isAudioActive
+                                        ? _audioDurationNotifier
+                                        : null,
+                                    onAudioTap: () =>
+                                        unawaited(_toggleAudioPlayback(memo)),
+                                    onToggleTask: canToggleTasks
+                                        ? (request) => unawaited(
+                                            _toggleMemoCheckbox(
+                                              memo,
+                                              request.taskIndex,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ),
