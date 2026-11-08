@@ -12,8 +12,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:window_manager/window_manager.dart';
 
-import '../../access_boundary/app_capability.dart';
-import '../../access_boundary/app_capability_provider.dart';
 import '../../application/desktop/desktop_settings_window.dart';
 import '../../core/app_localization.dart';
 import '../../core/desktop_window_controls.dart';
@@ -257,11 +255,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
   }
 
   AiCustomTemplateAccess _customTemplateAccess() {
-    return AiCustomTemplateAccess(
-      canUseMultipleTemplates: ref.read(
-        appCapabilityEnabledProvider(AppCapability.aiCustomSummaryTemplates),
-      ),
-    );
+    return const AiCustomTemplateAccess();
   }
 
   Future<void> _openCustomTemplateEditor({
@@ -768,11 +762,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
     final customTemplates = settings.customInsightTemplates;
     final defaultTemplatesCollapsed = settings.defaultInsightTemplatesCollapsed;
     final templateStrings = context.t.strings.aiInsight.templates;
-    final customTemplateAccess = AiCustomTemplateAccess(
-      canUseMultipleTemplates: ref.watch(
-        appCapabilityEnabledProvider(AppCapability.aiCustomSummaryTemplates),
-      ),
-    );
+    final customTemplateAccess = const AiCustomTemplateAccess();
     final canAddCustomTemplate = customTemplateAccess.canCreateTemplate(
       customTemplates.length,
     );
@@ -917,11 +907,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
     final customTemplates = settings.customInsightTemplates;
     final defaultTemplatesCollapsed = settings.defaultInsightTemplatesCollapsed;
     final templateStrings = context.t.strings.aiInsight.templates;
-    final customTemplateAccess = AiCustomTemplateAccess(
-      canUseMultipleTemplates: ref.watch(
-        appCapabilityEnabledProvider(AppCapability.aiCustomSummaryTemplates),
-      ),
-    );
+    final customTemplateAccess = const AiCustomTemplateAccess();
     final canAddCustomTemplate = customTemplateAccess.canCreateTemplate(
       customTemplates.length,
     );
@@ -1140,11 +1126,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
     final customTemplates = settings.customInsightTemplates;
     final defaultTemplatesCollapsed = settings.defaultInsightTemplatesCollapsed;
     final templateStrings = context.t.strings.aiInsight.templates;
-    final customTemplateAccess = AiCustomTemplateAccess(
-      canUseMultipleTemplates: ref.watch(
-        appCapabilityEnabledProvider(AppCapability.aiCustomSummaryTemplates),
-      ),
-    );
+    final customTemplateAccess = const AiCustomTemplateAccess();
     final isNarrow = MediaQuery.sizeOf(context).width < 640;
     final crossAxisCount = isNarrow ? 2 : 3;
     final width = MediaQuery.sizeOf(context).width;

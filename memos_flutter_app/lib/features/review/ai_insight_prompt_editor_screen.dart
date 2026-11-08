@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../access_boundary/app_capability.dart';
-import '../../access_boundary/app_capability_provider.dart';
 import '../../core/log_sanitizer.dart';
 import '../../core/memoflow_palette.dart';
 import '../../data/ai/ai_settings_models.dart';
@@ -56,11 +54,7 @@ class _AiInsightPromptEditorScreenState
   bool get _isLockedCustomTemplate {
     if (!_isCustomMode || _isCreatingCustomTemplate) return false;
     final settings = ref.read(aiSettingsProvider);
-    final access = AiCustomTemplateAccess(
-      canUseMultipleTemplates: ref.read(
-        appCapabilityEnabledProvider(AppCapability.aiCustomSummaryTemplates),
-      ),
-    );
+    final access = const AiCustomTemplateAccess();
     return access.isTemplateLocked(
       settings.customInsightTemplates,
       widget.templateId ?? '',
