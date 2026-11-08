@@ -128,10 +128,7 @@ class _AiInsightHistoryScreenState
         onPressed: () => Navigator.of(context).maybePop(),
         icon: Icon(PlatformIcons.back),
       ),
-      title: Text(
-        _historyTitle(),
-        style: TextStyle(fontWeight: FontWeight.w700, color: textMain),
-      ),
+      title: Text(_historyTitle()),
       body: FutureBuilder<List<AiSavedAnalysisHistoryEntry>>(
         future: _historyFuture,
         builder: (context, snapshot) {

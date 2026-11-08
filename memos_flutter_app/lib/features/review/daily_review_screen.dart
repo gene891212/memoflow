@@ -1860,10 +1860,6 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
         title: Text(
           context.t.strings.legacy.msg_random_review,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
         ),
         actions: [
           IconButton(
@@ -1924,10 +1920,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
               platform: desktopPlatform,
               navigationMode: desktopNavigationMode,
               navigationContext: desktopNavigationContext,
-              title: Text(
-                context.t.strings.legacy.msg_random_review,
-                style: TextStyle(color: textMain),
-              ),
+              title: Text(context.t.strings.legacy.msg_random_review),
             ),
             centerTitle: false,
             actions: [

@@ -79,10 +79,7 @@ class _QuickPromptEditorScreenState extends State<QuickPromptEditorScreen> {
           ),
         ),
       ),
-      title: Text(
-        context.t.strings.legacy.msg_add_prompt,
-        style: TextStyle(fontWeight: FontWeight.w700, color: textMain),
-      ),
+      title: Text(context.t.strings.legacy.msg_add_prompt),
       actions: [
         TextButton(
           onPressed: _canSave ? _save : null,

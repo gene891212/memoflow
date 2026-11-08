@@ -789,7 +789,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
         navigationContext: desktopNavigationContext,
         title: IgnorePointer(
           ignoring: enableWindowsDragToMove,
-          child: Text(titleText, style: TextStyle(color: textMain)),
+          child: Text(titleText),
         ),
       ),
       centerTitle: false,

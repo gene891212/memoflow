@@ -1512,13 +1512,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
         onSelectDay: onSelectDay,
         onOpenNotifications: () => _openNotifications(context),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        title: Text(
-          context.t.strings.legacy.msg_attachments,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: colorScheme.onSurface,
-          ),
-        ),
+        title: Text(context.t.strings.legacy.msg_attachments),
         body: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Align(
@@ -1542,13 +1536,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
               : DesktopTitlebarNavigationMode.hidden,
           desktopNavigationContext:
               DesktopTitlebarNavigationContext.topLevelDestination,
-          title: Text(
-            context.t.strings.legacy.msg_attachments,
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: colorScheme.onSurface,
-            ),
-          ),
+          title: Text(context.t.strings.legacy.msg_attachments),
           leading: useDesktopSidePane
               ? null
               : AppDrawerMenuButton(

@@ -56,6 +56,15 @@ ThemeData buildAppTheme(Brightness brightness) {
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
+      // Single source of truth for page header titles. 22 matches the
+      // Material 3 titleLarge size that AppBar used before.
+      titleTextStyle: TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: brightness == Brightness.dark
+            ? MemoFlowPalette.textDark
+            : MemoFlowPalette.textLight,
+      ),
     ),
     cardTheme: CardThemeData(
       color: brightness == Brightness.dark
