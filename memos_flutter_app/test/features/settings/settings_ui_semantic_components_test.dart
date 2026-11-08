@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/features/settings/settings_ui.dart';
 import 'package:memos_flutter_app/platform/platform_target.dart';
@@ -102,6 +103,49 @@ void main() {
     );
     expect(section.style?.boxShadow, home.sectionShadow);
   });
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
+    testWidgets(
+      'settings row values use the shared value size on ${platform.name}',
+      (tester) async {
+        setTargetPlatform(platform);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(useMaterial3: true),
+            home: Scaffold(
+              body: SettingsSection(
+                children: [
+                  SettingsValueRow(
+                    label: 'Language',
+                    value: 'System',
+                    onTap: () {},
+                  ),
+                  SettingsMenuRow<String>(
+                    label: 'Mode',
+                    value: 'Auto',
+                    values: const ['Auto', 'Manual'],
+                    labelFor: (v) => v,
+                    onChanged: (_) {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        double fontSizeOf(String text) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(text),
+          );
+          return paragraph.text.style!.fontSize!;
+        }
+
+        expect(fontSizeOf('System'), kPlatformListRowValueFontSize);
+        expect(fontSizeOf('Auto'), kPlatformListRowValueFontSize);
+      },
+    );
+  }
 
   Future<void> pumpSettingsHomeHierarchyForBrightness(
     WidgetTester tester,

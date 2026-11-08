@@ -211,6 +211,9 @@ class PlatformListSection extends StatelessWidget {
   }
 }
 
+/// Font size of the value text shown at the trailing side of a list row.
+const double kPlatformListRowValueFontSize = 12;
+
 class PlatformListSectionRow extends StatelessWidget {
   const PlatformListSectionRow({
     super.key,
@@ -259,11 +262,22 @@ class PlatformListSectionRow extends StatelessWidget {
         target == PlatformTarget.windows ||
         target == PlatformTarget.linux;
     final compact = isDesktop && denseOnDesktop;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final materialTrailing = _materialTrailing();
+    // Material 3 renders ListTile leading/trailing text with labelSmall
+    // (11sp), which made row values hard to read. Use a fixed 12sp so values
+    // stay legible but remain secondary to the row title.
+    final rowTextStyle =
+        (ListTileTheme.of(context).titleTextStyle ?? theme.textTheme.bodyLarge)
+            ?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontSize: kPlatformListRowValueFontSize,
+            );
 
     return ListTile(
       dense: compact,
+      leadingAndTrailingTextStyle: rowTextStyle,
       visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
       minLeadingWidth: compact ? 24 : null,
       minVerticalPadding: compact ? 8 : null,

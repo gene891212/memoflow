@@ -836,24 +836,28 @@ class SettingsMenuRow<T> extends StatelessWidget {
       opacity: enabled ? 1 : 0.55,
       child: PlatformListSectionRow(
         title: SettingsRowTitle(label),
-        trailing: DropdownButtonHideUnderline(
-          child: DropdownButton<T>(
-            value: value,
-            items: [
-              for (final option in values)
-                DropdownMenuItem<T>(
-                  value: option,
-                  child: Text(labelFor(option)),
-                ),
-            ],
-            onChanged: enabled
-                ? (next) {
-                    if (next != null) onChanged(next);
-                  }
-                : null,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: tokens.textMain,
+        // DropdownButton replaces the inherited text style, so read the row's
+        // trailing style from inside the tile to keep its size.
+        trailing: Builder(
+          builder: (context) => DropdownButtonHideUnderline(
+            child: DropdownButton<T>(
+              value: value,
+              items: [
+                for (final option in values)
+                  DropdownMenuItem<T>(
+                    value: option,
+                    child: Text(labelFor(option)),
+                  ),
+              ],
+              onChanged: enabled
+                  ? (next) {
+                      if (next != null) onChanged(next);
+                    }
+                  : null,
+              style: DefaultTextStyle.of(context).style.copyWith(
+                fontWeight: FontWeight.w600,
+                color: tokens.textMain,
+              ),
             ),
           ),
         ),
