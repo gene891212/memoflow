@@ -104,6 +104,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   late DateTime _selectedMonth;
   DateTime? _selectedDay;
   _StatsScreenView _selectedView = _StatsScreenView.data;
+  // The last month that finished loading. Switching months keeps it on screen
+  // until the new month arrives, so the page does not drop to a spinner.
+  MonthlyStats? _shownMonthly;
+  MonthlyStats? _shownPrevious;
   // The in-page title only renders while capturing the share poster; on
   // screen the app bar already shows the page name.
   bool _capturingPoster = false;
@@ -306,43 +310,18 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     );
   }
 
-  Future<void> _pickMonth(List<DateTime> months) async {
+  Future<void> _pickMonth(List<DateTime> months, DateTime current) async {
     if (months.isEmpty) return;
-    final firstDate = DateTime(months.last.year, months.last.month, 1);
-    final lastMonth = months.first;
-    final lastDate = DateTime(lastMonth.year, lastMonth.month + 1, 0);
-    final candidate = _selectedDay ?? _selectedMonth;
-    final initialDate = _clampDateToRange(
-      DateTime(candidate.year, candidate.month, math.max(candidate.day, 1)),
-      firstDate,
-      lastDate,
-    );
-    final theme = Theme.of(context);
-    final picked = await showDatePicker(
+    final picked = await showDialog<DateTime>(
       context: context,
-      initialDate: initialDate,
-      firstDate: firstDate,
-      lastDate: lastDate,
-      currentDate: DateTime.now(),
-      initialEntryMode: DatePickerEntryMode.calendarOnly,
-      builder: (context, child) {
-        return Theme(
-          data: theme.copyWith(
-            colorScheme: theme.colorScheme.copyWith(
-              primary: MemoFlowPalette.primary,
-            ),
-            dialogTheme: DialogThemeData(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(28),
-              ),
-            ),
-          ),
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
+      builder: (context) => _MonthPickerDialog(
+        initialMonth: current,
+        firstMonth: months.last,
+        lastMonth: months.first,
+      ),
     );
     if (picked == null || !mounted) return;
-    _setSelectedDay(picked);
+    _setSelectedMonth(picked);
   }
 
   Future<XFile?> _capturePosterFile() async {
@@ -531,7 +510,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       textMain: textMain,
       textMuted: textMuted,
       label: _formatCalendarMonthTitle(context, monthDate),
-      onPick: months.isEmpty ? null : () => _pickMonth(months),
+      onPick: months.isEmpty ? null : () => _pickMonth(months, monthDate),
       onPrevious: monthIndex >= 0 && monthIndex < months.length - 1
           ? () => _selectAdjacentMonth(months, monthDate, previous: true)
           : null,
@@ -683,7 +662,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     );
     final canGoPrevious = monthIndex >= 0 && monthIndex < months.length - 1;
     final canGoNext = monthIndex > 0;
-    final onPickMonth = months.isEmpty ? null : () => _pickMonth(months);
+    final onPickMonth = months.isEmpty
+        ? null
+        : () => _pickMonth(months, monthDate);
     final selectedDay = _resolveSelectedCalendarDay(
       monthDate,
       monthly.dailyCounts,
@@ -847,8 +828,18 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         );
         final writingHourAsync = ref.watch(writingHourSummaryProvider);
 
-        final monthly = monthlyAsync.valueOrNull;
-        final previous = previousAsync.valueOrNull;
+        final loadedMonthly = monthlyAsync.valueOrNull;
+        final loadedPrevious = previousAsync.valueOrNull;
+        if (loadedMonthly != null && loadedPrevious != null) {
+          _shownMonthly = loadedMonthly;
+          _shownPrevious = loadedPrevious;
+        }
+        final monthly = loadedMonthly != null && loadedPrevious != null
+            ? loadedMonthly
+            : _shownMonthly;
+        final previous = loadedMonthly != null && loadedPrevious != null
+            ? loadedPrevious
+            : _shownPrevious;
         final annual = annualAsync.valueOrNull;
         final hasError =
             monthlyAsync.hasError ||
@@ -2112,6 +2103,149 @@ class _StatsMonthNav extends StatelessWidget {
   }
 }
 
+/// Picks a month from a year-by-year grid of month names. Months outside
+/// [firstMonth]..[lastMonth] are disabled.
+class _MonthPickerDialog extends StatefulWidget {
+  const _MonthPickerDialog({
+    required this.initialMonth,
+    required this.firstMonth,
+    required this.lastMonth,
+  });
+
+  final DateTime initialMonth;
+  final DateTime firstMonth;
+  final DateTime lastMonth;
+
+  @override
+  State<_MonthPickerDialog> createState() => _MonthPickerDialogState();
+}
+
+class _MonthPickerDialogState extends State<_MonthPickerDialog> {
+  late int _year = widget.initialMonth.year;
+
+  bool _enabled(DateTime month) =>
+      !month.isBefore(
+        DateTime(widget.firstMonth.year, widget.firstMonth.month),
+      ) &&
+      !month.isAfter(DateTime(widget.lastMonth.year, widget.lastMonth.month));
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final card = isDark ? MemoFlowPalette.cardDark : MemoFlowPalette.cardLight;
+    final textMain = isDark
+        ? MemoFlowPalette.textDark
+        : MemoFlowPalette.textLight;
+    final textMuted = textMain.withValues(alpha: isDark ? 0.55 : 0.6);
+    final localeTag = Localizations.localeOf(context).toLanguageTag();
+    String monthName(DateTime month) {
+      try {
+        return DateFormat.MMM(localeTag).format(month);
+      } catch (_) {
+        return '${month.month}';
+      }
+    }
+
+    String yearName(int year) {
+      try {
+        return DateFormat.y(localeTag).format(DateTime(year));
+      } catch (_) {
+        return '$year';
+      }
+    }
+
+    final canGoBack = _year > widget.firstMonth.year;
+    final canGoForward = _year < widget.lastMonth.year;
+    return Dialog(
+      backgroundColor: card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  _CalendarMonthNavButton(
+                    icon: Icons.chevron_left,
+                    onTap: canGoBack ? () => setState(() => _year--) : null,
+                    color: textMuted,
+                  ),
+                  Expanded(
+                    child: Text(
+                      yearName(_year),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: textMain,
+                      ),
+                    ),
+                  ),
+                  _CalendarMonthNavButton(
+                    icon: Icons.chevron_right,
+                    onTap: canGoForward ? () => setState(() => _year++) : null,
+                    color: textMuted,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 2.2,
+                children: [
+                  for (var m = 1; m <= 12; m++)
+                    Builder(
+                      builder: (context) {
+                        final month = DateTime(_year, m);
+                        final enabled = _enabled(month);
+                        final selected = _sameMonth(month, widget.initialMonth);
+                        return Material(
+                          color: selected
+                              ? MemoFlowPalette.primary
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(14),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: enabled
+                                ? () => Navigator.of(context).pop(month)
+                                : null,
+                            child: Center(
+                              child: Text(
+                                monthName(month),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: selected
+                                      ? Colors.white
+                                      : enabled
+                                      ? textMain
+                                      : textMuted.withValues(alpha: 0.35),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _StatsSectionLabel extends StatelessWidget {
   const _StatsSectionLabel({required this.text, required this.color});
 
@@ -2759,12 +2893,6 @@ List<DateTime> _deriveMonths(Map<DateTime, int> dailyCounts) {
     cursor = DateTime(cursor.year, cursor.month - 1);
   }
   return months;
-}
-
-DateTime _clampDateToRange(DateTime value, DateTime first, DateTime last) {
-  if (value.isBefore(first)) return first;
-  if (value.isAfter(last)) return last;
-  return value;
 }
 
 bool _sameMonth(DateTime a, DateTime b) =>
