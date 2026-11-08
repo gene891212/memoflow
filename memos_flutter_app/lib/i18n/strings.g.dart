@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 16664 (2380 per locale)
+/// Strings: 16673 (2381 per locale)
 ///
-/// Built on 2026-11-08 at 08:41 UTC
+/// Built on 2026-11-08 at 09:53 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -1870,6 +1870,9 @@ class _StringsStringsLegacyEn {
 	String get msg_storage_read_failed_some_features_limited => 'Storage read failed. Some features are limited.';
 	String msg_monthly_overview({required Object month}) => '${month} monthly overview';
 	String get msg_daily_memo_trend => 'Daily memo trend';
+	String get msg_stats_overview => 'Overview';
+	String get msg_stats_all_time => 'All time';
+	String get msg_stats_no_tags_in_month => 'No tags used this month';
 	String msg_date_memo_count_tooltip({required Object date, required Object count}) => '${date}\n${count} memos';
 	String msg_average_value({required Object value}) => 'Average ${value}';
 	String get msg_need_at_least_five_tags => 'There are fewer than 5 tags. Please add more tags and try again.';
@@ -16515,6 +16518,9 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_storage_read_failed_some_features_limited => '存储读取失败，部分功能受限。';
 	@override String msg_monthly_overview({required Object month}) => '${month} 月度概览';
 	@override String get msg_daily_memo_trend => '每日记录趋势';
+	@override String get msg_stats_overview => '概览';
+	@override String get msg_stats_all_time => '全部时间';
+	@override String get msg_stats_no_tags_in_month => '这个月没有使用标签';
 	@override String msg_date_memo_count_tooltip({required Object date, required Object count}) => '${date}\n${count} 条记录';
 	@override String msg_average_value({required Object value}) => '均值 ${value}';
 	@override String get msg_need_at_least_five_tags => '标签数量少于 5 个，请增加标签后再试。';
@@ -20312,6 +20318,9 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_storage_read_failed_some_features_limited => '儲存讀取失敗，部分功能受限。';
 	@override String msg_monthly_overview({required Object month}) => '${month} 月度概覽';
 	@override String get msg_daily_memo_trend => '每日記錄趨勢';
+	@override String get msg_stats_overview => '概覽';
+	@override String get msg_stats_all_time => '全部時間';
+	@override String get msg_stats_no_tags_in_month => '這個月沒有使用標籤';
 	@override String msg_date_memo_count_tooltip({required Object date, required Object count}) => '${date}\n${count} 條記錄';
 	@override String msg_average_value({required Object value}) => '均值 ${value}';
 	@override String get msg_need_at_least_five_tags => '標籤數量少於 5 個，請增加標籤後再試。';
@@ -24140,6 +24149,9 @@ extension on Translations {
 			case 'strings.legacy.msg_storage_read_failed_some_features_limited': return 'Storage read failed. Some features are limited.';
 			case 'strings.legacy.msg_monthly_overview': return ({required Object month}) => '${month} monthly overview';
 			case 'strings.legacy.msg_daily_memo_trend': return 'Daily memo trend';
+			case 'strings.legacy.msg_stats_overview': return 'Overview';
+			case 'strings.legacy.msg_stats_all_time': return 'All time';
+			case 'strings.legacy.msg_stats_no_tags_in_month': return 'No tags used this month';
 			case 'strings.legacy.msg_date_memo_count_tooltip': return ({required Object date, required Object count}) => '${date}\n${count} memos';
 			case 'strings.legacy.msg_average_value': return ({required Object value}) => 'Average ${value}';
 			case 'strings.legacy.msg_need_at_least_five_tags': return 'There are fewer than 5 tags. Please add more tags and try again.';
@@ -35355,6 +35367,9 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_storage_read_failed_some_features_limited': return '存储读取失败，部分功能受限。';
 			case 'strings.legacy.msg_monthly_overview': return ({required Object month}) => '${month} 月度概览';
 			case 'strings.legacy.msg_daily_memo_trend': return '每日记录趋势';
+			case 'strings.legacy.msg_stats_overview': return '概览';
+			case 'strings.legacy.msg_stats_all_time': return '全部时间';
+			case 'strings.legacy.msg_stats_no_tags_in_month': return '这个月没有使用标签';
 			case 'strings.legacy.msg_date_memo_count_tooltip': return ({required Object date, required Object count}) => '${date}\n${count} 条记录';
 			case 'strings.legacy.msg_average_value': return ({required Object value}) => '均值 ${value}';
 			case 'strings.legacy.msg_need_at_least_five_tags': return '标签数量少于 5 个，请增加标签后再试。';
@@ -38102,6 +38117,9 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_storage_read_failed_some_features_limited': return '儲存讀取失敗，部分功能受限。';
 			case 'strings.legacy.msg_monthly_overview': return ({required Object month}) => '${month} 月度概覽';
 			case 'strings.legacy.msg_daily_memo_trend': return '每日記錄趨勢';
+			case 'strings.legacy.msg_stats_overview': return '概覽';
+			case 'strings.legacy.msg_stats_all_time': return '全部時間';
+			case 'strings.legacy.msg_stats_no_tags_in_month': return '這個月沒有使用標籤';
 			case 'strings.legacy.msg_date_memo_count_tooltip': return ({required Object date, required Object count}) => '${date}\n${count} 條記錄';
 			case 'strings.legacy.msg_average_value': return ({required Object value}) => '均值 ${value}';
 			case 'strings.legacy.msg_need_at_least_five_tags': return '標籤數量少於 5 個，請增加標籤後再試。';

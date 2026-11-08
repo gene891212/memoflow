@@ -36,6 +36,7 @@ class MonthlyStats {
     required this.maxCharsPerDay,
     required this.activeDays,
     required this.dailyCounts,
+    this.tagDistribution = const <TagDistribution>[],
   });
 
   final int year;
@@ -48,6 +49,9 @@ class MonthlyStats {
 
   /// Map keyed by local-midnight DateTime.
   final Map<DateTime, int> dailyCounts;
+
+  /// Tags used in this month, most used first. Untagged memos are excluded.
+  final List<TagDistribution> tagDistribution;
 }
 
 class MonthlyChars {
@@ -160,13 +164,15 @@ final monthlyStatsProvider = StreamProvider.family<MonthlyStats, MonthKey>((
 
     final rows = await sqlite.query(
       'memos',
-      columns: const ['create_time', 'content'],
+      columns: const ['create_time', 'content', 'tags'],
       where: "state = 'NORMAL' AND create_time >= ? AND create_time < ?",
       whereArgs: [startSec, endSec],
     );
 
     final dailyCounts = <DateTime, int>{};
     final dailyChars = <DateTime, int>{};
+    final tagCounts = <String, int>{};
+    final tagLatest = <String, DateTime>{};
     var totalChars = 0;
 
     for (final row in rows) {
@@ -184,7 +190,44 @@ final monthlyStatsProvider = StreamProvider.family<MonthlyStats, MonthKey>((
 
       dailyCounts[day] = (dailyCounts[day] ?? 0) + 1;
       dailyChars[day] = (dailyChars[day] ?? 0) + c;
+
+      for (final tag in _splitTagsText((row['tags'] as String?) ?? '')) {
+        tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
+        final latest = tagLatest[tag];
+        if (latest == null || dtLocal.isAfter(latest)) {
+          tagLatest[tag] = dtLocal;
+        }
+      }
     }
+
+    var tagColorMap = const <String, String?>{};
+    if (tagCounts.isNotEmpty) {
+      try {
+        tagColorMap = _resolveTagColorMap(
+          await sqlite.query(
+            'tags',
+            columns: const ['id', 'parent_id', 'path', 'color_hex'],
+          ),
+        );
+      } catch (_) {}
+    }
+    final tagDistribution =
+        tagCounts.entries
+            .map(
+              (entry) => TagDistribution(
+                tag: entry.key,
+                count: entry.value,
+                isUntagged: false,
+                colorHex: tagColorMap[entry.key],
+                latestMemoAt: tagLatest[entry.key],
+              ),
+            )
+            .toList(growable: false)
+          ..sort((a, b) {
+            final byCount = b.count.compareTo(a.count);
+            if (byCount != 0) return byCount;
+            return a.tag.compareTo(b.tag);
+          });
 
     var maxMemosPerDay = 0;
     for (final v in dailyCounts.values) {
@@ -205,6 +248,7 @@ final monthlyStatsProvider = StreamProvider.family<MonthlyStats, MonthKey>((
       maxCharsPerDay: maxCharsPerDay,
       activeDays: dailyCounts.length,
       dailyCounts: dailyCounts,
+      tagDistribution: tagDistribution,
     );
   }
 
@@ -222,12 +266,6 @@ final annualInsightsProvider = StreamProvider.family<AnnualInsights, MonthKey>((
 
   Future<AnnualInsights> load() async {
     final sqlite = await db.db;
-    int readInt(Object? value) {
-      if (value is int) return value;
-      if (value is num) return value.toInt();
-      if (value is String) return int.tryParse(value.trim()) ?? 0;
-      return 0;
-    }
 
     final endMonth = DateTime(monthKey.year, monthKey.month, 1);
     final startMonth = DateTime(endMonth.year, endMonth.month - 11, 1);
@@ -283,43 +321,14 @@ final annualInsightsProvider = StreamProvider.family<AnnualInsights, MonthKey>((
       }
     }
 
-    final tagColorMap = <String, String?>{};
+    var tagColorMap = const <String, String?>{};
     try {
-      final tagRows = await sqlite.query(
-        'tags',
-        columns: const ['id', 'parent_id', 'path', 'color_hex'],
+      tagColorMap = _resolveTagColorMap(
+        await sqlite.query(
+          'tags',
+          columns: const ['id', 'parent_id', 'path', 'color_hex'],
+        ),
       );
-      final nodesById = <int, _TagColorNode>{};
-      for (final row in tagRows) {
-        final id = readInt(row['id']);
-        final path = row['path'] as String? ?? '';
-        if (id <= 0 || path.trim().isEmpty) continue;
-        nodesById[id] = _TagColorNode(
-          id: id,
-          parentId: readInt(row['parent_id']),
-          path: path.trim(),
-          colorHex: normalizeTagColorHex(row['color_hex'] as String?),
-        );
-      }
-
-      String? resolveColor(_TagColorNode node, Set<int> visited) {
-        if (node.effectiveColorHex != null) return node.effectiveColorHex;
-        if (node.colorHex != null) {
-          node.effectiveColorHex = node.colorHex;
-          return node.effectiveColorHex;
-        }
-        final parentId = node.parentId;
-        if (parentId == null || !visited.add(parentId)) return null;
-        final parent = nodesById[parentId];
-        if (parent == null) return null;
-        node.effectiveColorHex = resolveColor(parent, visited);
-        return node.effectiveColorHex;
-      }
-
-      for (final node in nodesById.values) {
-        final color = resolveColor(node, <int>{node.id});
-        tagColorMap[node.path] = color;
-      }
     } catch (_) {}
 
     final monthlyChars =
@@ -367,6 +376,50 @@ final annualInsightsProvider = StreamProvider.family<AnnualInsights, MonthKey>((
     yield await load();
   }
 });
+
+/// Maps each tag path to its effective color, inheriting from parent tags.
+Map<String, String?> _resolveTagColorMap(List<Map<String, Object?>> tagRows) {
+  int readInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value.trim()) ?? 0;
+    return 0;
+  }
+
+  final tagColorMap = <String, String?>{};
+  final nodesById = <int, _TagColorNode>{};
+  for (final row in tagRows) {
+    final id = readInt(row['id']);
+    final path = row['path'] as String? ?? '';
+    if (id <= 0 || path.trim().isEmpty) continue;
+    nodesById[id] = _TagColorNode(
+      id: id,
+      parentId: readInt(row['parent_id']),
+      path: path.trim(),
+      colorHex: normalizeTagColorHex(row['color_hex'] as String?),
+    );
+  }
+
+  String? resolveColor(_TagColorNode node, Set<int> visited) {
+    if (node.effectiveColorHex != null) return node.effectiveColorHex;
+    if (node.colorHex != null) {
+      node.effectiveColorHex = node.colorHex;
+      return node.effectiveColorHex;
+    }
+    final parentId = node.parentId;
+    if (parentId == null || !visited.add(parentId)) return null;
+    final parent = nodesById[parentId];
+    if (parent == null) return null;
+    node.effectiveColorHex = resolveColor(parent, visited);
+    return node.effectiveColorHex;
+  }
+
+  for (final node in nodesById.values) {
+    final color = resolveColor(node, <int>{node.id});
+    tagColorMap[node.path] = color;
+  }
+  return tagColorMap;
+}
 
 final localStatsProvider = StreamProvider<LocalStats>((ref) async* {
   final db = ref.watch(databaseProvider);

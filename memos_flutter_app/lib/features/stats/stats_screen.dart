@@ -44,6 +44,7 @@ import '../memos/memos_list_memo_action_delegate.dart';
 import '../memos/memos_list_mutation_coordinator.dart';
 import '../memos/widgets/memos_list_memo_card.dart';
 import '../memos/widgets/memos_list_memo_card_container.dart';
+import '../review/random_walk_display.dart';
 import '../sync/sync_queue_screen.dart';
 import '../../state/memos/stats_providers.dart';
 import '../../i18n/strings.g.dart';
@@ -509,17 +510,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   Widget _buildDataStatsContent({
     required BoxConstraints constraints,
     required List<DateTime> months,
-    required String monthTitle,
-    required String monthLabel,
     required MonthlyStats monthly,
     required _MonthGrowthSummaryNew growth,
-    required String trendMonthLabel,
     required DateTime monthDate,
     required List<int> daySeries,
-    required Map<DateTime, int> lastYear,
-    required AnnualInsights annual,
-    required List<_MetricItemNew> bottomItems,
-    required List<_MetricItemNew> additionalBottomItems,
+    required AnnualInsights recentYear,
+    required List<_MetricItemNew> allTimeItems,
     required Color card,
     required Color textMain,
     required Color textMuted,
@@ -527,13 +523,57 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     bool showContentTitle = true,
   }) {
     final isDesktop = constraints.maxWidth >= 980;
-    final onPickMonth = months.isEmpty ? null : () => _pickMonth(months);
-    final annualRowHeight = ((constraints.maxWidth - 14) * 0.28)
-        .clamp(200.0, 260.0)
-        .toDouble();
-    final annualTrendHeight = ((constraints.maxWidth - 14) * 0.12)
-        .clamp(120.0, 150.0)
-        .toDouble();
+    final monthIndex = months.indexWhere(
+      (month) => _sameMonth(month, monthDate),
+    );
+    final monthNav = _StatsMonthNav(
+      card: card,
+      textMain: textMain,
+      textMuted: textMuted,
+      label: _formatCalendarMonthTitle(context, monthDate),
+      onPick: months.isEmpty ? null : () => _pickMonth(months),
+      onPrevious: monthIndex >= 0 && monthIndex < months.length - 1
+          ? () => _selectAdjacentMonth(months, monthDate, previous: true)
+          : null,
+      onNext: monthIndex > 0
+          ? () => _selectAdjacentMonth(months, monthDate, previous: false)
+          : null,
+    );
+    final overview = _MonthlyOverviewCardNew(
+      card: card,
+      textMain: textMain,
+      textMuted: textMuted,
+      title: context.t.strings.legacy.msg_stats_overview,
+      memos: monthly.totalMemos,
+      chars: monthly.totalChars,
+      maxMemosPerDay: monthly.maxMemosPerDay,
+      maxCharsPerDay: monthly.maxCharsPerDay,
+      growth: growth,
+    );
+    final dailyTrend = _DailyTrendCardNew(
+      card: card,
+      textMain: textMain,
+      textMuted: textMuted,
+      month: monthDate,
+      counts: daySeries,
+    );
+    final monthTags = _MonthTagsCard(
+      card: card,
+      textMain: textMain,
+      textMuted: textMuted,
+      tags: monthly.tagDistribution,
+    );
+    final allTimeLabel = _StatsSectionLabel(
+      text: context.t.strings.legacy.msg_stats_all_time,
+      color: textMuted,
+    );
+    final yearTrend = _YearCharsTrendCardNew(
+      card: card,
+      textMain: textMain,
+      textMuted: textMuted,
+      points: recentYear.monthlyChars,
+      isDark: isDark,
+    );
     final headerChildren = <Widget>[
       if (showContentTitle) ...[
         Text(
@@ -552,9 +592,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         textMain: textMain,
         textMuted: textMuted,
       ),
+      const SizedBox(height: 12),
+      monthNav,
     ];
 
     if (isDesktop) {
+      final half = (allTimeItems.length / 2).ceil();
       return PlatformBoundedContent(
         desktopMaxWidth: 1180,
         tabletMaxWidth: 920,
@@ -568,93 +611,31 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    flex: 35,
-                    child: _MonthlyOverviewCardNew(
-                      card: card,
-                      textMain: textMain,
-                      textMuted: textMuted,
-                      title: monthTitle,
-                      monthLabel: monthLabel,
-                      onPickMonth: onPickMonth,
-                      memos: monthly.totalMemos,
-                      chars: monthly.totalChars,
-                      maxMemosPerDay: monthly.maxMemosPerDay,
-                      maxCharsPerDay: monthly.maxCharsPerDay,
-                      growth: growth,
-                    ),
-                  ),
+                  Expanded(flex: 35, child: overview),
                   const SizedBox(width: 14),
-                  Expanded(
-                    flex: 65,
-                    child: _DailyTrendCardNew(
-                      card: card,
-                      textMain: textMain,
-                      textMuted: textMuted,
-                      monthLabel: trendMonthLabel,
-                      month: monthDate,
-                      counts: daySeries,
-                    ),
-                  ),
+                  Expanded(flex: 65, child: dailyTrend),
                 ],
               ),
               const SizedBox(height: 14),
-              SizedBox(
-                height: annualRowHeight,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      flex: 66,
-                      child: _HeatmapCard(
-                        card: card,
-                        textMain: textMain,
-                        textMuted: textMuted,
-                        title: context.t.strings.legacy.msg_activity_heatmap,
-                        dailyCounts: lastYear,
-                        isDark: isDark,
-                        compact: false,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      flex: 34,
-                      child: _AnnualInsightsCardNew(
-                        card: card,
-                        textMain: textMain,
-                        textMuted: textMuted,
-                        insights: annual,
-                        isDark: isDark,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: annualTrendHeight,
-                child: _YearCharsTrendCardNew(
-                  card: card,
-                  textMain: textMain,
-                  textMuted: textMuted,
-                  points: annual.monthlyChars,
-                  isDark: isDark,
-                ),
-              ),
-              const SizedBox(height: 14),
+              monthTags,
+              const SizedBox(height: 22),
+              allTimeLabel,
+              const SizedBox(height: 10),
               _BottomMetricRowNew(
-                items: bottomItems,
+                items: allTimeItems.sublist(0, half),
                 card: card,
                 textMain: textMain,
                 textMuted: textMuted,
               ),
               const SizedBox(height: 12),
               _BottomMetricRowNew(
-                items: additionalBottomItems,
+                items: allTimeItems.sublist(half),
                 card: card,
                 textMain: textMain,
                 textMuted: textMuted,
               ),
+              const SizedBox(height: 12),
+              yearTrend,
             ],
           ),
         ),
@@ -666,60 +647,22 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       children: [
         ...headerChildren,
         const SizedBox(height: 12),
-        _MonthlyOverviewCardNew(
-          card: card,
-          textMain: textMain,
-          textMuted: textMuted,
-          title: monthTitle,
-          monthLabel: monthLabel,
-          onPickMonth: onPickMonth,
-          memos: monthly.totalMemos,
-          chars: monthly.totalChars,
-          maxMemosPerDay: monthly.maxMemosPerDay,
-          maxCharsPerDay: monthly.maxCharsPerDay,
-          growth: growth,
-        ),
+        overview,
         const SizedBox(height: 12),
-        _DailyTrendCardNew(
-          card: card,
-          textMain: textMain,
-          textMuted: textMuted,
-          monthLabel: trendMonthLabel,
-          month: monthDate,
-          counts: daySeries,
-        ),
+        dailyTrend,
         const SizedBox(height: 12),
-        _HeatmapCard(
-          card: card,
-          textMain: textMain,
-          textMuted: textMuted,
-          title: context.t.strings.legacy.msg_activity_heatmap,
-          dailyCounts: lastYear,
-          isDark: isDark,
-        ),
-        const SizedBox(height: 12),
-        _YearCharsTrendCardNew(
-          card: card,
-          textMain: textMain,
-          textMuted: textMuted,
-          points: annual.monthlyChars,
-          isDark: isDark,
-        ),
-        const SizedBox(height: 12),
-        _AnnualInsightsCardNew(
-          card: card,
-          textMain: textMain,
-          textMuted: textMuted,
-          insights: annual,
-          isDark: isDark,
-        ),
-        const SizedBox(height: 12),
+        monthTags,
+        const SizedBox(height: 22),
+        allTimeLabel,
+        const SizedBox(height: 10),
         _BottomMetricWrapNew(
-          items: [...bottomItems, ...additionalBottomItems],
+          items: allTimeItems,
           card: card,
           textMain: textMain,
           textMuted: textMuted,
         ),
+        const SizedBox(height: 12),
+        yearTrend,
       ],
     );
   }
@@ -844,148 +787,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     );
   }
 
-  // ignore: unused_element
-  Widget _buildSharePoster({
-    required LocalStats stats,
-    required MonthlyStats monthly,
-    required String monthLabel,
-    required Map<DateTime, int> lastYear,
-    required int lastYearMemos,
-    required int currentStreak,
-  }) {
-    final size = MediaQuery.sizeOf(context);
-    final posterBg = const Color(0xFFF9F7F2);
-    final card = MemoFlowPalette.cardLight;
-    final textMain = MemoFlowPalette.textLight;
-    final textMuted = textMain.withValues(alpha: 0.6);
-
-    return Theme(
-      data: Theme.of(context).copyWith(brightness: Brightness.light),
-      child: RepaintBoundary(
-        key: _posterBoundaryKey,
-        child: SizedBox(
-          width: size.width,
-          height: size.height,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: posterBg),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(painter: _PaperTexturePainter()),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            'MemoFlow',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              color: textMain,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            context.t.strings.legacy.msg_monthly_stats,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      _MonthStatsCard(
-                        card: card,
-                        textMain: textMain,
-                        textMuted: textMuted,
-                        monthLabel: monthLabel,
-                        onPickMonth: null,
-                        onShare: null,
-                        memos: monthly.totalMemos,
-                        chars: monthly.totalChars,
-                        maxMemosPerDay: monthly.maxMemosPerDay,
-                        maxCharsPerDay: monthly.maxCharsPerDay,
-                        activeDays: monthly.activeDays,
-                        dailyCounts: _toMonthSeries(
-                          DateTime(monthly.year, monthly.month),
-                          monthly.dailyCounts,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _HeatmapCard(
-                        card: card,
-                        textMain: textMain,
-                        textMuted: textMuted,
-                        title: context.t.strings.legacy.msg_last_year_memos(
-                          lastYearMemos: lastYearMemos,
-                        ),
-                        onShare: null,
-                        dailyCounts: lastYear,
-                        isDark: false,
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _MiniStatCard(
-                              card: card,
-                              textMain: textMain,
-                              textMuted: textMuted,
-                              icon: Icons.local_fire_department_outlined,
-                              label:
-                                  context.t.strings.legacy.msg_current_streak,
-                              value: context.t.strings.legacy.msg_days_3(
-                                currentStreak: currentStreak,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _MiniStatCard(
-                              card: card,
-                              textMain: textMain,
-                              textMuted: textMuted,
-                              icon: Icons.calendar_month_outlined,
-                              label: context.t.strings.legacy.msg_active_days,
-                              value: context.t.strings.legacy.msg_days(
-                                stats_activeDays: stats.activeDays,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  right: 20,
-                  bottom: 12,
-                  child: Text(
-                    context.t.strings.legacy.msg_generated_memoflow,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: textMuted.withValues(alpha: 0.6),
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -1038,7 +839,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
 
         final monthlyAsync = ref.watch(monthlyStatsProvider(monthlyKey));
         final previousAsync = ref.watch(monthlyStatsProvider(previousKey));
-        final annualAsync = ref.watch(annualInsightsProvider(monthlyKey));
+        // The 12-month character trend sits in the all-time part, so it ends
+        // at the current month regardless of the month being browsed.
+        final now = DateTime.now();
+        final annualAsync = ref.watch(
+          annualInsightsProvider((year: now.year, month: now.month)),
+        );
         final writingHourAsync = ref.watch(writingHourSummaryProvider);
 
         final monthly = monthlyAsync.valueOrNull;
@@ -1066,14 +872,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         }
 
         final monthDate = DateTime(monthly.year, monthly.month, 1);
-        final monthLabel = _formatMonth(monthDate);
-        final monthTitle = context.t.strings.legacy.msg_monthly_overview(
-          month: monthLabel,
-        );
-        final trendMonthLabel = DateFormat(
-          'MMM yyyy',
-          Localizations.localeOf(context).toLanguageTag(),
-        ).format(monthDate);
         final growth = _buildMonthlyGrowthSummary(
           context: context,
           current: monthly.totalMemos,
@@ -1081,17 +879,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         );
 
         final daySeries = _toMonthSeries(monthDate, monthly.dailyCounts);
-        final lastYear = _lastNDaysCounts(stats.dailyCounts, days: 365);
         final currentStreak = _currentStreakDays(stats.dailyCounts);
         final longestStreak = _longestStreakDays(stats.dailyCounts);
         final averageDailyChars = _averageCharsPerNaturalDay(
           totalChars: stats.totalChars,
           naturalDays: stats.daysSinceFirstMemo,
         );
-        final writingHourSummary = writingHourAsync.valueOrNull;
-        final commonWritingTime = _formatHourRange(
-          writingHourSummary?.peakHour,
-        );
+        final peakHour = writingHourAsync.valueOrNull?.peakHour;
+        final commonWritingTime = peakHour == null
+            ? '--'
+            : resolveDayPeriod(DateTime(2000, 1, 1, peakHour), context);
         final activeWeekday = _mostActiveWeekday(stats.dailyCounts);
         final mostActiveWeekdayLabel = _weekdayLabel(
           context,
@@ -1102,23 +899,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             : context.t.strings.legacy.msg_total_count_times(
                 count: _formatNumber(activeWeekday.count),
               );
-        final bottomItems = <_MetricItemNew>[
+        // Total memos and total days are left to the drawer header, which
+        // already shows them next to the same heatmap.
+        final allTimeItems = <_MetricItemNew>[
           _MetricItemNew(
             icon: Icons.local_fire_department_outlined,
             label: context.t.strings.legacy.msg_current_streak_days,
             value: _formatNumber(currentStreak),
-            centerValue: true,
-          ),
-          _MetricItemNew(
-            icon: Icons.calendar_month_outlined,
-            label: context.t.strings.legacy.msg_total_days,
-            value: _formatNumber(stats.daysSinceFirstMemo),
-            centerValue: true,
-          ),
-          _MetricItemNew(
-            icon: Icons.text_fields_rounded,
-            label: context.t.strings.legacy.msg_average_daily_characters,
-            value: _formatNumber(averageDailyChars),
             centerValue: true,
           ),
           _MetricItemNew(
@@ -1127,12 +914,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             value: _formatNumber(longestStreak),
             centerValue: true,
           ),
-        ];
-        final additionalBottomItems = <_MetricItemNew>[
           _MetricItemNew(
-            icon: Icons.article_outlined,
-            label: context.t.strings.legacy.msg_total_memos_metric,
-            value: _formatNumber(stats.totalMemos),
+            icon: Icons.text_fields_rounded,
+            label: context.t.strings.legacy.msg_average_daily_characters,
+            value: _formatNumber(averageDailyChars),
             centerValue: true,
           ),
           _MetricItemNew(
@@ -1146,6 +931,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             label: context.t.strings.legacy.msg_common_writing_time,
             value: commonWritingTime,
             centerValue: true,
+            tooltip: peakHour == null ? null : _formatHourRange(peakHour),
           ),
           _MetricItemNew(
             icon: Icons.today_outlined,
@@ -1175,17 +961,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               return _buildDataStatsContent(
                 constraints: constraints,
                 months: months,
-                monthTitle: monthTitle,
-                monthLabel: monthLabel,
                 monthly: monthly,
                 growth: growth,
-                trendMonthLabel: trendMonthLabel,
                 monthDate: monthDate,
                 daySeries: daySeries,
-                lastYear: lastYear,
-                annual: annual,
-                bottomItems: bottomItems,
-                additionalBottomItems: additionalBottomItems,
+                recentYear: annual,
+                allTimeItems: allTimeItems,
                 card: card,
                 textMain: textMain,
                 textMuted: textMuted,
@@ -1875,808 +1656,12 @@ class _CalendarSelectedMemoRow extends StatelessWidget {
   }
 }
 
-class _MonthStatsCard extends StatelessWidget {
-  const _MonthStatsCard({
-    required this.card,
-    required this.textMain,
-    required this.textMuted,
-    required this.monthLabel,
-    required this.onPickMonth,
-    this.onShare,
-    required this.memos,
-    required this.chars,
-    required this.maxMemosPerDay,
-    required this.maxCharsPerDay,
-    required this.activeDays,
-    required this.dailyCounts,
-  });
-
-  final Color card;
-  final Color textMain;
-  final Color textMuted;
-  final String monthLabel;
-  final VoidCallback? onPickMonth;
-  final VoidCallback? onShare;
-  final int memos;
-  final int? chars;
-  final int maxMemosPerDay;
-  final int? maxCharsPerDay;
-  final int activeDays;
-  final List<int> dailyCounts;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: memoFlowCardDecoration(context, color: card),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              _MonthPill(
-                label: monthLabel,
-                textMuted: textMuted,
-                onTap: onPickMonth,
-              ),
-              const Spacer(),
-              if (onShare != null)
-                InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: onShare,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.share,
-                          size: 16,
-                          color: MemoFlowPalette.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          context.t.strings.legacy.msg_share,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: MemoFlowPalette.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _Metric(
-                      value: '$memos',
-                      label: context.t.strings.legacy.msg_memos,
-                      textMain: textMain,
-                      textMuted: textMuted,
-                      big: true,
-                    ),
-                    const SizedBox(height: 14),
-                    _Metric(
-                      value: '$maxMemosPerDay',
-                      label: context.t.strings.legacy.msg_max_per_day,
-                      textMain: textMain,
-                      textMuted: textMuted,
-                    ),
-                    const SizedBox(height: 14),
-                    _Metric(
-                      value: '$activeDays',
-                      label: context.t.strings.legacy.msg_days_memos,
-                      textMain: textMain,
-                      textMuted: textMuted,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _Metric(
-                      value: chars == null ? '--' : _formatNumber(chars!),
-                      label: context.t.strings.legacy.msg_characters,
-                      textMain: textMain,
-                      textMuted: textMuted,
-                      big: true,
-                    ),
-                    const SizedBox(height: 14),
-                    _Metric(
-                      value: maxCharsPerDay == null
-                          ? '--'
-                          : _formatNumber(maxCharsPerDay!),
-                      label: context.t.strings.legacy.msg_max_chars_day,
-                      textMain: textMain,
-                      textMuted: textMuted,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _MonthlyBarChart(
-            counts: dailyCounts,
-            height: 96,
-            textMuted: textMuted,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MonthlyBarChart extends StatelessWidget {
-  const _MonthlyBarChart({
-    required this.counts,
-    required this.height,
-    required this.textMuted,
-  });
-
-  final List<int> counts;
-  final double height;
-  final Color textMuted;
-
-  @override
-  Widget build(BuildContext context) {
-    final maxCount = counts.fold<int>(0, (max, v) => v > max ? v : max);
-    final chartMax = math.max(maxCount, 1);
-
-    return SizedBox(
-      height: height,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final c in counts)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 1),
-                      child: _BarDot(count: c, max: chartMax),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Positioned(
-            right: 0,
-            top: 0,
-            child: Text(
-              '$maxCount',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: textMuted.withValues(alpha: 0.5),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Text(
-              '0',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: textMuted.withValues(alpha: 0.5),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BarDot extends StatelessWidget {
-  const _BarDot({required this.count, required this.max});
-
-  final int count;
-  final int max;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final has = count > 0;
-    final t = (count / max).clamp(0.0, 1.0);
-    final barHeight = 72.0 * t;
-
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        if (has)
-          Container(
-            height: barHeight,
-            decoration: BoxDecoration(
-              color: MemoFlowPalette.primary.withValues(alpha: 0.92),
-              borderRadius: BorderRadius.circular(6),
-            ),
-          )
-        else
-          const SizedBox(height: 0),
-        const SizedBox(height: 6),
-        Container(
-          width: 5,
-          height: 5,
-          decoration: BoxDecoration(
-            color: has
-                ? MemoFlowPalette.primary.withValues(alpha: 0.35)
-                : (isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : Colors.black.withValues(alpha: 0.06)),
-            shape: BoxShape.circle,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MonthPill extends StatelessWidget {
-  const _MonthPill({
-    required this.label,
-    required this.textMuted,
-    required this.onTap,
-  });
-
-  final String label;
-  final Color textMuted;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.06)
-                : Colors.black.withValues(alpha: 0.03),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(fontWeight: FontWeight.w700, color: textMuted),
-              ),
-              const SizedBox(width: 4),
-              Icon(Icons.expand_more, size: 18, color: textMuted),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Metric extends StatelessWidget {
-  const _Metric({
-    required this.value,
-    required this.label,
-    required this.textMain,
-    required this.textMuted,
-    this.big = false,
-  });
-
-  final String value;
-  final String label;
-  final Color textMain;
-  final Color textMuted;
-  final bool big;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: big ? 26 : 22,
-            fontWeight: FontWeight.w700,
-            color: textMain,
-            letterSpacing: -0.2,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: textMuted.withValues(alpha: 0.8),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _HeatmapCard extends StatefulWidget {
-  const _HeatmapCard({
-    required this.card,
-    required this.textMain,
-    required this.textMuted,
-    required this.title,
-    this.onShare,
-    required this.dailyCounts,
-    required this.isDark,
-    this.compact = false,
-  });
-
-  final Color card;
-  final Color textMain;
-  final Color textMuted;
-  final String title;
-  final VoidCallback? onShare;
-  final Map<DateTime, int> dailyCounts;
-  final bool isDark;
-  final bool compact;
-
-  @override
-  State<_HeatmapCard> createState() => _HeatmapCardState();
-}
-
-class _HeatmapCardState extends State<_HeatmapCard> {
-  late final ScrollController _scrollController;
-  bool _didInitialScrollToLatest = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController = ScrollController();
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _ensureInitialScrollToLatest() {
-    if (_didInitialScrollToLatest) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (_didInitialScrollToLatest) return;
-      if (!_scrollController.hasClients) return;
-      final maxExtent = _scrollController.position.maxScrollExtent;
-      if (maxExtent > 0) {
-        _scrollController.jumpTo(maxExtent);
-      }
-      _didInitialScrollToLatest = true;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final titleSize = widget.compact ? 18.0 : 20.0;
-    final sectionGap = widget.compact ? 2.0 : 10.0;
-    final labelsGap = widget.compact ? 2.0 : 8.0;
-    final fallbackBodyHeight = widget.compact ? 122.0 : 164.0;
-    final heatmapBody = LayoutBuilder(
-      builder: (context, constraints) {
-        const weeks = 53;
-        const rows = 7;
-        const baseSpacing = 2.0;
-        final availH = constraints.maxHeight;
-        final axisHeight = widget.compact ? 10.0 : 14.0;
-        final bottomPadding = widget.compact ? 4.0 : 6.0;
-        final fallbackCell = widget.compact ? 9.8 : 13.2;
-        final maxCell = widget.compact ? 18.0 : 28.0;
-
-        var cellSize = fallbackCell;
-        if (availH.isFinite) {
-          final usableH = math.max(
-            0,
-            availH - labelsGap - axisHeight - bottomPadding,
-          );
-          final cellByHeight = (usableH - baseSpacing * (rows - 1)) / rows;
-          cellSize = cellByHeight;
-        }
-        if (!cellSize.isFinite || cellSize <= 0) {
-          cellSize = fallbackCell;
-        }
-        cellSize = cellSize.clamp(2.0, maxCell).toDouble();
-        final horizontalSpacing = baseSpacing;
-        final gridWidth = cellSize * weeks + horizontalSpacing * (weeks - 1);
-        _ensureInitialScrollToLatest();
-
-        return SingleChildScrollView(
-          controller: _scrollController,
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: gridWidth,
-            child: Column(
-              mainAxisSize: MainAxisSize.max,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _YearHeatmap(
-                  dailyCounts: widget.dailyCounts,
-                  isDark: widget.isDark,
-                  maxCell: cellSize,
-                  cellSize: cellSize,
-                  horizontalSpacing: horizontalSpacing,
-                  verticalSpacing: baseSpacing,
-                ),
-                SizedBox(height: labelsGap),
-                _HeatmapMonthAxisNew(
-                  textMuted: widget.textMuted,
-                  maxCell: cellSize,
-                  compact: widget.compact,
-                  cellSize: cellSize,
-                  horizontalSpacing: horizontalSpacing,
-                ),
-                SizedBox(height: bottomPadding),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-
-    return Container(
-      padding: EdgeInsets.all(widget.compact ? 10 : 12),
-      decoration: memoFlowCardDecoration(context, color: widget.card),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final hasBoundedHeight = constraints.maxHeight.isFinite;
-          return Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.title,
-                      style: TextStyle(
-                        fontSize: titleSize,
-                        fontWeight: FontWeight.w700,
-                        color: widget.textMain,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: sectionGap),
-              if (hasBoundedHeight)
-                Expanded(child: heatmapBody)
-              else
-                SizedBox(height: fallbackBodyHeight, child: heatmapBody),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _HeatmapMonthAxisNew extends StatelessWidget {
-  const _HeatmapMonthAxisNew({
-    required this.textMuted,
-    required this.maxCell,
-    required this.compact,
-    this.cellSize,
-    this.horizontalSpacing = 2.0,
-  });
-
-  final Color textMuted;
-  final double maxCell;
-  final bool compact;
-  final double? cellSize;
-  final double horizontalSpacing;
-
-  @override
-  Widget build(BuildContext context) {
-    const weeks = 53;
-
-    final todayLocal = DateTime.now();
-    final endLocal = DateTime(
-      todayLocal.year,
-      todayLocal.month,
-      todayLocal.day,
-    );
-    final currentWeekStart = endLocal.subtract(
-      Duration(days: endLocal.weekday - DateTime.monday),
-    );
-    final alignedStart = currentWeekStart.subtract(
-      const Duration(days: (weeks - 1) * DateTime.daysPerWeek),
-    );
-    final locale = Localizations.localeOf(context).toString();
-
-    final ticks = <({DateTime month, int weekIndex})>[];
-    var month = DateTime(alignedStart.year, alignedStart.month, 1);
-    if (month.isBefore(alignedStart)) {
-      month = DateTime(month.year, month.month + 1, 1);
-    }
-    while (!month.isAfter(endLocal)) {
-      final weekIndex = month.difference(alignedStart).inDays ~/ 7;
-      if (weekIndex >= 0 && weekIndex < weeks) {
-        ticks.add((month: month, weekIndex: weekIndex));
-      }
-      month = DateTime(month.year, month.month + 1, 1);
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final resolvedCellSize =
-            cellSize ??
-            ((constraints.maxWidth - horizontalSpacing * (weeks - 1)) / weeks)
-                .clamp(3.0, maxCell)
-                .toDouble();
-        final gridWidth =
-            resolvedCellSize * weeks + horizontalSpacing * (weeks - 1);
-        final minGap = compact ? 30.0 : 34.0;
-
-        var lastLeft = -999.0;
-        final labels = <Widget>[];
-        for (final tick in ticks) {
-          final rawLeft =
-              tick.weekIndex * (resolvedCellSize + horizontalSpacing);
-          final labelText = DateFormat.MMM(locale).format(tick.month);
-          final left = rawLeft
-              .clamp(0.0, math.max(0.0, gridWidth - 26.0))
-              .toDouble();
-          if (left - lastLeft < minGap) continue;
-          lastLeft = left;
-          labels.add(
-            Positioned(
-              left: left,
-              top: 0,
-              child: Text(
-                labelText,
-                style: TextStyle(
-                  fontSize: compact ? 9 : 10,
-                  fontWeight: FontWeight.w700,
-                  color: textMuted.withValues(alpha: 0.35),
-                ),
-              ),
-            ),
-          );
-        }
-
-        return Align(
-          alignment: Alignment.centerLeft,
-          child: SizedBox(
-            width: gridWidth,
-            height: compact ? 10 : 14,
-            child: Stack(clipBehavior: Clip.none, children: labels),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _YearHeatmap extends StatelessWidget {
-  const _YearHeatmap({
-    required this.dailyCounts,
-    required this.isDark,
-    this.maxCell = 8.6,
-    this.cellSize,
-    this.horizontalSpacing = 2.0,
-    this.verticalSpacing = 2.0,
-  });
-
-  final Map<DateTime, int> dailyCounts;
-  final bool isDark;
-  final double maxCell;
-  final double? cellSize;
-  final double horizontalSpacing;
-  final double verticalSpacing;
-
-  @override
-  Widget build(BuildContext context) {
-    const weeks = 53;
-    const daysPerWeek = 7;
-
-    final todayLocal = DateTime.now();
-    final endLocal = DateTime(
-      todayLocal.year,
-      todayLocal.month,
-      todayLocal.day,
-    );
-    final startLocal = endLocal.subtract(const Duration(days: 364));
-    final currentWeekStart = endLocal.subtract(
-      Duration(days: endLocal.weekday - DateTime.monday),
-    );
-    final alignedStart = currentWeekStart.subtract(
-      Duration(days: (weeks - 1) * daysPerWeek),
-    );
-
-    final maxCount = dailyCounts.values.fold<int>(
-      0,
-      (max, v) => v > max ? v : max,
-    );
-
-    Color colorFor(int c, {required bool inRange}) {
-      if (!inRange) {
-        return isDark
-            ? const Color(0xFF262626)
-            : Colors.black.withValues(alpha: 0.04);
-      }
-      if (c <= 0) {
-        return isDark
-            ? const Color(0xFF2C2C2C)
-            : Colors.black.withValues(alpha: 0.05);
-      }
-      final t = maxCount <= 0 ? 0.0 : (c / maxCount).clamp(0.0, 1.0);
-      final level = (t * 6).ceil().clamp(1, 6);
-      const lightAlphas = <double>[0.16, 0.28, 0.42, 0.58, 0.76, 0.96];
-      const darkAlphas = <double>[0.24, 0.38, 0.52, 0.68, 0.84, 0.98];
-      final alpha = isDark ? darkAlphas[level - 1] : lightAlphas[level - 1];
-      return MemoFlowPalette.primary.withValues(alpha: alpha);
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final gridBorder = isDark
-            ? Colors.white.withValues(alpha: 0.08)
-            : Colors.black.withValues(alpha: 0.04);
-        final resolvedCellSize =
-            cellSize ??
-            ((constraints.maxWidth - horizontalSpacing * (weeks - 1)) / weeks)
-                .clamp(3.0, maxCell)
-                .toDouble();
-        final gridWidth =
-            resolvedCellSize * weeks + horizontalSpacing * (weeks - 1);
-        final gridHeight =
-            resolvedCellSize * daysPerWeek +
-            verticalSpacing * (daysPerWeek - 1);
-
-        Widget buildCell(DateTime day) {
-          if (day.isAfter(endLocal)) {
-            return SizedBox(width: resolvedCellSize, height: resolvedCellSize);
-          }
-          final inRange = !day.isBefore(startLocal) && !day.isAfter(endLocal);
-          final count = inRange ? (dailyCounts[day] ?? 0) : 0;
-          final isToday = DateUtils.isSameDay(day, endLocal);
-          final borderColor = isToday
-              ? MemoFlowPalette.primary.withValues(alpha: isDark ? 0.98 : 0.9)
-              : gridBorder;
-          final borderWidth = isToday ? 1.3 : 0.6;
-          final cell = Container(
-            width: resolvedCellSize,
-            height: resolvedCellSize,
-            decoration: BoxDecoration(
-              color: colorFor(count, inRange: inRange),
-              border: Border.all(color: borderColor, width: borderWidth),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          );
-          if (!inRange) return cell;
-
-          final tooltip = _buildCalendarDayTooltip(
-            context,
-            day: day,
-            count: count,
-          );
-          return Tooltip(
-            message: tooltip,
-            waitDuration: const Duration(milliseconds: 250),
-            child: MouseRegion(cursor: SystemMouseCursors.click, child: cell),
-          );
-        }
-
-        return Align(
-          alignment: Alignment.centerLeft,
-          child: SizedBox(
-            width: gridWidth,
-            height: gridHeight,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var row = 0; row < daysPerWeek; row++) ...[
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var col = 0; col < weeks; col++) ...[
-                        buildCell(
-                          alignedStart.add(
-                            Duration(days: col * daysPerWeek + row),
-                          ),
-                        ),
-                        if (col < weeks - 1) SizedBox(width: horizontalSpacing),
-                      ],
-                    ],
-                  ),
-                  if (row < daysPerWeek - 1) SizedBox(height: verticalSpacing),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _MiniStatCard extends StatelessWidget {
-  const _MiniStatCard({
-    required this.card,
-    required this.textMain,
-    required this.textMuted,
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final Color card;
-  final Color textMain;
-  final Color textMuted;
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardSurface = isDark
-        ? card
-        : Color.lerp(card, Colors.white, 0.35) ?? card;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: memoFlowCardDecoration(context, color: cardSurface),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: MemoFlowPalette.primary),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: textMuted,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: textMain,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _MonthlyOverviewCardNew extends StatelessWidget {
   const _MonthlyOverviewCardNew({
     required this.card,
     required this.textMain,
     required this.textMuted,
     required this.title,
-    required this.monthLabel,
-    required this.onPickMonth,
     required this.memos,
     required this.chars,
     required this.maxMemosPerDay,
@@ -2688,8 +1673,6 @@ class _MonthlyOverviewCardNew extends StatelessWidget {
   final Color textMain;
   final Color textMuted;
   final String title;
-  final String monthLabel;
-  final VoidCallback? onPickMonth;
   final int memos;
   final int? chars;
   final int maxMemosPerDay;
@@ -2698,43 +1681,21 @@ class _MonthlyOverviewCardNew extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleChild = Text(
-      title,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w700,
-        color: textMain,
-      ),
-    );
-    final monthPill = _MonthPill(
-      label: monthLabel,
-      textMuted: textMuted,
-      onTap: onPickMonth,
-    );
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: memoFlowCardDecoration(context, color: card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 360) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [titleChild, const SizedBox(height: 8), monthPill],
-                );
-              }
-              return Row(
-                children: [
-                  Expanded(child: titleChild),
-                  const SizedBox(width: 10),
-                  monthPill,
-                ],
-              );
-            },
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: textMain,
+            ),
           ),
           const SizedBox(height: 12),
           Row(
@@ -2875,7 +1836,6 @@ class _DailyTrendCardNew extends StatelessWidget {
     required this.card,
     required this.textMain,
     required this.textMuted,
-    required this.monthLabel,
     required this.month,
     required this.counts,
   });
@@ -2883,7 +1843,6 @@ class _DailyTrendCardNew extends StatelessWidget {
   final Color card;
   final Color textMain;
   final Color textMuted;
-  final String monthLabel;
   final DateTime month;
   final List<int> counts;
 
@@ -2909,28 +1868,13 @@ class _DailyTrendCardNew extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                context.t.strings.legacy.msg_daily_memo_trend,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: textMain,
-                ),
-              ),
-              Text(
-                monthLabel,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: textMuted,
-                ),
-              ),
-            ],
+          Text(
+            context.t.strings.legacy.msg_daily_memo_trend,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: textMain,
+            ),
           ),
           const SizedBox(height: 10),
           SizedBox(
@@ -3085,759 +2029,223 @@ class _DailyTrendCardNew extends StatelessWidget {
   }
 }
 
-class _AnnualInsightsCardNew extends StatelessWidget {
-  const _AnnualInsightsCardNew({
+class _StatsMonthNav extends StatelessWidget {
+  const _StatsMonthNav({
     required this.card,
     required this.textMain,
     required this.textMuted,
-    required this.insights,
-    required this.isDark,
+    required this.label,
+    required this.onPick,
+    required this.onPrevious,
+    required this.onNext,
   });
 
   final Color card;
   final Color textMain;
   final Color textMuted;
-  final AnnualInsights insights;
-  final bool isDark;
+  final String label;
+  final VoidCallback? onPick;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final hasBoundedHeight = constraints.maxHeight.isFinite;
-        final cloud = _TagWordCloudNew(
-          slices: insights.tagDistribution,
-          textMain: textMain,
-          textMuted: textMuted,
-          isDark: isDark,
-        );
-
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: memoFlowCardDecoration(context, color: card),
-          child: hasBoundedHeight ? cloud : SizedBox(height: 220, child: cloud),
-        );
-      },
-    );
-  }
-}
-
-class _TagWordCloudNew extends StatefulWidget {
-  const _TagWordCloudNew({
-    required this.slices,
-    required this.textMain,
-    required this.textMuted,
-    required this.isDark,
-  });
-
-  final List<TagDistribution> slices;
-  final Color textMain;
-  final Color textMuted;
-  final bool isDark;
-
-  @override
-  State<_TagWordCloudNew> createState() => _TagWordCloudNewState();
-}
-
-class _TagWordCloudNewState extends State<_TagWordCloudNew> {
-  List<_PlacedWordNew> _placedWords = const <_PlacedWordNew>[];
-  int _layoutHash = 0;
-  int? _hoveredIndex;
-  Offset? _hoverPosition;
-  static const int _minTagCountForCloud = 5;
-
-  int _effectiveTagCount(List<TagDistribution> slices) {
-    final uniqueTags = <String>{};
-    for (final item in slices) {
-      if (item.count <= 0 || item.isUntagged) continue;
-      final tag = item.tag.trim();
-      if (tag.isEmpty) continue;
-      uniqueTags.add(tag);
-    }
-    return uniqueTags.length;
-  }
-
-  @override
-  void didUpdateWidget(covariant _TagWordCloudNew oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.slices != widget.slices ||
-        oldWidget.isDark != widget.isDark) {
-      _placedWords = const <_PlacedWordNew>[];
-      _layoutHash = 0;
-      _hoveredIndex = null;
-      _hoverPosition = null;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final effectiveTagCount = _effectiveTagCount(widget.slices);
-    if (effectiveTagCount < _minTagCountForCloud) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.sell_outlined, size: 32, color: widget.textMuted),
-              const SizedBox(height: 10),
-              Text(
-                context.t.strings.legacy.msg_need_at_least_five_tags,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.45,
-                  color: widget.textMuted,
-                ),
-              ),
-            ],
+    final title = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: textMain,
+            ),
           ),
         ),
-      );
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const cloudPadding = 4.0;
-        final cloudSize = Size(
-          math.max(48.0, constraints.maxWidth - cloudPadding * 2),
-          math.max(64.0, constraints.maxHeight - cloudPadding * 2),
-        );
-        _ensureLayout(cloudSize);
-        final hoverIndex = _hoveredIndex;
-        final hoverWord =
-            hoverIndex != null &&
-                hoverIndex >= 0 &&
-                hoverIndex < _placedWords.length
-            ? _placedWords[hoverIndex]
-            : null;
-        final hoverPos = _hoverPosition;
-        return Padding(
-          padding: const EdgeInsets.all(cloudPadding),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  onHover: (event) => _setHover(
-                    _hitTestWord(event.localPosition),
-                    event.localPosition,
-                  ),
-                  onExit: (_) => _setHover(null, null),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (details) => _setHover(
-                      _hitTestWord(details.localPosition),
-                      details.localPosition,
-                    ),
-                    child: RepaintBoundary(
-                      child: TweenAnimationBuilder<double>(
-                        duration: const Duration(milliseconds: 140),
-                        curve: Curves.easeOutCubic,
-                        tween: Tween<double>(
-                          end: _hoveredIndex == null ? 0.0 : 1.0,
-                        ),
-                        builder: (context, hoverStrength, _) {
-                          return CustomPaint(
-                            size: Size.infinite,
-                            painter: _WordCloudPainterNew(
-                              words: _placedWords,
-                              activeIndex: _hoveredIndex,
-                              hoverStrength: hoverStrength,
-                              highlightColor: MemoFlowPalette.primary,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (hoverWord != null && hoverPos != null)
-                Positioned(
-                  left: (hoverPos.dx - 120).clamp(0.0, cloudSize.width - 260.0),
-                  top: (hoverPos.dy - 86).clamp(0.0, cloudSize.height - 82.0),
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.78),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minWidth: 190,
-                            maxWidth: 260,
-                          ),
-                          child: Text(
-                            context.t.strings.legacy.msg_tag_cloud_tooltip(
-                              count: _formatNumber(hoverWord.count),
-                              percent: _formatPercentInt(
-                                hoverWord.count,
-                                hoverWord.totalCount,
-                              ),
-                              latest: _formatDateYmd(hoverWord.latestMemoAt),
-                            ),
-                            textAlign: TextAlign.center,
-                            softWrap: true,
-                            maxLines: 3,
-                            overflow: TextOverflow.fade,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              height: 1.2,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+        if (onPick != null) ...[
+          const SizedBox(width: 2),
+          Icon(Icons.expand_more, size: 20, color: textMuted),
+        ],
+      ],
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: memoFlowCardDecoration(context, color: card),
+      child: Row(
+        children: [
+          _CalendarMonthNavButton(
+            icon: Icons.chevron_left,
+            onTap: onPrevious,
+            color: textMuted,
           ),
-        );
-      },
+          Expanded(
+            child: Center(
+              child: onPick == null
+                  ? title
+                  : Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: onPick,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          child: title,
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+          _CalendarMonthNavButton(
+            icon: Icons.chevron_right,
+            onTap: onNext,
+            color: textMuted,
+          ),
+        ],
+      ),
     );
   }
+}
 
-  void _setHover(int? index, Offset? localPos) {
-    if (_hoveredIndex == index && _hoverPosition == localPos) return;
-    if (!mounted) return;
-    setState(() {
-      _hoveredIndex = index;
-      _hoverPosition = localPos;
-    });
-  }
+class _StatsSectionLabel extends StatelessWidget {
+  const _StatsSectionLabel({required this.text, required this.color});
 
-  int? _hitTestWord(Offset localPos) {
-    for (var i = _placedWords.length - 1; i >= 0; i--) {
-      if (_placedWords[i].rect.contains(localPos)) return i;
-    }
-    return null;
-  }
+  final String text;
+  final Color color;
 
-  String _formatPercentInt(int value, int total) {
-    if (total <= 0) return '0';
-    return ((value * 100.0) / total).round().toString();
-  }
-
-  String _formatDateYmd(DateTime? dt) {
-    if (dt == null) return '--';
-    return DateFormat('yyyy-MM-dd').format(dt.toLocal());
-  }
-
-  void _ensureLayout(Size size) {
-    if (!size.width.isFinite ||
-        !size.height.isFinite ||
-        size.width <= 0 ||
-        size.height <= 0) {
-      return;
-    }
-
-    final hash = Object.hash(
-      size.width.floor(),
-      size.height.floor(),
-      widget.isDark,
-      Object.hashAll(
-        widget.slices.map(
-          (e) => Object.hash(e.tag, e.count, e.isUntagged, e.colorHex),
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: color,
         ),
       ),
     );
-    if (hash == _layoutHash) return;
-
-    final words = _buildWords(widget.slices);
-    if (words.isEmpty) {
-      _placedWords = const <_PlacedWordNew>[];
-      _hoveredIndex = null;
-      _hoverPosition = null;
-      _layoutHash = hash;
-      return;
-    }
-
-    final shortSide = math.min(size.width, size.height);
-    final densityScale = math
-        .sqrt((words.length / 16).clamp(1.0, 10.0))
-        .toDouble();
-    final baseMinTextSize = (shortSide * 0.10 / densityScale)
-        .clamp(8.0, 13.0)
-        .toDouble();
-    final baseMaxTextSize = math
-        .max(
-          (shortSide * 0.30 / densityScale).clamp(16.0, 34.0).toDouble(),
-          baseMinTextSize + 3,
-        )
-        .toDouble();
-    List<_PlacedWordNew> placed = const <_PlacedWordNew>[];
-    var currentMin = baseMinTextSize;
-    var currentMax = baseMaxTextSize;
-    for (var i = 0; i < 10; i++) {
-      final candidate = _layoutWords(
-        size: size,
-        words: words,
-        totalCount: words.first.totalCount,
-        minTextSize: currentMin,
-        maxTextSize: currentMax,
-      );
-      placed = candidate;
-      if (candidate.length >= words.length) break;
-
-      currentMin = (currentMin * 0.9).clamp(4.0, 13.0).toDouble();
-      currentMax = (currentMax * 0.88).clamp(currentMin + 1.5, 34.0).toDouble();
-    }
-
-    _placedWords = placed;
-    if (_hoveredIndex != null &&
-        (_hoveredIndex! < 0 || _hoveredIndex! >= _placedWords.length)) {
-      _hoveredIndex = null;
-      _hoverPosition = null;
-    }
-    _layoutHash = hash;
   }
+}
 
-  List<_PlacedWordNew> _layoutWords({
-    required Size size,
-    required List<_TagCloudWordNew> words,
-    required int totalCount,
-    required double minTextSize,
-    required double maxTextSize,
-  }) {
-    if (words.isEmpty) return const <_PlacedWordNew>[];
-    final placed = <_PlacedWordNew>[];
+class _MonthTagsCard extends StatelessWidget {
+  const _MonthTagsCard({
+    required this.card,
+    required this.textMain,
+    required this.textMuted,
+    required this.tags,
+  });
 
-    final maxCount = words.first.count;
-    final minCount = words.last.count;
-    final center = Offset(size.width / 2, size.height / 2);
+  static const int _maxVisibleTags = 12;
 
-    for (var i = 0; i < words.length; i++) {
-      final word = words[i];
-      final fontSize = _fontSizeForCount(
-        count: word.count,
-        minCount: minCount,
-        maxCount: maxCount,
-        minTextSize: minTextSize,
-        maxTextSize: maxTextSize,
-      );
-      final baseStyle = TextStyle(
-        color: word.color,
-        fontWeight: FontWeight.w700,
-        fontSize: fontSize,
-        height: 1.0,
-      );
+  final Color card;
+  final Color textMain;
+  final Color textMuted;
+  final List<TagDistribution> tags;
 
-      final painter = TextPainter(
-        text: TextSpan(text: word.layoutText, style: baseStyle),
-        textDirection: ui.TextDirection.ltr,
-        textAlign: TextAlign.center,
-      )..layout();
-
-      if (painter.width <= 0 || painter.height <= 0) continue;
-      final rect = _findPlacementRect(
-        size: size,
-        center: center,
-        textSize: Size(painter.width, painter.height),
-        placed: placed,
-        wordIndex: i,
-      );
-      if (rect == null) return placed;
-
-      placed.add(
-        _PlacedWordNew(
-          painter: painter,
-          offset: rect.topLeft,
-          rect: rect,
-          text: word.layoutText,
-          baseStyle: baseStyle,
-          label: word.label,
-          count: word.count,
-          totalCount: totalCount,
-          latestMemoAt: word.latestMemoAt,
-        ),
-      );
-    }
-
-    return placed;
-  }
-
-  double _fontSizeForCount({
-    required int count,
-    required int minCount,
-    required int maxCount,
-    required double minTextSize,
-    required double maxTextSize,
-  }) {
-    if (maxCount <= minCount) return (minTextSize + maxTextSize) / 2;
-    final t = ((count - minCount) / (maxCount - minCount)).clamp(0.0, 1.0);
-    return minTextSize + (maxTextSize - minTextSize) * t;
-  }
-
-  Rect? _findPlacementRect({
-    required Size size,
-    required Offset center,
-    required Size textSize,
-    required List<_PlacedWordNew> placed,
-    required int wordIndex,
-  }) {
-    const edgePadding = 2.0;
-    const collidePadding = 0.8;
-    final w = textSize.width;
-    final h = textSize.height;
-
-    final shortSide = math.min(size.width, size.height);
-    final startRadius = shortSide * 0.09;
-    final centerVoidRadius = shortSide * 0.11;
-    final radiusStep = math.max(3.0, shortSide / 75);
-    final maxRadius = math.max(size.width, size.height) * 0.95;
-    final maxSteps = (maxRadius / radiusStep).ceil();
-    final assignedArm = wordIndex % 4;
-
-    bool canUse(Rect rect) {
-      if (placed.isNotEmpty &&
-          _hitsCenterVoid(rect, center: center, radius: centerVoidRadius)) {
-        return false;
-      }
-      return _isRectAvailable(
-        rect,
-        size: size,
-        placed: placed,
-        edgePadding: edgePadding,
-        collidePadding: collidePadding,
-      );
-    }
-
-    for (var step = 0; step < maxSteps; step++) {
-      final radius = startRadius + step * radiusStep;
-      final bend = radius * 0.72;
-      for (final centerPoint in _buildArmProbeCenters(
-        center,
-        assignedArm,
-        radius,
-        bend,
-      )) {
-        final candidate = Rect.fromCenter(
-          center: centerPoint,
-          width: w,
-          height: h,
-        );
-        if (canUse(candidate)) return candidate;
-      }
-    }
-
-    for (var step = 0; step < maxSteps; step++) {
-      final radius = startRadius + step * radiusStep;
-      final bend = radius * 0.64;
-      for (var armShift = 1; armShift < 4; armShift++) {
-        final arm = (assignedArm + armShift) % 4;
-        for (final centerPoint in _buildArmProbeCenters(
-          center,
-          arm,
-          radius,
-          bend,
-        )) {
-          final candidate = Rect.fromCenter(
-            center: centerPoint,
-            width: w,
-            height: h,
-          );
-          if (canUse(candidate)) return candidate;
-        }
-      }
-    }
-
-    final gridStep = math.max(2.0, math.min(w, h) * 0.35);
-    final maxX = size.width - w - edgePadding;
-    final maxY = size.height - h - edgePadding;
-    for (var y = edgePadding; y <= maxY; y += gridStep) {
-      for (var x = edgePadding; x <= maxX; x += gridStep) {
-        final rect = Rect.fromLTWH(x, y, w, h);
-        if (canUse(rect)) {
-          return rect;
-        }
-      }
-    }
-
-    return null;
-  }
-
-  List<Offset> _buildArmProbeCenters(
-    Offset center,
-    int arm,
-    double radius,
-    double bend,
-  ) {
-    final baseCenter = center + _armSpiralOffset(arm, radius, bend);
-    final tangent = _armTangent(arm);
-    final normal = Offset(-tangent.dy, tangent.dx);
-    const tangentShifts = <double>[0, -3, 3, -6, 6];
-    const normalShifts = <double>[0, -4, 4, -8, 8];
-    final points = <Offset>[];
-
-    for (final t in tangentShifts) {
-      for (final n in normalShifts) {
-        points.add(baseCenter + tangent * t + normal * n);
-      }
-    }
-    return points;
-  }
-
-  Offset _armSpiralOffset(int arm, double radius, double bend) {
-    switch (arm % 4) {
-      case 0:
-        return Offset(radius, -bend);
-      case 1:
-        return Offset(bend, radius);
-      case 2:
-        return Offset(-radius, bend);
-      default:
-        return Offset(-bend, -radius);
-    }
-  }
-
-  Offset _armTangent(int arm) {
-    switch (arm % 4) {
-      case 0:
-        return const Offset(0.94, -0.34);
-      case 1:
-        return const Offset(0.34, 0.94);
-      case 2:
-        return const Offset(-0.94, 0.34);
-      default:
-        return const Offset(-0.34, -0.94);
-    }
-  }
-
-  bool _hitsCenterVoid(
-    Rect rect, {
-    required Offset center,
-    required double radius,
-  }) {
-    final nearestX = center.dx.clamp(rect.left, rect.right);
-    final nearestY = center.dy.clamp(rect.top, rect.bottom);
-    final dx = nearestX - center.dx;
-    final dy = nearestY - center.dy;
-    return dx * dx + dy * dy < radius * radius;
-  }
-
-  bool _isRectAvailable(
-    Rect rect, {
-    required Size size,
-    required List<_PlacedWordNew> placed,
-    required double edgePadding,
-    required double collidePadding,
-  }) {
-    if (rect.left < edgePadding ||
-        rect.top < edgePadding ||
-        rect.right > size.width - edgePadding ||
-        rect.bottom > size.height - edgePadding) {
-      return false;
-    }
-
-    final inflated = rect.inflate(collidePadding);
-    for (final item in placed) {
-      if (inflated.overlaps(item.rect.inflate(collidePadding))) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  List<_TagCloudWordNew> _buildWords(List<TagDistribution> slices) {
-    final merged =
-        <String, ({int count, Color? color, DateTime? latestMemoAt})>{};
-    for (final item in slices) {
-      if (item.count <= 0 || item.isUntagged) continue;
-      final name = item.tag.trim().isEmpty
-          ? context.t.strings.legacy.msg_unnamed_tag
-          : item.tag.trim();
-      final old = merged[name];
-      final preferredColor = old?.color ?? _tryParseHexColorNew(item.colorHex);
-      final oldLatest = old?.latestMemoAt;
-      final latestMemoAt = oldLatest == null
-          ? item.latestMemoAt
-          : (item.latestMemoAt == null
-                ? oldLatest
-                : (item.latestMemoAt!.isAfter(oldLatest)
-                      ? item.latestMemoAt
-                      : oldLatest));
-      merged[name] = (
-        count: (old?.count ?? 0) + item.count,
-        color: preferredColor,
-        latestMemoAt: latestMemoAt,
-      );
-    }
-
-    final sorted =
-        merged.entries
-            .map(
-              (e) => (
-                word: e.key,
-                count: e.value.count,
-                color: e.value.color,
-                latestMemoAt: e.value.latestMemoAt,
-              ),
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final visible = tags.take(_maxVisibleTags).toList(growable: false);
+    final hidden = tags.length - visible.length;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: memoFlowCardDecoration(context, color: card),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.t.strings.legacy.msg_tags,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: textMain,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (visible.isEmpty)
+            Text(
+              context.t.strings.legacy.msg_stats_no_tags_in_month,
+              style: TextStyle(fontSize: 13, color: textMuted),
             )
-            .toList()
-          ..sort((a, b) {
-            final byCount = b.count.compareTo(a.count);
-            if (byCount != 0) return byCount;
-            return a.word.compareTo(b.word);
-          });
-    if (sorted.isEmpty) return const <_TagCloudWordNew>[];
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final tag in visible)
+                  _MonthTagChip(tag: tag, isDark: isDark, textMuted: textMuted),
+                if (hidden > 0)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Text(
+                      '+$hidden',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: textMuted,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
 
-    final totalCount = sorted.fold<int>(0, (sum, item) => sum + item.count);
-    final maxCount = sorted.first.count;
-    return [
-      for (var i = 0; i < sorted.length; i++)
-        _TagCloudWordNew(
-          label: sorted[i].word,
-          layoutText: i.isOdd
-              ? _toVerticalText(sorted[i].word)
-              : sorted[i].word,
-          count: sorted[i].count,
-          totalCount: totalCount,
-          latestMemoAt: sorted[i].latestMemoAt,
-          color: sorted[i].color ?? _themeScaleColor(sorted[i].count, maxCount),
+class _MonthTagChip extends StatelessWidget {
+  const _MonthTagChip({
+    required this.tag,
+    required this.isDark,
+    required this.textMuted,
+  });
+
+  final TagDistribution tag;
+  final bool isDark;
+  final Color textMuted;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent =
+        _tryParseHexColorNew(tag.colorHex) ?? MemoFlowPalette.primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: isDark ? 0.2 : 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '#${tag.tag}',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: accent,
+              ),
+            ),
+            TextSpan(
+              text: '  ${_formatNumber(tag.count)}',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: textMuted,
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
         ),
-    ];
-  }
-
-  String _toVerticalText(String text) {
-    final trimmed = text.trim();
-    if (trimmed.length <= 1) return trimmed;
-    final chars = trimmed.runes
-        .map((r) => String.fromCharCode(r))
-        .toList(growable: false);
-    return chars.join('\n');
-  }
-
-  Color _themeScaleColor(int value, int maxValue) {
-    final t = maxValue <= 0 ? 0.0 : (value / maxValue).clamp(0.0, 1.0);
-    final level = (t * 6).ceil().clamp(1, 6);
-    const lightAlphas = <double>[0.22, 0.34, 0.46, 0.58, 0.74, 0.92];
-    const darkAlphas = <double>[0.3, 0.42, 0.54, 0.66, 0.8, 0.96];
-    final alpha = widget.isDark
-        ? darkAlphas[level - 1]
-        : lightAlphas[level - 1];
-    return MemoFlowPalette.primary.withValues(alpha: alpha);
-  }
-}
-
-class _TagCloudWordNew {
-  const _TagCloudWordNew({
-    required this.label,
-    required this.layoutText,
-    required this.count,
-    required this.totalCount,
-    required this.latestMemoAt,
-    required this.color,
-  });
-
-  final String label;
-  final String layoutText;
-  final int count;
-  final int totalCount;
-  final DateTime? latestMemoAt;
-  final Color color;
-}
-
-class _PlacedWordNew {
-  const _PlacedWordNew({
-    required this.painter,
-    required this.offset,
-    required this.rect,
-    required this.text,
-    required this.baseStyle,
-    required this.label,
-    required this.count,
-    required this.totalCount,
-    required this.latestMemoAt,
-  });
-
-  final TextPainter painter;
-  final Offset offset;
-  final Rect rect;
-  final String text;
-  final TextStyle baseStyle;
-  final String label;
-  final int count;
-  final int totalCount;
-  final DateTime? latestMemoAt;
-}
-
-class _WordCloudPainterNew extends CustomPainter {
-  const _WordCloudPainterNew({
-    required this.words,
-    required this.activeIndex,
-    required this.hoverStrength,
-    required this.highlightColor,
-  });
-
-  final List<_PlacedWordNew> words;
-  final int? activeIndex;
-  final double hoverStrength;
-  final Color highlightColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final active =
-        activeIndex != null && activeIndex! >= 0 && activeIndex! < words.length
-        ? activeIndex
-        : null;
-
-    for (var i = 0; i < words.length; i++) {
-      if (active != null && i == active) continue;
-      final word = words[i];
-      word.painter.paint(canvas, word.offset);
-    }
-
-    if (active == null) return;
-    final target = words[active];
-    final scale = 1.0 + 0.05 * hoverStrength;
-    final darkAlpha = (0.18 * hoverStrength).clamp(0.0, 0.3);
-    final darkColor = Colors.black.withValues(alpha: darkAlpha);
-    final baseColor = target.baseStyle.color ?? Colors.black;
-    final hoveredStyle = target.baseStyle.copyWith(
-      color: Color.alphaBlend(darkColor, baseColor),
-      fontSize: (target.baseStyle.fontSize ?? 12) * scale,
+      ),
     );
-    final hoverPainter = TextPainter(
-      text: TextSpan(text: target.text, style: hoveredStyle),
-      textDirection: ui.TextDirection.ltr,
-      textAlign: TextAlign.center,
-    )..layout();
-
-    final hoverOffset = Offset(
-      target.rect.center.dx - hoverPainter.width / 2,
-      target.rect.center.dy - hoverPainter.height / 2,
-    );
-    final hoverRect = Rect.fromLTWH(
-      hoverOffset.dx - 2,
-      hoverOffset.dy - 1,
-      hoverPainter.width + 4,
-      hoverPainter.height + 2,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(hoverRect, const Radius.circular(4)),
-      Paint()..color = highlightColor.withValues(alpha: 0.12 * hoverStrength),
-    );
-    hoverPainter.paint(canvas, hoverOffset);
-  }
-
-  @override
-  bool shouldRepaint(covariant _WordCloudPainterNew oldDelegate) {
-    return oldDelegate.words != words ||
-        oldDelegate.activeIndex != activeIndex ||
-        oldDelegate.hoverStrength != hoverStrength ||
-        oldDelegate.highlightColor != highlightColor;
   }
 }
 
@@ -4498,20 +2906,6 @@ String _buildCalendarDayTooltip(
   );
 }
 
-Map<DateTime, int> _lastNDaysCounts(
-  Map<DateTime, int> dailyCounts, {
-  required int days,
-}) {
-  final todayLocal = DateTime.now();
-  final endLocal = DateTime(todayLocal.year, todayLocal.month, todayLocal.day);
-  final startLocal = endLocal.subtract(Duration(days: days - 1));
-  return {
-    for (final e in dailyCounts.entries)
-      if (!e.key.isBefore(startLocal) && !e.key.isAfter(endLocal))
-        e.key: e.value,
-  };
-}
-
 List<int> _toMonthSeries(DateTime selected, Map<DateTime, int> counts) {
   final daysInMonth = DateTime(selected.year, selected.month + 1, 0).day;
   final list = List<int>.filled(daysInMonth, 0);
@@ -4635,44 +3029,4 @@ String _formatNumber(int n) {
     }
   }
   return buf.toString();
-}
-
-class _PaperTexturePainter extends CustomPainter {
-  const _PaperTexturePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rand = math.Random(37);
-    final base = const Color(0xFFB7AEA1);
-    final area = size.width * size.height;
-    final dotCount = (area / 3600).clamp(180, 900).toInt();
-
-    for (var i = 0; i < dotCount; i++) {
-      final dx = rand.nextDouble() * size.width;
-      final dy = rand.nextDouble() * size.height;
-      final radius = rand.nextDouble() * 0.7 + 0.2;
-      final alpha = 0.02 + rand.nextDouble() * 0.05;
-      final paint = Paint()..color = base.withValues(alpha: alpha);
-      canvas.drawCircle(Offset(dx, dy), radius, paint);
-    }
-
-    final linePaint = Paint()
-      ..color = base.withValues(alpha: 0.04)
-      ..strokeWidth = 0.6;
-    final lineCount = (size.height / 14).clamp(24, 120).toInt();
-    for (var i = 0; i < lineCount; i++) {
-      final x = rand.nextDouble() * size.width;
-      final y = rand.nextDouble() * size.height;
-      final length = size.width * (0.08 + rand.nextDouble() * 0.18);
-      final angle = (rand.nextDouble() - 0.5) * 0.12;
-      canvas.save();
-      canvas.translate(x, y);
-      canvas.rotate(angle);
-      canvas.drawLine(Offset.zero, Offset(length, 0), linePaint);
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _PaperTexturePainter oldDelegate) => false;
 }
