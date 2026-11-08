@@ -498,6 +498,56 @@ class MemosListScreenBody extends StatelessWidget {
         : (data.visibleMemos.isEmpty)
         ? (query.useAiSearch ? 'ai-empty' : 'empty')
         : null;
+    // The pull-to-refresh spinner must start below the pinned app bar
+    // (status bar, toolbar and its bottom row), not on top of the title.
+    final PreferredSizeWidget? appBarBottom =
+        useWindowsDesktopHeader && !data.searching
+        ? null
+        : data.searching
+        ? (data.viewState.query.useShortcutFilter
+              ? null
+              : PreferredSize(
+                  preferredSize: const Size.fromHeight(46),
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: MemosListSearchQuickFilterBar(
+                        selectedKind:
+                            data.viewState.query.selectedQuickSearchKind,
+                        onSelectKind: onToggleQuickSearchKind,
+                      ),
+                    ),
+                  ),
+                ))
+        : (showHeaderPillActionsInScroll && quickActions.isNotEmpty
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(46),
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
+                    child: MemosListPillRow(
+                      quickActions: quickActions,
+                      scrollable: true,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                    ),
+                  ),
+                )
+              : (data.showFilterTagChip && resolvedTagChip != null
+                    ? PreferredSize(
+                        preferredSize: const Size.fromHeight(48),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: resolvedTagChip!,
+                          ),
+                        ),
+                      )
+                    : null));
+    final refreshEdgeOffset =
+        MediaQuery.paddingOf(context).top +
+        (useExternalDesktopTitleBar ? 0 : kToolbarHeight) +
+        (appBarBottom?.preferredSize.height ?? 0);
     final memoListBody =
         desktopPrimaryContentOverride ??
         _MemoListFloatingActionSideScope(
@@ -514,6 +564,8 @@ class MemosListScreenBody extends StatelessWidget {
                   key: floatingCollapseViewportKey,
                   children: [
                     RefreshIndicator(
+                      edgeOffset: refreshEdgeOffset,
+                      displacement: 20,
                       onRefresh: onRefresh,
                       child: NotificationListener<ScrollNotification>(
                         onNotification: handleScrollNotification,
@@ -637,76 +689,7 @@ class MemosListScreenBody extends StatelessWidget {
                                             ),
                                         ],
                                       ],
-                                bottom:
-                                    useWindowsDesktopHeader && !data.searching
-                                    ? null
-                                    : data.searching
-                                    ? (data.viewState.query.useShortcutFilter
-                                          ? null
-                                          : PreferredSize(
-                                              preferredSize:
-                                                  const Size.fromHeight(46),
-                                              child: Align(
-                                                alignment: Alignment.bottomLeft,
-                                                child: Padding(
-                                                  padding:
-                                                      const EdgeInsets.fromLTRB(
-                                                        16,
-                                                        0,
-                                                        16,
-                                                        8,
-                                                      ),
-                                                  child: MemosListSearchQuickFilterBar(
-                                                    selectedKind: data
-                                                        .viewState
-                                                        .query
-                                                        .selectedQuickSearchKind,
-                                                    onSelectKind:
-                                                        onToggleQuickSearchKind,
-                                                  ),
-                                                ),
-                                              ),
-                                            ))
-                                    : (showHeaderPillActionsInScroll &&
-                                              quickActions.isNotEmpty
-                                          ? PreferredSize(
-                                              preferredSize:
-                                                  const Size.fromHeight(46),
-                                              child: Align(
-                                                alignment: Alignment.bottomLeft,
-                                                child: MemosListPillRow(
-                                                  quickActions: quickActions,
-                                                  scrollable: true,
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 16,
-                                                      ),
-                                                ),
-                                              ),
-                                            )
-                                          : (data.showFilterTagChip &&
-                                                    resolvedTagChip != null
-                                                ? PreferredSize(
-                                                    preferredSize:
-                                                        const Size.fromHeight(
-                                                          48,
-                                                        ),
-                                                    child: Padding(
-                                                      padding:
-                                                          const EdgeInsets.fromLTRB(
-                                                            16,
-                                                            0,
-                                                            16,
-                                                            10,
-                                                          ),
-                                                      child: Align(
-                                                        alignment: Alignment
-                                                            .centerLeft,
-                                                        child: resolvedTagChip!,
-                                                      ),
-                                                    ),
-                                                  )
-                                                : null)),
+                                bottom: appBarBottom,
                               ),
                               if (useWindowsDesktopHeader &&
                                   !data.searching &&
@@ -734,7 +717,7 @@ class MemosListScreenBody extends StatelessWidget {
                                       16,
                                       10,
                                       16,
-                                      0,
+                                      4,
                                     ),
                                     child: SceneMicroGuideBanner(
                                       message: data.activeListGuideMessage!,
