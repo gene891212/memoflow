@@ -498,7 +498,7 @@ legacy:
   msg_playback_failed: "Playback failed: $e"
   msg_path_copied: "Path copied"
   msg_auth_settings: "Auth settings"
-  msg_randomly_draw_memo_cards: "Randomly draw your memo cards"
+  msg_randomly_draw_memo_cards: "Reread a random older note"
   msg_copy_log_text: "Copy log text"
   msg_yes: "Yes"
   msg_save_open_alipay_scan: "Save and open Alipay to scan"

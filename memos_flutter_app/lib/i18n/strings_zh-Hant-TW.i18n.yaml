@@ -496,7 +496,7 @@ legacy:
   msg_playback_failed: "播放失敗: $e"
   msg_path_copied: "路徑已複製"
   msg_auth_settings: "認證設定"
-  msg_randomly_draw_memo_cards: "\u7ffb\u958b\u820a\u6642\u523b\u3001\u5076\u9047\u904e\u53bb\u7684\u81ea\u5df1"
+  msg_randomly_draw_memo_cards: "隨機抽一則舊筆記來重讀"
   msg_random_walk_days_ago_exact: "$days\u5929\u524d"
   msg_random_walk_day_period_dawn: "\u6e05\u6668"
   msg_random_walk_day_period_morning: "\u4e0a\u5348"

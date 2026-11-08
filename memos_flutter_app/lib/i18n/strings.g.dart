@@ -6,7 +6,7 @@
 /// Locales: 7
 /// Strings: 16685 (2383 per locale)
 ///
-/// Built on 2026-11-08 at 10:01 UTC
+/// Built on 2026-11-08 at 10:06 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -618,7 +618,7 @@ class _StringsStringsLegacyEn {
 	String msg_playback_failed({required Object e}) => 'Playback failed: ${e}';
 	String get msg_path_copied => 'Path copied';
 	String get msg_auth_settings => 'Auth settings';
-	String get msg_randomly_draw_memo_cards => 'Randomly draw your memo cards';
+	String get msg_randomly_draw_memo_cards => 'Reread a random older note';
 	String get msg_copy_log_text => 'Copy log text';
 	String get msg_yes => 'Yes';
 	String get msg_save_open_alipay_scan => 'Save and open Alipay to scan';
@@ -15278,7 +15278,7 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String msg_playback_failed({required Object e}) => '播放失败: ${e}';
 	@override String get msg_path_copied => '路径已复制';
 	@override String get msg_auth_settings => '认证设置';
-	@override String get msg_randomly_draw_memo_cards => '翻开旧时刻、偶遇过去的自己';
+	@override String get msg_randomly_draw_memo_cards => '随机抽一则旧笔记来重读';
 	@override String msg_random_walk_days_ago_exact({required Object days}) => '${days}天前';
 	@override String get msg_random_walk_day_period_dawn => '清晨';
 	@override String get msg_random_walk_day_period_morning => '上午';
@@ -19083,7 +19083,7 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String msg_playback_failed({required Object e}) => '播放失敗: ${e}';
 	@override String get msg_path_copied => '路徑已複製';
 	@override String get msg_auth_settings => '認證設定';
-	@override String get msg_randomly_draw_memo_cards => '翻開舊時刻、偶遇過去的自己';
+	@override String get msg_randomly_draw_memo_cards => '隨機抽一則舊筆記來重讀';
 	@override String msg_random_walk_days_ago_exact({required Object days}) => '${days}天前';
 	@override String get msg_random_walk_day_period_dawn => '清晨';
 	@override String get msg_random_walk_day_period_morning => '上午';
@@ -22861,7 +22861,7 @@ extension on Translations {
 			case 'strings.legacy.msg_playback_failed': return ({required Object e}) => 'Playback failed: ${e}';
 			case 'strings.legacy.msg_path_copied': return 'Path copied';
 			case 'strings.legacy.msg_auth_settings': return 'Auth settings';
-			case 'strings.legacy.msg_randomly_draw_memo_cards': return 'Randomly draw your memo cards';
+			case 'strings.legacy.msg_randomly_draw_memo_cards': return 'Reread a random older note';
 			case 'strings.legacy.msg_copy_log_text': return 'Copy log text';
 			case 'strings.legacy.msg_yes': return 'Yes';
 			case 'strings.legacy.msg_save_open_alipay_scan': return 'Save and open Alipay to scan';
@@ -34091,7 +34091,7 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_playback_failed': return ({required Object e}) => '播放失败: ${e}';
 			case 'strings.legacy.msg_path_copied': return '路径已复制';
 			case 'strings.legacy.msg_auth_settings': return '认证设置';
-			case 'strings.legacy.msg_randomly_draw_memo_cards': return '翻开旧时刻、偶遇过去的自己';
+			case 'strings.legacy.msg_randomly_draw_memo_cards': return '随机抽一则旧笔记来重读';
 			case 'strings.legacy.msg_random_walk_days_ago_exact': return ({required Object days}) => '${days}天前';
 			case 'strings.legacy.msg_random_walk_day_period_dawn': return '清晨';
 			case 'strings.legacy.msg_random_walk_day_period_morning': return '上午';
@@ -36846,7 +36846,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_playback_failed': return ({required Object e}) => '播放失敗: ${e}';
 			case 'strings.legacy.msg_path_copied': return '路徑已複製';
 			case 'strings.legacy.msg_auth_settings': return '認證設定';
-			case 'strings.legacy.msg_randomly_draw_memo_cards': return '翻開舊時刻、偶遇過去的自己';
+			case 'strings.legacy.msg_randomly_draw_memo_cards': return '隨機抽一則舊筆記來重讀';
 			case 'strings.legacy.msg_random_walk_days_ago_exact': return ({required Object days}) => '${days}天前';
 			case 'strings.legacy.msg_random_walk_day_period_dawn': return '清晨';
 			case 'strings.legacy.msg_random_walk_day_period_morning': return '上午';

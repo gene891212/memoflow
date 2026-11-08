@@ -83,6 +83,10 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
   final _creatorFetching = <String>{};
   int _deckVersion = 0;
   int _cursor = 0;
+
+  /// Height of the front Random Review card. The cards behind it copy it so
+  /// the deck reads as one even stack.
+  double? _frontCardHeight;
   String? _activeQueryKey;
   String? _resolvedQueryKey;
   final _audioPlayer = AudioPlayer();
@@ -326,8 +330,24 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
     setState(() => _creatorCache.addAll(updates));
   }
 
-  String _formatDateYmd(DateTime dt) {
-    return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+  /// "yyyy-MM-dd HH:mm · N days ago": the home list's date format, with the
+  /// distance in days that makes a random pick interesting.
+  String _formatCardHeader(DateTime dt) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    final date =
+        '${dt.year}-${two(dt.month)}-${two(dt.day)} ${two(dt.hour)}:${two(dt.minute)}';
+    final daysAgo = formatExactDaysAgo(
+      exactDaysAgo(dt, DateTime.now()),
+      context.appLanguage,
+    );
+    return '$date \u00B7 $daysAgo';
+  }
+
+  void _setFrontCardHeight(double height) {
+    if (!mounted) return;
+    final current = _frontCardHeight;
+    if (current != null && (current - height).abs() < 0.5) return;
+    setState(() => _frontCardHeight = height);
   }
 
   String _resolveAvatarUrl(String rawUrl, Uri? baseUrl) {
@@ -1586,6 +1606,12 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                             },
                             cardBuilder: (context, index) {
                               final entry = deck[index];
+                              // Cards are as tall as their content, so a taller
+                              // card behind the front one would show its text.
+                              // Background cards show only their frame.
+                              final isFront =
+                                  deck.isEmpty ||
+                                  index == _cursor % deck.length;
                               if (entry.isAiHistory) {
                                 final history = entry.historyEntry!;
                                 final createdAt =
@@ -1593,22 +1619,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                                       history.createdTime,
                                       isUtc: true,
                                     ).toLocal();
-                                final headerPrimaryText =
-                                    '${formatExactDaysAgo(exactDaysAgo(createdAt, DateTime.now()), context.appLanguage)} \u00B7 ${resolveDayPeriod(createdAt, context)}';
-                                final headerSecondaryText = _formatDateYmd(
-                                  createdAt,
-                                );
-                                final headerAvatar = _buildHeaderAvatar(
-                                  rawAvatarUrl: currentUser?.avatarUrl ?? '',
-                                  baseUrl: baseUrl,
-                                  fallback: _currentUserFallbackLabel(
-                                    currentUser,
-                                    localLibrary,
-                                  ),
-                                  borderColor: avatarBorderColor,
-                                  textColor: textMain,
-                                  isDark: isDark,
-                                );
+                                final headerText = _formatCardHeader(createdAt);
                                 return KeyedSubtree(
                                   key: ValueKey(entry.key),
                                   child: RepaintBoundary(
@@ -1621,9 +1632,10 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                                               true
                                           ? entry.fullBodyText!.trim()
                                           : history.summary.trim(),
-                                      headerPrimaryText: headerPrimaryText,
-                                      headerSecondaryText: headerSecondaryText,
-                                      headerAvatar: headerAvatar,
+                                      headerText: headerText,
+                                      contentVisible: isFront,
+                                      backgroundHeight: _frontCardHeight,
+                                      onFrontHeight: _setFrontCardHeight,
                                       card: card,
                                       textMain: textMain,
                                       textMuted: textMuted,
@@ -1637,11 +1649,10 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                               }
                               final memo = entry.memo!;
                               final createdAt = memo.createTime;
-                              final headerPrimaryText =
-                                  '${formatExactDaysAgo(exactDaysAgo(createdAt, DateTime.now()), context.appLanguage)} \u00B7 ${resolveDayPeriod(createdAt, context)}';
-                              final headerSecondaryText = _formatDateYmd(
-                                createdAt,
-                              );
+                              final headerText = _formatCardHeader(createdAt);
+                              final fromExplore =
+                                  entry.memoOrigin ==
+                                  RandomWalkMemoOrigin.explore;
                               final creator =
                                   _creatorCache[entry.creatorRef?.trim() ?? ''];
                               final avatarFallback =
@@ -1663,14 +1674,18 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                                       RandomWalkMemoOrigin.explore
                                   ? creator?.avatarUrl ?? ''
                                   : currentUser?.avatarUrl ?? '';
-                              final headerAvatar = _buildHeaderAvatar(
-                                rawAvatarUrl: avatarUrl,
-                                baseUrl: baseUrl,
-                                fallback: avatarFallback,
-                                borderColor: avatarBorderColor,
-                                textColor: textMain,
-                                isDark: isDark,
-                              );
+                              // The user's own notes need no avatar; only notes
+                              // from Explore show whose they are.
+                              final headerAvatar = fromExplore
+                                  ? _buildHeaderAvatar(
+                                      rawAvatarUrl: avatarUrl,
+                                      baseUrl: baseUrl,
+                                      fallback: avatarFallback,
+                                      borderColor: avatarBorderColor,
+                                      textColor: textMain,
+                                      isDark: isDark,
+                                    )
+                                  : null;
                               final isAudioActive = _playingMemoUid == memo.uid;
                               final canToggleTasks =
                                   entry.memoOrigin ==
@@ -1681,9 +1696,11 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                                   child: _RandomWalkCard(
                                     memo: memo,
                                     heroTag: 'daily-review:${entry.key}:$index',
-                                    headerPrimaryText: headerPrimaryText,
-                                    headerSecondaryText: headerSecondaryText,
+                                    headerText: headerText,
                                     headerAvatar: headerAvatar,
+                                    contentVisible: isFront,
+                                    backgroundHeight: _frontCardHeight,
+                                    onFrontHeight: _setFrontCardHeight,
                                     card: card,
                                     textMain: textMain,
                                     textMuted: textMuted,
@@ -1977,21 +1994,23 @@ class _RandomWalkAiHistoryCard extends StatelessWidget {
   const _RandomWalkAiHistoryCard({
     required this.entry,
     required this.bodyText,
-    required this.headerPrimaryText,
-    required this.headerSecondaryText,
-    required this.headerAvatar,
+    required this.headerText,
     required this.card,
     required this.textMain,
     required this.textMuted,
     required this.isDark,
     required this.onTap,
+    this.contentVisible = true,
+    this.backgroundHeight,
+    this.onFrontHeight,
   });
 
   final AiSavedAnalysisHistoryEntry entry;
   final String bodyText;
-  final String headerPrimaryText;
-  final String headerSecondaryText;
-  final Widget headerAvatar;
+  final String headerText;
+  final bool contentVisible;
+  final double? backgroundHeight;
+  final ValueChanged<double>? onFrontHeight;
   final Color card;
   final Color textMain;
   final Color textMuted;
@@ -2000,119 +2019,263 @@ class _RandomWalkAiHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = bodyText.trim();
-    final contentStyle = TextStyle(
-      fontSize: 16,
-      height: 1.6,
-      fontWeight: FontWeight.w600,
-      color: textMain,
-    );
-    final borderColor = isDark
-        ? MemoFlowPalette.borderDark
-        : MemoFlowPalette.borderLight;
-
-    return GestureDetector(
+    return _RandomWalkCardShell(
+      heroTag: 'ai-history-${entry.taskId}',
       onTap: onTap,
-      child: Hero(
-        tag: 'ai-history-${entry.taskId}',
-        child: RepaintBoundary(
-          child: Container(
-            decoration: BoxDecoration(
-              color: card,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: borderColor),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.08),
-                  blurRadius: 28,
-                  offset: const Offset(0, 18),
-                ),
-              ],
+      card: card,
+      textMain: textMain,
+      isDark: isDark,
+      headerText: headerText,
+      contentVisible: contentVisible,
+      backgroundHeight: backgroundHeight,
+      onFrontHeight: onFrontHeight,
+      body: MemoMarkdown(
+        data: bodyText.trim(),
+        textStyle: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(color: textMain),
+        blockSpacing: 4,
+        normalizeHeadings: true,
+        renderImages: false,
+      ),
+    );
+  }
+}
+
+/// Card frame shared by Random Review cards. It follows the home memo card:
+/// date line on top, body below, and a height that follows the content up to
+/// the space the swiper gives it. Long bodies fade out at the bottom.
+class _RandomWalkCardShell extends StatelessWidget {
+  const _RandomWalkCardShell({
+    required this.heroTag,
+    required this.onTap,
+    required this.card,
+    required this.textMain,
+    required this.isDark,
+    required this.headerText,
+    required this.body,
+    this.headerAvatar,
+    this.location,
+    this.createRectTween,
+    this.contentVisible = true,
+    this.backgroundHeight,
+    this.onFrontHeight,
+  });
+
+  final Object heroTag;
+  final VoidCallback onTap;
+  final Color card;
+  final Color textMain;
+  final bool isDark;
+  final String headerText;
+  final Widget body;
+  final Widget? headerAvatar;
+  final Widget? location;
+  final CreateRectTween? createRectTween;
+
+  /// False for cards behind the front one: they keep their size but show
+  /// only the frame, and fade their content in once they come to the front.
+  final bool contentVisible;
+
+  /// Height a background card takes: the front card's, when known.
+  final double? backgroundHeight;
+
+  /// Called with this card's height while it is the front card.
+  final ValueChanged<double>? onFrontHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholderHeight = contentVisible ? null : backgroundHeight;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (placeholderHeight != null) {
+          return Align(
+            alignment: Alignment.topCenter,
+            child: Container(
+              width: double.infinity,
+              height: math.min(placeholderHeight, constraints.maxHeight),
+              decoration: memoFlowCardDecoration(context, color: card),
             ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+          );
+        }
+        final cardWidget = GestureDetector(
+          onTap: onTap,
+          child: Hero(
+            tag: heroTag,
+            createRectTween: createRectTween,
+            child: RepaintBoundary(
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                decoration: memoFlowCardDecoration(context, color: card),
+                child: AnimatedOpacity(
+                  opacity: contentVisible ? 1 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              headerPrimaryText,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              headerText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 18,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: textMain,
+                                letterSpacing: 1.0,
+                                color: textMain.withValues(
+                                  alpha: isDark ? 0.4 : 0.5,
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              headerSecondaryText,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: textMuted.withValues(alpha: 0.72),
-                              ),
-                            ),
+                          ),
+                          if (headerAvatar != null) ...[
+                            const SizedBox(width: 12),
+                            headerAvatar!,
                           ],
-                        ),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      headerAvatar,
+                      if (location != null) ...[
+                        const SizedBox(height: 2),
+                        location!,
+                      ],
+                      const SizedBox(height: 10),
+                      Flexible(
+                        child: _FadeWhenOverflowing(color: card, child: body),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final bodyHeight = constraints.maxHeight;
-                        final fadeHeight = bodyHeight * 0.2;
-                        return Stack(
-                          children: [
-                            SizedBox(
-                              height: bodyHeight,
-                              width: double.infinity,
-                              child: SingleChildScrollView(
-                                physics: const NeverScrollableScrollPhysics(),
-                                child: MemoMarkdown(
-                                  data: content,
-                                  textStyle: contentStyle,
-                                  normalizeHeadings: true,
-                                  renderImages: false,
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              height: fadeHeight,
-                              child: IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [card.withAlpha(0), card],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+        );
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: contentVisible && onFrontHeight != null
+                  ? _SizeReporter(onHeight: onFrontHeight!, child: cardWidget)
+                  : cardWidget,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Reports its child's laid-out height after each frame it changes.
+class _SizeReporter extends StatefulWidget {
+  const _SizeReporter({required this.onHeight, required this.child});
+
+  final ValueChanged<double> onHeight;
+  final Widget child;
+
+  @override
+  State<_SizeReporter> createState() => _SizeReporterState();
+}
+
+class _SizeReporterState extends State<_SizeReporter> {
+  double? _reported;
+
+  void _report() {
+    if (!mounted) return;
+    final height = context.size?.height;
+    if (height == null || height == _reported) return;
+    _reported = height;
+    widget.onHeight(height);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _report());
+    return widget.child;
+  }
+}
+
+/// Shows [child] clipped to the available height and fades its bottom edge
+/// only when it does not fit.
+class _FadeWhenOverflowing extends StatefulWidget {
+  const _FadeWhenOverflowing({required this.color, required this.child});
+
+  final Color color;
+  final Widget child;
+
+  @override
+  State<_FadeWhenOverflowing> createState() => _FadeWhenOverflowingState();
+}
+
+class _FadeWhenOverflowingState extends State<_FadeWhenOverflowing> {
+  final ScrollController _controller = ScrollController();
+  bool _overflowing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void didUpdateWidget(covariant _FadeWhenOverflowing oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _check() {
+    if (!mounted || !_controller.hasClients) return;
+    final overflowing = _controller.position.maxScrollExtent > 0;
+    if (overflowing != _overflowing) {
+      setState(() => _overflowing = overflowing);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (_) {
+        _check();
+        return false;
+      },
+      child: Stack(
+        children: [
+          SingleChildScrollView(
+            controller: _controller,
+            physics: const NeverScrollableScrollPhysics(),
+            child: widget.child,
+          ),
+          if (_overflowing)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 48,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [widget.color.withAlpha(0), widget.color],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -2122,8 +2285,7 @@ class _RandomWalkCard extends StatelessWidget {
   const _RandomWalkCard({
     required this.memo,
     required this.heroTag,
-    required this.headerPrimaryText,
-    required this.headerSecondaryText,
+    required this.headerText,
     required this.headerAvatar,
     required this.card,
     required this.textMain,
@@ -2139,13 +2301,17 @@ class _RandomWalkCard extends StatelessWidget {
     this.audioDurationListenable,
     this.onAudioTap,
     this.onToggleTask,
+    this.contentVisible = true,
+    this.backgroundHeight,
+    this.onFrontHeight,
   });
 
   final LocalMemo memo;
   final Object heroTag;
-  final String headerPrimaryText;
-  final String headerSecondaryText;
-  final Widget headerAvatar;
+  final String headerText;
+
+  /// Null for the user's own notes.
+  final Widget? headerAvatar;
   final Color card;
   final Color textMain;
   final Color textMuted;
@@ -2160,18 +2326,18 @@ class _RandomWalkCard extends StatelessWidget {
   final ValueListenable<Duration?>? audioDurationListenable;
   final VoidCallback? onAudioTap;
   final TaskToggleHandler? onToggleTask;
+  final bool contentVisible;
+  final double? backgroundHeight;
+  final ValueChanged<double>? onFrontHeight;
 
   @override
   Widget build(BuildContext context) {
     final content = memo.content.trim().isEmpty
         ? context.t.strings.legacy.msg_empty_content
         : memo.content.trim();
-    final contentStyle = TextStyle(
-      fontSize: 16,
-      height: 1.6,
-      fontWeight: FontWeight.w600,
-      color: textMain,
-    );
+    final contentStyle = Theme.of(
+      context,
+    ).textTheme.bodyMedium?.copyWith(color: textMain);
     final imageEntries = collectMemoImageEntries(
       content: memo.content,
       attachments: memo.attachments,
@@ -2261,7 +2427,10 @@ class _RandomWalkCard extends StatelessWidget {
       );
     }
 
-    return GestureDetector(
+    return _RandomWalkCardShell(
+      heroTag: heroTag,
+      createRectTween: (begin, end) =>
+          MaterialRectArcTween(begin: begin, end: end),
       onTap: () {
         Navigator.of(context).push(
           PageRouteBuilder<void>(
@@ -2281,189 +2450,87 @@ class _RandomWalkCard extends StatelessWidget {
           ),
         );
       },
-      child: Hero(
-        tag: heroTag,
-        createRectTween: (begin, end) =>
-            MaterialRectArcTween(begin: begin, end: end),
-        child: RepaintBoundary(
-          child: Container(
-            decoration: BoxDecoration(
-              color: card,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: borderColor),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 20,
-                  spreadRadius: 0,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+      card: card,
+      textMain: textMain,
+      isDark: isDark,
+      headerText: headerText,
+      headerAvatar: headerAvatar,
+      contentVisible: contentVisible,
+      backgroundHeight: backgroundHeight,
+      onFrontHeight: onFrontHeight,
+      location: hasLocation
+          ? MemoLocationLine(
+              location: location,
+              textColor: textMuted.withValues(alpha: 0.82),
+              fontSize: 12,
+            )
+          : null,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          MemoMarkdown(
+            data: content,
+            textStyle: contentStyle,
+            blockSpacing: 4,
+            normalizeHeadings: true,
+            renderImages: false,
+            onToggleTask: onToggleTask,
+          ),
+          if (imageEntries.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            MemoImageGrid(
+              images: imageEntries,
+              columns: 3,
+              maxCount: 9,
+              maxHeight: maxGridHeight,
+              radius: 10,
+              spacing: 8,
+              borderColor: borderColor.withValues(alpha: 0.65),
+              backgroundColor: imageBg,
+              textColor: textMain,
+              enableDownload: true,
             ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          ],
+          if (videoEntries.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            MemoVideoGrid(
+              videos: videoEntries,
+              columns: 3,
+              maxCount: 9,
+              maxHeight: maxGridHeight,
+              radius: 10,
+              spacing: 8,
+            ),
+          ],
+          if (hasAudio) ...[const SizedBox(height: 10), audioRow],
+          if (attachmentCount > 0) ...[
+            const SizedBox(height: 10),
+            Builder(
+              builder: (context) {
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () =>
+                      showAttachmentNamesToast(context, attachmentLines),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              headerPrimaryText,
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: textMain,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              headerSecondaryText,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: textMuted.withValues(alpha: 0.72),
-                              ),
-                            ),
-                            if (hasLocation) ...[
-                              const SizedBox(height: 6),
-                              MemoLocationLine(
-                                location: location,
-                                textColor: textMuted.withValues(alpha: 0.82),
-                                fontSize: 12,
-                              ),
-                            ],
-                          ],
+                      Icon(Icons.attach_file, size: 14, color: textMuted),
+                      const SizedBox(width: 4),
+                      Text(
+                        attachmentCount.toString(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: textMuted,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      headerAvatar,
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final bodyHeight = constraints.maxHeight;
-                        final fadeHeight = bodyHeight * 0.2;
-                        return Stack(
-                          children: [
-                            SizedBox(
-                              height: bodyHeight,
-                              width: double.infinity,
-                              child: SingleChildScrollView(
-                                physics: const NeverScrollableScrollPhysics(),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    MemoMarkdown(
-                                      data: content,
-                                      textStyle: contentStyle,
-                                      normalizeHeadings: true,
-                                      renderImages: false,
-                                      onToggleTask: onToggleTask,
-                                    ),
-                                    if (imageEntries.isNotEmpty) ...[
-                                      const SizedBox(height: 12),
-                                      MemoImageGrid(
-                                        images: imageEntries,
-                                        columns: 3,
-                                        maxCount: 9,
-                                        maxHeight: maxGridHeight,
-                                        radius: 10,
-                                        spacing: 8,
-                                        borderColor: borderColor.withValues(
-                                          alpha: 0.65,
-                                        ),
-                                        backgroundColor: imageBg,
-                                        textColor: textMain,
-                                        enableDownload: true,
-                                      ),
-                                    ],
-                                    if (videoEntries.isNotEmpty) ...[
-                                      const SizedBox(height: 12),
-                                      MemoVideoGrid(
-                                        videos: videoEntries,
-                                        columns: 3,
-                                        maxCount: 9,
-                                        maxHeight: maxGridHeight,
-                                        radius: 10,
-                                        spacing: 8,
-                                      ),
-                                    ],
-                                    if (hasAudio) ...[
-                                      const SizedBox(height: 10),
-                                      audioRow,
-                                    ],
-                                    if (attachmentCount > 0) ...[
-                                      const SizedBox(height: 10),
-                                      Builder(
-                                        builder: (context) {
-                                          return GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: () =>
-                                                showAttachmentNamesToast(
-                                                  context,
-                                                  attachmentLines,
-                                                ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  Icons.attach_file,
-                                                  size: 14,
-                                                  color: textMuted,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  attachmentCount.toString(),
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: textMuted,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              height: fadeHeight,
-                              child: IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [card.withAlpha(0), card],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-          ),
-        ),
+          ],
+        ],
       ),
     );
   }
