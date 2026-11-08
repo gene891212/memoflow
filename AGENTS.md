@@ -26,3 +26,17 @@
 - `openspec/` is optional; use it only when asked or when a design is worth writing down.
 - When PowerShell writes Chinese text, use Unicode escapes to avoid encoding damage.
 - Commit style: `feat: ...`, `fix: ...`, `chore: ...`. Releases use `v*` tags.
+
+<!-- CODEGRAPH_START -->
+## CodeGraph
+
+This repository has a local CodeGraph index. Use it for symbol relationships, call paths, and change impact:
+
+- **MCP tool** (when available): `codegraph_explore` returns relevant source and relationships.
+- **Shell**: run `codegraph explore "<symbol names or question>"` from the repository root.
+- Dart/Riverpod and `part`-file relationships can be incomplete. Confirm important edges in source; an empty callers result does not prove a symbol is unused.
+- Generated Dart files and `memos_flutter_app/third_party/` are excluded. Keep existing architecture checks and API approval rules.
+- Telemetry must stay disabled. The project MCP configuration also sets `CODEGRAPH_TELEMETRY=0`.
+
+If `.codegraph/` is missing, run `codegraph init --yes` from the repository root. Use `codegraph sync` after offline edits when querying through the CLI.
+<!-- CODEGRAPH_END -->

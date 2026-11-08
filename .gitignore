@@ -70,3 +70,7 @@ memos_flutter_app/tool/**/*.rar
 tree.txt
 memos_flutter_app/designs/
 .codex/
+
+# Local CodeGraph indexes
+/.codegraph/
+/.codegraph-*/
