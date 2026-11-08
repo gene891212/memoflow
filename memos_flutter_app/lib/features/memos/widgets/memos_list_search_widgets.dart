@@ -10,9 +10,24 @@ import '../../../state/tags/tag_color_lookup.dart';
 import '../home_quick_actions.dart';
 
 class MemosListPillRow extends StatelessWidget {
-  const MemosListPillRow({super.key, required this.quickActions});
+  const MemosListPillRow({
+    super.key,
+    required this.quickActions,
+    this.scrollable = false,
+    this.padding = EdgeInsets.zero,
+  });
 
   final List<HomeQuickActionChipData> quickActions;
+
+  /// Keep chips at full size and scroll horizontally when they do not fit,
+  /// instead of shrinking the whole row. Used on phones, where longer labels
+  /// (English, German, Portuguese) would otherwise render noticeably smaller
+  /// than Chinese ones. Desktop title bars keep scaling down to fit.
+  final bool scrollable;
+
+  /// Space around the chips; inside the scroll area when [scrollable] so the
+  /// chips can scroll all the way to the screen edge.
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
@@ -29,25 +44,33 @@ class MemosListPillRow extends StatelessWidget {
         ? MemoFlowPalette.textDark
         : MemoFlowPalette.textLight;
 
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var index = 0; index < quickActions.length; index++) ...[
-            if (index > 0) const SizedBox(width: 10),
-            MemosListPillButton(
-              icon: quickActions[index].icon,
-              iconColor: quickActions[index].iconColor,
-              label: quickActions[index].label,
-              onPressed: quickActions[index].onPressed,
-              backgroundColor: bgColor,
-              borderColor: borderColor,
-              textColor: textColor,
-            ),
-          ],
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var index = 0; index < quickActions.length; index++) ...[
+          if (index > 0) const SizedBox(width: 10),
+          MemosListPillButton(
+            icon: quickActions[index].icon,
+            iconColor: quickActions[index].iconColor,
+            label: quickActions[index].label,
+            onPressed: quickActions[index].onPressed,
+            backgroundColor: bgColor,
+            borderColor: borderColor,
+            textColor: textColor,
+          ),
         ],
-      ),
+      ],
+    );
+    if (scrollable) {
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: padding,
+        child: row,
+      );
+    }
+    return Padding(
+      padding: padding,
+      child: FittedBox(fit: BoxFit.scaleDown, child: row),
     );
   }
 }
@@ -591,7 +614,11 @@ class MemosListPillButton extends StatelessWidget {
           icon: Icon(icon, size: 18, color: iconColor),
           label: Text(
             label,
-            style: TextStyle(fontWeight: FontWeight.w600, color: textColor),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: textColor,
+            ),
           ),
           style: OutlinedButton.styleFrom(
             backgroundColor: backgroundColor,

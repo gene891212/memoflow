@@ -142,7 +142,6 @@ class MemosListScreen extends ConsumerStatefulWidget {
     this.embeddedNavigationHost,
     this.hidePrimaryComposeFab = false,
     this.enableDesktopResizableHomeInlineCompose = false,
-    this.enableDrawerOpenDragGesture = true,
     this.initialDesktopUtilityView = DesktopHomeUtilityView.none,
     this.initialDesktopHomeDayFilter,
     this.initialDesktopCreateEditor = false,
@@ -196,7 +195,6 @@ class MemosListScreen extends ConsumerStatefulWidget {
   final HomeEmbeddedNavigationHost? embeddedNavigationHost;
   final bool hidePrimaryComposeFab;
   final bool enableDesktopResizableHomeInlineCompose;
-  final bool enableDrawerOpenDragGesture;
   final DesktopHomeUtilityView initialDesktopUtilityView;
   final DateTime? initialDesktopHomeDayFilter;
   final bool initialDesktopCreateEditor;
@@ -1975,7 +1973,6 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       presentation: widget.presentation,
       embeddedNavigationHost: widget.embeddedNavigationHost,
       hidePrimaryComposeFab: widget.hidePrimaryComposeFab,
-      enableDrawerOpenDragGesture: true,
     );
   }
 
@@ -1987,8 +1984,6 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       presentation: widget.presentation,
       embeddedNavigationHost: widget.embeddedNavigationHost,
       hidePrimaryComposeFab: widget.hidePrimaryComposeFab,
-      enableDrawerOpenDragGesture:
-          widget.presentation != HomeScreenPresentation.embeddedBottomNav,
     );
   }
 
@@ -2957,10 +2952,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       return;
     }
     if (selection != null && selection.isEditMemoDraft) {
-      showTopToast(
-        context,
-        context.t.strings.memosList.openEditDraftsFromThe,
-      );
+      showTopToast(context, context.t.strings.memosList.openEditDraftsFromThe);
       return;
     }
 
@@ -3023,10 +3015,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
   }
 
   void _showDraftBoxEditTargetUnavailable() {
-    showTopToast(
-      context,
-      context.t.strings.memosList.theOriginalMemoCannotBe,
-    );
+    showTopToast(context, context.t.strings.memosList.theOriginalMemoCannotBe);
   }
 
   Future<bool> _confirmDeleteMemo(LocalMemo memo) async {
@@ -4051,7 +4040,9 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     final localDayFilter = _desktopHomeDayFilter;
     final resolvedFilterChip = localDayFilter != null
         ? MemosListFilterTagChip(
-            label: context.t.strings.memosList.dayFilterLabel(date: _dayDateFmt.format(localDayFilter)),
+            label: context.t.strings.memosList.dayFilterLabel(
+              date: _dayDateFmt.format(localDayFilter),
+            ),
             onClear: _clearDesktopHomeDayFilter,
           )
         : widget.showFilterTagChip && resolvedTagPath.isNotEmpty
@@ -4531,7 +4522,6 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
           bottomInset: bottomInset,
           hapticsEnabled: hapticsEnabled,
           desktopPreviewVisible: desktopSecondaryPaneVisible,
-          enableDrawerOpenDragGesture: widget.enableDrawerOpenDragGesture,
         ),
         drawerPanel: drawerPanel,
         titleChild: titleChild,

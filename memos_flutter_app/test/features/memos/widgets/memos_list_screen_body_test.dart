@@ -467,7 +467,7 @@ void main() {
   });
 
   testWidgets(
-    'mobile drawer swipe over memo card opens drawer without activating card',
+    'mobile swipe over memo card does not open the drawer or activate the card',
     (tester) async {
       final scaffoldKey = GlobalKey<ScaffoldState>();
       var tapCount = 0;
@@ -495,15 +495,14 @@ void main() {
 
       expect(tester.widget<AnimatedScale>(pressScale).scale, 0.97);
 
+      // The drawer opens from the menu button only; a horizontal swipe on
+      // the list must not open it (it used to, and blocked header scrolling).
       await gesture.moveBy(const Offset(32, 0));
       await tester.pump();
-
-      expect(tester.widget<AnimatedScale>(pressScale).scale, 1);
-
       await gesture.up();
       await tester.pumpAndSettle();
 
-      expect(scaffoldKey.currentState!.isDrawerOpen, isTrue);
+      expect(scaffoldKey.currentState!.isDrawerOpen, isFalse);
       expect(tapCount, 0);
       expect(longPressCount, 0);
     },
@@ -1097,7 +1096,6 @@ MemosListScreenBodyData _buildBodyData({
     bottomInset: 0,
     hapticsEnabled: false,
     desktopPreviewVisible: desktopPreviewVisible,
-    enableDrawerOpenDragGesture: true,
   );
 }
 
