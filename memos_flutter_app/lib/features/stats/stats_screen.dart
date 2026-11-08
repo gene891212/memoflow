@@ -2411,8 +2411,9 @@ class _YearCharsTrendCardNew extends StatelessWidget {
       builder: (context, constraints) {
         const defaultChartHeight = 132.0;
         const minChartHeight = 68.0;
-        // Padding, title line and the gap below it.
-        const consumedHeight = 68.0;
+        // Padding, title line, the gap below it and the room kept above the
+        // top axis label.
+        const consumedHeight = 70.0 + _yearChartLabelRoom;
         final chartHeight = constraints.hasBoundedHeight
             ? math.max(minChartHeight, constraints.maxHeight - consumedHeight)
             : defaultChartHeight;
@@ -2431,7 +2432,7 @@ class _YearCharsTrendCardNew extends StatelessWidget {
                   color: textMain,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10 + _yearChartLabelRoom),
               SizedBox(
                 height: chartHeight,
                 child: _YearCharsTrendChartNew(
@@ -2445,6 +2446,24 @@ class _YearCharsTrendCardNew extends StatelessWidget {
       },
     );
   }
+}
+
+/// The top axis label is centred on the top grid line, so half of it sits
+/// above the chart; this keeps that half off the title.
+const double _yearChartLabelRoom = 6;
+
+/// Smallest step of 1, 2, 2.5 or 5 times a power of ten that is at least
+/// [raw], and at least 1.
+double _niceAxisStep(double raw) {
+  if (raw <= 1) return 1;
+  final magnitude = math
+      .pow(10, (math.log(raw) / math.ln10).floor())
+      .toDouble();
+  for (final factor in const [1.0, 2.0, 2.5, 5.0, 10.0]) {
+    final step = factor * magnitude;
+    if (step >= raw) return step.ceilToDouble();
+  }
+  return (10 * magnitude).ceilToDouble();
 }
 
 class _YearCharsTrendChartNew extends StatelessWidget {
@@ -2480,8 +2499,10 @@ class _YearCharsTrendChartNew extends StatelessWidget {
       0,
       (max, item) => item.totalChars > max ? item.totalChars : max,
     );
-    final maxY = maxChars <= 0 ? 1.0 : (maxChars * 1.15).ceilToDouble();
-    final yInterval = maxY <= 3 ? 1.0 : (maxY / 3).ceilToDouble();
+    // Three even steps whose top line is the top of the chart, so the space
+    // under the title is the same whatever the month totals are.
+    final yInterval = _niceAxisStep(maxChars * 1.05 / 3);
+    final maxY = yInterval * 3;
 
     return LineChart(
       LineChartData(
