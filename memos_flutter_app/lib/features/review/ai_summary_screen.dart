@@ -1201,7 +1201,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       );
     }
 
-    Widget buildCustomTemplateCountBadge() {
+    Widget buildHeaderBadge(String text) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
@@ -1210,7 +1210,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
           border: Border.all(color: border),
         ),
         child: Text(
-          '${customTemplates.length}/${customTemplateAccess.activeTemplateLimit}',
+          text,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
@@ -1220,16 +1220,17 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       );
     }
 
+    Widget buildCustomTemplateCountBadge() => buildHeaderBadge(
+      '${customTemplates.length}/${customTemplateAccess.activeTemplateLimit}',
+    );
+
     final defaultSectionHeader = AiSummarySectionHeader(
       title: templateStrings.defaultTitle,
       textMain: textMain,
       textMuted: textMuted,
-      trailing: hasGenerationConfig
+      titleSuffix: hasGenerationConfig
           ? null
-          : Text(
-              templateStrings.needsSetup,
-              style: TextStyle(fontSize: 13, color: textMuted),
-            ),
+          : buildHeaderBadge(templateStrings.needsSetup),
     );
 
     final customSectionHeader = AiSummarySectionHeader(
@@ -2204,15 +2205,6 @@ class _AiInsightCard extends StatelessWidget {
                   color: textMuted,
                 ),
               ),
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  color: textMuted,
-                  size: 22,
-                ),
-              ),
             ],
           ),
         ),
@@ -2224,12 +2216,13 @@ class _AiInsightCard extends StatelessWidget {
 }
 
 /// Height of an AI template card: the fixed parts (padding, icon, gaps,
-/// chevron, border), the title line and three description lines, scaled with
-/// the system text size. A fixed aspect ratio left narrow phones with no room
-/// for the description at all.
+/// border), the title line and three description lines, scaled with the
+/// system text size. On a phone that is about as tall as the two-column cell
+/// is wide. A fixed aspect ratio left narrow phones with no room for the
+/// description at all.
 double _aiTemplateCardExtent(BuildContext context) {
   final scaler = MediaQuery.textScalerOf(context);
-  const fixedParts = 16 + 42 + 12 + 8 + 10 + 22 + 16 + 2;
+  const fixedParts = 16 + 42 + 12 + 8 + 16 + 2;
   final titleLine = scaler.scale(16) * 1.5;
   final descriptionLines =
       scaler.scale(_AiCardDescription._fontSize) *
@@ -2374,30 +2367,33 @@ class _AiCustomInsightCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: textMain,
-                ),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: textMain,
+                      ),
+                    ),
+                  ),
+                  if (locked) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.lock_outline_rounded,
+                      color: textMuted,
+                      size: 16,
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: 8),
               Expanded(
                 child: _AiCardDescription(text: description, color: textMuted),
-              ),
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Icon(
-                  locked
-                      ? Icons.lock_outline_rounded
-                      : Icons.chevron_right_rounded,
-                  color: textMuted,
-                  size: 22,
-                ),
               ),
             ],
           ),
