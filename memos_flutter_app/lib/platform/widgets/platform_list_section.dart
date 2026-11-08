@@ -99,16 +99,19 @@ class PlatformListSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (header != null) _PlatformSectionLabel(child: header!),
-              DecoratedBox(
+              Container(
                 decoration: BoxDecoration(
                   color: style?.sectionColor ?? colorScheme.surface,
+                  borderRadius: borderRadius,
+                  boxShadow: style?.boxShadow,
+                ),
+                foregroundDecoration: BoxDecoration(
                   border: Border.all(
                     color:
                         style?.borderColor ??
                         colorScheme.outlineVariant.withValues(alpha: 0.65),
                   ),
                   borderRadius: borderRadius,
-                  boxShadow: style?.boxShadow,
                 ),
                 child: ClipRRect(
                   borderRadius: borderRadius,
@@ -139,15 +142,18 @@ class PlatformListSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (header != null) _PlatformSectionLabel(child: header!),
-              DecoratedBox(
+              Container(
                 decoration: BoxDecoration(
                   color: style?.sectionColor ?? colorScheme.surface,
                   borderRadius: borderRadius,
-                  border: style?.borderColor == null
-                      ? null
-                      : Border.all(color: style!.borderColor!),
                   boxShadow: style?.boxShadow,
                 ),
+                foregroundDecoration: style?.borderColor == null
+                    ? null
+                    : BoxDecoration(
+                        borderRadius: borderRadius,
+                        border: Border.all(color: style!.borderColor!),
+                      ),
                 child: ClipRRect(
                   borderRadius: borderRadius,
                   child: Material(
