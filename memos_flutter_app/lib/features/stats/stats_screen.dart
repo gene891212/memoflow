@@ -51,6 +51,13 @@ import '../../i18n/strings.g.dart';
 
 enum _StatsScreenView { data, calendar }
 
+/// Title size of every stats card, so the cards read as one set.
+const double _statsCardTitleSize = 18;
+
+/// Size of the month label in the month bar, in both the data and the
+/// calendar view.
+const double _statsMonthLabelSize = 17;
+
 @visibleForTesting
 final statsCalendarDayMemosProvider =
     StreamProvider.family<List<LocalMemo>, DateTime>((ref, day) async* {
@@ -1177,7 +1184,7 @@ class _CalendarMonthCard extends StatelessWidget {
             monthLabel,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 24,
+              fontSize: _statsMonthLabelSize,
               fontWeight: FontWeight.w700,
               color: textMain,
             ),
@@ -1524,7 +1531,7 @@ class _CalendarSelectedDayHeader extends StatelessWidget {
           Text(
             _formatSelectedDayTitle(context, selectedDay),
             style: TextStyle(
-              fontSize: 17,
+              fontSize: _statsCardTitleSize,
               fontWeight: FontWeight.w700,
               color: textMain,
             ),
@@ -1683,7 +1690,7 @@ class _MonthlyOverviewCardNew extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 18,
+              fontSize: _statsCardTitleSize,
               fontWeight: FontWeight.w700,
               color: textMain,
             ),
@@ -1862,7 +1869,7 @@ class _DailyTrendCardNew extends StatelessWidget {
           Text(
             context.t.strings.legacy.msg_daily_memo_trend,
             style: TextStyle(
-              fontSize: 18,
+              fontSize: _statsCardTitleSize,
               fontWeight: FontWeight.w700,
               color: textMain,
             ),
@@ -2050,7 +2057,7 @@ class _StatsMonthNav extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 17,
+              fontSize: _statsMonthLabelSize,
               fontWeight: FontWeight.w700,
               color: textMain,
             ),
@@ -2297,7 +2304,7 @@ class _MonthTagsCard extends StatelessWidget {
           Text(
             context.t.strings.legacy.msg_tags,
             style: TextStyle(
-              fontSize: 18,
+              fontSize: _statsCardTitleSize,
               fontWeight: FontWeight.w700,
               color: textMain,
             ),
@@ -2404,13 +2411,14 @@ class _YearCharsTrendCardNew extends StatelessWidget {
       builder: (context, constraints) {
         const defaultChartHeight = 132.0;
         const minChartHeight = 68.0;
-        const consumedHeight = 56.0;
+        // Padding, title line and the gap below it.
+        const consumedHeight = 68.0;
         final chartHeight = constraints.hasBoundedHeight
             ? math.max(minChartHeight, constraints.maxHeight - consumedHeight)
             : defaultChartHeight;
 
         return Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           decoration: memoFlowCardDecoration(context, color: card),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2418,7 +2426,7 @@ class _YearCharsTrendCardNew extends StatelessWidget {
               Text(
                 context.t.strings.legacy.msg_yearly_character_trend,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: _statsCardTitleSize,
                   fontWeight: FontWeight.w700,
                   color: textMain,
                 ),
