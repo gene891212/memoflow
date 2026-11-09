@@ -1070,24 +1070,31 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
   }
 
   void _openMemoDetailRoute(LocalMemo memo, {Object? heroTag}) {
+    // A hero-tagged open expands the card into the page. Apple targets keep
+    // the Cupertino route so the edge swipe-back gesture still works.
+    final target = resolvePlatformTarget(context);
+    final useCardExpansion =
+        heroTag != null &&
+        target != PlatformTarget.iPhone &&
+        target != PlatformTarget.iPad;
+    Widget builder(BuildContext _) => MemoDetailScreen(
+      initialMemo: memo,
+      heroTag: heroTag,
+      onRequestEditExisting: (detailMemo) async {
+        final shouldReturnToPreviewAfterEdit =
+            _resolveCurrentMemosListDesktopPresentation()
+                .previewPanePolicy
+                .defaultMemoClickOpensPreview;
+        await _openMemoEditor(detailMemo);
+        if (shouldReturnToPreviewAfterEdit && mounted) {
+          Navigator.of(context).pop();
+        }
+      },
+    );
     Navigator.of(context).push(
-      buildPlatformPageRoute<void>(
-        context: context,
-        builder: (_) => MemoDetailScreen(
-          initialMemo: memo,
-          heroTag: heroTag,
-          onRequestEditExisting: (detailMemo) async {
-            final shouldReturnToPreviewAfterEdit =
-                _resolveCurrentMemosListDesktopPresentation()
-                    .previewPanePolicy
-                    .defaultMemoClickOpensPreview;
-            await _openMemoEditor(detailMemo);
-            if (shouldReturnToPreviewAfterEdit && mounted) {
-              Navigator.of(context).pop();
-            }
-          },
-        ),
-      ),
+      useCardExpansion
+          ? buildMemoHeroPageRoute<void>(builder: builder)
+          : buildPlatformPageRoute<void>(context: context, builder: builder),
     );
   }
 
