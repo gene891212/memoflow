@@ -9,6 +9,23 @@ writingReminder:
   delayed: "未开启精确闹钟权限，提醒可能稍有延迟。"
   permissionDenied: "通知权限已关闭，请前往系统设置允许通知以接收写作提醒。"
   failed: "无法安排写作提醒，请重试。"
+componentsSettings:
+  locationPermission: "位置权限"
+  manageTemplates: "管理模板"
+  webdavConnection: "设置与连接（WebDAV 备份）"
+  statusHelp: "指示灯状态：\n空心：未配置\n灰色：已配置但未启用\n绿色：已启用且状态正常\n黄色：缺少权限\n红色：错误或失败\n闪烁绿色：正在工作"
+  copyrightTitle: "使用说明"
+  copyrightBody: "本功能为用户提供对公开内容的个人整理与引用能力，相关内容由用户自行获取与使用。\n\n本应用不参与内容的存储与传播，不对内容的合法性与完整性承担责任。\n\n请用户遵守相关法律法规及平台规则使用本功能。\n\n如有侵权内容，请联系我们。"
+  acknowledge: "我已知晓"
+  acknowledgeCountdown: "我已知晓（${seconds}秒后可勾选）"
+  enable: "确认开启"
+  status:
+    notConfigured: "未配置"
+    disabledConfigured: "已配置但未启用"
+    error: "错误"
+    permissionMissing: "缺少权限"
+    enabled: "已启用"
+    working: "工作中"
 common:
   back: "返回"
   cancel: "取消"

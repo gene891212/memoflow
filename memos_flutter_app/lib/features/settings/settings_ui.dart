@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/memoflow_palette.dart';
+import '../../i18n/strings.g.dart';
 import '../../platform/platform_experience.dart';
 import '../../platform/platform_icons.dart';
 import '../../platform/widgets/platform_adaptive_layout.dart';
@@ -1224,10 +1225,19 @@ class _SettingsFeatureOpenArea extends StatelessWidget {
                   child: Text(
                     label,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: tokens.textMain,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    // Match the title size of regular settings rows
+                    // (ListTile title), not the smaller ambient default.
+                    style:
+                        (ListTileTheme.of(context).titleTextStyle ??
+                                Theme.of(context).textTheme.bodyLarge)
+                            ?.copyWith(
+                              color: tokens.textMain,
+                              fontWeight: FontWeight.w600,
+                            ) ??
+                        TextStyle(
+                          color: tokens.textMain,
+                          fontWeight: FontWeight.w600,
+                        ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1397,32 +1407,32 @@ _SettingsFeatureStatusData _statusData(
     SettingsFeatureStatus.notConfigured => _SettingsFeatureStatusData(
       icon: Icons.radio_button_unchecked,
       color: muted,
-      label: 'Not configured',
+      label: context.t.strings.componentsSettings.status.notConfigured,
     ),
     SettingsFeatureStatus.disabledConfigured => _SettingsFeatureStatusData(
       icon: Icons.circle,
       color: muted,
-      label: 'Configured but disabled',
+      label: context.t.strings.componentsSettings.status.disabledConfigured,
     ),
     SettingsFeatureStatus.error => _SettingsFeatureStatusData(
       icon: Icons.circle,
       color: colorScheme.error,
-      label: 'Error',
+      label: context.t.strings.componentsSettings.status.error,
     ),
     SettingsFeatureStatus.permissionMissing => _SettingsFeatureStatusData(
       icon: Icons.circle,
       color: tokens.isDark ? const Color(0xFFFFD54F) : const Color(0xFFF9A825),
-      label: 'Permission missing',
+      label: context.t.strings.componentsSettings.status.permissionMissing,
     ),
     SettingsFeatureStatus.enabledHealthy => _SettingsFeatureStatusData(
       icon: Icons.circle,
       color: tokens.isDark ? const Color(0xFF66BB6A) : const Color(0xFF2E7D32),
-      label: 'Enabled',
+      label: context.t.strings.componentsSettings.status.enabled,
     ),
     SettingsFeatureStatus.working => _SettingsFeatureStatusData(
       icon: Icons.circle,
       color: tokens.isDark ? const Color(0xFF66BB6A) : const Color(0xFF2E7D32),
-      label: 'Working',
+      label: context.t.strings.componentsSettings.status.working,
     ),
   };
 }

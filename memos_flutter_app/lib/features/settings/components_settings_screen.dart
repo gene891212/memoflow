@@ -51,7 +51,9 @@ class ComponentsSettingsScreen extends ConsumerWidget {
       actions: [
         Padding(
           padding: const EdgeInsetsDirectional.only(end: 12),
-          child: SettingsHelpButton(message: _componentsStatusTooltip(context)),
+          child: SettingsHelpButton(
+            message: context.t.strings.componentsSettings.statusHelp,
+          ),
         ),
       ],
       contentKey: const ValueKey<String>('components.boundedContent'),
@@ -142,11 +144,7 @@ class ComponentsSettingsScreen extends ConsumerWidget {
           ),
         ),
         SettingsFeatureModule(
-          title: _componentActionLabel(
-            context,
-            english: 'Location permission',
-            chinese: '\u4f4d\u7f6e\u6743\u9650',
-          ),
+          title: context.t.strings.componentsSettings.locationPermission,
           tooltip: context
               .t
               .strings
@@ -166,11 +164,7 @@ class ComponentsSettingsScreen extends ConsumerWidget {
           ),
         ),
         SettingsFeatureModule(
-          title: _componentActionLabel(
-            context,
-            english: 'Manage templates',
-            chinese: '\u7ba1\u7406\u6a21\u677f',
-          ),
+          title: context.t.strings.componentsSettings.manageTemplates,
           tooltip: context.t.strings.legacy.msg_template_feature_manage_desc,
           status: _enabledStatus(templateSettings.enabled),
           value: templateSettings.enabled,
@@ -183,12 +177,7 @@ class ComponentsSettingsScreen extends ConsumerWidget {
           ),
         ),
         SettingsFeatureModule(
-          title: _componentActionLabel(
-            context,
-            english: 'Connection settings (WebDAV Backup)',
-            chinese:
-                '\u8bbe\u7f6e\u4e0e\u8fde\u63a5\uff08WebDAV \u5907\u4efd\uff09',
-          ),
+          title: context.t.strings.componentsSettings.webdavConnection,
           tooltip:
               context.t.strings.legacy.msg_sync_settings_webdav_across_devices,
           status: _configuredStatus(
@@ -205,25 +194,6 @@ class ComponentsSettingsScreen extends ConsumerWidget {
       ],
     );
   }
-}
-
-String _componentsStatusTooltip(BuildContext context) {
-  if (_useChineseComponentCopy(context)) {
-    return '\u6307\u793a\u706f\u72b6\u6001\uff1a\n'
-        '\u7a7a\u5fc3\uff1a\u672a\u914d\u7f6e\n'
-        '\u7070\u8272\uff1a\u5df2\u914d\u7f6e\u4f46\u672a\u542f\u7528\n'
-        '\u7eff\u8272\uff1a\u5df2\u542f\u7528\u4e14\u72b6\u6001\u6b63\u5e38\n'
-        '\u9ec4\u8272\uff1a\u7f3a\u5c11\u6743\u9650\n'
-        '\u7ea2\u8272\uff1a\u9519\u8bef\u6216\u5931\u8d25\n'
-        '\u95ea\u70c1\u7eff\u8272\uff1a\u6b63\u5728\u5de5\u4f5c';
-  }
-  return 'Indicator status:\n'
-      'Hollow: not configured\n'
-      'Gray: configured but disabled\n'
-      'Green: enabled and healthy\n'
-      'Yellow: permission missing\n'
-      'Red: error or failure\n'
-      'Blinking green: working';
 }
 
 SettingsFeatureStatus _enabledStatus(bool enabled) {
@@ -265,19 +235,6 @@ bool _webDavConfigured(WebDavSettings settings) {
   return settings.serverUrl.trim().isNotEmpty &&
       settings.username.trim().isNotEmpty &&
       settings.password.trim().isNotEmpty;
-}
-
-String _componentActionLabel(
-  BuildContext context, {
-  required String english,
-  required String chinese,
-}) {
-  return _useChineseComponentCopy(context) ? chinese : english;
-}
-
-bool _useChineseComponentCopy(BuildContext context) {
-  final languageCode = Localizations.localeOf(context).languageCode;
-  return languageCode.toLowerCase().startsWith('zh');
 }
 
 Future<bool> _requestReminderPermissions(BuildContext context) async {
@@ -393,7 +350,7 @@ class _ThirdPartyShareCopyrightDialogState
     final checkboxEnabled = _secondsRemaining == 0;
 
     return AlertDialog(
-      title: Text(_thirdPartyShareDialogTitle(context)),
+      title: Text(context.t.strings.componentsSettings.copyrightTitle),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
         child: SingleChildScrollView(
@@ -402,7 +359,7 @@ class _ThirdPartyShareCopyrightDialogState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _thirdPartyShareDialogBody(context),
+                context.t.strings.componentsSettings.copyrightBody,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
@@ -411,10 +368,10 @@ class _ThirdPartyShareCopyrightDialogState
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
                 title: Text(
-                  _thirdPartyShareAcknowledgeLabel(
-                    context,
-                    secondsRemaining: _secondsRemaining,
-                  ),
+                  _secondsRemaining > 0
+                      ? context.t.strings.componentsSettings
+                            .acknowledgeCountdown(seconds: _secondsRemaining)
+                      : context.t.strings.componentsSettings.acknowledge,
                 ),
                 onChanged: checkboxEnabled
                     ? (checked) {
@@ -435,51 +392,9 @@ class _ThirdPartyShareCopyrightDialogState
         ),
         FilledButton(
           onPressed: _acknowledged ? () => context.safePop(true) : null,
-          child: Text(_thirdPartyShareEnableActionLabel(context)),
+          child: Text(context.t.strings.componentsSettings.enable),
         ),
       ],
     );
   }
-}
-
-bool _useChineseThirdPartyShareCopy(BuildContext context) {
-  final languageCode = Localizations.localeOf(context).languageCode;
-  return languageCode.toLowerCase().startsWith('zh');
-}
-
-String _thirdPartyShareDialogTitle(BuildContext context) {
-  if (_useChineseThirdPartyShareCopy(context)) {
-    return '\u4f7f\u7528\u8bf4\u660e';
-  }
-  return 'Copyright notice';
-}
-
-String _thirdPartyShareDialogBody(BuildContext context) {
-  if (_useChineseThirdPartyShareCopy(context)) {
-    return '\u672c\u529f\u80fd\u4e3a\u7528\u6237\u63d0\u4f9b\u5bf9\u516c\u5f00\u5185\u5bb9\u7684\u4e2a\u4eba\u6574\u7406\u4e0e\u5f15\u7528\u80fd\u529b\uff0c\u76f8\u5173\u5185\u5bb9\u7531\u7528\u6237\u81ea\u884c\u83b7\u53d6\u4e0e\u4f7f\u7528\u3002\n\n\u672c\u5e94\u7528\u4e0d\u53c2\u4e0e\u5185\u5bb9\u7684\u5b58\u50a8\u4e0e\u4f20\u64ad\uff0c\u4e0d\u5bf9\u5185\u5bb9\u7684\u5408\u6cd5\u6027\u4e0e\u5b8c\u6574\u6027\u627f\u62c5\u8d23\u4efb\u3002\n\n\u8bf7\u7528\u6237\u9075\u5b88\u76f8\u5173\u6cd5\u5f8b\u6cd5\u89c4\u53ca\u5e73\u53f0\u89c4\u5219\u4f7f\u7528\u672c\u529f\u80fd\u3002\n\n\u5982\u6709\u4fb5\u6743\u5185\u5bb9\uff0c\u8bf7\u8054\u7cfb\u6211\u4eec\u3002';
-  }
-  return 'This feature helps users personally organize and cite publicly available content, and the relevant content is obtained and used by users themselves.\n\nThis app does not participate in the storage or distribution of that content and is not responsible for its legality or completeness.\n\nPlease use this feature in compliance with applicable laws, regulations, and platform rules.\n\nIf any content is infringing, please contact us.';
-}
-
-String _thirdPartyShareAcknowledgeLabel(
-  BuildContext context, {
-  required int secondsRemaining,
-}) {
-  if (_useChineseThirdPartyShareCopy(context)) {
-    if (secondsRemaining > 0) {
-      return '\u6211\u5df2\u77e5\u6653\uff08$secondsRemaining\u79d2\u540e\u53ef\u52fe\u9009\uff09';
-    }
-    return '\u6211\u5df2\u77e5\u6653';
-  }
-  if (secondsRemaining > 0) {
-    return 'I understand (${secondsRemaining}s before it can be checked)';
-  }
-  return 'I understand';
-}
-
-String _thirdPartyShareEnableActionLabel(BuildContext context) {
-  if (_useChineseThirdPartyShareCopy(context)) {
-    return '\u786e\u8ba4\u5f00\u542f';
-  }
-  return 'Enable';
 }

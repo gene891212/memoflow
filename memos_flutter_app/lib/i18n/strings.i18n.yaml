@@ -9,6 +9,23 @@ writingReminder:
   delayed: "Exact alarms are unavailable. Reminders may arrive slightly late."
   permissionDenied: "Notifications are disabled. Allow notifications in system settings to receive writing reminders."
   failed: "Unable to schedule the writing reminder. Please try again."
+componentsSettings:
+  locationPermission: "Location permission"
+  manageTemplates: "Manage templates"
+  webdavConnection: "Connection settings (WebDAV Backup)"
+  statusHelp: "Indicator status:\nHollow: not configured\nGray: configured but disabled\nGreen: enabled and healthy\nYellow: permission missing\nRed: error or failure\nBlinking green: working"
+  copyrightTitle: "Copyright notice"
+  copyrightBody: "This feature helps users personally organize and cite publicly available content, and the relevant content is obtained and used by users themselves.\n\nThis app does not participate in the storage or distribution of that content and is not responsible for its legality or completeness.\n\nPlease use this feature in compliance with applicable laws, regulations, and platform rules.\n\nIf any content is infringing, please contact us."
+  acknowledge: "I understand"
+  acknowledgeCountdown: "I understand (${seconds}s before it can be checked)"
+  enable: "Enable"
+  status:
+    notConfigured: "Not configured"
+    disabledConfigured: "Configured but disabled"
+    error: "Error"
+    permissionMissing: "Permission missing"
+    enabled: "Enabled"
+    working: "Working"
 common:
   back: "Back"
   cancel: "Cancel"

@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 16769 (2395 per locale)
+/// Strings: 16814 (2402 per locale)
 ///
-/// Built on 2026-11-08 at 17:24 UTC
+/// Built on 2026-11-09 at 17:22 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -164,6 +164,7 @@ class _StringsStringsEn {
 
 	// Translations
 	late final _StringsStringsWritingReminderEn writingReminder = _StringsStringsWritingReminderEn._(_root);
+	late final _StringsStringsComponentsSettingsEn componentsSettings = _StringsStringsComponentsSettingsEn._(_root);
 	late final _StringsStringsCommonEn common = _StringsStringsCommonEn._(_root);
 	late final _StringsStringsLanguagesEn languages = _StringsStringsLanguagesEn._(_root);
 	late final _StringsStringsLanguagesNativeEn languagesNative = _StringsStringsLanguagesNativeEn._(_root);
@@ -241,6 +242,25 @@ class _StringsStringsWritingReminderEn {
 	String get delayed => 'Exact alarms are unavailable. Reminders may arrive slightly late.';
 	String get permissionDenied => 'Notifications are disabled. Allow notifications in system settings to receive writing reminders.';
 	String get failed => 'Unable to schedule the writing reminder. Please try again.';
+}
+
+// Path: strings.componentsSettings
+class _StringsStringsComponentsSettingsEn {
+	_StringsStringsComponentsSettingsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get locationPermission => 'Location permission';
+	String get manageTemplates => 'Manage templates';
+	String get webdavConnection => 'Connection settings (WebDAV Backup)';
+	String get statusHelp => 'Indicator status:\nHollow: not configured\nGray: configured but disabled\nGreen: enabled and healthy\nYellow: permission missing\nRed: error or failure\nBlinking green: working';
+	String get copyrightTitle => 'Copyright notice';
+	String get copyrightBody => 'This feature helps users personally organize and cite publicly available content, and the relevant content is obtained and used by users themselves.\n\nThis app does not participate in the storage or distribution of that content and is not responsible for its legality or completeness.\n\nPlease use this feature in compliance with applicable laws, regulations, and platform rules.\n\nIf any content is infringing, please contact us.';
+	String get acknowledge => 'I understand';
+	String acknowledgeCountdown({required Object seconds}) => 'I understand (${seconds}s before it can be checked)';
+	String get enable => 'Enable';
+	late final _StringsStringsComponentsSettingsStatusEn status = _StringsStringsComponentsSettingsStatusEn._(_root);
 }
 
 // Path: strings.common
@@ -3059,6 +3079,21 @@ class _StringsStringsMemoflowMigrationRuntimeEn {
 	String get proposalRejected => 'The receiver rejected this migration.';
 	String get proposalReceived => 'Migration proposal received. Confirm the import mode.';
 	String importedWorkspaceName({required Object sender, required Object time}) => 'Migration from ${sender} ${time}';
+}
+
+// Path: strings.componentsSettings.status
+class _StringsStringsComponentsSettingsStatusEn {
+	_StringsStringsComponentsSettingsStatusEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get notConfigured => 'Not configured';
+	String get disabledConfigured => 'Configured but disabled';
+	String get error => 'Error';
+	String get permissionMissing => 'Permission missing';
+	String get enabled => 'Enabled';
+	String get working => 'Working';
 }
 
 // Path: strings.login.mode
@@ -14885,6 +14920,7 @@ class _StringsStringsZhHans extends _StringsStringsEn {
 
 	// Translations
 	@override late final _StringsStringsWritingReminderZhHans writingReminder = _StringsStringsWritingReminderZhHans._(_root);
+	@override late final _StringsStringsComponentsSettingsZhHans componentsSettings = _StringsStringsComponentsSettingsZhHans._(_root);
 	@override late final _StringsStringsCommonZhHans common = _StringsStringsCommonZhHans._(_root);
 	@override late final _StringsStringsLanguagesZhHans languages = _StringsStringsLanguagesZhHans._(_root);
 	@override late final _StringsStringsLanguagesNativeZhHans languagesNative = _StringsStringsLanguagesNativeZhHans._(_root);
@@ -14962,6 +14998,25 @@ class _StringsStringsWritingReminderZhHans extends _StringsStringsWritingReminde
 	@override String get delayed => '未开启精确闹钟权限，提醒可能稍有延迟。';
 	@override String get permissionDenied => '通知权限已关闭，请前往系统设置允许通知以接收写作提醒。';
 	@override String get failed => '无法安排写作提醒，请重试。';
+}
+
+// Path: strings.componentsSettings
+class _StringsStringsComponentsSettingsZhHans extends _StringsStringsComponentsSettingsEn {
+	_StringsStringsComponentsSettingsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get locationPermission => '位置权限';
+	@override String get manageTemplates => '管理模板';
+	@override String get webdavConnection => '设置与连接（WebDAV 备份）';
+	@override String get statusHelp => '指示灯状态：\n空心：未配置\n灰色：已配置但未启用\n绿色：已启用且状态正常\n黄色：缺少权限\n红色：错误或失败\n闪烁绿色：正在工作';
+	@override String get copyrightTitle => '使用说明';
+	@override String get copyrightBody => '本功能为用户提供对公开内容的个人整理与引用能力，相关内容由用户自行获取与使用。\n\n本应用不参与内容的存储与传播，不对内容的合法性与完整性承担责任。\n\n请用户遵守相关法律法规及平台规则使用本功能。\n\n如有侵权内容，请联系我们。';
+	@override String get acknowledge => '我已知晓';
+	@override String acknowledgeCountdown({required Object seconds}) => '我已知晓（${seconds}秒后可勾选）';
+	@override String get enable => '确认开启';
+	@override late final _StringsStringsComponentsSettingsStatusZhHans status = _StringsStringsComponentsSettingsStatusZhHans._(_root);
 }
 
 // Path: strings.common
@@ -17782,6 +17837,21 @@ class _StringsStringsMemoflowMigrationRuntimeZhHans extends _StringsStringsMemof
 	@override String importedWorkspaceName({required Object sender, required Object time}) => '来自 ${sender} 的迁移 ${time}';
 }
 
+// Path: strings.componentsSettings.status
+class _StringsStringsComponentsSettingsStatusZhHans extends _StringsStringsComponentsSettingsStatusEn {
+	_StringsStringsComponentsSettingsStatusZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get notConfigured => '未配置';
+	@override String get disabledConfigured => '已配置但未启用';
+	@override String get error => '错误';
+	@override String get permissionMissing => '缺少权限';
+	@override String get enabled => '已启用';
+	@override String get working => '工作中';
+}
+
 // Path: strings.login.mode
 class _StringsStringsLoginModeZhHans extends _StringsStringsLoginModeEn {
 	_StringsStringsLoginModeZhHans._(_StringsZhHans root) : this._root = root, super._(root);
@@ -18702,6 +18772,7 @@ class _StringsStringsZhHantTw extends _StringsStringsEn {
 
 	// Translations
 	@override late final _StringsStringsWritingReminderZhHantTw writingReminder = _StringsStringsWritingReminderZhHantTw._(_root);
+	@override late final _StringsStringsComponentsSettingsZhHantTw componentsSettings = _StringsStringsComponentsSettingsZhHantTw._(_root);
 	@override late final _StringsStringsCommonZhHantTw common = _StringsStringsCommonZhHantTw._(_root);
 	@override late final _StringsStringsLanguagesZhHantTw languages = _StringsStringsLanguagesZhHantTw._(_root);
 	@override late final _StringsStringsLanguagesNativeZhHantTw languagesNative = _StringsStringsLanguagesNativeZhHantTw._(_root);
@@ -18779,6 +18850,25 @@ class _StringsStringsWritingReminderZhHantTw extends _StringsStringsWritingRemin
 	@override String get delayed => '未開啟精確鬧鐘權限，提醒可能稍有延遲。';
 	@override String get permissionDenied => '通知權限已關閉，請前往系統設定允許通知以接收寫作提醒。';
 	@override String get failed => '無法安排寫作提醒，請重試。';
+}
+
+// Path: strings.componentsSettings
+class _StringsStringsComponentsSettingsZhHantTw extends _StringsStringsComponentsSettingsEn {
+	_StringsStringsComponentsSettingsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get locationPermission => '位置權限';
+	@override String get manageTemplates => '管理範本';
+	@override String get webdavConnection => '設定與連線（WebDAV 備份）';
+	@override String get statusHelp => '指示燈狀態：\n空心：未設定\n灰色：已設定但未啟用\n綠色：已啟用且狀態正常\n黃色：缺少權限\n紅色：錯誤或失敗\n閃爍綠色：正在運作';
+	@override String get copyrightTitle => '使用說明';
+	@override String get copyrightBody => '本功能為使用者提供對公開內容的個人整理與引用能力，相關內容由使用者自行取得與使用。\n\n本應用程式不參與內容的儲存與傳播，也不對內容的合法性與完整性負責。\n\n請使用者遵守相關法律法規及平台規則使用本功能。\n\n如有侵權內容，請聯絡我們。';
+	@override String get acknowledge => '我已知悉';
+	@override String acknowledgeCountdown({required Object seconds}) => '我已知悉（${seconds} 秒後可勾選）';
+	@override String get enable => '確認開啟';
+	@override late final _StringsStringsComponentsSettingsStatusZhHantTw status = _StringsStringsComponentsSettingsStatusZhHantTw._(_root);
 }
 
 // Path: strings.common
@@ -21599,6 +21689,21 @@ class _StringsStringsMemoflowMigrationRuntimeZhHantTw extends _StringsStringsMem
 	@override String importedWorkspaceName({required Object sender, required Object time}) => '來自 ${sender} 的遷移 ${time}';
 }
 
+// Path: strings.componentsSettings.status
+class _StringsStringsComponentsSettingsStatusZhHantTw extends _StringsStringsComponentsSettingsStatusEn {
+	_StringsStringsComponentsSettingsStatusZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get notConfigured => '未設定';
+	@override String get disabledConfigured => '已設定但未啟用';
+	@override String get error => '錯誤';
+	@override String get permissionMissing => '缺少權限';
+	@override String get enabled => '已啟用';
+	@override String get working => '運作中';
+}
+
 // Path: strings.login.mode
 class _StringsStringsLoginModeZhHantTw extends _StringsStringsLoginModeEn {
 	_StringsStringsLoginModeZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
@@ -22498,6 +22603,21 @@ extension on Translations {
 			case 'strings.writingReminder.delayed': return 'Exact alarms are unavailable. Reminders may arrive slightly late.';
 			case 'strings.writingReminder.permissionDenied': return 'Notifications are disabled. Allow notifications in system settings to receive writing reminders.';
 			case 'strings.writingReminder.failed': return 'Unable to schedule the writing reminder. Please try again.';
+			case 'strings.componentsSettings.locationPermission': return 'Location permission';
+			case 'strings.componentsSettings.manageTemplates': return 'Manage templates';
+			case 'strings.componentsSettings.webdavConnection': return 'Connection settings (WebDAV Backup)';
+			case 'strings.componentsSettings.statusHelp': return 'Indicator status:\nHollow: not configured\nGray: configured but disabled\nGreen: enabled and healthy\nYellow: permission missing\nRed: error or failure\nBlinking green: working';
+			case 'strings.componentsSettings.copyrightTitle': return 'Copyright notice';
+			case 'strings.componentsSettings.copyrightBody': return 'This feature helps users personally organize and cite publicly available content, and the relevant content is obtained and used by users themselves.\n\nThis app does not participate in the storage or distribution of that content and is not responsible for its legality or completeness.\n\nPlease use this feature in compliance with applicable laws, regulations, and platform rules.\n\nIf any content is infringing, please contact us.';
+			case 'strings.componentsSettings.acknowledge': return 'I understand';
+			case 'strings.componentsSettings.acknowledgeCountdown': return ({required Object seconds}) => 'I understand (${seconds}s before it can be checked)';
+			case 'strings.componentsSettings.enable': return 'Enable';
+			case 'strings.componentsSettings.status.notConfigured': return 'Not configured';
+			case 'strings.componentsSettings.status.disabledConfigured': return 'Configured but disabled';
+			case 'strings.componentsSettings.status.error': return 'Error';
+			case 'strings.componentsSettings.status.permissionMissing': return 'Permission missing';
+			case 'strings.componentsSettings.status.enabled': return 'Enabled';
+			case 'strings.componentsSettings.status.working': return 'Working';
 			case 'strings.common.back': return 'Back';
 			case 'strings.common.cancel': return 'Cancel';
 			case 'strings.common.confirm': return 'Confirm';
@@ -33789,6 +33909,21 @@ extension on _StringsZhHans {
 			case 'strings.writingReminder.delayed': return '未开启精确闹钟权限，提醒可能稍有延迟。';
 			case 'strings.writingReminder.permissionDenied': return '通知权限已关闭，请前往系统设置允许通知以接收写作提醒。';
 			case 'strings.writingReminder.failed': return '无法安排写作提醒，请重试。';
+			case 'strings.componentsSettings.locationPermission': return '位置权限';
+			case 'strings.componentsSettings.manageTemplates': return '管理模板';
+			case 'strings.componentsSettings.webdavConnection': return '设置与连接（WebDAV 备份）';
+			case 'strings.componentsSettings.statusHelp': return '指示灯状态：\n空心：未配置\n灰色：已配置但未启用\n绿色：已启用且状态正常\n黄色：缺少权限\n红色：错误或失败\n闪烁绿色：正在工作';
+			case 'strings.componentsSettings.copyrightTitle': return '使用说明';
+			case 'strings.componentsSettings.copyrightBody': return '本功能为用户提供对公开内容的个人整理与引用能力，相关内容由用户自行获取与使用。\n\n本应用不参与内容的存储与传播，不对内容的合法性与完整性承担责任。\n\n请用户遵守相关法律法规及平台规则使用本功能。\n\n如有侵权内容，请联系我们。';
+			case 'strings.componentsSettings.acknowledge': return '我已知晓';
+			case 'strings.componentsSettings.acknowledgeCountdown': return ({required Object seconds}) => '我已知晓（${seconds}秒后可勾选）';
+			case 'strings.componentsSettings.enable': return '确认开启';
+			case 'strings.componentsSettings.status.notConfigured': return '未配置';
+			case 'strings.componentsSettings.status.disabledConfigured': return '已配置但未启用';
+			case 'strings.componentsSettings.status.error': return '错误';
+			case 'strings.componentsSettings.status.permissionMissing': return '缺少权限';
+			case 'strings.componentsSettings.status.enabled': return '已启用';
+			case 'strings.componentsSettings.status.working': return '工作中';
 			case 'strings.common.back': return '返回';
 			case 'strings.common.cancel': return '取消';
 			case 'strings.common.confirm': return '确认';
@@ -36556,6 +36691,21 @@ extension on _StringsZhHantTw {
 			case 'strings.writingReminder.delayed': return '未開啟精確鬧鐘權限，提醒可能稍有延遲。';
 			case 'strings.writingReminder.permissionDenied': return '通知權限已關閉，請前往系統設定允許通知以接收寫作提醒。';
 			case 'strings.writingReminder.failed': return '無法安排寫作提醒，請重試。';
+			case 'strings.componentsSettings.locationPermission': return '位置權限';
+			case 'strings.componentsSettings.manageTemplates': return '管理範本';
+			case 'strings.componentsSettings.webdavConnection': return '設定與連線（WebDAV 備份）';
+			case 'strings.componentsSettings.statusHelp': return '指示燈狀態：\n空心：未設定\n灰色：已設定但未啟用\n綠色：已啟用且狀態正常\n黃色：缺少權限\n紅色：錯誤或失敗\n閃爍綠色：正在運作';
+			case 'strings.componentsSettings.copyrightTitle': return '使用說明';
+			case 'strings.componentsSettings.copyrightBody': return '本功能為使用者提供對公開內容的個人整理與引用能力，相關內容由使用者自行取得與使用。\n\n本應用程式不參與內容的儲存與傳播，也不對內容的合法性與完整性負責。\n\n請使用者遵守相關法律法規及平台規則使用本功能。\n\n如有侵權內容，請聯絡我們。';
+			case 'strings.componentsSettings.acknowledge': return '我已知悉';
+			case 'strings.componentsSettings.acknowledgeCountdown': return ({required Object seconds}) => '我已知悉（${seconds} 秒後可勾選）';
+			case 'strings.componentsSettings.enable': return '確認開啟';
+			case 'strings.componentsSettings.status.notConfigured': return '未設定';
+			case 'strings.componentsSettings.status.disabledConfigured': return '已設定但未啟用';
+			case 'strings.componentsSettings.status.error': return '錯誤';
+			case 'strings.componentsSettings.status.permissionMissing': return '缺少權限';
+			case 'strings.componentsSettings.status.enabled': return '已啟用';
+			case 'strings.componentsSettings.status.working': return '運作中';
 			case 'strings.common.back': return '返回';
 			case 'strings.common.cancel': return '取消';
 			case 'strings.common.confirm': return '確認';

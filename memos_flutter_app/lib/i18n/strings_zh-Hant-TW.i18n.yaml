@@ -9,6 +9,23 @@ writingReminder:
   delayed: "未開啟精確鬧鐘權限，提醒可能稍有延遲。"
   permissionDenied: "通知權限已關閉，請前往系統設定允許通知以接收寫作提醒。"
   failed: "無法安排寫作提醒，請重試。"
+componentsSettings:
+  locationPermission: "位置權限"
+  manageTemplates: "管理範本"
+  webdavConnection: "設定與連線（WebDAV 備份）"
+  statusHelp: "指示燈狀態：\n空心：未設定\n灰色：已設定但未啟用\n綠色：已啟用且狀態正常\n黃色：缺少權限\n紅色：錯誤或失敗\n閃爍綠色：正在運作"
+  copyrightTitle: "使用說明"
+  copyrightBody: "本功能為使用者提供對公開內容的個人整理與引用能力，相關內容由使用者自行取得與使用。\n\n本應用程式不參與內容的儲存與傳播，也不對內容的合法性與完整性負責。\n\n請使用者遵守相關法律法規及平台規則使用本功能。\n\n如有侵權內容，請聯絡我們。"
+  acknowledge: "我已知悉"
+  acknowledgeCountdown: "我已知悉（${seconds} 秒後可勾選）"
+  enable: "確認開啟"
+  status:
+    notConfigured: "未設定"
+    disabledConfigured: "已設定但未啟用"
+    error: "錯誤"
+    permissionMissing: "缺少權限"
+    enabled: "已啟用"
+    working: "運作中"
 common:
   back: "返回"
   cancel: "取消"
