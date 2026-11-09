@@ -36,14 +36,16 @@ class DeviceLocationService {
 
   Future<Position> getCurrentPosition() async {
     _logInfo('request_start');
+    // Ask for permission first so the system dialog shows up even when
+    // location services are off; the service check comes after.
+    await ensurePermission();
+
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     _logInfo('service_checked', context: {'enabled': serviceEnabled});
     if (!serviceEnabled) {
       _logWarn('service_disabled');
       throw LocationException('service_disabled');
     }
-
-    await ensurePermission();
 
     Position? lastKnownPosition;
     try {
