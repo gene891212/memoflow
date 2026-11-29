@@ -2880,6 +2880,9 @@ randomWalk:
   thisInsightDrewOnThese: "This insight drew on these note fragments:"
   deckFinishedTitle: "That is the whole draw"
   drawAgain: "Draw again"
+  poolFinishedTitle: "You have seen every note here"
+  poolFinishedDescription: "All $count notes have come up once. Drawing again reshuffles them."
+  reshuffle: "Reshuffle"
 
 
 aiProviderTemplates:

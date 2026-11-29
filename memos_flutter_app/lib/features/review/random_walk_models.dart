@@ -19,7 +19,8 @@ class RandomWalkQuery {
   final List<String> selectedTagKeys;
   final int? dateStartSec;
   final int? dateEndSecExclusive;
-  final int sampleLimit;
+  /// How many entries to sample, or null for every entry that matches.
+  final int? sampleLimit;
   final int sampleSeed;
 
   bool get supportsTagFilter => source != RandomWalkSourceScope.aiHistory;

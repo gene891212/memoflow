@@ -40,6 +40,7 @@ import '../home/app_drawer.dart';
 import '../home/app_drawer_destination_builder.dart';
 import '../home/app_drawer_menu_button.dart';
 import '../home/desktop/desktop_destination_shell.dart';
+import '../home/home_destination_activity.dart';
 import '../home/home_navigation_host.dart';
 import '../memos/memo_detail_screen.dart';
 import '../memos/memo_image_grid.dart';
@@ -52,6 +53,7 @@ import 'ai_insight_history_shared.dart';
 import 'random_walk_display.dart';
 import 'ai_summary_screen.dart';
 import 'random_walk_models.dart';
+import 'random_walk_pool.dart';
 import 'random_walk_providers.dart';
 import '../../i18n/strings.g.dart';
 
@@ -107,11 +109,20 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
   DateTimeRange? _selectedDateRange;
   late int _sampleSeed;
 
+  /// What this visit draws from. It is built from the first load after
+  /// entering the page or changing the filters, and stays put until the
+  /// user leaves the page, so a sync or an edit never reshuffles it.
+  late RandomWalkPool<RandomWalkDeckEntry> _pool;
+
+  /// Whether this page's home tab was showing at the last check; null before
+  /// the first one.
+  bool? _destinationActive;
+
   @override
   void initState() {
     super.initState();
     _sampleSeed = _nextSampleSeed();
-    _subscribeDeck();
+    _pool = _newPool();
     _audioStateSub = _audioPlayer.playerStateStream.listen((state) {
       if (!mounted) return;
       if (state.playing) {
@@ -149,6 +160,22 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
       if (!mounted || _playingMemoUid == null) return;
       _audioDurationNotifier.value = duration;
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = HomeDestinationActivity.isActiveOf(context);
+    final wasActive = _destinationActive;
+    _destinationActive = active;
+    if (!active || wasActive == true) return;
+    if (wasActive == null) {
+      // A home tab that starts out hidden waits until the user opens it.
+      _subscribeDeck();
+    } else {
+      // Back on this tab after leaving it: start a new visit.
+      _startNewPool();
+    }
   }
 
   @override
@@ -255,7 +282,8 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
       selectedTagKeys: sortedTags,
       dateStartSec: startSec,
       dateEndSecExclusive: endSec,
-      sampleLimit: randomWalkSampleLimit,
+      // Load every match: the pool picks each draw from them.
+      sampleLimit: null,
       sampleSeed: _sampleSeed,
     );
   }
@@ -283,18 +311,25 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
         // memos (a sync, an edit), not a new draw.
         final sameQuery = _resolvedQueryKey == _activeQueryKey;
         _resolvedQueryKey = _activeQueryKey;
-        unawaited(
-          _prefetchCreatorsByName(
-            entries
-                .map((entry) => entry.creatorRef?.trim() ?? '')
-                .where((name) => name.isNotEmpty),
-          ),
-        );
-        final changed = _syncDeck(entries, keepOrder: sameQuery);
+        final poolExisted = _pool.isInitialized;
+        _pool.update(entries);
+        final batch = _pool.currentBatch;
+        _prefetchCreatorsFor(batch);
+        final changed = _syncDeck(batch, keepOrder: sameQuery && poolExisted);
         if (!changed || !mounted) return;
         setState(() {});
       });
     }, fireImmediately: true);
+  }
+
+  void _prefetchCreatorsFor(List<RandomWalkDeckEntry> entries) {
+    unawaited(
+      _prefetchCreatorsByName(
+        entries
+            .map((entry) => entry.creatorRef?.trim() ?? '')
+            .where((name) => name.isNotEmpty),
+      ),
+    );
   }
 
   Future<void> _prefetchCreatorsByName(Iterable<String> names) async {
@@ -873,15 +908,37 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
     _selectedSource = source;
     _selectedTags = normalizedTags;
     _selectedDateRange = normalizedRange;
-    _redraw();
+    _startNewPool();
+    if (!mounted) return;
+    setState(() {});
   }
 
-  /// Draws a fresh deck: a new sample, back to the first card.
-  void _redraw() {
+  RandomWalkPool<RandomWalkDeckEntry> _newPool() {
+    return RandomWalkPool<RandomWalkDeckEntry>(
+      keyOf: (entry) => entry.key,
+      random: math.Random(_sampleSeed),
+    );
+  }
+
+  /// Throws the current pool away and loads a new one for the current
+  /// filters. The deck starts over once it arrives.
+  void _startNewPool() {
     _sampleSeed = _nextSampleSeed();
+    _pool = _newPool();
     _cursor = 0;
     _deckFinished = false;
     _subscribeDeck();
+    unawaited(_stopAudioPlayback());
+  }
+
+  /// Draws the next batch from the same pool, back to the first card.
+  void _redraw() {
+    _prefetchCreatorsFor(_pool.drawNextBatch());
+    _cursor = 0;
+    _deckFinished = false;
+    // Forget the current keys so even a draw of the same cards starts over.
+    _deckKeys = const [];
+    _syncDeck(_pool.currentBatch, keepOrder: false);
     unawaited(_stopAudioPlayback());
     if (!mounted) return;
     setState(() {});
@@ -1602,15 +1659,29 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
             const SizedBox(height: 10),
             if (_deckFinished)
               Expanded(
-                child: MemoFlowStatusView(
-                  icon: Icons.explore_outlined,
-                  title: context.t.strings.randomWalk.deckFinishedTitle,
-                  action: FilledButton.icon(
-                    onPressed: _redraw,
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(context.t.strings.randomWalk.drawAgain),
-                  ),
-                ),
+                child: _pool.hasUnseen
+                    ? MemoFlowStatusView(
+                        icon: Icons.explore_outlined,
+                        title: context.t.strings.randomWalk.deckFinishedTitle,
+                        action: FilledButton.icon(
+                          onPressed: _redraw,
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          label: Text(context.t.strings.randomWalk.drawAgain),
+                        ),
+                      )
+                    // Every note in the pool has come up: say so, since the
+                    // next draw starts repeating them.
+                    : MemoFlowStatusView(
+                        icon: Icons.task_alt_rounded,
+                        title: context.t.strings.randomWalk.poolFinishedTitle,
+                        description: context.t.strings.randomWalk
+                            .poolFinishedDescription(count: _pool.size),
+                        action: FilledButton.icon(
+                          onPressed: _redraw,
+                          icon: const Icon(Icons.shuffle_rounded, size: 18),
+                          label: Text(context.t.strings.randomWalk.reshuffle),
+                        ),
+                      ),
               )
             else
               Expanded(

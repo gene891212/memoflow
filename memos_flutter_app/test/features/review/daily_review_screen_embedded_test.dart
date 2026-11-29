@@ -20,6 +20,7 @@ import 'package:memos_flutter_app/data/models/webdav_backup.dart';
 import 'package:memos_flutter_app/data/models/webdav_export_status.dart';
 import 'package:memos_flutter_app/data/models/webdav_settings.dart';
 import 'package:memos_flutter_app/data/models/webdav_sync_meta.dart';
+import 'package:memos_flutter_app/features/home/home_destination_activity.dart';
 import 'package:memos_flutter_app/features/home/home_navigation_host.dart';
 import 'package:memos_flutter_app/features/review/daily_review_screen.dart';
 import 'package:memos_flutter_app/features/review/random_walk_models.dart';
@@ -343,6 +344,96 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'daily review draws 15 cards and starts a new pool after leaving the tab',
+    (tester) async {
+      LocaleSettings.setLocale(AppLocale.en);
+      final entries = [
+        for (var index = 0; index < 20; index++)
+          RandomWalkDeckEntry.memo(
+            memo: _buildMemo(uid: 'memo-$index', content: 'Memo $index'),
+            memoOrigin: RandomWalkMemoOrigin.localAll,
+          ),
+      ];
+      final queries = <RandomWalkQuery>[];
+      final active = ValueNotifier<bool>(true);
+      addTearDown(active.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appSessionProvider.overrideWith(
+              (ref) => _TestSessionController(hasAccount: false),
+            ),
+            currentLocalLibraryProvider.overrideWith((ref) => null),
+            randomWalkDeckProvider.overrideWith((ref, query) {
+              queries.add(query);
+              return Stream.value(entries);
+            }),
+            tagStatsProvider.overrideWith(
+              (ref) => Stream.value(const <TagStat>[]),
+            ),
+            tagColorLookupProvider.overrideWith(
+              (ref) => TagColorLookup(const []),
+            ),
+            syncCoordinatorProvider.overrideWith((ref) => _NoopSyncFacade()),
+            unreadNotificationCountProvider.overrideWith((ref) => 0),
+            syncQueuePendingCountProvider.overrideWith(
+              (ref) => Stream.value(0),
+            ),
+            syncQueueAttentionCountProvider.overrideWith(
+              (ref) => Stream.value(0),
+            ),
+          ],
+          child: TranslationProvider(
+            child: MaterialApp(
+              locale: AppLocale.en.flutterLocale,
+              supportedLocales: AppLocaleUtils.supportedLocales,
+              localizationsDelegates: GlobalMaterialLocalizations.delegates,
+              home: MediaQuery(
+                data: const MediaQueryData(size: Size(430, 900)),
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: active,
+                  builder: (context, isActive, child) =>
+                      HomeDestinationActivity(isActive: isActive, child: child!),
+                  child: const DailyReviewScreen(
+                    presentation: HomeScreenPresentation.embeddedBottomNav,
+                    embeddedNavigationHost: _TestEmbeddedNavigationHost(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('1 / 15'), findsOneWidget);
+      expect(queries.map((query) => query.sampleLimit).toSet(), {null});
+      final firstSeeds = queries.map((query) => query.sampleSeed).toSet();
+      expect(firstSeeds, hasLength(1));
+
+      active.value = false;
+      await tester.pump();
+      expect(
+        queries.map((query) => query.sampleSeed).toSet(),
+        firstSeeds,
+        reason: 'leaving the tab loads nothing new',
+      );
+
+      active.value = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(tester.takeException(), isNull);
+      final seeds = queries.map((query) => query.sampleSeed).toSet();
+      expect(seeds, hasLength(2), reason: 'coming back builds a new pool');
+      expect(find.text('1 / 15'), findsOneWidget);
     },
   );
 }

@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 16814 (2402 per locale)
+/// Strings: 16823 (2403 per locale)
 ///
-/// Built on 2026-11-09 at 17:22 UTC
+/// Built on 2026-11-29 at 08:10 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -3007,6 +3007,9 @@ class _StringsStringsRandomWalkEn {
 	String get thisInsightDrewOnThese => 'This insight drew on these note fragments:';
 	String get deckFinishedTitle => 'That is the whole draw';
 	String get drawAgain => 'Draw again';
+	String get poolFinishedTitle => 'You have seen every note here';
+	String poolFinishedDescription({required Object count}) => 'All ${count} notes have come up once. Drawing again reshuffles them.';
+	String get reshuffle => 'Reshuffle';
 }
 
 // Path: strings.aiProviderTemplates
@@ -17763,6 +17766,9 @@ class _StringsStringsRandomWalkZhHans extends _StringsStringsRandomWalkEn {
 	@override String get thisInsightDrewOnThese => '这次洞察参考了这些笔记片段：';
 	@override String get deckFinishedTitle => '这一轮都翻完了';
 	@override String get drawAgain => '再抽一轮';
+	@override String get poolFinishedTitle => '这个范围的笔记都看完了';
+	@override String poolFinishedDescription({required Object count}) => '${count} 条笔记都翻过一遍了，再抽会重新洗牌。';
+	@override String get reshuffle => '重新洗牌';
 }
 
 // Path: strings.aiProviderTemplates
@@ -21615,6 +21621,9 @@ class _StringsStringsRandomWalkZhHantTw extends _StringsStringsRandomWalkEn {
 	@override String get thisInsightDrewOnThese => '這次洞察參考了這些筆記片段：';
 	@override String get deckFinishedTitle => '這一輪都翻完了';
 	@override String get drawAgain => '再抽一輪';
+	@override String get poolFinishedTitle => '這個範圍的筆記都看完了';
+	@override String poolFinishedDescription({required Object count}) => '${count} 則筆記都翻過一遍了，再抽會重新洗牌。';
+	@override String get reshuffle => '重新洗牌';
 }
 
 // Path: strings.aiProviderTemplates
@@ -25331,6 +25340,9 @@ extension on Translations {
 			case 'strings.randomWalk.thisInsightDrewOnThese': return 'This insight drew on these note fragments:';
 			case 'strings.randomWalk.deckFinishedTitle': return 'That is the whole draw';
 			case 'strings.randomWalk.drawAgain': return 'Draw again';
+			case 'strings.randomWalk.poolFinishedTitle': return 'You have seen every note here';
+			case 'strings.randomWalk.poolFinishedDescription': return ({required Object count}) => 'All ${count} notes have come up once. Drawing again reshuffles them.';
+			case 'strings.randomWalk.reshuffle': return 'Reshuffle';
 			case 'strings.aiProviderTemplates.customOpenAi': return 'Custom OpenAI Compatible';
 			case 'strings.aiProviderTemplates.customAnthropic': return 'Custom Anthropic';
 			case 'strings.aiProviderTemplates.customGemini': return 'Custom Gemini';
@@ -36637,6 +36649,9 @@ extension on _StringsZhHans {
 			case 'strings.randomWalk.thisInsightDrewOnThese': return '这次洞察参考了这些笔记片段：';
 			case 'strings.randomWalk.deckFinishedTitle': return '这一轮都翻完了';
 			case 'strings.randomWalk.drawAgain': return '再抽一轮';
+			case 'strings.randomWalk.poolFinishedTitle': return '这个范围的笔记都看完了';
+			case 'strings.randomWalk.poolFinishedDescription': return ({required Object count}) => '${count} 条笔记都翻过一遍了，再抽会重新洗牌。';
+			case 'strings.randomWalk.reshuffle': return '重新洗牌';
 			case 'strings.aiProviderTemplates.customOpenAi': return '自定义 OpenAI 兼容';
 			case 'strings.aiProviderTemplates.customAnthropic': return '自定义 Anthropic';
 			case 'strings.aiProviderTemplates.customGemini': return '自定义 Gemini';
@@ -39419,6 +39434,9 @@ extension on _StringsZhHantTw {
 			case 'strings.randomWalk.thisInsightDrewOnThese': return '這次洞察參考了這些筆記片段：';
 			case 'strings.randomWalk.deckFinishedTitle': return '這一輪都翻完了';
 			case 'strings.randomWalk.drawAgain': return '再抽一輪';
+			case 'strings.randomWalk.poolFinishedTitle': return '這個範圍的筆記都看完了';
+			case 'strings.randomWalk.poolFinishedDescription': return ({required Object count}) => '${count} 則筆記都翻過一遍了，再抽會重新洗牌。';
+			case 'strings.randomWalk.reshuffle': return '重新洗牌';
 			case 'strings.aiProviderTemplates.customOpenAi': return '自訂 OpenAI 相容';
 			case 'strings.aiProviderTemplates.customAnthropic': return '自訂 Anthropic';
 			case 'strings.aiProviderTemplates.customGemini': return '自訂 Gemini';

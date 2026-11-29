@@ -2879,6 +2879,9 @@ randomWalk:
   thisInsightDrewOnThese: "这次洞察参考了这些笔记片段："
   deckFinishedTitle: "这一轮都翻完了"
   drawAgain: "再抽一轮"
+  poolFinishedTitle: "这个范围的笔记都看完了"
+  poolFinishedDescription: "$count 条笔记都翻过一遍了，再抽会重新洗牌。"
+  reshuffle: "重新洗牌"
 
 
 aiProviderTemplates:
