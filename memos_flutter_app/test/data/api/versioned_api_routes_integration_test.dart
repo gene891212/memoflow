@@ -20,7 +20,110 @@ const String _v027AmpersandTag = 'science&tech';
 const String _v027EmojiTag = 'watch\u{1F441}\uFE0F';
 
 void main() {
-  group('MemoApiVersion 0.28/0.29 support', () {
+  for (final version in [MemoApiVersion.v029, MemoApiVersion.v030]) {
+    test(
+      '${version.versionString} sends the matching date filter dialect',
+      () async {
+        final harness = await _FakeMemosServer.start(version);
+        addTearDown(harness.close);
+        final api = MemoApiFacade.authenticated(
+          baseUrl: harness.baseUrl,
+          personalAccessToken: 'fixture-pat',
+          version: version,
+        );
+        const range = 'created_ts >= 1704067200 && created_ts <= 1704153599';
+        const recent = 'updated_ts >= now() - 86400';
+        const content =
+            r'''content.contains("look for created_ts >= 123 \" now()")''';
+        final (memos, _) = await api.listMemos(
+          filter: '($range || $recent) && $content',
+          parent: 'users/demo',
+        );
+        expect(memos.single.uid, '101');
+        expect(api.supportsMemoParentQuery, version == MemoApiVersion.v029);
+        expect(
+          harness.requests.single.queryParameters['parent'],
+          version == MemoApiVersion.v029 ? 'users/demo' : null,
+        );
+        expect(
+          harness.requests.single.queryParameters['filter'],
+          version == MemoApiVersion.v030
+              ? '(created_ts >= timestamp(1704067200) && created_ts <= timestamp(1704153599) || '
+                    'updated_ts >= now - duration("86400s")) && $content'
+              : '($range || $recent) && $content',
+        );
+      },
+    );
+  }
+
+  for (final version in [MemoApiVersion.v029, MemoApiVersion.v030]) {
+    test(
+      '${version.versionString} saves time shortcuts in the server dialect',
+      () async {
+        final harness = await _FakeMemosServer.start(version);
+        addTearDown(harness.close);
+        final api = MemoApiFacade.authenticated(
+          baseUrl: harness.baseUrl,
+          personalAccessToken: 'fixture-pat',
+          version: version,
+        );
+        const legacy = 'created_ts >= now() - 86400';
+        final expected = version == MemoApiVersion.v030
+            ? 'created_ts >= now - duration("86400s")'
+            : legacy;
+        final shortcut = await api.createShortcut(
+          userName: 'users/demo',
+          title: 'Recent',
+          filter: legacy,
+        );
+        expect(shortcut.filter, expected);
+        final updated = await api.updateShortcut(
+          userName: 'users/demo',
+          shortcut: shortcut,
+          title: 'Recent edited',
+          filter: legacy,
+        );
+        expect(updated.filter, expected);
+        expect(harness.requests.map((r) => r.method), ['POST', 'PATCH']);
+      },
+    );
+  }
+
+  test('0.30.0 rename does not update the saved CEL filter', () async {
+    final harness = await _FakeMemosServer.start(MemoApiVersion.v030);
+    addTearDown(harness.close);
+    final api = MemoApiFacade.authenticated(
+      baseUrl: harness.baseUrl,
+      personalAccessToken: 'fixture-pat',
+      version: MemoApiVersion.v030,
+    );
+    const cel = 'created_ts > now - duration("48h")';
+    final shortcut = await api.createShortcut(
+      userName: 'users/demo',
+      title: 'Recent',
+      filter: cel,
+    );
+    final updated = await api.updateShortcut(
+      userName: 'users/demo',
+      shortcut: shortcut,
+      title: 'Renamed',
+      filter: shortcut.filter,
+    );
+    expect(harness.requests.last.queryParameters['updateMask'], 'title');
+    expect(harness.requests.last.queryParameters['update_mask'], 'title');
+    expect(harness.lastShortcutFields!.containsKey('filter'), isFalse);
+    expect(updated.title, 'Renamed');
+    expect(updated.filter, cel);
+  });
+
+  group('MemoApiVersion 0.28–0.30 support', () {
+    test('recognizes only the approved 0.30.0 release in the new series', () {
+      expect(parseMemoApiVersion('0.30.0'), MemoApiVersion.v030);
+      expect(normalizeMemoApiVersion(' 0.30 '), '0.30.0');
+      expect(MemoApiVersion.v030.label, 'v0.30.0');
+      expect(parseMemoApiVersion('0.30.1'), isNull);
+      expect(parseMemoApiVersion('0.31.0'), isNull);
+    });
     test('parses and normalizes 0.28 versions', () {
       expect(parseMemoApiVersion('0.28'), MemoApiVersion.v028);
       expect(parseMemoApiVersion('0.28.0'), MemoApiVersion.v028);
@@ -37,8 +140,8 @@ void main() {
       expect(MemoApiVersion.v029.label, 'v0.29.0');
     });
 
-    test('includes 0.29.0 in probe order as the newest version', () {
-      expect(kMemoApiVersionsProbeOrder.last, MemoApiVersion.v029);
+    test('includes 0.30.0 in probe order as the newest version', () {
+      expect(kMemoApiVersionsProbeOrder.last, MemoApiVersion.v030);
       expect(
         kMemoApiVersionsProbeOrder.map((version) => version.versionString),
         containsAll(<String>['0.28.0', '0.29.0']),
@@ -187,6 +290,7 @@ void main() {
             case MemoApiVersion.v027:
             case MemoApiVersion.v028:
             case MemoApiVersion.v029:
+            case MemoApiVersion.v030:
               expect(capturedListRequest.queryParameters['state'], 'NORMAL');
               expect(
                 capturedListRequest.queryParameters.containsKey('view'),
@@ -360,7 +464,7 @@ _ExpectedRoutes _expectedRoutes(MemoApiVersion version) {
       listMemosPath: '/api/v1/memos',
       usesLegacyMemoListRoute: false,
     ),
-    MemoApiVersion.v029 => const _ExpectedRoutes(
+    MemoApiVersion.v029 || MemoApiVersion.v030 => const _ExpectedRoutes(
       currentUserMethod: 'GET',
       currentUserPath: '/api/v1/auth/me',
       listMemosPath: '/api/v1/memos',
@@ -391,6 +495,8 @@ class _FakeMemosServer {
   final MemoApiVersion version;
   final HttpServer _server;
   final List<_CapturedRequest> requests = <_CapturedRequest>[];
+  Map<String, Object?>? lastShortcutFields;
+  String? _shortcutFilter;
 
   Uri get baseUrl => Uri.parse('http://127.0.0.1:${_server.port}');
 
@@ -418,7 +524,7 @@ class _FakeMemosServer {
   }
 
   Future<void> _handleRequest(HttpRequest request) async {
-    await utf8.decoder.bind(request).join();
+    final body = await utf8.decoder.bind(request).join();
     requests.add(
       _CapturedRequest(
         method: request.method,
@@ -428,6 +534,22 @@ class _FakeMemosServer {
     );
 
     final expected = _expectedRoutes(version);
+    if ((request.method == 'POST' &&
+            request.uri.path == '/api/v1/users/demo/shortcuts') ||
+        (request.method == 'PATCH' &&
+            request.uri.path == '/api/v1/users/demo/shortcuts/recent')) {
+      final fields = jsonDecode(body) as Map<String, Object?>;
+      lastShortcutFields = fields;
+      if (fields.containsKey('filter')) {
+        _shortcutFilter = fields['filter'] as String?;
+      }
+      await _writeJson(request.response, {
+        'name': 'users/demo/shortcuts/recent',
+        'title': fields['title'],
+        'filter': _shortcutFilter,
+      });
+      return;
+    }
     if (request.method == 'POST' && request.uri.path == '/api/v1/auth/signin') {
       await _writeJson(request.response, <String, Object?>{
         'accessToken': 'test-token',

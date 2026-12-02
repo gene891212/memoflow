@@ -234,36 +234,48 @@ abstract class _MemosApiBase {
     );
   }
 
-  Future<InstanceProfile> getInstanceProfile() async {
+  Future<InstanceProfile> getInstanceProfile({
+    bool requireVersion = false,
+  }) async {
     InstanceProfile? fallbackProfile;
+    final options = requireVersion
+        ? Options(
+            followRedirects: false,
+            // Gone describes the route, not the server version. Read any
+            // version in its body before treating the metadata as unavailable.
+            validateStatus: (status) =>
+                (!strictRouteLock && status == 410) ||
+                _dio.options.validateStatus(status),
+          )
+        : null;
+    bool hasProfile(InstanceProfile profile) =>
+        profile.version.trim().isNotEmpty ||
+        (!requireVersion &&
+            (profile.mode.trim().isNotEmpty ||
+                profile.instanceUrl.trim().isNotEmpty ||
+                profile.owner.trim().isNotEmpty));
     try {
-      final response = await _dio.get('api/v1/instance/profile');
+      final response = await _dio.get(
+        'api/v1/instance/profile',
+        options: options,
+      );
       final profile = InstanceProfile.fromJson(_expectJsonMap(response.data));
-      final hasInfo =
-          profile.version.trim().isNotEmpty ||
-          profile.mode.trim().isNotEmpty ||
-          profile.instanceUrl.trim().isNotEmpty ||
-          profile.owner.trim().isNotEmpty;
-      if (hasInfo) return profile;
+      if (hasProfile(profile)) return profile;
       fallbackProfile = profile;
     } on DioException catch (e) {
+      if (requireVersion && e.response == null) rethrow;
       if (!_shouldFallbackProfile(e)) rethrow;
     } on FormatException {
       // Try legacy system status below.
     }
 
     try {
-      final response = await _dio.get('api/v1/status');
+      final response = await _dio.get('api/v1/status', options: options);
       final body = _expectJsonMap(response.data);
       final profile = _instanceProfileFromStatus(body);
-      final hasInfo =
-          profile.version.trim().isNotEmpty ||
-          profile.mode.trim().isNotEmpty ||
-          profile.instanceUrl.trim().isNotEmpty ||
-          profile.owner.trim().isNotEmpty;
-      if (hasInfo) return profile;
+      if (hasProfile(profile)) return profile;
     } on DioException {
-      if (fallbackProfile != null) return fallbackProfile;
+      if (!requireVersion && fallbackProfile != null) return fallbackProfile;
       rethrow;
     } on FormatException {
       if (fallbackProfile != null) return fallbackProfile;
@@ -275,6 +287,12 @@ abstract class _MemosApiBase {
 
   bool _legacyMemoEndpointsAllowed() {
     return _capabilities.allowLegacyMemoEndpoints;
+  }
+
+  String _memoFilterForServer(String filter) {
+    return _routeAdapter.usesTimestampMemoFilters
+        ? memoTimestampFilterForServer(filter)
+        : filter;
   }
 
   bool _shouldFallbackProfile(DioException e) {
@@ -403,6 +421,28 @@ class MemosApi extends _MemosApiBase
     super.breadcrumbStore,
     super.logManager,
   }) : super._();
+
+  /// Prevents a retained session client from sending requests on a stale route.
+  void guardSessionRequests(bool Function() isRouteCurrent) {
+    _dio.interceptors.insert(
+      0,
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (isRouteCurrent()) {
+            handler.next(options);
+          } else {
+            handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.cancel,
+                message: 'Account API route is no longer available.',
+              ),
+            );
+          }
+        },
+      ),
+    );
+  }
 
   factory MemosApi.unauthenticated(
     Uri baseUrl, {

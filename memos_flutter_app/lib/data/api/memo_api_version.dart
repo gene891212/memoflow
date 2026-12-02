@@ -1,4 +1,15 @@
-enum MemoApiVersion { v021, v022, v023, v024, v025, v026, v027, v028, v029 }
+enum MemoApiVersion {
+  v021,
+  v022,
+  v023,
+  v024,
+  v025,
+  v026,
+  v027,
+  v028,
+  v029,
+  v030,
+}
 
 const List<MemoApiVersion> kMemoApiVersionsProbeOrder = <MemoApiVersion>[
   MemoApiVersion.v021,
@@ -10,6 +21,7 @@ const List<MemoApiVersion> kMemoApiVersionsProbeOrder = <MemoApiVersion>[
   MemoApiVersion.v027,
   MemoApiVersion.v028,
   MemoApiVersion.v029,
+  MemoApiVersion.v030,
 ];
 
 extension MemoApiVersionX on MemoApiVersion {
@@ -24,6 +36,7 @@ extension MemoApiVersionX on MemoApiVersion {
       MemoApiVersion.v027 => '0.27.0',
       MemoApiVersion.v028 => '0.28.0',
       MemoApiVersion.v029 => '0.29.0',
+      MemoApiVersion.v030 => '0.30.0',
     };
   }
 
@@ -52,6 +65,8 @@ MemoApiVersion? parseMemoApiVersion(String? raw) {
     27 => MemoApiVersion.v027,
     28 => MemoApiVersion.v028,
     29 => MemoApiVersion.v029,
+    30 when match.group(3) == null || match.group(3) == '0' =>
+      MemoApiVersion.v030,
     _ => null,
   };
 }

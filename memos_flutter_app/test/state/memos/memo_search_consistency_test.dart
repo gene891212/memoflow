@@ -28,6 +28,112 @@ void main() {
   });
 
   test(
+    'remote date search sends inclusive UTC second bounds on 0.30.0',
+    () async {
+      final dbName = uniqueDbName('remote_v030_date');
+      final db = AppDatabase(dbName: dbName);
+      final server = await _FakeSearchServer.start(
+        memos: [
+          for (final (uid, created) in [
+            ('match', '2024-01-01T23:59:59Z'),
+            ('next-day', '2024-01-02T00:00:00Z'),
+          ])
+            {
+              'name': 'memos/$uid',
+              'creator': 'users/demo',
+              'content': uid,
+              'visibility': 'PRIVATE',
+              'state': 'NORMAL',
+              'createTime': created,
+              'updateTime': created,
+            },
+        ],
+      );
+      addTearDown(() async {
+        await server.close();
+        await db.close();
+        await deleteTestDatabase(dbName);
+      });
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          appSessionProvider.overrideWith(
+            (ref) => _TestSessionController(
+              server.baseUrl,
+              version: '0.30.0',
+              userName: 'users/demo',
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final query = (
+        searchQuery: '',
+        state: 'NORMAL',
+        tag: null,
+        startTimeSec: 1704067200,
+        endTimeSecExclusive: 1704153600,
+        advancedFilters: AdvancedSearchFilters.empty,
+        pageSize: 20,
+        sortOrder: MemoSortOrder.createDesc,
+      );
+      final results = await HttpOverrides.runWithHttpOverrides(
+        () => container.read(remoteSearchMemosProvider(query).future),
+        _PassthroughHttpOverrides(),
+      );
+      expect(results.map((memo) => memo.uid), ['match']);
+      expect(server.filters, [
+        'created_ts >= timestamp(1704067200) && created_ts <= timestamp(1704153599)',
+      ]);
+    },
+  );
+
+  test('time shortcuts apply timestamp ranges locally without network', () async {
+    final dbName = uniqueDbName('timestamp_shortcut');
+    final db = AppDatabase(dbName: dbName);
+    addTearDown(() async {
+      await db.close();
+      await deleteTestDatabase(dbName);
+    });
+    final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    await _insertMemo(
+      db,
+      uid: 'recent',
+      content: 'recent',
+      createTimeSec: nowSec - 3600,
+    );
+    await _insertMemo(
+      db,
+      uid: 'old',
+      content: 'old',
+      createTimeSec: nowSec - 172800,
+    );
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        appSessionProvider.overrideWith(
+          (ref) => _TestSessionController(Uri.parse('http://127.0.0.1:1')),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final results = await container.read(
+      shortcutMemosProvider((
+        searchQuery: '',
+        state: 'NORMAL',
+        tag: null,
+        startTimeSec: null,
+        endTimeSecExclusive: null,
+        advancedFilters: AdvancedSearchFilters.empty,
+        pageSize: 20,
+        shortcutFilter:
+            'updated_ts >= now - duration("24h") && created_ts < timestamp($nowSec)',
+      )).future,
+    );
+    expect(results.map((memo) => memo.uid), ['recent']);
+  });
+
+  test(
     'remoteSearchMemosProvider merges local substring matches and filters remote nonmatches',
     () async {
       final dbName = uniqueDbName('remote_search_merge');
@@ -391,26 +497,29 @@ Future<void> _insertMemo(
 }
 
 class _TestSessionController extends AppSessionController {
-  _TestSessionController(Uri baseUrl)
-    : _account = Account(
-        key: 'users/1',
-        baseUrl: baseUrl,
-        personalAccessToken: 'test-pat',
-        user: const User(
-          name: 'users/1',
-          username: 'demo',
-          displayName: 'Demo User',
-          avatarUrl: '',
-          description: '',
-        ),
-        instanceProfile: const InstanceProfile(
-          version: '0.27.0',
-          mode: '',
-          instanceUrl: '',
-          owner: '',
-        ),
-      ),
-      super(const AsyncValue.loading()) {
+  _TestSessionController(
+    Uri baseUrl, {
+    String version = '0.27.0',
+    String userName = 'users/1',
+  }) : _account = Account(
+         key: userName,
+         baseUrl: baseUrl,
+         personalAccessToken: 'test-pat',
+         user: User(
+           name: userName,
+           username: 'demo',
+           displayName: 'Demo User',
+           avatarUrl: '',
+           description: '',
+         ),
+         instanceProfile: InstanceProfile(
+           version: version,
+           mode: '',
+           instanceUrl: '',
+           owner: '',
+         ),
+       ),
+       super(const AsyncValue.loading()) {
     state = AsyncValue.data(
       AppSessionState(accounts: [_account], currentKey: _account.key),
     );
@@ -466,7 +575,7 @@ class _TestSessionController extends AppSessionController {
 
   @override
   String resolveEffectiveServerVersionForAccount({required Account account}) {
-    return '0.27.0';
+    return account.instanceProfile.version;
   }
 
   @override
@@ -490,6 +599,7 @@ class _FakeSearchServer {
 
   final HttpServer _server;
   final List<Map<String, Object?>> memos;
+  final filters = <String?>[];
 
   Uri get baseUrl => Uri.parse('http://127.0.0.1:${_server.port}');
 
@@ -510,6 +620,7 @@ class _FakeSearchServer {
     await utf8.decoder.bind(request).join();
 
     if (request.method == 'GET' && request.uri.path == '/api/v1/memos') {
+      filters.add(request.uri.queryParameters['filter']);
       await _writeJson(request.response, <String, Object?>{
         'memos': memos,
         'nextPageToken': '',

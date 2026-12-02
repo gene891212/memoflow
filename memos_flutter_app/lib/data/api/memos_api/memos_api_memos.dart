@@ -158,6 +158,16 @@ mixin _MemosApiMemos on _MemosApiBase {
     return normalized == 'display_time' || normalized == 'displayTime';
   }
 
+  /// Verify the authenticated v0.30.0 memo route before publishing a login.
+  Future<void> verifyLoginMemoPage() async {
+    await _ensureServerHints();
+    await _listMemosModern(
+      pageSize: 1,
+      state: 'NORMAL',
+      requireMemoObjects: true,
+    );
+  }
+
   Future<(List<Memo> memos, String nextPageToken)> _listMemosModern({
     required int pageSize,
     String? pageToken,
@@ -167,6 +177,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     String? orderBy,
     String? oldFilter,
     Duration? receiveTimeout,
+    bool requireMemoObjects = false,
   }) async {
     final normalizedPageToken = (pageToken ?? '').trim();
     final normalizedParent = (parent ?? '').trim();
@@ -194,7 +205,7 @@ mixin _MemosApiMemos on _MemosApiBase {
             state.isNotEmpty)
           'state': state,
         if (effectiveFilter != null && effectiveFilter.isNotEmpty)
-          'filter': effectiveFilter,
+          'filter': _memoFilterForServer(effectiveFilter),
         if (effectiveOrderBy != null && effectiveOrderBy.isNotEmpty)
           'orderBy': effectiveOrderBy,
         if (effectiveOrderBy != null && effectiveOrderBy.isNotEmpty)
@@ -205,6 +216,11 @@ mixin _MemosApiMemos on _MemosApiBase {
     );
     final body = _expectJsonMap(response.data);
     final list = body['memos'];
+    // The pinned v0.30.0 REST gateway emits empty repeated fields as [].
+    if (requireMemoObjects &&
+        (list is! List || list.any((item) => item is! Map))) {
+      throw const FormatException('Expected a memos array of JSON objects.');
+    }
     final memos = <Memo>[];
     if (list is List) {
       for (final item in list) {

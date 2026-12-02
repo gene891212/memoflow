@@ -138,7 +138,8 @@ class LaboratoryController {
       MemoApiVersion.v026 ||
       MemoApiVersion.v027 ||
       MemoApiVersion.v028 ||
-      MemoApiVersion.v029 => true,
+      MemoApiVersion.v029 ||
+      MemoApiVersion.v030 => true,
       MemoApiVersion.v021 ||
       MemoApiVersion.v022 ||
       MemoApiVersion.v023 ||

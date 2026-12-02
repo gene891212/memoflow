@@ -18,13 +18,17 @@ class MemosRouteAdapter {
     required this.requiresMemoFullView,
     required this.usesLegacyRowStatusFilterInListMemos,
     required this.sendsStateInListMemos,
-  });
+    this.usesTimestampMemoFilters = false,
+    bool? supportsMemoParentQuery,
+  }) : _supportsMemoParentQuery = supportsMemoParentQuery;
 
   final MemosServerApiProfile profile;
   final List<MemosCurrentUserRoute> currentUserRoutes;
   final bool requiresMemoFullView;
   final bool usesLegacyRowStatusFilterInListMemos;
   final bool sendsStateInListMemos;
+  final bool usesTimestampMemoFilters;
+  final bool? _supportsMemoParentQuery;
 
   bool get usesRowStatusMemoStateField =>
       profile.memoStateField == MemosMemoStateRouteField.rowStatus;
@@ -32,7 +36,8 @@ class MemosRouteAdapter {
   bool get requiresCreatorScopedListMemos =>
       profile.requiresCreatorScopedListMemos;
 
-  bool get supportsMemoParentQuery => profile.supportsMemoParentQuery;
+  bool get supportsMemoParentQuery =>
+      _supportsMemoParentQuery ?? profile.supportsMemoParentQuery;
 }
 
 class MemosRouteAdapters {
@@ -125,6 +130,19 @@ class MemosRouteAdapters {
     required MemosServerApiProfile profile,
     required MemosVersionNumber? parsedVersion,
   }) {
+    if (parsedVersion?.major == 0 &&
+        parsedVersion?.minor == 30 &&
+        parsedVersion?.patch == 0) {
+      return MemosRouteAdapter(
+        profile: profile,
+        currentUserRoutes: const [MemosCurrentUserRoute.authMe],
+        requiresMemoFullView: false,
+        usesLegacyRowStatusFilterInListMemos: false,
+        sendsStateInListMemos: true,
+        supportsMemoParentQuery: false,
+        usesTimestampMemoFilters: true,
+      );
+    }
     final isV025Series =
         parsedVersion != null &&
         parsedVersion.major == 0 &&

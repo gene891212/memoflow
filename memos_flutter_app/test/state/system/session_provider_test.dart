@@ -1,9 +1,15 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:memos_flutter_app/core/desktop_runtime_role.dart';
+import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/instance_profile.dart';
 import 'package:memos_flutter_app/data/models/user.dart';
@@ -11,6 +17,9 @@ import 'package:memos_flutter_app/core/storage_read.dart';
 import 'package:memos_flutter_app/data/repositories/accounts_repository.dart';
 import 'package:memos_flutter_app/data/repositories/ephemeral_secure_storage.dart';
 import 'package:memos_flutter_app/data/repositories/windows_locked_secure_storage.dart';
+import 'package:memos_flutter_app/state/memos/login_provider.dart';
+import 'package:memos_flutter_app/state/memos/memo_engagement_provider.dart';
+import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
 
 class _FakeAccountsRepository extends AccountsRepository {
@@ -50,7 +59,10 @@ Future<void> _settleProviderLoads() async {
   await Future<void>.delayed(Duration.zero);
 }
 
-Account _buildAccount({required String key}) {
+Account _buildAccount({
+  required String key,
+  InstanceProfile instanceProfile = const InstanceProfile.empty(),
+}) {
   return Account(
     key: key,
     baseUrl: Uri.parse('http://127.0.0.1:5230'),
@@ -62,7 +74,7 @@ Account _buildAccount({required String key}) {
       avatarUrl: '',
       description: '',
     ),
-    instanceProfile: const InstanceProfile.empty(),
+    instanceProfile: instanceProfile,
     useLegacyApiOverride: false,
     serverVersionOverride: '0.24.0',
   );
@@ -73,6 +85,1026 @@ void main() {
 
   tearDown(() {
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  test(
+    'a stored manual override cannot route a confirmed unsupported account',
+    () async {
+      final account = _buildAccount(
+        key: 'fixture',
+        instanceProfile: const InstanceProfile(
+          version: '0.31.0',
+          mode: '',
+          instanceUrl: '',
+          owner: '',
+        ),
+      );
+      final repository = _FakeAccountsRepository(
+        initialState: AccountsState(
+          accounts: [account],
+          currentKey: account.key,
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          accountsRepositoryProvider.overrideWith((ref) => repository),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(appSessionProvider);
+      await _settleProviderLoads();
+      final controller = container.read(appSessionProvider.notifier);
+      expect(
+        () => controller.resolveEffectiveServerVersionForAccount(
+          account: account,
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('0.31.0'),
+          ),
+        ),
+      );
+    },
+  );
+
+  for (final (profileStatus, selectedVersion, disconnectPath) in [
+    (HttpStatus.notFound, '0.23.0', null),
+    (HttpStatus.gone, '0.23.0', null),
+    (HttpStatus.notFound, '0.30.0', null),
+    (HttpStatus.notFound, null, null),
+    (HttpStatus.notFound, '0.23.0', '/api/v1/instance/profile'),
+    (HttpStatus.notFound, '0.23.0', '/api/v1/status'),
+  ]) {
+    test(
+      'legacy metadata 410: ${selectedVersion ?? 'auto'}, '
+      'profile $profileStatus, disconnect ${disconnectPath ?? 'none'}',
+      () async {
+        final previousOverrides = HttpOverrides.current;
+        HttpOverrides.global = null;
+        addTearDown(() => HttpOverrides.global = previousOverrides);
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => server.close(force: true));
+        final requests = <(String, String?)>[];
+        const user = {'name': 'users/1', 'username': 'demo'};
+        server.listen((request) async {
+          final route = '${request.method} ${request.uri.path}';
+          final auth = request.headers.value(HttpHeaders.authorizationHeader);
+          requests.add((route, auth));
+          final response = request.response;
+          if (request.uri.path == disconnectPath) {
+            final socket = await response.detachSocket(writeHeaders: false);
+            socket.destroy();
+            return;
+          }
+          switch ((route, auth)) {
+            case ('GET /api/v1/instance/profile', null):
+              response.statusCode = profileStatus;
+            case ('GET /api/v1/status', null):
+              response.statusCode = HttpStatus.gone;
+              if (profileStatus == HttpStatus.notFound) {
+                response.headers.contentType = ContentType.text;
+                response.write('Gone');
+              }
+            case ('POST /api/v1/auth/signin', null):
+              final body = jsonDecode(await utf8.decoder.bind(request).join());
+              if (body['username'] == 'demo' &&
+                  body['password'] == 'fixture-password') {
+                response.headers.contentType = ContentType.json;
+                response.write(
+                  jsonEncode({'user': user, 'accessToken': 'fixture-access'}),
+                );
+              } else {
+                response.statusCode = HttpStatus.unauthorized;
+              }
+            case ('POST /api/v1/auth/status', 'Bearer fixture-access'):
+              response.headers.contentType = ContentType.json;
+              response.write(jsonEncode({'user': user}));
+            default:
+              response.statusCode = HttpStatus.notFound;
+          }
+          await response.close();
+        });
+        final repository = _FakeAccountsRepository(
+          initialState: const AccountsState(accounts: [], currentKey: null),
+        );
+        final container = ProviderContainer(
+          overrides: [
+            accountsRepositoryProvider.overrideWith((ref) => repository),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.read(appSessionProvider);
+        await _settleProviderLoads();
+        await container
+            .read(appSessionProvider.notifier)
+            .addAccountWithPassword(
+              baseUrl: Uri.parse('http://127.0.0.1:${server.port}'),
+              username: 'demo',
+              password: 'fixture-password',
+              useLegacyApi: false,
+              serverVersionOverride: selectedVersion,
+            );
+        final session = container.read(appSessionProvider);
+        if (disconnectPath != null || selectedVersion != '0.23.0') {
+          final metadataRequests = [
+            ('GET /api/v1/instance/profile', null),
+            if (disconnectPath != '/api/v1/instance/profile')
+              ('GET /api/v1/status', null),
+          ];
+          expect(requests, metadataRequests);
+          expect(
+            session.error,
+            disconnectPath != null
+                ? isA<DioException>().having(
+                    (e) => e.response,
+                    'response',
+                    isNull,
+                  )
+                : isA<FormatException>().having(
+                    (e) => e.message,
+                    'message',
+                    contains('Unable to detect backend version'),
+                  ),
+          );
+          expect(repository.writeAttempts, 0);
+          return;
+        }
+        expect(session.error, isNull, reason: '$requests');
+        expect(requests, [
+          ('GET /api/v1/instance/profile', null),
+          ('GET /api/v1/status', null),
+          ('POST /api/v1/auth/signin', null),
+          ('POST /api/v1/auth/status', 'Bearer fixture-access'),
+        ]);
+        expect(repository.writeAttempts, 1);
+        final saved = repository.persisted.accounts.single;
+        expect(saved.serverVersionOverride, '0.23.0');
+        expect(session.requireValue.currentAccount?.key, saved.key);
+      },
+    );
+  }
+
+  for (final (profileHasVersion, responseStatus) in [
+    (true, HttpStatus.ok),
+    (false, HttpStatus.ok),
+    (true, HttpStatus.gone),
+    (false, HttpStatus.gone),
+  ]) {
+    test(
+      'manual password selection cannot bypass 0.31.0 '
+      '(${profileHasVersion ? 'profile' : 'legacy status'} $responseStatus)',
+      () async {
+        final previousOverrides = HttpOverrides.current;
+        HttpOverrides.global = null;
+        addTearDown(() => HttpOverrides.global = previousOverrides);
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => server.close(force: true));
+        final requests = <String>[];
+        server.listen((request) async {
+          requests.add('${request.method} ${request.uri.path}');
+          final response = request.response;
+          response.headers.contentType = ContentType.json;
+          if (request.uri.path == '/api/v1/instance/profile') {
+            if (profileHasVersion) response.statusCode = responseStatus;
+            response.write(
+              profileHasVersion ? '{"version":"0.31.0"}' : '{"mode":"prod"}',
+            );
+          } else if (request.uri.path == '/api/v1/status') {
+            response.statusCode = responseStatus;
+            response.write('{"profile":{"version":"0.31.0"}}');
+          } else {
+            response.statusCode = 404;
+          }
+          await response.close();
+        });
+        final repository = _FakeAccountsRepository(
+          initialState: const AccountsState(accounts: [], currentKey: null),
+        );
+        final container = ProviderContainer(
+          overrides: [
+            accountsRepositoryProvider.overrideWith((ref) => repository),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.read(appSessionProvider);
+        await _settleProviderLoads();
+        await container
+            .read(appSessionProvider.notifier)
+            .addAccountWithPassword(
+              baseUrl: Uri.parse('http://127.0.0.1:${server.port}'),
+              username: 'demo',
+              password: 'fixture-password',
+              useLegacyApi: false,
+              serverVersionOverride: responseStatus == HttpStatus.gone
+                  ? '0.23.0'
+                  : profileHasVersion
+                  ? '0.30.0'
+                  : '0.29.0',
+            );
+        expect(requests, [
+          'GET /api/v1/instance/profile',
+          if (!profileHasVersion) 'GET /api/v1/status',
+        ]);
+        expect(
+          container.read(appSessionProvider).error,
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('0.31.0'),
+          ),
+        );
+        expect(repository.writeAttempts, 0);
+      },
+    );
+  }
+
+  for (final reportedVersion in ['0.31.0', '0.30.0']) {
+    test('empty discovery cannot bypass confirmed $reportedVersion', () async {
+      final previousOverrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previousOverrides);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final baseUrl = Uri.parse('http://127.0.0.1:${server.port}/memos');
+      final requests = <String>[];
+      var version = reportedVersion;
+      var missingStatus = HttpStatus.notFound;
+      server.listen((request) async {
+        final path = request.uri.path;
+        final response = request.response;
+        response.headers.contentType = ContentType.json;
+        if (path.endsWith('/instance/profile') || path.endsWith('/status')) {
+          response.statusCode = version.isEmpty ? missingStatus : HttpStatus.ok;
+          if (version.isNotEmpty) {
+            response.write(jsonEncode({'version': version}));
+          }
+        } else {
+          requests.add(path);
+          response.statusCode = 401;
+        }
+        await response.close();
+      });
+      final repository = _FakeAccountsRepository(
+        initialState: const AccountsState(accounts: [], currentKey: null),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          accountsRepositoryProvider.overrideWith((ref) => repository),
+        ],
+      );
+      addTearDown(container.dispose);
+      final controller = container.read(appSessionProvider.notifier);
+      await _settleProviderLoads();
+      Future<void> attempt(Uri url, String selectedVersion) =>
+          controller.addAccountWithPassword(
+            baseUrl: url,
+            username: 'fixture',
+            password: 'fixture-password',
+            useLegacyApi: false,
+            serverVersionOverride: selectedVersion,
+          );
+
+      await attempt(baseUrl, '0.29.0');
+      expect(requests, isEmpty);
+      version = '';
+      await attempt(Uri.parse('$baseUrl/'), '0.29.0');
+      missingStatus = HttpStatus.gone;
+      await attempt(baseUrl, '0.28.0');
+      expect(requests, isEmpty);
+      expect(container.read(appSessionProvider).error, isA<FormatException>());
+      expect(repository.writeAttempts, 0);
+
+      // An unrelated install under the same host retains the legacy fallback.
+      await attempt(baseUrl.replace(path: '/other'), '0.29.0');
+      expect(requests, ['/other/api/v1/auth/signin']);
+
+      // Fresh compatible metadata allows a retry on the affected endpoint.
+      version = '0.29.0';
+      await attempt(baseUrl, '0.29.0');
+      expect(requests.last, '/memos/api/v1/auth/signin');
+    });
+  }
+
+  for (final (savedVersion, selectedVersion, usePassword) in [
+    ('0.31.0', '0.23.0', false),
+    ('0.31.0', '0.23.0', true),
+    ('0.30.0', '0.29.0', false),
+    ('0.30.0', '0.29.0', true),
+  ]) {
+    test(
+      'persisted $savedVersion endpoint blocks manual $selectedVersion ${usePassword ? 'password' : 'PAT'} after bare 410',
+      () async {
+        final previousOverrides = HttpOverrides.current;
+        HttpOverrides.global = null;
+        addTearDown(() => HttpOverrides.global = previousOverrides);
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => server.close(force: true));
+        final baseUrl = Uri.parse('http://127.0.0.1:${server.port}/memos');
+        final requests = <(String, String?)>[];
+        var hasFreshVersion = false;
+        final legacyIdentity = selectedVersion == '0.23.0'
+            ? 'POST /memos/api/v1/auth/status'
+            : 'GET /memos/api/v1/auth/me';
+        server.listen((request) async {
+          final route = '${request.method} ${request.uri.path}';
+          final auth = request.headers.value(HttpHeaders.authorizationHeader);
+          requests.add((route, auth));
+          final response = request.response;
+          if (hasFreshVersion &&
+              route == 'GET /memos/api/v1/instance/profile') {
+            response.headers.contentType = ContentType.json;
+            response.write(jsonEncode({'version': selectedVersion}));
+          } else if (hasFreshVersion && route == legacyIdentity) {
+            response.headers.contentType = ContentType.json;
+            response.write('{"user":{"name":"users/1","username":"tester"}}');
+          } else {
+            response.statusCode = HttpStatus.gone;
+          }
+          await response.close();
+        });
+        final existing = Account(
+          key: '$baseUrl|users/1',
+          baseUrl: baseUrl,
+          personalAccessToken: 'fixture-old',
+          user: _buildAccount(key: 'fixture').user,
+          instanceProfile: InstanceProfile(
+            version: savedVersion,
+            mode: '',
+            instanceUrl: '',
+            owner: '',
+          ),
+          serverVersionOverride: savedVersion == '0.30.0'
+              ? savedVersion
+              : selectedVersion,
+        );
+        final repository = _FakeAccountsRepository(
+          initialState: AccountsState(accounts: [existing], currentKey: null),
+        );
+        final container = ProviderContainer(
+          overrides: [accountsRepositoryProvider.overrideWithValue(repository)],
+        );
+        addTearDown(container.dispose);
+        final controller = container.read(appSessionProvider.notifier);
+        if (savedVersion == '0.30.0') {
+          expect(container.read(appSessionProvider).isLoading, isTrue);
+        } else {
+          await _settleProviderLoads();
+          expect(
+            container.read(appSessionProvider).requireValue.accounts.single,
+            same(existing),
+          );
+        }
+        final retryUrl = Uri.parse('$baseUrl/');
+        if (usePassword) {
+          await controller.addAccountWithPassword(
+            baseUrl: retryUrl,
+            username: 'tester',
+            password: 'fixture-password',
+            useLegacyApi: false,
+            serverVersionOverride: selectedVersion,
+          );
+        } else {
+          await controller.addAccountWithPat(
+            baseUrl: retryUrl,
+            personalAccessToken: 'fixture-pat',
+            serverVersionOverride: selectedVersion,
+          );
+        }
+        expect(requests, [
+          ('GET /memos/api/v1/instance/profile', null),
+          ('GET /memos/api/v1/status', null),
+        ]);
+        expect(
+          container.read(appSessionProvider).error,
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            contains(savedVersion),
+          ),
+        );
+        expect(
+          container.read(appSessionProvider).valueOrNull?.currentAccount,
+          isNull,
+        );
+        expect(repository.writeAttempts, 0);
+        expect(repository.persisted.accounts.single, same(existing));
+        expect(repository.persisted.currentKey, isNull);
+
+        if (savedVersion == '0.30.0') {
+          requests.clear();
+          await controller.addAccountWithPat(
+            baseUrl: baseUrl.replace(path: '/other'),
+            personalAccessToken: 'fixture-pat',
+            serverVersionOverride: '0.23.0',
+          );
+          expect(requests, [
+            ('GET /other/api/v1/instance/profile', null),
+            ('GET /other/api/v1/status', null),
+            ('POST /other/api/v1/auth/status', 'Bearer fixture-pat'),
+          ]);
+          expect(repository.writeAttempts, 0);
+        }
+        requests.clear();
+        hasFreshVersion = true;
+        await controller.addAccountWithPat(
+          baseUrl: retryUrl,
+          personalAccessToken: 'fixture-pat',
+          serverVersionOverride: selectedVersion,
+        );
+        expect(requests, [
+          ('GET /memos/api/v1/instance/profile', null),
+          (legacyIdentity, 'Bearer fixture-pat'),
+        ]);
+        expect(
+          repository.persisted.accounts.single.instanceProfile.version,
+          selectedVersion,
+        );
+        expect(repository.writeAttempts, 1);
+      },
+    );
+  }
+
+  test(
+    'failed manual login invalidates stale routing on the saved account',
+    () async {
+      final previousOverrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previousOverrides);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final baseUrl = Uri.parse('http://127.0.0.1:${server.port}');
+      final requests = <String>[];
+      final refreshStarted = Completer<void>();
+      final finishRefresh = Completer<void>();
+      server.listen((request) async {
+        requests.add('${request.method} ${request.uri.path}');
+        request.response.headers.contentType = ContentType.json;
+        if (request.uri.path == '/api/v1/auth/me') {
+          refreshStarted.complete();
+          await finishRefresh.future;
+          request.response.write(
+            '{"user":{"name":"users/demo","username":"demo"}}',
+          );
+        } else {
+          request.response.write('{"version":"0.31.0"}');
+        }
+        await request.response.close();
+      });
+      final existing = Account(
+        key: '$baseUrl|users/demo',
+        baseUrl: baseUrl,
+        personalAccessToken: 'old-fixture-pat',
+        user: _buildAccount(key: 'fixture').user,
+        instanceProfile: const InstanceProfile(
+          version: '0.30.0',
+          mode: '',
+          instanceUrl: '',
+          owner: '',
+        ),
+        serverVersionOverride: '0.30.0',
+      );
+      final repository = _FakeAccountsRepository(
+        initialState: AccountsState(
+          accounts: [existing],
+          currentKey: existing.key,
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          accountsRepositoryProvider.overrideWith((ref) => repository),
+        ],
+      );
+      addTearDown(container.dispose);
+      final controller = container.read(appSessionProvider.notifier);
+      await _settleProviderLoads();
+      final refreshing = controller.refreshCurrentUser();
+      await refreshStarted.future;
+      await controller.addAccountWithPassword(
+        baseUrl: baseUrl,
+        username: 'demo',
+        password: 'fixture-password',
+        useLegacyApi: false,
+        serverVersionOverride: '0.30.0',
+      );
+      finishRefresh.complete();
+      await refreshing;
+      expect(requests, ['GET /api/v1/auth/me', 'GET /api/v1/instance/profile']);
+      final saved = repository.persisted.accounts.single;
+      expect(saved.personalAccessToken, existing.personalAccessToken);
+      expect(saved.instanceProfile.version, '0.30.0');
+      expect(repository.writeAttempts, 0);
+      expect(repository.persisted.currentKey, existing.key);
+      expect(
+        () =>
+            controller.resolveEffectiveServerVersionForAccount(account: saved),
+        throwsFormatException,
+      );
+      final active = container
+          .read(appSessionProvider)
+          .valueOrNull!
+          .currentAccount!;
+      expect(
+        () =>
+            controller.resolveEffectiveServerVersionForAccount(account: active),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test('old routing stays blocked until a successful recovery probe', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final previousOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = previousOverrides);
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final baseUrl = Uri.parse('http://127.0.0.1:${server.port}/memos');
+    var version = '0.31.0';
+    final authRequests = <String>[];
+    server.listen((request) async {
+      final response = request.response;
+      response.headers.contentType = ContentType.json;
+      if (request.uri.path.endsWith('/instance/profile')) {
+        response.write(jsonEncode({'version': version}));
+      } else {
+        authRequests.add(request.uri.path);
+        response.write(
+          request.uri.path.endsWith('/memos')
+              ? '{"memos":[]}'
+              : '{"user":{"name":"users/demo","username":"demo"}}',
+        );
+      }
+      await response.close();
+    });
+    Account saved(Uri url) => Account(
+      key: '$url|users/demo',
+      baseUrl: url,
+      personalAccessToken: 'old-fixture-pat',
+      user: _buildAccount(key: 'fixture').user,
+      instanceProfile: const InstanceProfile(
+        version: '0.30.0',
+        mode: '',
+        instanceUrl: '',
+        owner: '',
+      ),
+      serverVersionOverride: '0.30.0',
+    );
+    final existing = saved(baseUrl);
+    final unrelated = saved(baseUrl.replace(path: '/other'));
+    final repository = _FakeAccountsRepository(
+      initialState: AccountsState(
+        accounts: [existing, unrelated],
+        currentKey: existing.key,
+      ),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        accountsRepositoryProvider.overrideWithValue(repository),
+        secureStorageProvider.overrideWithValue(const FlutterSecureStorage()),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(appSessionProvider.notifier);
+    await _settleProviderLoads();
+    final priorApi = container.read(memosApiProvider);
+    final priorLiveRefresh = container.read(
+      memosLiveRefreshEventSourceProvider,
+    )!;
+    final routeCancelled = throwsA(
+      isA<DioException>().having(
+        (error) => error.type,
+        'type',
+        DioExceptionType.cancel,
+      ),
+    );
+    Future<bool> connect(Future<bool> Function() probe) =>
+        controller.connectAccount(
+          baseUrl: baseUrl,
+          serverVersionOverride: '0.30.0',
+          personalAccessToken: 'new-fixture-pat',
+          beforePublish: (_, _) => probe(),
+        );
+
+    expect(await connect(() async => true), isFalse);
+    // A blocked account must not affect the sibling install on this host.
+    await controller.switchAccount(unrelated.key);
+    await container.read(memosApiProvider).getCurrentUser();
+    expect(authRequests, ['/other/api/v1/auth/me']);
+    await controller.switchAccount(existing.key);
+    final enteredProbe = Completer<void>();
+    final finishProbe = Completer<bool>();
+    version = '0.30.0';
+    final recovering = connect(() {
+      enteredProbe.complete();
+      return finishProbe.future;
+    });
+    await enteredProbe.future;
+    final duringProbe = container.read(appSessionProvider);
+    try {
+      expect(duringProbe.isLoading, isTrue);
+      expect(duringProbe.valueOrNull!.currentAccount, same(existing));
+      expect(() => container.read(memosApiProvider), throwsFormatException);
+      await expectLater(priorApi.getCurrentUser(), routeCancelled);
+      expect(container.read(memosLiveRefreshEventSourceProvider), isNull);
+      expect(await priorLiveRefresh.watchEvents().toList(), isEmpty);
+      expect(authRequests, [
+        '/other/api/v1/auth/me',
+        '/memos/api/v1/auth/me',
+        '/memos/api/v1/memos',
+      ]);
+    } finally {
+      finishProbe.complete(false);
+    }
+    expect(await recovering, isFalse);
+    expect(() => container.read(memosApiProvider), throwsFormatException);
+    expect(await connect(() async => true), isTrue);
+    final current = container
+        .read(appSessionProvider)
+        .requireValue
+        .currentAccount!;
+    expect(current.personalAccessToken, 'new-fixture-pat');
+    await container.read(memosApiProvider).getCurrentUser();
+    expect(authRequests.last, '/memos/api/v1/auth/me');
+    final requestsBeforeStaleCall = authRequests.length;
+    await expectLater(priorApi.getCurrentUser(), routeCancelled);
+    expect(authRequests, hasLength(requestsBeforeStaleCall));
+  });
+
+  for (final (version, failRead, memoPage) in [
+    ('0.30.0', 'identity', null),
+    ('0.30.0', 'empty identity', null),
+    ('0.30.0', 'list', null),
+    ('0.30.0', 'list payload', '[]'),
+    ('0.30.0', 'list payload', '{"nextPageToken":""}'),
+    ('0.30.0', 'list payload', '{"memos":null}'),
+    ('0.30.0', 'list payload', '{"memos":{}}'),
+    ('0.30.0', 'list payload', '{"memos":[{"name":"memos/one"},17]}'),
+    // The official REST gateway emits an empty array for an empty page.
+    ('0.30.0', null, '{"memos":[],"nextPageToken":""}'),
+    (
+      '0.30.0',
+      null,
+      '{"memos":[{"name":"memos/one"}],"nextPageToken":"not-followed"}',
+    ),
+    ('0.29.0', null, null),
+    ('0.25.0', null, null),
+  ]) {
+    final label = [
+      failRead ?? 'success',
+      if (memoPage != null) memoPage,
+    ].join(' ');
+    test('$version read-only login: $label', () async {
+      final previousOverrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previousOverrides);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final baseUrl = Uri.parse('http://127.0.0.1:${server.port}');
+      final requests = <(String, String?)>[];
+      final listQueries = <Map<String, String>>[];
+      const user = {'name': 'users/demo', 'username': 'demo'};
+      final isV030 = version == '0.30.0';
+      final identityRoute = version == '0.25.0'
+          ? 'GET /api/v1/auth/sessions/current'
+          : 'GET /api/v1/auth/me';
+      final reachesList =
+          isV030 && failRead != 'identity' && failRead != 'empty identity';
+      server.listen((request) async {
+        final route = '${request.method} ${request.uri.path}';
+        final auth = request.headers.value(HttpHeaders.authorizationHeader);
+        requests.add((route, auth));
+        final response = request.response;
+        response.headers.contentType = ContentType.json;
+        if (route == 'GET /api/v1/instance/profile' && auth == null) {
+          response.write(jsonEncode({'version': version}));
+        } else if (route == identityRoute && auth == 'Bearer fixture-pat') {
+          if (failRead == 'identity') {
+            response.statusCode = HttpStatus.unauthorized;
+          } else {
+            response.write(
+              failRead == 'empty identity'
+                  ? '{"user":{}}'
+                  : jsonEncode({'user': user}),
+            );
+          }
+        } else if (route == 'GET /api/v1/memos' &&
+            auth == 'Bearer fixture-pat') {
+          listQueries.add(request.uri.queryParameters);
+          if (failRead == 'list') {
+            response.statusCode = HttpStatus.forbidden;
+          } else {
+            response.write(memoPage!);
+          }
+        } else {
+          response.statusCode = HttpStatus.notFound;
+        }
+        await response.close();
+      });
+      final repository = _FakeAccountsRepository(
+        initialState: const AccountsState(accounts: [], currentKey: null),
+      );
+      final container = ProviderContainer(
+        overrides: [accountsRepositoryProvider.overrideWithValue(repository)],
+      );
+      addTearDown(container.dispose);
+      final controller = container.read(appSessionProvider.notifier);
+      await _settleProviderLoads();
+      var callbackCalls = 0;
+      final published = <Account>[];
+      container.listen(appSessionProvider, (_, next) {
+        final account = next.valueOrNull?.currentAccount;
+        if (account != null) published.add(account);
+      });
+      final connected = await controller.connectAccount(
+        baseUrl: baseUrl,
+        serverVersionOverride: null,
+        personalAccessToken: 'fixture-pat',
+        beforePublish: (_, _) async {
+          // Release-equivalent: accept without running the debug CRUD probe.
+          callbackCalls++;
+          expect(repository.writeAttempts, 0);
+          expect(
+            container.read(appSessionProvider).valueOrNull?.currentAccount,
+            isNull,
+          );
+          if (isV030) expect(listQueries, hasLength(1));
+          return true;
+        },
+      );
+      final session = container.read(appSessionProvider);
+      expect(connected, failRead == null);
+      expect(requests, [
+        ('GET /api/v1/instance/profile', null),
+        (identityRoute, 'Bearer fixture-pat'),
+        if (reachesList) ('GET /api/v1/memos', 'Bearer fixture-pat'),
+      ]);
+      if (reachesList) {
+        expect(listQueries.single['pageSize'], '1');
+        expect(listQueries.single['state'], 'NORMAL');
+      }
+      if (failRead == null) {
+        expect(callbackCalls, 1);
+        expect(repository.writeAttempts, 1);
+        expect(
+          session.requireValue.currentAccount,
+          same(repository.persisted.currentAccount),
+        );
+      } else {
+        expect(callbackCalls, 0);
+        expect(repository.writeAttempts, 0);
+        expect(repository.persisted.accounts, isEmpty);
+        expect(published, isEmpty);
+        expect(session.valueOrNull?.currentAccount, isNull);
+        expect(
+          session.error,
+          failRead == 'list payload' || failRead == 'empty identity'
+              ? isA<FormatException>()
+              : isA<DioException>(),
+        );
+      }
+    });
+  }
+
+  test('detects 0.30.0 before password sign-in and restores its PAT', () async {
+    final previousOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = previousOverrides);
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final baseUrl = Uri.parse('http://127.0.0.1:${server.port}');
+    final requests = <(String, String?)>[];
+    const user = {'name': 'users/demo', 'username': 'demo'};
+    String? probeContent;
+    var failProbeCleanup = false;
+    Map<String, Object?> probeMemo() => {
+      'name': 'memos/fixture-probe',
+      'creator': 'users/demo',
+      'visibility': 'PRIVATE',
+      'state': 'NORMAL',
+      'content': probeContent,
+    };
+    server.listen((request) async {
+      final route = '${request.method} ${request.uri.path}';
+      final auth = request.headers.value(HttpHeaders.authorizationHeader);
+      requests.add((route, auth));
+      final body = await utf8.decoder.bind(request).join();
+      if ((route == 'POST /api/v1/memos' ||
+              route == 'PATCH /api/v1/memos/fixture-probe') &&
+          auth == 'Bearer fixture-pat') {
+        probeContent = jsonDecode(body)['content'] as String;
+      }
+      if (route == 'DELETE /api/v1/memos/fixture-probe' &&
+          auth == 'Bearer fixture-pat') {
+        if (failProbeCleanup) {
+          request.response.statusCode = 503;
+          await request.response.close();
+          return;
+        }
+        probeContent = null;
+      }
+      final Object? response = switch ((route, auth)) {
+        ('GET /api/v1/instance/profile', null) => {'version': '0.30.0'},
+        ('POST /api/v1/auth/signin', null) =>
+          jsonDecode(body)['passwordCredentials']?['username'] == 'demo'
+              ? {'user': user, 'accessToken': 'fixture-access'}
+              : null,
+        (
+          'POST /api/v1/users/demo/personalAccessTokens',
+          'Bearer fixture-access',
+        ) =>
+          {'token': 'fixture-pat'},
+        ('GET /api/v1/auth/me', 'Bearer fixture-pat') => {'user': user},
+        ('GET /api/v1/memos', 'Bearer fixture-pat') => {'memos': []},
+        (
+          'POST /api/v1/memos' ||
+              'PATCH /api/v1/memos/fixture-probe' ||
+              'GET /api/v1/memos/fixture-probe',
+          'Bearer fixture-pat',
+        ) =>
+          probeMemo(),
+        ('DELETE /api/v1/memos/fixture-probe', 'Bearer fixture-pat') => {},
+        _ => null,
+      };
+      request.response.headers.contentType = ContentType.json;
+      request.response.statusCode = response == null ? 400 : 200;
+      request.response.write(
+        jsonEncode(response ?? {'message': 'Unexpected request'}),
+      );
+      await request.response.close();
+    });
+    final repository = _FakeAccountsRepository(
+      initialState: const AccountsState(accounts: [], currentKey: null),
+    );
+    ProviderContainer openSession() {
+      final container = ProviderContainer(
+        overrides: [
+          accountsRepositoryProvider.overrideWith((ref) => repository),
+        ],
+      );
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    final session = openSession();
+    session.read(appSessionProvider);
+    await _settleProviderLoads();
+    await session
+        .read(appSessionProvider.notifier)
+        .addAccountWithPassword(
+          baseUrl: baseUrl,
+          username: 'demo',
+          password: 'fixture-password',
+          useLegacyApi: false,
+        );
+    final account = session
+        .read(appSessionProvider)
+        .requireValue
+        .currentAccount!;
+    expect(account.serverVersionOverride, '0.30.0');
+    expect(account.instanceProfile.version, '0.30.0');
+    expect(account.personalAccessToken, 'fixture-pat');
+    expect(kMemoApiVersionsProbeOrder.last.versionString, '0.30.0');
+
+    final reopened = openSession();
+    reopened.read(appSessionProvider);
+    await _settleProviderLoads();
+    final restored = reopened
+        .read(appSessionProvider)
+        .requireValue
+        .currentAccount!;
+    expect(restored.key, account.key);
+    expect(
+      reopened
+          .read(appSessionProvider.notifier)
+          .resolveEffectiveServerVersionForAccount(account: restored),
+      '0.30.0',
+    );
+    await reopened
+        .read(appSessionProvider.notifier)
+        .refreshCurrentUser(ignoreErrors: false);
+    expect(requests, [
+      ('GET /api/v1/instance/profile', null),
+      ('POST /api/v1/auth/signin', null),
+      ('POST /api/v1/users/demo/personalAccessTokens', 'Bearer fixture-access'),
+      ('GET /api/v1/auth/me', 'Bearer fixture-pat'),
+      ('GET /api/v1/memos', 'Bearer fixture-pat'),
+      ('GET /api/v1/auth/me', 'Bearer fixture-pat'),
+    ]);
+
+    // Reconnect to the same account; fail the account write after the probe.
+    requests.clear();
+    repository.failingWrites = 1;
+    final previousWrites = repository.writeAttempts;
+    final previousAccount = reopened
+        .read(appSessionProvider)
+        .valueOrNull!
+        .currentAccount;
+    final login = reopened.read(loginControllerProvider);
+    final added = await reopened
+        .read(appSessionProvider.notifier)
+        .connectAccount(
+          baseUrl: baseUrl,
+          serverVersionOverride: null,
+          passwordCredentials: (username: 'demo', password: 'fixture-password'),
+          beforePublish: (candidate, profile) async {
+            expect(repository.writeAttempts, previousWrites);
+            expect(
+              reopened.read(appSessionProvider).valueOrNull!.currentAccount,
+              same(previousAccount),
+            );
+            final report = await login.probeSingleVersion(
+              baseUrl: candidate.baseUrl,
+              personalAccessToken: candidate.personalAccessToken,
+              version: login.parseVersion(candidate.serverVersionOverride!)!,
+              probeMemoNotice: 'Fixture',
+              discoveredProfile: profile,
+              v030LoginReadsValidated: true,
+            );
+            expect(report.passed, isTrue, reason: report.diagnostics);
+            expect(report.cleanup.hasPending, isFalse);
+            expect(probeContent, isNull);
+            return report.passed;
+          },
+        );
+    expect(added, isFalse);
+    expect(repository.writeAttempts, previousWrites + 1);
+    expect(reopened.read(appSessionProvider).error, isA<StateError>());
+    expect(
+      reopened.read(appSessionProvider).valueOrNull!.currentAccount!.key,
+      restored.key,
+    );
+    expect(
+      requests.where((entry) => entry.$1 == 'GET /api/v1/instance/profile'),
+      hasLength(1),
+    );
+    expect(
+      requests.where((entry) => entry.$1 == 'GET /api/v1/auth/me'),
+      hasLength(1),
+    );
+    expect(
+      requests.where((entry) => entry.$1 == 'GET /api/v1/memos'),
+      hasLength(2),
+    );
+    expect(requests.last.$1, 'DELETE /api/v1/memos/fixture-probe');
+
+    // A cleanup error on a newer server must never trigger even a metadata
+    // write, although the previous metadata differs and storage would fail.
+    final stale = Account(
+      key: restored.key,
+      baseUrl: restored.baseUrl,
+      personalAccessToken: 'old-fixture-pat',
+      user: restored.user,
+      instanceProfile: const InstanceProfile(
+        version: '0.29.0',
+        mode: '',
+        instanceUrl: '',
+        owner: '',
+      ),
+      serverVersionOverride: '0.29.0',
+    );
+    repository._persisted = AccountsState(
+      accounts: [stale],
+      currentKey: stale.key,
+    );
+    final recovering = openSession();
+    final recovery = recovering.read(appSessionProvider.notifier);
+    await _settleProviderLoads();
+    failProbeCleanup = true;
+    repository.failingWrites = 1;
+    final writesBeforeCleanupFailure = repository.writeAttempts;
+    LoginProbeReport? rejectedReport;
+    expect(
+      await recovery.connectAccount(
+        baseUrl: baseUrl,
+        serverVersionOverride: '0.30.0',
+        personalAccessToken: 'fixture-pat',
+        beforePublish: (candidate, profile) async {
+          final report = await login.probeSingleVersion(
+            baseUrl: candidate.baseUrl,
+            personalAccessToken: candidate.personalAccessToken,
+            version: login.parseVersion(candidate.serverVersionOverride!)!,
+            probeMemoNotice: 'Fixture',
+            discoveredProfile: profile,
+            v030LoginReadsValidated: true,
+          );
+          rejectedReport = report;
+          return report.passed;
+        },
+      ),
+      isFalse,
+    );
+    expect(rejectedReport!.diagnostics, contains('delete_memo'));
+    expect(rejectedReport!.diagnostics, contains('503'));
+    expect(requests.last.$1, 'DELETE /api/v1/memos/fixture-probe');
+    expect(repository.writeAttempts, writesBeforeCleanupFailure);
+    expect(repository.failingWrites, 1);
+    expect(repository.persisted.accounts.single, same(stale));
+    expect(
+      recovering.read(appSessionProvider).requireValue.currentAccount,
+      same(stale),
+    );
   });
 
   test(

@@ -771,7 +771,10 @@ mixin _MemosApiAuth on _MemosApiBase {
     }
     final response = await _dio.post(
       'api/v1/$parent/shortcuts',
-      data: <String, Object?>{'title': trimmedTitle, 'filter': filter},
+      data: <String, Object?>{
+        'title': trimmedTitle,
+        'filter': _memoFilterForServer(filter),
+      },
     );
     _shortcutsSupported = true;
     return Shortcut.fromJson(_expectJsonMap(response.data));
@@ -797,17 +800,20 @@ mixin _MemosApiAuth on _MemosApiBase {
     if (trimmedTitle.isEmpty) {
       throw ArgumentError('updateShortcut requires title');
     }
+    final renameOnly =
+        _routeAdapter.usesTimestampMemoFilters && filter == shortcut.filter;
+    final mask = renameOnly ? 'title' : 'title,filter';
     final shortcutPayload = <String, Object?>{
       if (shortcut.name.trim().isNotEmpty) 'name': shortcut.name.trim(),
       if (shortcut.id.trim().isNotEmpty) 'id': shortcut.id.trim(),
       'title': trimmedTitle,
-      'filter': filter,
+      if (!renameOnly) 'filter': _memoFilterForServer(filter),
     };
     final response = await _dio.patch(
       'api/v1/$parent/shortcuts/$shortcutId',
-      queryParameters: const <String, Object?>{
-        'updateMask': 'title,filter',
-        'update_mask': 'title,filter',
+      queryParameters: <String, Object?>{
+        'updateMask': mask,
+        'update_mask': mask,
       },
       data: shortcutPayload,
     );

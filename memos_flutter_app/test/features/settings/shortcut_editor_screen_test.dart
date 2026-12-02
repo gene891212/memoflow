@@ -61,57 +61,80 @@ void main() {
     expect(find.widgetWithText(TextButton, 'Done'), findsOneWidget);
   });
 
-  testWidgets('mobile openShortcutEditor keeps route and returns result', (
-    tester,
-  ) async {
-    debugPlatformTargetOverride = TargetPlatform.android;
-    ShortcutEditorResult? result;
+  final start = DateTime(2024, 1, 1).millisecondsSinceEpoch ~/ 1000;
+  final end = DateTime(2024, 1, 2).millisecondsSinceEpoch ~/ 1000;
+  for (final (savedFilter, readOnly) in [
+    ('tag in ["work"]', false),
+    ('created_ts >= now - duration("48h")', false),
+    ('created_ts > now - duration("48h")', true),
+    (
+      'created_ts > timestamp(${start + 3600}) && created_ts < timestamp(${end - 3600})',
+      true,
+    ),
+    ('has_link && tag in ["work"]', true),
+  ]) {
+    testWidgets('renaming preserves the original filter: $savedFilter', (
+      tester,
+    ) async {
+      debugPlatformTargetOverride = TargetPlatform.android;
+      ShortcutEditorResult? result;
 
-    await tester.pumpWidget(
-      _buildTestApp(
-        tagStats: const <TagStat>[TagStat(tag: 'work', count: 1)],
-        child: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: FilledButton(
-                onPressed: () async {
-                  result = await openShortcutEditor(
-                    context,
-                    shortcut: const Shortcut(
-                      name: 'shortcuts/work',
-                      id: 'work',
-                      title: 'Work',
-                      filter: 'tag in ["work"]',
-                    ),
-                  );
-                },
-                child: const Text('Open editor'),
+      await tester.pumpWidget(
+        _buildTestApp(
+          tagStats: const <TagStat>[TagStat(tag: 'work', count: 1)],
+          child: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: FilledButton(
+                  onPressed: () async {
+                    result = await openShortcutEditor(
+                      context,
+                      shortcut: Shortcut(
+                        name: 'shortcuts/work',
+                        id: 'work',
+                        title: 'Work',
+                        filter: savedFilter,
+                      ),
+                    );
+                  },
+                  child: const Text('Open editor'),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.text('Open editor'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Open editor'));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(Dialog), findsNothing);
-    expect(find.byType(ShortcutEditorScreen), findsOneWidget);
-    expect(find.byType(SettingsPage), findsOneWidget);
-    expect(find.byType(SettingsSection), findsWidgets);
-    expect(find.byType(SettingsInputRow), findsWidgets);
-    expect(find.text('Work'), findsOneWidget);
-    expect(find.text('#work'), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(ShortcutEditorScreen), findsOneWidget);
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(find.byType(SettingsSection), findsWidgets);
+      expect(find.byType(SettingsInputRow), findsWidgets);
+      expect(find.text('Work'), findsOneWidget);
+      if (savedFilter.startsWith('tag')) {
+        expect(find.text('#work'), findsOneWidget);
+      }
 
-    await tester.tap(find.widgetWithText(TextButton, 'Done'));
-    await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).first, 'Renamed');
+      await tester.tap(find.widgetWithText(TextButton, 'Done'));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(ShortcutEditorScreen), findsNothing);
-    expect(result, isNotNull);
-    expect(result?.title, 'Work');
-    expect(result?.filter, 'tag in ["work"]');
-  });
+      expect(find.byType(ShortcutEditorScreen), findsNothing);
+      expect(result, isNotNull);
+      expect(result?.title, 'Renamed');
+      expect(result?.filter, savedFilter);
+
+      if (readOnly) {
+        await tester.tap(find.text('Open editor'));
+        await tester.pumpAndSettle();
+        expect(find.text(savedFilter), findsOneWidget);
+        expect(find.byIcon(Icons.date_range), findsNothing);
+      }
+    });
+  }
 }
 
 Widget _buildTestApp({

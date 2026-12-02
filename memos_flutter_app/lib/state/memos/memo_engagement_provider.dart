@@ -20,10 +20,13 @@ final memosLiveRefreshEventSourceProvider =
     Provider<MemosLiveRefreshEventSource?>((ref) {
       final session = ref.watch(appSessionProvider);
       final account = session.valueOrNull?.currentAccount;
-      if (account == null) return null;
+      if (account == null ||
+          ref.watch(currentAccountApiRoutingBlockedProvider)) {
+        return null;
+      }
 
-      final versionRaw = ref
-          .read(appSessionProvider.notifier)
+      final sessionController = ref.read(appSessionProvider.notifier);
+      final versionRaw = sessionController
           .resolveEffectiveServerVersionForAccount(account: account);
       final version = parseMemoApiVersion(versionRaw);
       if (version == null || !supportsMemosLiveRefresh(version)) return null;
@@ -35,6 +38,8 @@ final memosLiveRefreshEventSourceProvider =
         baseUrl: account.baseUrl,
         personalAccessToken: token,
         version: version,
+        isRouteCurrent: () =>
+            sessionController.isAccountApiRouteCurrent(account, version),
       );
     });
 

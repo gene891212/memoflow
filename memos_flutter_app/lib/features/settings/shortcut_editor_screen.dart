@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_localization.dart';
+import '../../core/memo_time_filter.dart';
 import '../../core/top_toast.dart';
 import '../../core/windows_adaptive_surface.dart';
 import '../../data/models/shortcut.dart';
@@ -71,6 +72,7 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
   DateTimeRange? _createdRange;
   _VisibilityMode _visibilityMode = _VisibilityMode.all;
   bool _hasUnsupportedFilter = false;
+  late final String _initialEditorFilter;
   late final TextEditingController _lastDaysController;
 
   @override
@@ -81,7 +83,13 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
     );
     _titleController.addListener(() => setState(() {}));
     _lastDaysController = TextEditingController();
-    _applyExistingFilter(widget.shortcut?.filter ?? '');
+    final original = widget.shortcut?.filter.trim() ?? '';
+    _applyExistingFilter(original);
+    _initialEditorFilter = _buildFilter();
+    // A partial parse may silently lose operators or time precision.
+    _hasUnsupportedFilter =
+        original.isNotEmpty &&
+        memoTimestampFilterForLocal(original) != _initialEditorFilter;
   }
 
   @override
@@ -164,14 +172,24 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
     setState(() => _visibilityMode = _VisibilityMode.all);
   }
 
+  String _filterForSave() {
+    final edited = _buildFilter();
+    final original = widget.shortcut?.filter;
+    if (original != null &&
+        (_hasUnsupportedFilter || edited == _initialEditorFilter)) {
+      return original;
+    }
+    return edited;
+  }
+
   void _submit() {
     final title = _titleController.text.trim();
-    final filter = _buildFilter();
+    final filter = _filterForSave();
     if (title.isEmpty) {
       showTopToast(context, context.t.strings.legacy.msg_enter_name);
       return;
     }
-    if (filter.isEmpty) {
+    if (filter.trim().isEmpty) {
       showTopToast(
         context,
         context.t.strings.legacy.msg_add_least_one_condition,
@@ -186,7 +204,8 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
     final tokens = settingsPageTokens(context);
     final colorScheme = Theme.of(context).colorScheme;
     final canSubmit =
-        _titleController.text.trim().isNotEmpty && _buildFilter().isNotEmpty;
+        _titleController.text.trim().isNotEmpty &&
+        _filterForSave().trim().isNotEmpty;
     final tags = ref.watch(tagStatsProvider).valueOrNull ?? const <TagStat>[];
     final tagColors = ref.watch(tagColorLookupProvider);
     final dateFormat = DateFormat('yyyy/MM/dd');
@@ -195,7 +214,7 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
         : context.t.strings.legacy.msg_edit_shortcut;
     final tr = context.t.strings.legacy;
 
-    final editorChildren = <Widget>[
+    final nameSection = <Widget>[
       SettingsSection(
         children: [
           SettingsInputRow(
@@ -205,7 +224,8 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
           ),
         ],
       ),
-      const SizedBox(height: 14),
+    ];
+    final conditionEditors = <Widget>[
       SettingsSection(
         header: Text(tr.msg_match),
         children: [
@@ -223,17 +243,7 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
           ),
         ],
       ),
-      if (_hasUnsupportedFilter) ...[
-        const SizedBox(height: 14),
-        SettingsSection(
-          children: [
-            SettingsWarningRow(
-              message:
-                  tr.msg_shortcut_includes_advanced_conditions_saving_overwrite,
-            ),
-          ],
-        ),
-      ],
+
       const SizedBox(height: 14),
       _ShortcutConditionCard(
         title: tr.msg_tags,
@@ -368,6 +378,23 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
           ],
         ),
       ),
+    ];
+
+    final editorChildren = <Widget>[
+      ...nameSection,
+      const SizedBox(height: 14),
+      if (_hasUnsupportedFilter)
+        SettingsSection(
+          header: Text(tr.msg_match),
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: SelectableText(widget.shortcut!.filter),
+            ),
+          ],
+        )
+      else
+        ...conditionEditors,
     ];
 
     final embeddedBody = ListView(
@@ -527,18 +554,15 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
   }
 
   void _applyExistingFilter(String raw) {
-    final filter = raw.trim();
+    final filter = memoTimestampFilterForLocal(raw.trim());
     if (filter.isEmpty) return;
 
-    var hasUnknown = false;
     final hasAnd = filter.contains('&&');
     final hasOr = filter.contains('||');
     if (hasAnd && !hasOr) {
       _matchAll = true;
     } else if (hasOr && !hasAnd) {
       _matchAll = false;
-    } else if (hasAnd && hasOr) {
-      hasUnknown = true;
     }
 
     final tagMatches = RegExp(r'tag\s+in\s+\[([^\]]*)\]').allMatches(filter);
@@ -563,8 +587,6 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
       } else if (!sawAnyList && sawSingleList && tagMatches.length > 1) {
         _tagMatchMode = _TagMatchMode.all;
       }
-    } else if (RegExp(r'\btag\b').hasMatch(filter)) {
-      hasUnknown = true;
     }
 
     final relativeSeconds = _extractTimestamp(
@@ -577,18 +599,23 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
         _createdMode = _CreatedMode.lastDays;
         _createdLastDays = days;
         _lastDaysController.text = days.toString();
-      } else {
-        hasUnknown = true;
       }
     } else {
       final startSec = _extractTimestamp(
         filter,
-        r'created_ts\s*(?:>=|>)\s*(\d+)',
+        r'created_ts\s*(?:>=|>)\s*(-?\d+)',
       );
-      final endSec = _extractTimestamp(
+      final inclusiveEndSec = _extractTimestamp(
         filter,
-        r'created_ts\s*(?:<=|<)\s*(\d+)',
+        r'created_ts\s*<=\s*(-?\d+)',
       );
+      final exclusiveEndSec = _extractTimestamp(
+        filter,
+        r'created_ts\s*<\s*(-?\d+)',
+      );
+      final endSec =
+          inclusiveEndSec ??
+          (exclusiveEndSec == null ? null : exclusiveEndSec - 1);
       if (startSec != null && endSec != null) {
         final start = DateTime.fromMillisecondsSinceEpoch(
           startSec * 1000,
@@ -598,6 +625,7 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
           endSec * 1000,
           isUtc: true,
         ).toLocal();
+        if (end.isBefore(start)) return;
         _createdRange = DateTimeRange(start: start, end: end);
         _createdMode = _CreatedMode.range;
         _createdLastDays = null;
@@ -608,39 +636,14 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
           _createdMode = _CreatedMode.lastDays;
           _createdLastDays = estimated;
           _lastDaysController.text = estimated.toString();
-        } else {
-          hasUnknown = true;
         }
-      } else if (startSec != null || endSec != null) {
-        hasUnknown = true;
       }
     }
 
     final visibility = _parseVisibility(filter);
     if (visibility != null) {
       _visibilityMode = visibility;
-    } else if (RegExp(r'\bvisibility\b').hasMatch(filter)) {
-      hasUnknown = true;
     }
-
-    final unsupportedFields = [
-      'content',
-      'has_task_list',
-      'has_link',
-      'has_code',
-      'has_incomplete_tasks',
-      'pinned',
-      'updated_ts',
-      'tags',
-      'creator_id',
-    ];
-    if (unsupportedFields.any(
-      (field) => RegExp(r'\b$field\b').hasMatch(filter),
-    )) {
-      hasUnknown = true;
-    }
-
-    _hasUnsupportedFilter = hasUnknown;
   }
 
   int? _extractTimestamp(String filter, String pattern) {

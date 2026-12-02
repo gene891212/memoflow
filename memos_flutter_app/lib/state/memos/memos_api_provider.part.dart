@@ -7,6 +7,9 @@ final memosApiProvider = Provider<MemosApi>((ref) {
   if (authContext == null) {
     throw StateError('Not authenticated');
   }
+  if (ref.watch(currentAccountApiRoutingBlockedProvider)) {
+    throw const FormatException('Account API version requires validation.');
+  }
   final account = ref.read(appSessionProvider).valueOrNull?.currentAccount;
   if (account == null) {
     throw StateError('Not authenticated');
@@ -32,5 +35,7 @@ final memosApiProvider = Provider<MemosApi>((ref) {
     logBuffer: logBuffer,
     breadcrumbStore: breadcrumbStore,
     logManager: logManager,
+  )..guardSessionRequests(
+    () => sessionController.isAccountApiRouteCurrent(account, parsedVersion),
   );
 });

@@ -15,7 +15,10 @@ const String kMemosLiveRefreshContentType = 'text/event-stream';
 
 bool supportsMemosLiveRefresh(MemoApiVersion version) {
   return switch (version) {
-    MemoApiVersion.v027 || MemoApiVersion.v028 || MemoApiVersion.v029 => true,
+    MemoApiVersion.v027 ||
+    MemoApiVersion.v028 ||
+    MemoApiVersion.v029 ||
+    MemoApiVersion.v030 => true,
     MemoApiVersion.v021 ||
     MemoApiVersion.v022 ||
     MemoApiVersion.v023 ||
@@ -158,8 +161,10 @@ class MemosLiveRefreshApi implements MemosLiveRefreshEventSource {
     LogManager? logManager,
     Dio? dio,
     MemosLiveRefreshSseParser parser = const MemosLiveRefreshSseParser(),
+    bool Function()? isRouteCurrent,
   }) : _version = version,
        _personalAccessToken = personalAccessToken,
+       _isRouteCurrent = isRouteCurrent,
        _parser = parser,
        _dio =
            dio ??
@@ -187,6 +192,7 @@ class MemosLiveRefreshApi implements MemosLiveRefreshEventSource {
 
   final MemoApiVersion _version;
   final String _personalAccessToken;
+  final bool Function()? _isRouteCurrent;
   final MemosLiveRefreshSseParser _parser;
   final Dio _dio;
 
@@ -204,6 +210,7 @@ class MemosLiveRefreshApi implements MemosLiveRefreshEventSource {
   Stream<MemosLiveRefreshEvent> _watchEvents({
     void Function()? onConnected,
   }) async* {
+    if (_isRouteCurrent?.call() == false) return;
     final response = await _dio.get<ResponseBody>(
       kMemosLiveRefreshSsePath,
       options: Options(

@@ -11,6 +11,7 @@ import 'memo_api_026.dart';
 import 'memo_api_027.dart';
 import 'memo_api_028.dart';
 import 'memo_api_029.dart';
+import 'memo_api_030.dart';
 import 'memo_api_version.dart';
 import 'memos_api.dart';
 import 'password_sign_in_api.dart';
@@ -82,6 +83,13 @@ class MemoApiFacade {
         logManager: logManager,
       ),
       MemoApiVersion.v029 => MemoApi029.unauthenticated(
+        baseUrl,
+        logStore: logStore,
+        logBuffer: logBuffer,
+        breadcrumbStore: breadcrumbStore,
+        logManager: logManager,
+      ),
+      MemoApiVersion.v030 => MemoApi030.unauthenticated(
         baseUrl,
         logStore: logStore,
         logBuffer: logBuffer,
@@ -166,6 +174,14 @@ class MemoApiFacade {
         logManager: logManager,
       ),
       MemoApiVersion.v029 => MemoApi029.authenticated(
+        baseUrl: baseUrl,
+        personalAccessToken: personalAccessToken,
+        logStore: logStore,
+        logBuffer: logBuffer,
+        breadcrumbStore: breadcrumbStore,
+        logManager: logManager,
+      ),
+      MemoApiVersion.v030 => MemoApi030.authenticated(
         baseUrl: baseUrl,
         personalAccessToken: personalAccessToken,
         logStore: logStore,
@@ -258,6 +274,14 @@ class MemoApiFacade {
         breadcrumbStore: breadcrumbStore,
         logManager: logManager,
       ),
+      MemoApiVersion.v030 => MemoApi030.sessionAuthenticated(
+        baseUrl: baseUrl,
+        sessionCookie: sessionCookie,
+        logStore: logStore,
+        logBuffer: logBuffer,
+        breadcrumbStore: breadcrumbStore,
+        logManager: logManager,
+      ),
     };
   }
 
@@ -309,6 +333,11 @@ class MemoApiFacade {
         password: password,
       ),
       MemoApiVersion.v029 => MemoApi029.passwordSignIn(
+        baseUrl: baseUrl,
+        username: username,
+        password: password,
+      ),
+      MemoApiVersion.v030 => MemoApi030.passwordSignIn(
         baseUrl: baseUrl,
         username: username,
         password: password,

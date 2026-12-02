@@ -28,13 +28,17 @@ void main() {
             visibility: 'PRIVATE',
             createTime: DateTime.utc(2026, 3, 13, 18, 0),
             displayTime: DateTime.utc(2026, 3, 13, 18, 0),
-            attachmentNames: const <String>['resources/201'],
-            relations: const <Map<String, dynamic>>[
-              {
-                'relatedMemo': {'name': 'memos/102'},
-                'type': 'REFERENCE',
-              },
-            ],
+            attachmentNames: version == MemoApiVersion.v030
+                ? const []
+                : const <String>['resources/201'],
+            relations: version == MemoApiVersion.v030
+                ? const []
+                : const <Map<String, dynamic>>[
+                    {
+                      'relatedMemo': {'name': 'memos/102'},
+                      'type': 'REFERENCE',
+                    },
+                  ],
           );
           expect(created.uid, '101');
 
@@ -54,6 +58,15 @@ void main() {
           } else {
             expect(capturedRequest.path, '/api/v1/memos');
             expect(capturedRequest.queryParameters['memoId'], '101');
+            if (version == MemoApiVersion.v030) {
+              expect(jsonBody['content'], 'created memo content');
+              expect(jsonBody['visibility'], 'PRIVATE');
+              expect(jsonBody['createTime'], '2026-03-13T18:00:00.000Z');
+              expect(jsonBody.containsKey('displayTime'), isFalse);
+              expect(jsonBody.containsKey('attachments'), isFalse);
+              expect(jsonBody.containsKey('relations'), isFalse);
+              return;
+            }
 
             if (version == MemoApiVersion.v022) {
               expect(jsonBody.containsKey('resources'), isFalse);

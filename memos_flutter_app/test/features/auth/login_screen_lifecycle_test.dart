@@ -76,6 +76,9 @@ class _TestSessionController extends AppSessionController {
   _TestSessionController({
     this.passwordCompleter,
     this.passwordError,
+    this.detectedVersion = '0.29.0',
+    this.afterRejectedProbeError,
+    Account? existingAccount,
     List<Object>? passwordErrors,
     List<Object>? passwordStateErrors,
   }) : _passwordErrors = List<Object>.from(passwordErrors ?? const []),
@@ -83,17 +86,75 @@ class _TestSessionController extends AppSessionController {
          passwordStateErrors ?? const [],
        ),
        super(
-         const AsyncValue.data(AppSessionState(accounts: [], currentKey: null)),
+         AsyncValue.data(
+           AppSessionState(
+             accounts: [if (existingAccount != null) existingAccount],
+             currentKey: existingAccount?.key,
+           ),
+         ),
        );
 
   final Completer<void>? passwordCompleter;
   final Object? passwordError;
+  final Object? afterRejectedProbeError;
+  final String detectedVersion;
   final List<Object> _passwordErrors;
   final List<Object> _passwordStateErrors;
   int addPasswordCalls = 0;
   int addPatCalls = 0;
   Uri? lastPasswordBaseUrl;
+  String? lastPasswordVersionOverride;
   Uri? lastPatBaseUrl;
+
+  @override
+  Future<bool> connectAccount({
+    required Uri baseUrl,
+    required String? serverVersionOverride,
+    ({String username, String password})? passwordCredentials,
+    String? personalAccessToken,
+    required Future<bool> Function(Account, InstanceProfile) beforePublish,
+  }) async {
+    final previous = state;
+    if (passwordCredentials != null) {
+      addPasswordCalls += 1;
+      lastPasswordBaseUrl = baseUrl;
+      lastPasswordVersionOverride = serverVersionOverride;
+      if (passwordCompleter != null) await passwordCompleter!.future;
+      if (_passwordErrors.isNotEmpty) throw _passwordErrors.removeAt(0);
+      if (_passwordStateErrors.isNotEmpty) {
+        state = AsyncValue.error(
+          _passwordStateErrors.removeAt(0),
+          StackTrace.empty,
+        );
+        return false;
+      }
+      if (passwordError != null) throw passwordError!;
+    }
+    final account = _buildAccount(
+      baseUrl: baseUrl,
+      username: passwordCredentials?.username ?? 'token-user',
+      token: personalAccessToken ?? 'token',
+      serverVersionOverride: serverVersionOverride,
+    );
+    if (!await beforePublish(account, account.instanceProfile)) {
+      final error = afterRejectedProbeError;
+      state = error == null
+          ? previous
+          : AsyncValue<AppSessionState>.error(
+              error,
+              StackTrace.empty,
+            ).copyWithPrevious(previous);
+      return false;
+    }
+    if (passwordCredentials == null) {
+      addPatCalls += 1;
+      lastPatBaseUrl = baseUrl;
+    }
+    state = AsyncValue.data(
+      AppSessionState(accounts: [account], currentKey: account.key),
+    );
+    return true;
+  }
 
   Account _buildAccount({
     required Uri baseUrl,
@@ -112,7 +173,12 @@ class _TestSessionController extends AppSessionController {
         avatarUrl: '',
         description: '',
       ),
-      instanceProfile: const InstanceProfile.empty(),
+      instanceProfile: InstanceProfile(
+        version: detectedVersion,
+        mode: '',
+        instanceUrl: '',
+        owner: '',
+      ),
       serverVersionOverride: serverVersionOverride,
     );
   }
@@ -147,6 +213,7 @@ class _TestSessionController extends AppSessionController {
   }) async {
     addPasswordCalls += 1;
     lastPasswordBaseUrl = baseUrl;
+    lastPasswordVersionOverride = serverVersionOverride;
     final completer = passwordCompleter;
     if (completer != null) {
       await completer.future;
@@ -225,6 +292,8 @@ class _FakeLoginController extends LoginController {
 
   final Completer<LoginProbeReport>? probeCompleter;
   int probeCalls = 0;
+  String? lastProbeVersion;
+  bool? loginReadsValidated;
   int cleanupCalls = 0;
 
   @override
@@ -233,8 +302,12 @@ class _FakeLoginController extends LoginController {
     required String personalAccessToken,
     required LoginApiVersion version,
     required String probeMemoNotice,
+    InstanceProfile? discoveredProfile,
+    bool v030LoginReadsValidated = false,
   }) async {
     probeCalls += 1;
+    lastProbeVersion = version.versionString;
+    loginReadsValidated = v030LoginReadsValidated;
     final completer = probeCompleter;
     if (completer != null) {
       return completer.future;
@@ -269,6 +342,117 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
+  testWidgets('probe cleanup diagnostics survive a secondary session error', (
+    tester,
+  ) async {
+    prepareViewport(tester);
+    final existing = Account(
+      key: 'users/1',
+      baseUrl: Uri.parse('https://example.com'),
+      personalAccessToken: 'old-fixture-pat',
+      user: const User(
+        name: 'users/1',
+        username: 'fixture-user',
+        displayName: '',
+        avatarUrl: '',
+        description: '',
+      ),
+      instanceProfile: const InstanceProfile(
+        version: '0.30.0',
+        mode: '',
+        instanceUrl: '',
+        owner: '',
+      ),
+      serverVersionOverride: '0.30.0',
+    );
+    final session = _TestSessionController(
+      existingAccount: existing,
+      detectedVersion: '0.30.0',
+      afterRejectedProbeError: const FormatException('fixture storage error'),
+    );
+    final probe = Completer<LoginProbeReport>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSessionProvider.overrideWith((ref) => session),
+          loginControllerProvider.overrideWith(
+            (ref) => _FakeLoginController(ref, probeCompleter: probe),
+          ),
+        ],
+        child: _LoginTestHost(observer: _RecordingNavigatorObserver()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(LoginScreen));
+    final container = ProviderScope.containerOf(context);
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'example.com');
+    await tester.enterText(fields.at(1), 'fixture-user');
+    await tester.enterText(fields.at(2), 'fixture-password');
+    await tester.tap(connectButtonFinder(context));
+    await tester.pump();
+    expect(
+      container.read(appSessionProvider).valueOrNull?.currentAccount,
+      same(existing),
+    );
+
+    probe.complete(
+      const LoginProbeReport(
+        passed: false,
+        diagnostics: 'fixture probe cleanup failure',
+        cleanup: LoginProbeCleanup(hasPending: false),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('fixture probe cleanup failure'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('fixture storage error'), findsOneWidget);
+    expect(
+      container.read(appSessionProvider).valueOrNull?.currentAccount,
+      same(existing),
+    );
+  });
+
+  for (final version in ['0.30.0', '0.23.0']) {
+    testWidgets('Auto password login preserves the $version diagnostic gate', (
+      tester,
+    ) async {
+      prepareViewport(tester);
+      final session = _TestSessionController(detectedVersion: version);
+      late _FakeLoginController login;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appSessionProvider.overrideWith((ref) => session),
+            loginControllerProvider.overrideWith(
+              (ref) => login = _FakeLoginController(ref),
+            ),
+          ],
+          child: _LoginTestHost(observer: _RecordingNavigatorObserver()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(LoginScreen));
+      expect(find.text(context.t.strings.common.auto), findsOneWidget);
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'example.com');
+      await tester.enterText(fields.at(1), 'fixture-user');
+      await tester.enterText(fields.at(2), 'fixture-password');
+      await tester.tap(connectButtonFinder(context));
+      await tester.pumpAndSettle();
+      expect(session.addPasswordCalls, 1);
+      expect(session.lastPasswordVersionOverride, isNull);
+      if (version == '0.30.0') {
+        expect(login.lastProbeVersion, '0.30.0');
+        expect(login.loginReadsValidated, isTrue);
+      } else {
+        expect(login.probeCalls, 0);
+      }
+    });
   }
 
   testWidgets(

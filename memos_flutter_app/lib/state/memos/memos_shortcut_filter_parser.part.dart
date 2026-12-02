@@ -9,6 +9,8 @@ enum _FilterTokenType {
   eq,
   gte,
   lte,
+  gt,
+  lt,
   inOp,
   lParen,
   rParen,
@@ -60,6 +62,16 @@ List<_FilterToken> _tokenizeShortcutFilter(String input) {
       continue;
     }
     switch (ch) {
+      case '>':
+      case '<':
+        tokens.add(
+          _FilterToken(
+            ch == '>' ? _FilterTokenType.gt : _FilterTokenType.lt,
+            ch,
+          ),
+        );
+        i++;
+        continue;
       case '(':
         tokens.add(const _FilterToken(_FilterTokenType.lParen, '('));
         i++;
@@ -107,8 +119,10 @@ List<_FilterToken> _tokenizeShortcutFilter(String input) {
         continue;
     }
 
-    if (_isDigit(ch)) {
+    if (_isDigit(ch) ||
+        (ch == '-' && i + 1 < input.length && _isDigit(input[i + 1]))) {
       final start = i;
+      if (ch == '-') i++;
       while (i < input.length && _isDigit(input[i])) {
         i++;
       }
@@ -232,17 +246,23 @@ class _ShortcutFilterParser {
       case 'created_ts':
       case 'updated_ts':
         final isCreated = ident.lexeme == 'created_ts';
-        if (_match(_FilterTokenType.gte)) {
-          final value = _consumeNumber();
-          if (value == null) return null;
-          return (memo) => _timestampForMemo(memo, isCreated) >= value;
-        }
-        if (_match(_FilterTokenType.lte)) {
-          final value = _consumeNumber();
-          if (value == null) return null;
-          return (memo) => _timestampForMemo(memo, isCreated) <= value;
-        }
-        return null;
+        if (isAtEnd) return null;
+        final op = _advance().type;
+        final value = _consumeNumber();
+        if (value == null) return null;
+        return switch (op) {
+          _FilterTokenType.gte =>
+            (memo) => _timestampForMemo(memo, isCreated) >= value,
+          _FilterTokenType.lte =>
+            (memo) => _timestampForMemo(memo, isCreated) <= value,
+          _FilterTokenType.gt =>
+            (memo) => _timestampForMemo(memo, isCreated) > value,
+          _FilterTokenType.lt =>
+            (memo) => _timestampForMemo(memo, isCreated) < value,
+          _FilterTokenType.eq =>
+            (memo) => _timestampForMemo(memo, isCreated) == value,
+          _ => null,
+        };
       case 'content':
         if (!_match(_FilterTokenType.dot)) return null;
         final method = _consume(_FilterTokenType.identifier);
@@ -343,7 +363,7 @@ String _normalizeFilterTag(String raw) {
 
 String _normalizeShortcutFilterForLocal(String raw) {
   final nowSec = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
-  return raw.replaceAllMapped(
+  return memoTimestampFilterForLocal(raw, nowSec: nowSec).replaceAllMapped(
     RegExp(r'(created_ts|updated_ts)\s*>=\s*now\(\)\s*-\s*(\d+)'),
     (match) {
       final field = match.group(1) ?? '';

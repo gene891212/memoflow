@@ -20,6 +20,8 @@ class LoginController {
     required String personalAccessToken,
     required LoginApiVersion version,
     required String probeMemoNotice,
+    InstanceProfile? discoveredProfile,
+    bool v030LoginReadsValidated = false,
   }) async {
     final report = await const MemoApiProbeService().probeSingle(
       baseUrl: baseUrl,
@@ -27,6 +29,8 @@ class LoginController {
       version: version._value,
       probeMemoNotice: probeMemoNotice,
       deferCleanup: true,
+      discoveredProfile: discoveredProfile,
+      v030LoginReadsValidated: v030LoginReadsValidated,
     );
     final diagnostics = report.passed
         ? ''
@@ -107,7 +111,8 @@ class LoginController {
       MemoApiVersion.v026 ||
       MemoApiVersion.v027 ||
       MemoApiVersion.v028 ||
-      MemoApiVersion.v029 => true,
+      MemoApiVersion.v029 ||
+      MemoApiVersion.v030 => true,
       MemoApiVersion.v021 ||
       MemoApiVersion.v022 ||
       MemoApiVersion.v023 ||

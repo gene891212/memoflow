@@ -39,6 +39,51 @@ void main() {
   });
 
   test(
+    '0.30.0 sync follows pagination and only imports the current user’s memos',
+    () async {
+      final server = await _RemoteSyncTagCompatibilityServer.start(
+        pageOneAtATime: true,
+        memos: [
+          for (final (uid, creator) in [
+            ('other-memo', 'users/other'),
+            ('owned-memo', 'users/demo'),
+          ])
+            {
+              'name': 'memos/$uid',
+              'creator': creator,
+              'content': 'fixture $uid',
+              'visibility': creator == 'users/demo' ? 'PRIVATE' : 'PUBLIC',
+              'state': 'NORMAL',
+              'createTime': '2024-01-01T00:00:00Z',
+              'updateTime': '2024-01-01T00:01:00Z',
+            },
+        ],
+      );
+      final dbName = uniqueDbName('remote_sync_v030_text');
+      final db = AppDatabase(dbName: dbName);
+      addTearDown(() async {
+        await db.close();
+        await server.close();
+        await deleteTestDatabase(dbName);
+      });
+      await _runTagCompatibilitySync(
+        server: server,
+        db: db,
+        version: MemoApiVersion.v030,
+      );
+      expect(
+        server.listRequests,
+        containsAllInOrder([('NORMAL', ''), ('NORMAL', 'fixture-page-2')]),
+      );
+      expect(server.listRequests.map((r) => r.$1), contains('ARCHIVED'));
+      final memo = await db.getMemoByUid('owned-memo');
+      expect(memo?['content'], 'fixture owned-memo');
+      expect(memo?['sync_state'], 0);
+      expect(await db.getMemoByUid('other-memo'), isNull);
+    },
+  );
+
+  test(
     'RemoteSyncController persists v0.27 backend-compatible tags into local tag tables',
     () async {
       const memoUid = 'remote-tags-1';
@@ -1618,11 +1663,12 @@ void main() {
 Future<void> _runTagCompatibilitySync({
   required _RemoteSyncTagCompatibilityServer server,
   required AppDatabase db,
+  MemoApiVersion version = MemoApiVersion.v027,
 }) async {
   final api = MemoApiFacade.authenticated(
     baseUrl: server.baseUrl,
     personalAccessToken: 'test-pat',
-    version: MemoApiVersion.v027,
+    version: version,
   );
   final controller = RemoteSyncController(
     db: db,
@@ -1704,19 +1750,30 @@ Future<void> _expectNoLocalTag(
 }
 
 class _RemoteSyncTagCompatibilityServer {
-  _RemoteSyncTagCompatibilityServer._(this._server, {required this.memos});
+  _RemoteSyncTagCompatibilityServer._(
+    this._server, {
+    required this.memos,
+    required this.pageOneAtATime,
+  });
 
   final HttpServer _server;
   final List<Map<String, Object?>> memos;
+  final bool pageOneAtATime;
+  final listRequests = <(String, String)>[];
 
   Uri get baseUrl =>
       Uri.parse('http://${_server.address.host}:${_server.port}/');
 
   static Future<_RemoteSyncTagCompatibilityServer> start({
     required List<Map<String, Object?>> memos,
+    bool pageOneAtATime = false,
   }) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final harness = _RemoteSyncTagCompatibilityServer._(server, memos: memos);
+    final harness = _RemoteSyncTagCompatibilityServer._(
+      server,
+      memos: memos,
+      pageOneAtATime: pageOneAtATime,
+    );
     server.listen(harness._handle);
     return harness;
   }
@@ -1741,9 +1798,19 @@ class _RemoteSyncTagCompatibilityServer {
       final state = (request.uri.queryParameters['state'] ?? 'NORMAL')
           .trim()
           .toUpperCase();
+      final pageToken = request.uri.queryParameters['pageToken'] ?? '';
+      listRequests.add((state, pageToken));
+      final firstPage =
+          pageOneAtATime && pageToken.isEmpty && state == 'NORMAL';
       await _writeJson(request.response, <String, Object?>{
-        'memos': state == 'ARCHIVED' ? const <Object>[] : memos,
-        'nextPageToken': '',
+        'memos': state == 'ARCHIVED'
+            ? const <Object>[]
+            : !pageOneAtATime
+            ? memos
+            : firstPage
+            ? memos.take(1).toList()
+            : memos.skip(1).toList(),
+        'nextPageToken': firstPage ? 'fixture-page-2' : '',
       });
       return;
     }

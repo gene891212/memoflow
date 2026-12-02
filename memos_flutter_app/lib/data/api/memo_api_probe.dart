@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../models/instance_profile.dart';
+import 'memo_api_discovery.dart';
 import 'memo_api_facade.dart';
 import 'memo_api_version.dart';
 
@@ -84,13 +86,16 @@ class MemoApiProbeService {
     List<MemoApiVersion> versions = kMemoApiVersionsProbeOrder,
   }) async {
     final reports = <MemoApiVersionProbeReport>[];
+    if (versions.isEmpty) return MemoApiProbeSummary(reports: reports);
+    final discovery = discoverMemoApiProfile(baseUrl);
     for (final version in versions) {
       reports.add(
-        await probeSingle(
+        await _probeSingle(
           baseUrl: baseUrl,
           personalAccessToken: personalAccessToken,
           version: version,
           probeMemoNotice: probeMemoNotice,
+          discovery: discovery,
         ),
       );
     }
@@ -103,6 +108,28 @@ class MemoApiProbeService {
     required MemoApiVersion version,
     required String probeMemoNotice,
     bool deferCleanup = false,
+    InstanceProfile? discoveredProfile,
+    bool v030LoginReadsValidated = false,
+  }) => _probeSingle(
+    baseUrl: baseUrl,
+    personalAccessToken: personalAccessToken,
+    version: version,
+    probeMemoNotice: probeMemoNotice,
+    deferCleanup: deferCleanup,
+    v030LoginReadsValidated: v030LoginReadsValidated,
+    discovery: discoveredProfile == null
+        ? discoverMemoApiProfile(baseUrl)
+        : Future.value(discoveredProfile),
+  );
+
+  Future<MemoApiVersionProbeReport> _probeSingle({
+    required Uri baseUrl,
+    required String personalAccessToken,
+    required MemoApiVersion version,
+    required String probeMemoNotice,
+    required Future<InstanceProfile> discovery,
+    bool deferCleanup = false,
+    bool v030LoginReadsValidated = false,
   }) async {
     final api = MemoApiFacade.authenticated(
       baseUrl: baseUrl,
@@ -125,30 +152,56 @@ class MemoApiProbeService {
     final updateContent = normalizedProbeMemoNotice.isEmpty
         ? '$contentPrefix update'
         : '$contentPrefix update\n$normalizedProbeMemoNotice';
+    final plainTextOnly = version == MemoApiVersion.v030;
+
+    Future<void> deleteProbeMemo(String memoUid) => _runStep(
+      failures: failures,
+      version: version,
+      step: 'delete_memo',
+      endpointHint: _endpointHint(version: version, step: 'delete_memo'),
+      action: () async {
+        await api.deleteMemo(memoUid: memoUid, force: forceDeleteMemo);
+        createdMemoUid = null;
+      },
+    );
 
     try {
       await _runStep(
         failures: failures,
         version: version,
-        step: 'current_user',
-        endpointHint: _endpointHint(version: version, step: 'current_user'),
+        step: 'discover_version',
+        endpointHint: 'api/v1/instance/profile or api/v1/status',
         action: () async {
-          await api.getCurrentUser();
+          resolveDiscoveredMemoApiVersion(
+            await discovery,
+            selectedVersion: version,
+          );
         },
       );
+      if (!(plainTextOnly && v030LoginReadsValidated)) {
+        await _runStep(
+          failures: failures,
+          version: version,
+          step: 'current_user',
+          endpointHint: _endpointHint(version: version, step: 'current_user'),
+          action: () async {
+            await api.getCurrentUser();
+          },
+        );
 
-      await _runStep(
-        failures: failures,
-        version: version,
-        step: 'list_memos_normal',
-        endpointHint: _endpointHint(
+        await _runStep(
+          failures: failures,
           version: version,
           step: 'list_memos_normal',
-        ),
-        action: () async {
-          await api.listMemos(pageSize: 1, state: 'NORMAL');
-        },
-      );
+          endpointHint: _endpointHint(
+            version: version,
+            step: 'list_memos_normal',
+          ),
+          action: () async {
+            await api.listMemos(pageSize: 1, state: 'NORMAL');
+          },
+        );
+      }
 
       await _runStep(
         failures: failures,
@@ -193,65 +246,102 @@ class MemoApiProbeService {
         },
       );
 
-      await _runStep(
-        failures: failures,
-        version: version,
-        step: 'archive_memo',
-        endpointHint: _endpointHint(version: version, step: 'archive_memo'),
-        action: () async {
-          await api.updateMemo(memoUid: memoUid, state: 'ARCHIVED');
-        },
-      );
+      if (plainTextOnly) {
+        await _runStep(
+          failures: failures,
+          version: version,
+          step: 'read_memo',
+          endpointHint: 'api/v1/memos/{uid}',
+          action: () async {
+            final memo = await api.getMemo(memoUid: memoUid);
+            if (memo.uid != memoUid || memo.content != updateContent) {
+              throw const FormatException(
+                'Memo readback did not match the update',
+              );
+            }
+          },
+        );
+      } else {
+        await _runStep(
+          failures: failures,
+          version: version,
+          step: 'archive_memo',
+          endpointHint: _endpointHint(version: version, step: 'archive_memo'),
+          action: () async {
+            await api.updateMemo(memoUid: memoUid, state: 'ARCHIVED');
+          },
+        );
 
-      await _runStep(
-        failures: failures,
-        version: version,
-        step: 'attachment_upload',
-        endpointHint: _endpointHint(
+        await _runStep(
+          failures: failures,
           version: version,
           step: 'attachment_upload',
-        ),
-        action: () async {
-          final attachment = await api.createAttachment(
-            attachmentId: 'probe-file-$seed',
-            filename: 'probe.txt',
-            mimeType: 'text/plain',
-            bytes: _probeFileBytes,
-          );
-          createdAttachmentName = attachment.name;
-          if (createdAttachmentName == null ||
-              createdAttachmentName!.trim().isEmpty) {
-            throw const FormatException(
-              'attachment_upload returned empty name',
+          endpointHint: _endpointHint(
+            version: version,
+            step: 'attachment_upload',
+          ),
+          action: () async {
+            final attachment = await api.createAttachment(
+              attachmentId: 'probe-file-$seed',
+              filename: 'probe.txt',
+              mimeType: 'text/plain',
+              bytes: _probeFileBytes,
             );
-          }
-        },
-      );
+            createdAttachmentName = attachment.name;
+            if (createdAttachmentName == null ||
+                createdAttachmentName!.trim().isEmpty) {
+              throw const FormatException(
+                'attachment_upload returned empty name',
+              );
+            }
+          },
+        );
 
-      final attachmentName = createdAttachmentName!;
-      await _runStep(
-        failures: failures,
-        version: version,
-        step: 'attachment_bind',
-        endpointHint: _endpointHint(version: version, step: 'attachment_bind'),
-        action: () async {
-          await api.setMemoAttachments(
-            memoUid: memoUid,
-            attachmentNames: <String>[attachmentName],
-          );
-        },
-      );
+        final attachmentName = createdAttachmentName!;
+        await _runStep(
+          failures: failures,
+          version: version,
+          step: 'attachment_bind',
+          endpointHint: _endpointHint(
+            version: version,
+            step: 'attachment_bind',
+          ),
+          action: () async {
+            await api.setMemoAttachments(
+              memoUid: memoUid,
+              attachmentNames: <String>[attachmentName],
+            );
+          },
+        );
 
-      await _runStep(
-        failures: failures,
-        version: version,
-        step: 'attachment_list',
-        endpointHint: _endpointHint(version: version, step: 'attachment_list'),
-        action: () async {
-          final expectedUid = _attachmentUidFromName(attachmentName);
-          if (version == MemoApiVersion.v021) {
-            final memo = await api.getMemo(memoUid: memoUid);
-            final exists = memo.attachments.any(
+        await _runStep(
+          failures: failures,
+          version: version,
+          step: 'attachment_list',
+          endpointHint: _endpointHint(
+            version: version,
+            step: 'attachment_list',
+          ),
+          action: () async {
+            final expectedUid = _attachmentUidFromName(attachmentName);
+            if (version == MemoApiVersion.v021) {
+              final memo = await api.getMemo(memoUid: memoUid);
+              final exists = memo.attachments.any(
+                (item) =>
+                    item.name == attachmentName ||
+                    item.uid == expectedUid ||
+                    _attachmentUidFromName(item.name) == expectedUid,
+              );
+              if (!exists) {
+                throw const FormatException(
+                  'attachment missing from memo response',
+                );
+              }
+              return;
+            }
+
+            final list = await api.listMemoAttachments(memoUid: memoUid);
+            final exists = list.any(
               (item) =>
                   item.name == attachmentName ||
                   item.uid == expectedUid ||
@@ -259,81 +349,66 @@ class MemoApiProbeService {
             );
             if (!exists) {
               throw const FormatException(
-                'attachment missing from memo response',
+                'attachment missing from list response',
               );
             }
-            return;
-          }
+          },
+        );
 
-          final list = await api.listMemoAttachments(memoUid: memoUid);
-          final exists = list.any(
-            (item) =>
-                item.name == attachmentName ||
-                item.uid == expectedUid ||
-                _attachmentUidFromName(item.name) == expectedUid,
-          );
-          if (!exists) {
-            throw const FormatException(
-              'attachment missing from list response',
-            );
-          }
-        },
-      );
-
-      await _runStep(
-        failures: failures,
-        version: version,
-        step: 'attachment_get',
-        endpointHint: _endpointHint(version: version, step: 'attachment_get'),
-        action: () async {
-          final uid = _attachmentUidFromName(attachmentName);
-          if (uid.isEmpty) {
-            throw const FormatException('attachment uid is empty');
-          }
-          await api.getAttachment(attachmentUid: uid);
-        },
-      );
-
-      await _runStep(
-        failures: failures,
-        version: version,
-        step: 'attachment_delete',
-        endpointHint: _endpointHint(
-          version: version,
-          step: 'attachment_delete',
-        ),
-        action: () async {
-          await api.deleteAttachment(attachmentName: attachmentName);
-          createdAttachmentName = null;
-        },
-      );
-
-      await _runStep(
-        failures: failures,
-        version: version,
-        step: 'explore',
-        endpointHint: _endpointHint(version: version, step: 'explore'),
-        action: () async {
-          await api.listExploreMemos(pageSize: 1, state: 'NORMAL');
-        },
-      );
-
-      if (!deferCleanup) {
         await _runStep(
           failures: failures,
           version: version,
-          step: 'delete_memo',
-          endpointHint: _endpointHint(version: version, step: 'delete_memo'),
+          step: 'attachment_get',
+          endpointHint: _endpointHint(version: version, step: 'attachment_get'),
           action: () async {
-            await api.deleteMemo(memoUid: memoUid, force: forceDeleteMemo);
-            createdMemoUid = null;
+            final uid = _attachmentUidFromName(attachmentName);
+            if (uid.isEmpty) {
+              throw const FormatException('attachment uid is empty');
+            }
+            await api.getAttachment(attachmentUid: uid);
+          },
+        );
+
+        await _runStep(
+          failures: failures,
+          version: version,
+          step: 'attachment_delete',
+          endpointHint: _endpointHint(
+            version: version,
+            step: 'attachment_delete',
+          ),
+          action: () async {
+            await api.deleteAttachment(attachmentName: attachmentName);
+            createdAttachmentName = null;
+          },
+        );
+
+        await _runStep(
+          failures: failures,
+          version: version,
+          step: 'explore',
+          endpointHint: _endpointHint(version: version, step: 'explore'),
+          action: () async {
+            await api.listExploreMemos(pageSize: 1, state: 'NORMAL');
           },
         );
       }
+      if (!plainTextOnly && !deferCleanup) await deleteProbeMemo(memoUid);
     } on _ProbeStop {
       // Stop at first failed required step.
     } finally {
-      if (deferCleanup) {
+      if (plainTextOnly) {
+        // The v0.30 probe needs no sync or attachment checks. Always delete
+        // its own memo before handing control back to the login flow.
+        final memoUid = _normalizeDeferredValue(createdMemoUid);
+        if (memoUid != null) {
+          try {
+            await deleteProbeMemo(memoUid);
+          } on _ProbeStop {
+            // The delete failure is already in the report.
+          }
+        }
+      } else if (deferCleanup) {
         deferredCleanup = MemoApiProbeDeferredCleanup(
           memoUid: _normalizeDeferredValue(createdMemoUid),
           attachmentName: _normalizeDeferredValue(createdAttachmentName),
@@ -446,7 +521,8 @@ class MemoApiProbeService {
           MemoApiVersion.v026 ||
           MemoApiVersion.v027 ||
           MemoApiVersion.v028 ||
-          MemoApiVersion.v029 => 'api/v1/auth/me',
+          MemoApiVersion.v029 ||
+          MemoApiVersion.v030 => 'api/v1/auth/me',
         };
       case 'list_memos_normal':
       case 'list_memos_archived':
@@ -468,7 +544,8 @@ class MemoApiProbeService {
           MemoApiVersion.v026 ||
           MemoApiVersion.v027 ||
           MemoApiVersion.v028 ||
-          MemoApiVersion.v029 => 'api/v1/attachments',
+          MemoApiVersion.v029 ||
+          MemoApiVersion.v030 => 'api/v1/attachments',
         };
       case 'attachment_bind':
       case 'attachment_list':
@@ -481,7 +558,8 @@ class MemoApiProbeService {
           MemoApiVersion.v026 ||
           MemoApiVersion.v027 ||
           MemoApiVersion.v028 ||
-          MemoApiVersion.v029 => 'api/v1/memos/{uid}/attachments',
+          MemoApiVersion.v029 ||
+          MemoApiVersion.v030 => 'api/v1/memos/{uid}/attachments',
         };
       case 'attachment_get':
       case 'attachment_delete':
@@ -494,7 +572,8 @@ class MemoApiProbeService {
           MemoApiVersion.v026 ||
           MemoApiVersion.v027 ||
           MemoApiVersion.v028 ||
-          MemoApiVersion.v029 => 'api/v1/attachments/{uid}',
+          MemoApiVersion.v029 ||
+          MemoApiVersion.v030 => 'api/v1/attachments/{uid}',
         };
       case 'explore':
         return version == MemoApiVersion.v021
@@ -511,7 +590,8 @@ class MemoApiProbeService {
       MemoApiVersion.v026 ||
       MemoApiVersion.v027 ||
       MemoApiVersion.v028 ||
-      MemoApiVersion.v029 => true,
+      MemoApiVersion.v029 ||
+      MemoApiVersion.v030 => true,
       MemoApiVersion.v021 ||
       MemoApiVersion.v022 ||
       MemoApiVersion.v023 ||
