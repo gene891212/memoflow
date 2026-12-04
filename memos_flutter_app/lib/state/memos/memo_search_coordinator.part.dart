@@ -435,17 +435,21 @@ class MemoSearchCoordinator {
     bool isMemoView = false,
     bool Function()? isCurrent,
   }) async {
-    final db = _ref.read(databaseProvider);
     final account = _ref.read(appSessionProvider).valueOrNull?.currentAccount;
     if (account == null) {
+      if (isMemoView) throw StateError('Memo View requires a server account');
       return const <LocalMemo>[];
     }
 
     final api = _ref.read(memosApiProvider);
     await api.ensureServerHintsLoaded();
     if (isCurrent?.call() == false) return const <LocalMemo>[];
+    if (isMemoView && !api.usesMemoViews) {
+      throw UnsupportedError('Memo Views are unavailable on this server');
+    }
+    final db = isMemoView ? null : _ref.read(databaseProvider);
     final creatorId = _parseUserId(account.user.name);
-    final parent = _buildShortcutParent(creatorId);
+    final parent = isMemoView ? null : _buildShortcutParent(creatorId);
     final pageSize = query.pageSize > 0 ? query.pageSize : 200;
     final advancedFilters = query.advancedFilters.normalized();
     const int? localCandidateLimit = null;
@@ -475,7 +479,7 @@ class MemoSearchCoordinator {
       for (final memo in memos) {
         final uid = memo.uid.trim();
         LocalMemo localMemo;
-        if (uid.isNotEmpty) {
+        if (db != null && uid.isNotEmpty) {
           final row = await db.getMemoByUid(uid);
           if (row != null) {
             localMemo = LocalMemo.fromDb(row);
@@ -495,9 +499,8 @@ class MemoSearchCoordinator {
         pageSize: pageSize,
       );
     } on DioException catch (e) {
-      // This saved View already failed the strict local parser. The legacy
-      // approximation must not turn a CEL rejection into unfiltered results.
-      if (isMemoView || !_shouldFallbackShortcutFilter(e)) rethrow;
+      // Saved Views never fall back to the legacy local approximation.
+      if (db == null || !_shouldFallbackShortcutFilter(e)) rethrow;
       final local = await _tryListShortcutMemosLocally(
         db: db,
         searchQuery: query.searchQuery,

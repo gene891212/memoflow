@@ -136,9 +136,7 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
               .valueOrNull
               ?.isNotEmpty ==
           true;
-      final hasSelection = visible.any(
-        (shortcut) => shortcut.selectionKey == selectedShortcutId,
-      );
+      final hasSelection = selectedShortcutId != null;
       void addShortcutRows(List<Shortcut> shortcuts) {
         for (var index = 0; index < shortcuts.length; index++) {
           final shortcut = shortcuts[index];

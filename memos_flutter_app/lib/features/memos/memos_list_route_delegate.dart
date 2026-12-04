@@ -15,6 +15,7 @@ import '../../core/drawer_navigation.dart';
 import '../../core/platform_layout.dart';
 import '../../core/windows_adaptive_surface.dart';
 import '../../core/top_toast.dart';
+import '../../data/models/shortcut.dart';
 import '../../data/repositories/scene_micro_guide_repository.dart';
 import '../../platform/platform_route.dart';
 import '../../platform/widgets/platform_action_sheet.dart';
@@ -171,7 +172,8 @@ class MemosListRouteDelegate extends ChangeNotifier {
     required bool Function() showDrawer,
     required DateTime? Function() dayFilter,
     required String? Function() selectedShortcutIdResolver,
-    required void Function(String? shortcutId) selectShortcutId,
+    required void Function(String? shortcutId, {Shortcut? created})
+    selectShortcutId,
     required void Function(SceneMicroGuideId id) markSceneGuideSeen,
     HomeEmbeddedNavigationHost? embeddedNavigationHost,
     MemosListRouteDesktopAdapter? desktopAdapter,
@@ -240,7 +242,8 @@ class MemosListRouteDelegate extends ChangeNotifier {
   final bool Function() _showDrawer;
   final DateTime? Function() _dayFilter;
   final String? Function() _selectedShortcutIdResolver;
-  final void Function(String? shortcutId) _selectShortcutId;
+  final void Function(String? shortcutId, {Shortcut? created})
+  _selectShortcutId;
   final void Function(SceneMicroGuideId id) _markSceneGuideSeen;
   final HomeEmbeddedNavigationHost? _embeddedNavigationHost;
   final MemosListRouteDesktopAdapter _desktopAdapter;
@@ -573,7 +576,7 @@ class MemosListRouteDelegate extends ChangeNotifier {
       );
       return;
     }
-    final result = await openShortcutEditor(context, source: source);
+    final result = await openShortcutEditor(context, scope: source);
     if (!context.mounted ||
         result == null ||
         source != _read(shortcutSourceProvider)) {
@@ -585,7 +588,7 @@ class MemosListRouteDelegate extends ChangeNotifier {
       ).createShortcut(title: result.title, filter: result.filter);
       if (!context.mounted || source != _read(shortcutSourceProvider)) return;
       _invalidateShortcuts();
-      _selectShortcutId(created.selectionKey);
+      _selectShortcutId(created.selectionKey, created: created);
     } catch (error) {
       if (!context.mounted || source != _read(shortcutSourceProvider)) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -600,6 +603,7 @@ class MemosListRouteDelegate extends ChangeNotifier {
     final context = _context;
     final session = _read(appSessionProvider).valueOrNull;
     final accounts = session?.accounts ?? const [];
+    final scope = _read(shortcutScopeProvider);
     final source = _read(shortcutSourceProvider);
     final showShortcuts = _isAllMemos() && source != null;
     if (!showShortcuts && accounts.length < 2) return;
@@ -652,9 +656,9 @@ class MemosListRouteDelegate extends ChangeNotifier {
         ],
       ),
     );
-    if (!context.mounted || action == null) return;
-    if (action.type != MemosListTitleMenuActionType.openAccountSwitcher &&
-        source != _read(shortcutSourceProvider)) {
+    if (!context.mounted ||
+        action == null ||
+        scope != _read(shortcutScopeProvider)) {
       return;
     }
     switch (action.type) {

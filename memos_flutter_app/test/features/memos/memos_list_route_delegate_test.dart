@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,55 +19,78 @@ import 'package:memos_flutter_app/state/memos/memos_list_providers.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
 
 void main() {
-  testWidgets('title menu applies a new View by its canonical name', (
-    tester,
-  ) async {
-    LocaleSettings.setLocale(AppLocale.en);
-    final account = Account(
-      key: 'sample',
-      baseUrl: Uri.parse('https://example.invalid/sample'),
-      personalAccessToken: '',
-      user: const User(
-        name: 'users/demo',
-        username: 'demo',
-        displayName: '',
-        avatarUrl: '',
-        description: '',
-      ),
-      instanceProfile: const InstanceProfile(
-        version: '0.31.0',
-        mode: '',
-        instanceUrl: '',
-        owner: '',
-      ),
-    );
-    final container = ProviderContainer(
-      overrides: [
-        appSessionProvider.overrideWith((_) => _ShortcutSession(account)),
-        memosListControllerProvider.overrideWith(
-          (_) => _CreatedViewController(),
+  for (final stage in ['editor', 'response', 'same scope']) {
+    testWidgets('title menu create respects its scope: $stage', (tester) async {
+      LocaleSettings.setLocale(AppLocale.en);
+      final account = Account(
+        key: 'sample',
+        baseUrl: Uri.parse('https://example.invalid/sample'),
+        personalAccessToken: '',
+        user: const User(
+          name: 'users/demo',
+          username: 'demo',
+          displayName: '',
+          avatarUrl: '',
+          description: '',
         ),
-      ],
-    );
-    addTearDown(container.dispose);
-    final harness = await _pumpRouteDelegateHarness(
-      tester,
-      container: container,
-    );
-    String? selection;
-    final delegate = harness.buildDelegate(
-      read: container.read,
-      onSelect: (value) => selection = value,
-    );
-    final creating = delegate.createShortcutFromMenu();
-    await tester.pumpAndSettle();
-    Navigator.of(tester.element(find.byType(ShortcutEditorScreen))).pop(
-      const ShortcutEditorResult(title: 'Sample', filter: 'pinned == true'),
-    );
-    await tester.pumpAndSettle();
-    await creating;
-    expect(selection, 'users/demo/views/sample');
-  });
+        instanceProfile: const InstanceProfile(
+          version: '0.31.0',
+          mode: '',
+          instanceUrl: '',
+          owner: '',
+        ),
+      );
+      final session = _ShortcutSession(account);
+      final response = Completer<void>();
+      final controller = _CreatedViewController(response.future);
+      final container = ProviderContainer(
+        overrides: [
+          appSessionProvider.overrideWith((_) => session),
+          memosListControllerProvider.overrideWith((_) => controller),
+        ],
+      );
+      addTearDown(container.dispose);
+      final harness = await _pumpRouteDelegateHarness(
+        tester,
+        container: container,
+      );
+      String? selection;
+      final delegate = harness.buildDelegate(
+        read: container.read,
+        onSelect: (value) => selection = value,
+      );
+      final creating = delegate.createShortcutFromMenu();
+      await tester.pumpAndSettle();
+      if (stage == 'editor') {
+        session.visit('other-workspace');
+        session.visit(account.key);
+        await tester.pumpAndSettle();
+        expect(find.byType(ShortcutEditorScreen), findsNothing);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        await creating;
+        expect(controller.started, isFalse);
+        expect(selection, isNull);
+        return;
+      }
+      Navigator.of(tester.element(find.byType(ShortcutEditorScreen))).pop(
+        const ShortcutEditorResult(title: 'Sample', filter: 'pinned == true'),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.started, isTrue);
+      if (stage == 'response') {
+        session.visit('other-workspace');
+        session.visit(account.key);
+      }
+      response.complete();
+      await tester.pumpAndSettle();
+      await creating;
+      expect(
+        selection,
+        stage == 'same scope' ? 'users/demo/views/sample' : null,
+      );
+    });
+  }
 
   testWidgets('openSettings uses desktop settings window when supported', (
     tester,
@@ -526,7 +551,7 @@ class _RouteDelegateHarness {
       showDrawer: () => false,
       dayFilter: () => null,
       selectedShortcutIdResolver: () => null,
-      selectShortcutId: onSelect ?? (_) {},
+      selectShortcutId: (id, {created}) => onSelect?.call(id),
       markSceneGuideSeen: (_) {},
       desktopAdapter: desktopAdapter,
       openSettingsFallback: openSettingsFallback,
@@ -539,28 +564,43 @@ class _RouteDelegateHarness {
 }
 
 class _ShortcutSession extends AppSessionController {
-  _ShortcutSession(Account account)
+  _ShortcutSession(this.account)
     : super(
         AsyncData(
           AppSessionState(accounts: [account], currentKey: account.key),
         ),
       );
 
+  final Account account;
+
+  void visit(String key) {
+    state = AsyncData(AppSessionState(accounts: [account], currentKey: key));
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _CreatedViewController implements MemosListController {
+  _CreatedViewController(this.response);
+
+  final Future<void> response;
+  bool started = false;
+
   @override
   Future<Shortcut> createShortcut({
     required String title,
     required String filter,
-  }) async => Shortcut(
-    name: 'users/demo/views/sample',
-    id: '',
-    title: title,
-    filter: filter,
-  );
+  }) async {
+    started = true;
+    await response;
+    return Shortcut(
+      name: 'users/demo/views/sample',
+      id: '',
+      title: title,
+      filter: filter,
+    );
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

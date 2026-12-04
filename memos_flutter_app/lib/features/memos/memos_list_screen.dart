@@ -374,8 +374,10 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
   FocusNode get _searchFocusNode => _headerController.searchFocusNode;
   bool get _searching => _headerController.searching;
   ShortcutSource? _selectedShortcutSource;
+  Shortcut? _createdShortcut;
   String? get _selectedShortcutId =>
-      ref.read(shortcutSourceProvider) == _selectedShortcutSource
+      _selectedShortcutSource != null &&
+          ref.read(shortcutSourceProvider) == _selectedShortcutSource
       ? _headerController.selectedShortcutId
       : null;
   QuickSearchKind? get _selectedQuickSearchKind =>
@@ -1538,13 +1540,14 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       showDrawer: () => widget.showDrawer,
       dayFilter: () => widget.dayFilter,
       selectedShortcutIdResolver: () => _selectedShortcutId,
-      selectShortcutId: (shortcutId) {
+      selectShortcutId: (shortcutId, {created}) {
         final source = shortcutId == null
             ? null
             : ref.read(shortcutSourceProvider);
-        if (_selectedShortcutSource != source) {
-          setState(() => _selectedShortcutSource = source);
-        }
+        setState(() {
+          _selectedShortcutSource = source;
+          _createdShortcut = created;
+        });
         _headerController.selectShortcut(shortcutId);
       },
       markSceneGuideSeen: _markSceneGuideSeen,
@@ -3356,6 +3359,17 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     required AiSearchMemosQuery? aiSearchQuery,
   }) async {
     if (!mounted) return;
+    if (shortcutQuery?.isMemoView == true) {
+      if (shortcutQuery!.source != ref.read(shortcutSourceProvider)) return;
+      final provider = scopedShortcutMemosProvider(shortcutQuery);
+      try {
+        ref.invalidate(provider);
+        await ref.read(provider.future);
+      } catch (_) {
+        // The View timeline renders the error without retaining old rows.
+      }
+      return;
+    }
     final initialContext = context;
     final scanner = ref.read(localLibraryScannerProvider);
     final coordinator = ref.read(syncCoordinatorProvider.notifier);
@@ -3557,9 +3571,18 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     ref.listen(shortcutSourceProvider, (previous, next) {
       if (previous != next && _selectedShortcutSource != next) {
         _selectedShortcutSource = null;
+        _createdShortcut = null;
       }
     });
     final shortcuts = ref.watch(visibleShortcutsProvider);
+    final created = _createdShortcut;
+    final selection = _selectedShortcutId;
+    // A successful mutation is usable before the account's list refresh.
+    final waitingForCreatedShortcut =
+        created != null &&
+        created.selectionKey == selection &&
+        !shortcuts.any((shortcut) => shortcut.selectionKey == selection);
+    if (created != null && !waitingForCreatedShortcut) _createdShortcut = null;
     final mediaQuery = MediaQuery.of(context);
     final bottomInset = mediaQuery.padding.bottom;
     final screenWidth = mediaQuery.size.width;
@@ -3569,8 +3592,10 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       filterDay: filterDay,
       state: widget.state,
       pageSize: _pageSize,
-      shortcuts: shortcuts,
-      selectedShortcutId: _selectedShortcutId,
+      shortcuts: waitingForCreatedShortcut
+          ? [...shortcuts, created]
+          : shortcuts,
+      selectedShortcutId: selection,
       selectedQuickSearchKind: _selectedQuickSearchKind,
       aiSearchActive: _aiSearchActive,
       resolvedTag: _activeTagFilter,

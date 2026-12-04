@@ -15,6 +15,7 @@ void main() {
     final requests = <(String, String, Map<String, String>, Object?)>[];
     var view = <String, Object?>{};
     var reads = 0;
+    var includeCreatedFilter = true;
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
     server.listen((request) async {
@@ -44,7 +45,9 @@ void main() {
           'filter': raw,
           'icon': 'fixture-icon',
         };
-        result = view;
+        result = includeCreatedFilter
+            ? view
+            : (Map<String, Object?>.of(view)..remove('filter'));
       } else if (request.method == 'PATCH') {
         view.addAll(body!);
         result = view;
@@ -101,6 +104,13 @@ void main() {
     expect(view['icon'], 'fixture-icon');
     await api.deleteShortcut(userName: user, shortcut: renamed);
     expect(await api.listShortcuts(userName: user), isEmpty);
+    includeCreatedFilter = false;
+    final sparse = await api.createShortcut(
+      userName: user,
+      title: 'Recent',
+      filter: 'tag in ["Work"]',
+    );
+    expect(sparse.filter, '"Work" in tags');
     expect(requests.map((r) => '${r.$1} ${r.$2}'), [
       'GET $path',
       'GET $path',
@@ -110,6 +120,7 @@ void main() {
       'PATCH $path/recent',
       'DELETE $path/recent',
       'GET $path',
+      'POST $path',
     ]);
   });
 }

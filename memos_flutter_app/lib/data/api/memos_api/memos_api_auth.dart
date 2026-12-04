@@ -819,15 +819,20 @@ mixin _MemosApiAuth on _MemosApiBase {
     if (trimmedTitle.isEmpty) {
       throw ArgumentError('createShortcut requires title');
     }
+    final submittedFilter = _shortcutFilterForServer(filter);
     final response = await _dio.post(
       'api/v1/$parent/$_shortcutCollection',
-      data: <String, Object?>{
-        'title': trimmedTitle,
-        'filter': _shortcutFilterForServer(filter),
-      },
+      data: <String, Object?>{'title': trimmedTitle, 'filter': submittedFilter},
     );
     _shortcutsSupported = true;
-    return _decodeShortcut(_expectJsonMap(response.data));
+    final json = _expectJsonMap(response.data);
+    // If CreateMemoView omits the CEL, the submitted server predicate is
+    // already available. Never substitute the editor's local dialect.
+    return _decodeShortcut(
+      usesMemoViews && json['filter'] == null
+          ? {...json, 'filter': submittedFilter}
+          : json,
+    );
   }
 
   Future<Shortcut> updateShortcut({

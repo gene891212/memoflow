@@ -25,22 +25,21 @@ class ShortcutsSettingsScreen extends ConsumerStatefulWidget {
 
 class _ShortcutsSettingsScreenState
     extends ConsumerState<ShortcutsSettingsScreen> {
-  var _saving = false;
+  ShortcutSource? _savingScope;
 
-  Future<void> _openEditor(ShortcutSource? source, {Shortcut? shortcut}) async {
-    if (source != ref.read(shortcutSourceProvider)) return;
+  bool _isCurrent(ShortcutSource scope) =>
+      scope == ref.read(shortcutScopeProvider);
+
+  Future<void> _openEditor(ShortcutSource scope, {Shortcut? shortcut}) async {
+    if (!mounted || !_isCurrent(scope) || _savingScope == scope) return;
     final result = await openShortcutEditor(
       context,
-      source: source,
+      scope: scope,
       shortcut: shortcut,
     );
-    if (!mounted ||
-        result == null ||
-        source != ref.read(shortcutSourceProvider)) {
-      return;
-    }
+    if (!mounted || result == null || !_isCurrent(scope)) return;
     await _saveShortcut(
-      source: source,
+      scope: scope,
       shortcut: shortcut,
       title: result.title,
       filter: result.filter,
@@ -48,13 +47,14 @@ class _ShortcutsSettingsScreenState
   }
 
   Future<void> _saveShortcut({
-    required ShortcutSource? source,
+    required ShortcutSource scope,
     required Shortcut? shortcut,
     required String title,
     required String filter,
   }) async {
-    if (_saving) return;
-    setState(() => _saving = true);
+    if (!mounted || !_isCurrent(scope) || _savingScope == scope) return;
+    final source = ref.read(shortcutSourceProvider);
+    setState(() => _savingScope = scope);
     try {
       await ref
           .read(shortcutActionsProvider)
@@ -64,65 +64,67 @@ class _ShortcutsSettingsScreenState
             title: title,
             filter: filter,
           );
-      if (!mounted || source != ref.read(shortcutSourceProvider)) return;
+      if (!mounted || !_isCurrent(scope)) return;
       showTopToast(context, context.t.strings.legacy.msg_saved_2);
     } catch (e) {
-      if (!mounted || source != ref.read(shortcutSourceProvider)) return;
+      if (!mounted || !_isCurrent(scope)) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.t.strings.legacy.msg_save_failed_3(e: e)),
         ),
       );
     } finally {
-      if (mounted) {
-        setState(() => _saving = false);
+      if (mounted && _isCurrent(scope) && _savingScope == scope) {
+        setState(() => _savingScope = null);
       }
     }
   }
 
-  Future<void> _deleteShortcut(
-    ShortcutSource? source,
-    Shortcut shortcut,
-  ) async {
-    if (_saving || source != ref.read(shortcutSourceProvider)) return;
+  Future<void> _deleteShortcut(ShortcutSource scope, Shortcut shortcut) async {
+    if (!mounted || !_isCurrent(scope) || _savingScope == scope) return;
     final confirmed =
         await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: Text(context.t.strings.legacy.msg_delete_shortcut),
-            content: Text(
-              context.t.strings.legacy.msg_sure_want_delete_shortcut,
+          builder: (context) => Consumer(
+            builder: (context, ref, _) => AlertDialog(
+              title: Text(context.t.strings.legacy.msg_delete_shortcut),
+              content: Text(
+                context.t.strings.legacy.msg_sure_want_delete_shortcut,
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => context.safePop(false),
+                  child: Text(context.t.strings.legacy.msg_cancel_2),
+                ),
+                FilledButton(
+                  onPressed: ref.watch(shortcutScopeProvider) == scope
+                      ? () => context.safePop(true)
+                      : null,
+                  child: Text(context.t.strings.legacy.msg_delete),
+                ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => context.safePop(false),
-                child: Text(context.t.strings.legacy.msg_cancel_2),
-              ),
-              FilledButton(
-                onPressed: () => context.safePop(true),
-                child: Text(context.t.strings.legacy.msg_delete),
-              ),
-            ],
           ),
         ) ??
         false;
-    if (!mounted || !confirmed || source != ref.read(shortcutSourceProvider)) {
+    if (!mounted || !confirmed || !_isCurrent(scope) || _savingScope == scope) {
       return;
     }
 
-    setState(() => _saving = true);
+    final source = ref.read(shortcutSourceProvider);
+    setState(() => _savingScope = scope);
     try {
       await ref.read(shortcutActionsProvider).delete(shortcut, source: source);
     } catch (e) {
-      if (!mounted || source != ref.read(shortcutSourceProvider)) return;
+      if (!mounted || !_isCurrent(scope)) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.t.strings.legacy.msg_delete_failed(e: e)),
         ),
       );
     } finally {
-      if (mounted) {
-        setState(() => _saving = false);
+      if (mounted && _isCurrent(scope) && _savingScope == scope) {
+        setState(() => _savingScope = null);
       }
     }
   }
@@ -154,6 +156,7 @@ class _ShortcutsSettingsScreenState
     }
 
     final source = ref.watch(shortcutSourceProvider);
+    final scope = ref.watch(shortcutScopeProvider);
     final shortcutsAsync = ref.watch(shortcutsProvider(source));
     final visible = ref.watch(visibleShortcutsProvider);
     final deviceShortcuts =
@@ -165,11 +168,11 @@ class _ShortcutsSettingsScreenState
           showLocalLabel: shortcut.isLocal && deviceShortcuts.isNotEmpty,
           onEdit: () {
             maybeHaptic();
-            _openEditor(source, shortcut: shortcut);
+            _openEditor(scope, shortcut: shortcut);
           },
           onDelete: () {
             maybeHaptic();
-            _deleteShortcut(source, shortcut);
+            _deleteShortcut(scope, shortcut);
           },
         ),
     ];
@@ -180,11 +183,11 @@ class _ShortcutsSettingsScreenState
         IconButton(
           tooltip: tr.msg_add,
           icon: const Icon(Icons.add),
-          onPressed: _saving
+          onPressed: _savingScope == scope
               ? null
               : () {
                   maybeHaptic();
-                  _openEditor(source);
+                  _openEditor(scope);
                 },
         ),
       ],

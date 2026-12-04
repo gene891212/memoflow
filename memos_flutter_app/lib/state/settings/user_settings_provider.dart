@@ -39,33 +39,73 @@ final localShortcutsRepositoryProvider = Provider<LocalShortcutsRepository>((
   );
 });
 
-typedef ShortcutSource = ({
-  String workspaceKey,
-  String accountKey,
-  Uri endpoint,
-  String userName,
-  String version,
+typedef _ShortcutIdentity = ({
+  String? workspaceKey,
+  String? accountKey,
+  Uri? endpoint,
+  String? userName,
+  String? version,
   String? versionOverride,
+  bool? legacyOverride,
+  bool routingBlocked,
 });
 
+/// An identity token for one uninterrupted visit to a shortcut source.
+/// Returning to the same account and endpoint does not revive old work.
+class ShortcutSource {
+  ShortcutSource._(this._identity);
+
+  final _ShortcutIdentity _identity;
+  String get userName => _identity.userName!;
+}
+
+final shortcutScopeProvider =
+    NotifierProvider<_ShortcutSourceNotifier, ShortcutSource>(
+      _ShortcutSourceNotifier.new,
+    );
+
 final shortcutSourceProvider = Provider<ShortcutSource?>((ref) {
-  final session = ref.watch(appSessionProvider).asData?.value;
-  final account = session?.currentAccount;
-  final workspaceKey = session?.currentKey;
-  if (account == null ||
-      workspaceKey == null ||
-      ref.watch(currentAccountApiRoutingBlockedProvider)) {
-    return null;
-  }
-  return (
-    workspaceKey: workspaceKey,
-    accountKey: account.key,
-    endpoint: account.baseUrl.replace(userInfo: ''),
-    userName: account.user.name,
-    version: account.instanceProfile.version,
-    versionOverride: account.serverVersionOverride,
-  );
+  final scope = ref.watch(shortcutScopeProvider);
+  final identity = scope._identity;
+  return identity.accountKey != null &&
+          identity.workspaceKey != null &&
+          !identity.routingBlocked
+      ? scope
+      : null;
 });
+
+class _ShortcutSourceNotifier extends Notifier<ShortcutSource> {
+  @override
+  ShortcutSource build() {
+    // Listen to the session itself so even two changes in one frame count.
+    ref.listen(appSessionProvider, (_, next) => _update(next));
+    ref.listen(currentAccountApiRoutingBlockedProvider, (_, _) {
+      _update(ref.read(appSessionProvider));
+    });
+    return ShortcutSource._(_identity(ref.read(appSessionProvider)));
+  }
+
+  void _update(AsyncValue<AppSessionState> session) {
+    final identity = _identity(session);
+    if (state._identity == identity) return;
+    state = ShortcutSource._(identity);
+  }
+
+  _ShortcutIdentity _identity(AsyncValue<AppSessionState> value) {
+    final session = value.asData?.value;
+    final account = session?.currentAccount;
+    return (
+      workspaceKey: session?.currentKey,
+      accountKey: account?.key,
+      endpoint: account?.baseUrl.replace(userInfo: ''),
+      userName: account?.user.name,
+      version: account?.instanceProfile.version,
+      versionOverride: account?.serverVersionOverride,
+      legacyOverride: account?.useLegacyApiOverride,
+      routingBlocked: ref.read(currentAccountApiRoutingBlockedProvider),
+    );
+  }
+}
 
 // A previous async value may only be retained for the same source. Keep local
 // rows independent so a Views failure does not hide them.
@@ -145,7 +185,6 @@ class ShortcutActions {
               title: title,
               filter: filter,
             );
-      _ref.invalidate(localViewShortcutsProvider(active));
     } else {
       result = shortcut == null
           ? await api.createShortcut(
@@ -160,8 +199,11 @@ class ShortcutActions {
               filter: filter,
             );
     }
-    _ref.invalidate(shortcutsProvider(active));
     _requireCurrent(active);
+    if (_usesLocal(api, shortcut)) {
+      _ref.invalidate(localViewShortcutsProvider(active));
+    }
+    _ref.invalidate(shortcutsProvider(active));
     return result;
   }
 
@@ -176,9 +218,12 @@ class ShortcutActions {
     _requireCurrent(active);
     if (_usesLocal(api, shortcut)) {
       await local.delete(shortcut);
-      _ref.invalidate(localViewShortcutsProvider(active));
     } else {
       await api.deleteShortcut(userName: active.userName, shortcut: shortcut);
+    }
+    _requireCurrent(active);
+    if (_usesLocal(api, shortcut)) {
+      _ref.invalidate(localViewShortcutsProvider(active));
     }
     _ref.invalidate(shortcutsProvider(active));
   }

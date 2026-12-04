@@ -9,6 +9,7 @@ import 'package:memos_flutter_app/features/settings/shortcuts_settings_screen.da
 import 'package:memos_flutter_app/features/settings/settings_ui.dart';
 import 'package:memos_flutter_app/i18n/strings.g.dart';
 import 'package:memos_flutter_app/state/settings/user_settings_provider.dart';
+import 'package:memos_flutter_app/state/system/session_provider.dart';
 
 void main() {
   const device = Shortcut(
@@ -104,6 +105,36 @@ void main() {
     expect(selection?.type, MemosListTitleMenuActionType.clearShortcut);
   });
 
+  testWidgets('delete confirmation expires across workspace visits', (
+    tester,
+  ) async {
+    LocaleSettings.setLocale(AppLocale.en);
+    final session = _WorkspaceSession();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSessionProvider.overrideWith((ref) => session),
+          shortcutsProvider.overrideWith((ref, source) async => const [remote]),
+        ],
+        child: _testApp(const ShortcutsSettingsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+    FilledButton confirm() => tester.widget<FilledButton>(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(confirm().onPressed, isNotNull);
+    session.visit('workspace-b');
+    session.visit('workspace-a');
+    await tester.pumpAndSettle();
+    expect(confirm().onPressed, isNull);
+  });
+
   testWidgets('empty shortcuts list uses settings seams and opens editor', (
     tester,
   ) async {
@@ -129,6 +160,21 @@ void main() {
     expect(find.byType(ShortcutEditorScreen), findsOneWidget);
     expect(find.byType(SettingsPage), findsOneWidget);
   });
+}
+
+class _WorkspaceSession extends AppSessionController {
+  _WorkspaceSession()
+    : super(
+        const AsyncData(
+          AppSessionState(accounts: [], currentKey: 'workspace-a'),
+        ),
+      );
+  void visit(String key) {
+    state = AsyncData(AppSessionState(accounts: const [], currentKey: key));
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Widget _testApp(Widget home) => TranslationProvider(

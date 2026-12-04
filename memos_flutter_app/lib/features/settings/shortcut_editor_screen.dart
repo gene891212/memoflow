@@ -28,26 +28,30 @@ class ShortcutEditorResult {
 Future<ShortcutEditorResult?> openShortcutEditor(
   BuildContext context, {
   Shortcut? shortcut,
-  ShortcutSource? source,
+  ShortcutSource? scope,
 }) {
+  final openingScope =
+      scope ??
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(shortcutScopeProvider);
   final useTaskSurface = shouldUsePlatformSecondaryTaskSurface(context);
   final editor = ShortcutEditorScreen(
     shortcut: shortcut,
     embeddedTaskSurface: useTaskSurface,
   );
-  final Widget content = source == null
-      ? editor
-      : Consumer(
-          builder: (context, ref, _) {
-            if (ref.watch(shortcutSourceProvider) == source) return editor;
-            return Center(
-              child: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(context.t.strings.legacy.msg_cancel_2),
-              ),
-            );
-          },
-        );
+  final content = Consumer(
+    builder: (context, ref, _) {
+      if (ref.watch(shortcutScopeProvider) == openingScope) return editor;
+      return Center(
+        child: TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.t.strings.legacy.msg_cancel_2),
+        ),
+      );
+    },
+  );
   if (useTaskSurface) {
     return showPlatformSecondaryTaskSurface<ShortcutEditorResult>(
       context: context,

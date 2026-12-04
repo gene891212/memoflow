@@ -66,14 +66,21 @@ Stream<List<LocalMemo>> _watchShortcutMemos(
 }) async* {
   if (isCurrent?.call() == false) return;
   final coordinator = ref.watch(memoSearchCoordinatorProvider);
+  if (isMemoView) {
+    ref.watch(memosApiProvider);
+    final results = await coordinator.loadShortcutRemoteSeed(
+      query: query,
+      isMemoView: true,
+      isCurrent: isCurrent,
+    );
+    if (isCurrent?.call() != false) yield results;
+    return;
+  }
   final db = ref.watch(databaseProvider);
   final account = ref.watch(appSessionProvider).valueOrNull?.currentAccount;
   final pageSize = query.pageSize > 0 ? query.pageSize : 200;
   const int? localCandidateLimit = null;
-  final initialPredicate = _buildShortcutPredicate(
-    query.shortcutFilter,
-    strictCel: isMemoView,
-  );
+  final initialPredicate = _buildShortcutPredicate(query.shortcutFilter);
 
   if (account == null) {
     if (initialPredicate != null) {
@@ -121,7 +128,6 @@ Stream<List<LocalMemo>> _watchShortcutMemos(
   ref.watch(memosApiProvider);
   var seed = await coordinator.loadShortcutRemoteSeed(
     query: query,
-    isMemoView: isMemoView,
     isCurrent: isCurrent,
   );
   if (isCurrent?.call() == false) return;
@@ -314,9 +320,11 @@ String? _buildShortcutFilter({
   bool preserveViewCel = false,
 }) {
   final filters = <String>[];
-  if (memoViewsUserName != null) {
+  // A saved View supplies its own creator constraint, if any. ListMemos
+  // remains responsible for deciding which memos the account can read.
+  if (!preserveViewCel && memoViewsUserName != null) {
     filters.add('creator == "${_escapeFilterValue(memoViewsUserName)}"');
-  } else if (includeCreatorId && creatorId != null) {
+  } else if (!preserveViewCel && includeCreatorId && creatorId != null) {
     filters.add(
       _buildCreatorFilterExpression(
         creatorId: creatorId,
@@ -356,6 +364,7 @@ String? _buildShortcutFilter({
 
   final normalizedShortcut = shortcutFilter.trim();
   if (normalizedShortcut.isNotEmpty) {
+    if (preserveViewCel && filters.isEmpty) return shortcutFilter;
     filters.add('(${preserveViewCel ? shortcutFilter : normalizedShortcut})');
   }
 
@@ -683,22 +692,12 @@ Future<List<LocalMemo>> _refreshShortcutSeedWithLocal({
   return _sortShortcutMemos(refreshed);
 }
 
-_MemoPredicate? _buildShortcutPredicate(
-  String filter, {
-  bool strictCel = false,
-}) {
+_MemoPredicate? _buildShortcutPredicate(String filter) {
   final trimmed = filter.trim();
   if (trimmed.isEmpty) return (_) => true;
-  if (strictCel &&
-      (memoTimestampFilterForServer(trimmed) != trimmed ||
-          memoViewTagsForServer(trimmed) != trimmed)) {
-    // Stored Views already contain server CEL, not the legacy editor dialect.
-    return null;
-  }
   try {
     final normalized = _normalizeShortcutFilterForLocal(trimmed);
-    final tokens = _tokenizeShortcutFilter(normalized, strictCel: strictCel);
-    final parser = _ShortcutFilterParser(tokens, strictCel: strictCel);
+    final parser = _ShortcutFilterParser(_tokenizeShortcutFilter(normalized));
     final predicate = parser.parse();
     if (predicate == null || !parser.isAtEnd) return null;
     return predicate;

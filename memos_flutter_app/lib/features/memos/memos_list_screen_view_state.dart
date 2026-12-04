@@ -167,7 +167,8 @@ MemosListScreenQueryState buildMemosListScreenQueryState({
   final normalizedFilters = advancedFilters.normalized();
   final selectedShortcut = _findShortcutById(shortcuts, selectedShortcutId);
   final shortcutFilter = selectedShortcut?.filter ?? '';
-  final useShortcutFilter = shortcutFilter.trim().isNotEmpty;
+  final useShortcutFilter =
+      selectedShortcut?.isMemoView == true || shortcutFilter.trim().isNotEmpty;
   final useQuickSearch = !useShortcutFilter && selectedQuickSearchKind != null;
   final trimmedSearchQuery = MemoSearchMatcher.normalizeQuery(searchQuery);
   final useAiSearch =
@@ -243,6 +244,7 @@ MemosListScreenQueryState buildMemosListScreenQueryState({
   final showSearchLanding =
       searching &&
       trimmedSearchQuery.isEmpty &&
+      selectedShortcut?.isMemoView != true &&
       !useQuickSearch &&
       normalizedFilters.isEmpty;
   final enableHomeSort =

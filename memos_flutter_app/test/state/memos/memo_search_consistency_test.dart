@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/data/db/app_database.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/instance_profile.dart';
+import 'package:memos_flutter_app/data/models/local_memo.dart';
 import 'package:memos_flutter_app/data/models/memo_sort_order.dart';
 import 'package:memos_flutter_app/data/models/user.dart';
 import 'package:memos_flutter_app/state/memos/link_memo_providers.dart';
@@ -188,6 +189,23 @@ void main() {
     }, _PassthroughHttpOverrides());
   });
 
+  test('0.31 returning to the same endpoint starts a fresh shortcut scope', () {
+    final endpoint = Uri.parse('https://example.invalid/a/');
+    final session = _TestSessionController(
+      endpoint,
+      version: '0.31.0',
+      userName: 'users/demo',
+    );
+    final container = ProviderContainer(
+      overrides: [appSessionProvider.overrideWith((ref) => session)],
+    );
+    addTearDown(container.dispose);
+    final previous = container.read(shortcutSourceProvider);
+    session.setEndpoint(Uri.parse('https://example.invalid/b/'));
+    session.setEndpoint(endpoint);
+    expect(container.read(shortcutSourceProvider), isNot(previous));
+  });
+
   test(
     '0.31 remote failures never write local shortcuts or hide them',
     () async {
@@ -308,7 +326,7 @@ void main() {
     () async {
       final dbName = uniqueDbName('view_author');
       final db = AppDatabase(dbName: dbName);
-      final server = await _FakeSearchServer.start(memos: const []);
+      final server = await _FakeSearchServer.start(memos: []);
       addTearDown(() async {
         await server.close();
         await db.close();
@@ -334,7 +352,7 @@ void main() {
       );
       addTearDown(container.dispose);
       final source = container.read(shortcutSourceProvider)!;
-      Future<List<dynamic>> runFilter(String filter) {
+      Future<List<LocalMemo>> runFilter(String filter) {
         final provider = scopedShortcutMemosProvider((
           source: source,
           isMemoView: true,
@@ -353,28 +371,34 @@ void main() {
         return container.read(provider.future);
       }
 
+      const authored = 'creator == "users/84"';
+      const alternatives = 'content.contains("Sample") || pinned == true';
+      const date = '  created_ts >= timestamp(1704067200)  ';
+      const tags = '"Work" in tags';
       await HttpOverrides.runWithHttpOverrides(() async {
-        expect(await runFilter('creator_id == 42'), isEmpty);
-        expect(await runFilter('creator_id == 42 || pinned == true'), isEmpty);
-        expect(await runFilter('pinned == 1'), isEmpty);
-        expect(
-          await runFilter('creator_id == 42 || created_ts >= 123'),
-          isEmpty,
-        );
-        expect(await runFilter('created_ts >= 123'), isEmpty);
+        for (final filter in [alternatives, date, tags]) {
+          expect(await runFilter(filter), isEmpty);
+        }
+        server.memos.add({
+          'name': 'memos/local-example',
+          'creator': 'users/84',
+          'content': 'Server copy',
+          'visibility': 'PUBLIC',
+          'state': 'NORMAL',
+          'createTime': '2024-01-01T00:00:00Z',
+          'updateTime': '2024-01-01T00:00:00Z',
+        });
+        // Even a matching local UID must use the server's content.
+        expect((await runFilter(authored)).single.content, 'Server copy');
         server.memoStatus = HttpStatus.badRequest;
-        await expectLater(
-          runFilter('pinned == 1 || creator_id == 42'),
-          throwsException,
-        );
+        await expectLater(runFilter('pinned == false'), throwsException);
       }, _PassthroughHttpOverrides());
       expect(server.filters, [
-        'creator == "users/42" && (creator_id == 42)',
-        'creator == "users/42" && (creator_id == 42 || pinned == true)',
-        'creator == "users/42" && (pinned == 1)',
-        'creator == "users/42" && (creator_id == 42 || created_ts >= 123)',
-        'creator == "users/42" && (created_ts >= 123)',
-        'creator == "users/42" && (pinned == 1 || creator_id == 42)',
+        alternatives,
+        date,
+        tags,
+        authored,
+        'pinned == false',
       ]);
     },
   );
@@ -383,7 +407,7 @@ void main() {
     '"work" in tags && created_ts >= now - duration("24h")',
     'tags.exists(t, t == "work") && created_ts >= now - duration("24h")',
   ]) {
-    test('0.31 applies tagged CEL locally: $filter', () async {
+    test('0.31 cannot update a View offline: $filter', () async {
       final dbName = uniqueDbName('view_shortcut');
       final db = AppDatabase(dbName: dbName);
       addTearDown(() async {
@@ -440,8 +464,9 @@ void main() {
         ),
       ));
       container.listen(provider, (_, _) {});
-      final results = await container.read(provider.future);
-      expect(results.map((memo) => memo.uid), ['match']);
+      await HttpOverrides.runWithHttpOverrides(() async {
+        await expectLater(container.read(provider.future), throwsException);
+      }, _PassthroughHttpOverrides());
     });
   }
 
