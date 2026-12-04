@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -113,12 +114,78 @@ void main() {
       filter: 'tag in ["work"]',
     );
     final shortcuts = await HttpOverrides.runWithHttpOverrides(
-      () => container.read(shortcutsProvider.future),
+      () => container.read(
+        shortcutsProvider(container.read(shortcutSourceProvider)).future,
+      ),
       _PassthroughHttpOverrides(),
     );
     expect(shortcuts.map((s) => s.title), ['Server work', 'Local work']);
     expect((await local.read()).single.toJson(), saved.toJson());
     expect(server.requests, ['GET /api/v1/users/demo/views']);
+  });
+
+  test('0.31 Views list follows its source across endpoint changes', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final first = await _FakeSearchServer.start(memos: const [], views: true);
+    final second = await _FakeSearchServer.start(memos: const [], views: true);
+    final ready = Completer<void>();
+    second.viewsReady = ready.future;
+    second.viewTitle = 'Server sample';
+    addTearDown(first.close);
+    addTearDown(second.close);
+    final session = _TestSessionController(
+      first.baseUrl,
+      version: '0.31.0',
+      userName: 'users/demo',
+    );
+    final container = ProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(const FlutterSecureStorage()),
+        appSessionProvider.overrideWith((ref) => session),
+      ],
+    );
+    addTearDown(container.dispose);
+    await HttpOverrides.runWithHttpOverrides(() async {
+      container.listen(visibleShortcutsProvider, (_, _) {});
+      final firstSource = container.read(shortcutSourceProvider)!;
+      await container.read(shortcutsProvider(firstSource).future);
+      final original = container.read(visibleShortcutsProvider).single;
+      expect(original.title, 'Server work');
+      session.setEndpoint(second.baseUrl);
+      final loading = container.read(visibleShortcutsProvider);
+      ready.complete();
+      expect(loading, isEmpty);
+      final secondSource = container.read(shortcutSourceProvider)!;
+      await container.read(shortcutsProvider(secondSource).future);
+      final current = container.read(visibleShortcutsProvider).single;
+      expect(current.title, 'Server sample');
+      expect(current.selectionKey, original.selectionKey);
+      final actions = container.read(shortcutActionsProvider);
+      await expectLater(
+        actions.save(
+          source: firstSource,
+          shortcut: original,
+          title: 'Neutral label',
+          filter: original.filter,
+        ),
+        throwsStateError,
+      );
+      await expectLater(
+        actions.delete(original, source: firstSource),
+        throwsStateError,
+      );
+      expect(second.requests, ['GET /api/v1/users/demo/views']);
+      final edited = await actions.save(
+        source: secondSource,
+        shortcut: current,
+        title: 'Neutral label',
+        filter: current.filter,
+      );
+      expect(edited.title, 'Neutral label');
+      expect(second.requests.where((request) => request.startsWith('PATCH ')), [
+        'PATCH /api/v1/users/demo/views/work',
+      ]);
+    }, _PassthroughHttpOverrides());
   });
 
   test(
@@ -147,27 +214,43 @@ void main() {
       );
       final actions = container.read(shortcutActionsProvider);
       await HttpOverrides.runWithHttpOverrides(() async {
+        container.listen(visibleShortcutsProvider, (_, _) {});
         await expectLater(
-          container.read(shortcutsProvider.future),
+          container.read(
+            shortcutsProvider(container.read(shortcutSourceProvider)).future,
+          ),
           throwsException,
         );
-        expect(container.read(shortcutsProvider).hasError, isTrue);
+        expect(
+          container
+              .read(shortcutsProvider(container.read(shortcutSourceProvider)))
+              .hasError,
+          isTrue,
+        );
         expect(
           container.read(visibleShortcutsProvider).single.toJson(),
           saved.toJson(),
         );
         await expectLater(
-          actions.save(title: 'Remote only', filter: saved.filter),
+          actions.save(
+            source: container.read(shortcutSourceProvider),
+            title: 'Remote only',
+            filter: saved.filter,
+          ),
           throwsException,
         );
         expect((await local.read()).single.toJson(), saved.toJson());
         final renamed = await actions.save(
+          source: container.read(shortcutSourceProvider),
           shortcut: saved,
           title: 'Renamed locally',
           filter: saved.filter,
         );
         expect((await local.read()).single.title, 'Renamed locally');
-        await actions.delete(renamed);
+        await actions.delete(
+          renamed,
+          source: container.read(shortcutSourceProvider),
+        );
         expect(await local.read(), isEmpty);
       }, _PassthroughHttpOverrides());
       expect(server.requests, [
@@ -220,6 +303,82 @@ void main() {
     ]);
   });
 
+  test(
+    '0.31 Views delegate author CEL intact and keep server errors',
+    () async {
+      final dbName = uniqueDbName('view_author');
+      final db = AppDatabase(dbName: dbName);
+      final server = await _FakeSearchServer.start(memos: const []);
+      addTearDown(() async {
+        await server.close();
+        await db.close();
+        await deleteTestDatabase(dbName);
+      });
+      await _insertMemo(
+        db,
+        uid: 'local-example',
+        content: 'sample',
+        createTimeSec: 1704067200,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          appSessionProvider.overrideWith(
+            (ref) => _TestSessionController(
+              server.baseUrl,
+              version: '0.31.0',
+              userName: 'users/42',
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final source = container.read(shortcutSourceProvider)!;
+      Future<List<dynamic>> runFilter(String filter) {
+        final provider = scopedShortcutMemosProvider((
+          source: source,
+          isMemoView: true,
+          query: (
+            searchQuery: '',
+            state: 'NORMAL',
+            tag: null,
+            startTimeSec: null,
+            endTimeSecExclusive: null,
+            advancedFilters: AdvancedSearchFilters.empty,
+            pageSize: 20,
+            shortcutFilter: filter,
+          ),
+        ));
+        container.listen(provider, (_, _) {});
+        return container.read(provider.future);
+      }
+
+      await HttpOverrides.runWithHttpOverrides(() async {
+        expect(await runFilter('creator_id == 42'), isEmpty);
+        expect(await runFilter('creator_id == 42 || pinned == true'), isEmpty);
+        expect(await runFilter('pinned == 1'), isEmpty);
+        expect(
+          await runFilter('creator_id == 42 || created_ts >= 123'),
+          isEmpty,
+        );
+        expect(await runFilter('created_ts >= 123'), isEmpty);
+        server.memoStatus = HttpStatus.badRequest;
+        await expectLater(
+          runFilter('pinned == 1 || creator_id == 42'),
+          throwsException,
+        );
+      }, _PassthroughHttpOverrides());
+      expect(server.filters, [
+        'creator == "users/42" && (creator_id == 42)',
+        'creator == "users/42" && (creator_id == 42 || pinned == true)',
+        'creator == "users/42" && (pinned == 1)',
+        'creator == "users/42" && (creator_id == 42 || created_ts >= 123)',
+        'creator == "users/42" && (created_ts >= 123)',
+        'creator == "users/42" && (pinned == 1 || creator_id == 42)',
+      ]);
+    },
+  );
+
   for (final filter in [
     '"work" in tags && created_ts >= now - duration("24h")',
     'tags.exists(t, t == "work") && created_ts >= now - duration("24h")',
@@ -266,8 +425,10 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      final results = await container.read(
-        shortcutMemosProvider((
+      final provider = scopedShortcutMemosProvider((
+        source: container.read(shortcutSourceProvider)!,
+        isMemoView: true,
+        query: (
           searchQuery: '',
           state: 'NORMAL',
           tag: null,
@@ -276,8 +437,10 @@ void main() {
           advancedFilters: AdvancedSearchFilters.empty,
           pageSize: 20,
           shortcutFilter: filter,
-        )).future,
-      );
+        ),
+      ));
+      container.listen(provider, (_, _) {});
+      final results = await container.read(provider.future);
       expect(results.map((memo) => memo.uid), ['match']);
     });
   }
@@ -722,6 +885,19 @@ class _TestSessionController extends AppSessionController {
 
   final Account _account;
 
+  void setEndpoint(Uri baseUrl) {
+    final account = Account(
+      key: _account.key,
+      baseUrl: baseUrl,
+      personalAccessToken: _account.personalAccessToken,
+      user: _account.user,
+      instanceProfile: _account.instanceProfile,
+    );
+    state = AsyncValue.data(
+      AppSessionState(accounts: [account], currentKey: account.key),
+    );
+  }
+
   @override
   Future<void> addAccountWithPat({
     required Uri baseUrl,
@@ -793,11 +969,14 @@ class _FakeSearchServer {
   _FakeSearchServer._(this._server, this.memos, this.views);
 
   final bool views;
+  Future<void>? viewsReady;
+  String viewTitle = 'Server work';
   final requests = <String>[];
 
   final HttpServer _server;
   final List<Map<String, Object?>> memos;
   final filters = <String?>[];
+  int memoStatus = HttpStatus.ok;
 
   Uri get baseUrl => Uri.parse('http://127.0.0.1:${_server.port}');
 
@@ -816,17 +995,30 @@ class _FakeSearchServer {
   }
 
   Future<void> _handleRequest(HttpRequest request) async {
-    await utf8.decoder.bind(request).join();
+    final body = await utf8.decoder.bind(request).join();
 
     requests.add('${request.method} ${request.uri.path}');
     if (views &&
+        request.method == 'PATCH' &&
+        request.uri.path == '/api/v1/users/demo/views/work') {
+      final json = jsonDecode(body) as Map<String, dynamic>;
+      viewTitle = json['title'] as String;
+      await _writeJson(request.response, {
+        'name': 'users/demo/views/work',
+        'title': viewTitle,
+        'filter': '"work" in tags',
+      });
+      return;
+    }
+    if (views &&
         request.method == 'GET' &&
         request.uri.path == '/api/v1/users/demo/views') {
+      await viewsReady;
       await _writeJson(request.response, {
         'memoViews': [
           {
             'name': 'users/demo/views/work',
-            'title': 'Server work',
+            'title': viewTitle,
             'filter': '"work" in tags',
           },
         ],
@@ -838,7 +1030,7 @@ class _FakeSearchServer {
       await _writeJson(request.response, <String, Object?>{
         'memos': memos,
         'nextPageToken': '',
-      });
+      }, statusCode: memoStatus);
       return;
     }
 

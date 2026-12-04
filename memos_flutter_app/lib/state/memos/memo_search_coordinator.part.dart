@@ -432,6 +432,8 @@ class MemoSearchCoordinator {
 
   Future<List<LocalMemo>> loadShortcutRemoteSeed({
     required ShortcutMemosQuery query,
+    bool isMemoView = false,
+    bool Function()? isCurrent,
   }) async {
     final db = _ref.read(databaseProvider);
     final account = _ref.read(appSessionProvider).valueOrNull?.currentAccount;
@@ -441,6 +443,7 @@ class MemoSearchCoordinator {
 
     final api = _ref.read(memosApiProvider);
     await api.ensureServerHintsLoaded();
+    if (isCurrent?.call() == false) return const <LocalMemo>[];
     final creatorId = _parseUserId(account.user.name);
     final parent = _buildShortcutParent(creatorId);
     final pageSize = query.pageSize > 0 ? query.pageSize : 200;
@@ -456,6 +459,7 @@ class MemoSearchCoordinator {
       includeCreatorId: parent == null || !api.supportsMemoParentQuery,
       useLegacyDialect: api.usesLegacySearchFilterDialect,
       memoViewsUserName: api.usesMemoViews ? account.user.name : null,
+      preserveViewCel: isMemoView && api.usesMemoViews,
     );
 
     try {
@@ -464,6 +468,7 @@ class MemoSearchCoordinator {
         state: query.state,
         filter: filter,
         parent: parent,
+        filterIsServerCel: isMemoView,
       );
 
       final results = <LocalMemo>[];
@@ -490,7 +495,9 @@ class MemoSearchCoordinator {
         pageSize: pageSize,
       );
     } on DioException catch (e) {
-      if (!_shouldFallbackShortcutFilter(e)) rethrow;
+      // This saved View already failed the strict local parser. The legacy
+      // approximation must not turn a CEL rejection into unfiltered results.
+      if (isMemoView || !_shouldFallbackShortcutFilter(e)) rethrow;
       final local = await _tryListShortcutMemosLocally(
         db: db,
         searchQuery: query.searchQuery,

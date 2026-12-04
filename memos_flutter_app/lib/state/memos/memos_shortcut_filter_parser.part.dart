@@ -27,7 +27,10 @@ class _FilterToken {
   final String lexeme;
 }
 
-List<_FilterToken> _tokenizeShortcutFilter(String input) {
+List<_FilterToken> _tokenizeShortcutFilter(
+  String input, {
+  required bool strictCel,
+}) {
   final tokens = <_FilterToken>[];
   var i = 0;
   while (i < input.length) {
@@ -101,19 +104,25 @@ List<_FilterToken> _tokenizeShortcutFilter(String input) {
         final quote = ch;
         i++;
         final buffer = StringBuffer();
+        var closed = false;
         while (i < input.length) {
           final c = input[i];
           if (c == '\\' && i + 1 < input.length) {
+            if (strictCel) throw const FormatException('CEL string escape');
             buffer.write(input[i + 1]);
             i += 2;
             continue;
           }
           if (c == quote) {
+            closed = true;
             i++;
             break;
           }
           buffer.write(c);
           i++;
+        }
+        if (strictCel && !closed) {
+          throw const FormatException('Unclosed CEL string');
         }
         tokens.add(_FilterToken(_FilterTokenType.string, buffer.toString()));
         continue;
@@ -164,9 +173,10 @@ bool _isIdentifierPart(String ch) {
 }
 
 class _ShortcutFilterParser {
-  _ShortcutFilterParser(this._tokens);
+  _ShortcutFilterParser(this._tokens, {required this.strictCel});
 
   final List<_FilterToken> _tokens;
+  final bool strictCel;
   var _pos = 0;
 
   bool get isAtEnd => _pos >= _tokens.length;
@@ -219,6 +229,7 @@ class _ShortcutFilterParser {
         if (!_match(_FilterTokenType.inOp)) return null;
         final values = _parseStringList();
         if (values == null) return null;
+        if (strictCel) return (memo) => memo.tags.any(values.contains);
         final expected = values
             .map(_normalizeFilterTag)
             .where((v) => v.isNotEmpty)
@@ -233,12 +244,14 @@ class _ShortcutFilterParser {
         if (_match(_FilterTokenType.eq)) {
           final value = _consumeString();
           if (value == null) return null;
+          if (strictCel) return (memo) => memo.visibility == value;
           final target = value.toUpperCase();
           return (memo) => memo.visibility.toUpperCase() == target;
         }
         if (_match(_FilterTokenType.inOp)) {
           final values = _parseStringList();
           if (values == null) return null;
+          if (strictCel) return (memo) => values.contains(memo.visibility);
           final set = values.map((v) => v.toUpperCase()).toSet();
           return (memo) => set.contains(memo.visibility.toUpperCase());
         }
@@ -277,6 +290,7 @@ class _ShortcutFilterParser {
         if (boolValue == null) return null;
         return (memo) => memo.pinned == boolValue;
       case 'creator_id':
+        if (strictCel) return null;
         if (!_match(_FilterTokenType.eq)) return null;
         final value = _consumeNumber();
         if (value == null) return null;
@@ -298,10 +312,10 @@ class _ShortcutFilterParser {
       if (value == null) return null;
       values.add(value);
       if (_match(_FilterTokenType.comma)) continue;
-      if (_match(_FilterTokenType.rBracket)) break;
+      if (_match(_FilterTokenType.rBracket)) return values;
       return null;
     }
-    return values;
+    return strictCel ? null : values;
   }
 
   String? _consumeString() {
@@ -317,11 +331,12 @@ class _ShortcutFilterParser {
 
   bool? _consumeBool() {
     if (_match(_FilterTokenType.identifier)) {
-      final text = _previous().lexeme.toLowerCase();
+      final raw = _previous().lexeme;
+      final text = strictCel ? raw : raw.toLowerCase();
       if (text == 'true') return true;
       if (text == 'false') return false;
     }
-    if (_match(_FilterTokenType.number)) {
+    if (!strictCel && _match(_FilterTokenType.number)) {
       return _previous().lexeme != '0';
     }
     return null;

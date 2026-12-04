@@ -27,10 +27,20 @@ class _ShortcutsSettingsScreenState
     extends ConsumerState<ShortcutsSettingsScreen> {
   var _saving = false;
 
-  Future<void> _openEditor({Shortcut? shortcut}) async {
-    final result = await openShortcutEditor(context, shortcut: shortcut);
-    if (result == null) return;
+  Future<void> _openEditor(ShortcutSource? source, {Shortcut? shortcut}) async {
+    if (source != ref.read(shortcutSourceProvider)) return;
+    final result = await openShortcutEditor(
+      context,
+      source: source,
+      shortcut: shortcut,
+    );
+    if (!mounted ||
+        result == null ||
+        source != ref.read(shortcutSourceProvider)) {
+      return;
+    }
     await _saveShortcut(
+      source: source,
       shortcut: shortcut,
       title: result.title,
       filter: result.filter,
@@ -38,6 +48,7 @@ class _ShortcutsSettingsScreenState
   }
 
   Future<void> _saveShortcut({
+    required ShortcutSource? source,
     required Shortcut? shortcut,
     required String title,
     required String filter,
@@ -47,11 +58,16 @@ class _ShortcutsSettingsScreenState
     try {
       await ref
           .read(shortcutActionsProvider)
-          .save(shortcut: shortcut, title: title, filter: filter);
-      if (!mounted) return;
+          .save(
+            source: source,
+            shortcut: shortcut,
+            title: title,
+            filter: filter,
+          );
+      if (!mounted || source != ref.read(shortcutSourceProvider)) return;
       showTopToast(context, context.t.strings.legacy.msg_saved_2);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || source != ref.read(shortcutSourceProvider)) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.t.strings.legacy.msg_save_failed_3(e: e)),
@@ -64,8 +80,11 @@ class _ShortcutsSettingsScreenState
     }
   }
 
-  Future<void> _deleteShortcut(Shortcut shortcut) async {
-    if (_saving) return;
+  Future<void> _deleteShortcut(
+    ShortcutSource? source,
+    Shortcut shortcut,
+  ) async {
+    if (_saving || source != ref.read(shortcutSourceProvider)) return;
     final confirmed =
         await showDialog<bool>(
           context: context,
@@ -87,13 +106,15 @@ class _ShortcutsSettingsScreenState
           ),
         ) ??
         false;
-    if (!confirmed) return;
+    if (!mounted || !confirmed || source != ref.read(shortcutSourceProvider)) {
+      return;
+    }
 
     setState(() => _saving = true);
     try {
-      await ref.read(shortcutActionsProvider).delete(shortcut);
+      await ref.read(shortcutActionsProvider).delete(shortcut, source: source);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || source != ref.read(shortcutSourceProvider)) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.t.strings.legacy.msg_delete_failed(e: e)),
@@ -132,10 +153,11 @@ class _ShortcutsSettingsScreenState
       }
     }
 
-    final shortcutsAsync = ref.watch(shortcutsProvider);
+    final source = ref.watch(shortcutSourceProvider);
+    final shortcutsAsync = ref.watch(shortcutsProvider(source));
     final visible = ref.watch(visibleShortcutsProvider);
     final deviceShortcuts =
-        ref.watch(localViewShortcutsProvider).valueOrNull ?? [];
+        ref.watch(localViewShortcutsProvider(source)).valueOrNull ?? [];
     final rows = [
       for (final shortcut in visible)
         _ShortcutRow(
@@ -143,11 +165,11 @@ class _ShortcutsSettingsScreenState
           showLocalLabel: shortcut.isLocal && deviceShortcuts.isNotEmpty,
           onEdit: () {
             maybeHaptic();
-            _openEditor(shortcut: shortcut);
+            _openEditor(source, shortcut: shortcut);
           },
           onDelete: () {
             maybeHaptic();
-            _deleteShortcut(shortcut);
+            _deleteShortcut(source, shortcut);
           },
         ),
     ];
@@ -162,7 +184,7 @@ class _ShortcutsSettingsScreenState
               ? null
               : () {
                   maybeHaptic();
-                  _openEditor();
+                  _openEditor(source);
                 },
         ),
       ],
@@ -198,7 +220,7 @@ class _ShortcutsSettingsScreenState
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SettingsAction(
-              onPressed: () => ref.invalidate(shortcutsProvider),
+              onPressed: () => ref.invalidate(shortcutsProvider(source)),
               icon: const Icon(Icons.refresh),
               label: Text(tr.msg_retry),
             ),

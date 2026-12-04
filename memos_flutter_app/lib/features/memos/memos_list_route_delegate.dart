@@ -23,6 +23,7 @@ import '../../state/settings/app_lock_provider.dart';
 import '../../state/settings/device_preferences_provider.dart';
 import '../../state/system/local_library_provider.dart';
 import '../../state/system/session_provider.dart';
+import '../../state/settings/user_settings_provider.dart';
 import '../home/app_drawer.dart';
 import '../home/app_drawer_destination_builder.dart';
 import '../home/home_navigation_host.dart';
@@ -564,25 +565,29 @@ class MemosListRouteDelegate extends ChangeNotifier {
 
   Future<void> createShortcutFromMenu() async {
     final context = _context;
-    final result = await openShortcutEditor(context);
-    if (result == null) return;
-
-    final account = _read(appSessionProvider).valueOrNull?.currentAccount;
-    if (account == null) {
+    final source = _read(shortcutSourceProvider);
+    if (source == null) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.t.strings.legacy.msg_not_authenticated)),
       );
       return;
     }
+    final result = await openShortcutEditor(context, source: source);
+    if (!context.mounted ||
+        result == null ||
+        source != _read(shortcutSourceProvider)) {
+      return;
+    }
     try {
       final created = await _read(
         memosListControllerProvider,
       ).createShortcut(title: result.title, filter: result.filter);
+      if (!context.mounted || source != _read(shortcutSourceProvider)) return;
       _invalidateShortcuts();
-      _selectShortcutId(created.shortcutId);
+      _selectShortcutId(created.selectionKey);
     } catch (error) {
-      if (!context.mounted) return;
+      if (!context.mounted || source != _read(shortcutSourceProvider)) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.t.strings.legacy.msg_create_failed_2(e: error)),
@@ -595,7 +600,8 @@ class MemosListRouteDelegate extends ChangeNotifier {
     final context = _context;
     final session = _read(appSessionProvider).valueOrNull;
     final accounts = session?.accounts ?? const [];
-    final showShortcuts = _isAllMemos() && session?.currentAccount != null;
+    final source = _read(shortcutSourceProvider);
+    final showShortcuts = _isAllMemos() && source != null;
     if (!showShortcuts && accounts.length < 2) return;
     if (showShortcuts) {
       _markSceneGuideSeen(SceneMicroGuideId.memoListSearchAndShortcuts);
@@ -637,6 +643,7 @@ class MemosListRouteDelegate extends ChangeNotifier {
             child: MemosListTitleMenuDropdown(
               selectedShortcutId: _selectedShortcutIdResolver(),
               showShortcuts: showShortcuts,
+              source: source,
               showAccountSwitcher: accounts.length > 1,
               maxHeight: menuMaxHeight,
               formatShortcutError: formatShortcutLoadError,
@@ -646,6 +653,10 @@ class MemosListRouteDelegate extends ChangeNotifier {
       ),
     );
     if (!context.mounted || action == null) return;
+    if (action.type != MemosListTitleMenuActionType.openAccountSwitcher &&
+        source != _read(shortcutSourceProvider)) {
+      return;
+    }
     switch (action.type) {
       case MemosListTitleMenuActionType.selectShortcut:
         _selectShortcutId(action.shortcutId);

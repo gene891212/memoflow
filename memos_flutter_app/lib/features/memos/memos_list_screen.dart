@@ -373,7 +373,11 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       _headerController.searchController;
   FocusNode get _searchFocusNode => _headerController.searchFocusNode;
   bool get _searching => _headerController.searching;
-  String? get _selectedShortcutId => _headerController.selectedShortcutId;
+  ShortcutSource? _selectedShortcutSource;
+  String? get _selectedShortcutId =>
+      ref.read(shortcutSourceProvider) == _selectedShortcutSource
+      ? _headerController.selectedShortcutId
+      : null;
   QuickSearchKind? get _selectedQuickSearchKind =>
       _headerController.selectedQuickSearchKind;
   bool get _aiSearchActive => _headerController.aiSearchActive;
@@ -1517,7 +1521,8 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       read: ref.read,
       scaffoldKey: _scaffoldKey,
       buildHomeScreen: _buildHomeScreen,
-      invalidateShortcuts: () => ref.invalidate(shortcutsProvider),
+      invalidateShortcuts: () =>
+          ref.invalidate(shortcutsProvider(ref.read(shortcutSourceProvider))),
       submitDesktopQuickInput: _submitDesktopQuickInput,
       scrollToTop: _handleScrollToTop,
       focusInlineCompose: _inlineComposeFocusNode.requestFocus,
@@ -1533,8 +1538,15 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       showDrawer: () => widget.showDrawer,
       dayFilter: () => widget.dayFilter,
       selectedShortcutIdResolver: () => _selectedShortcutId,
-      selectShortcutId: (shortcutId) =>
-          _headerController.selectShortcut(shortcutId),
+      selectShortcutId: (shortcutId) {
+        final source = shortcutId == null
+            ? null
+            : ref.read(shortcutSourceProvider);
+        if (_selectedShortcutSource != source) {
+          setState(() => _selectedShortcutSource = source);
+        }
+        _headerController.selectShortcut(shortcutId);
+      },
       markSceneGuideSeen: _markSceneGuideSeen,
       embeddedNavigationHost: widget.embeddedNavigationHost,
       desktopPresentationResolver: (_) =>
@@ -3337,10 +3349,9 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
   }
 
   Future<void> _handleRefresh({
-    required bool useShortcutFilter,
     required bool useQuickSearch,
     required bool useAiSearch,
-    required ShortcutMemosQuery? shortcutQuery,
+    required ScopedShortcutMemosQuery? shortcutQuery,
     required QuickSearchMemosQuery? quickSearchQuery,
     required AiSearchMemosQuery? aiSearchQuery,
   }) async {
@@ -3396,8 +3407,9 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     _showRefreshSyncFeedback(
       succeeded: syncStatus.lastError == null && syncStatus.attention == null,
     );
-    if (useShortcutFilter && shortcutQuery != null) {
-      ref.invalidate(shortcutMemosProvider(shortcutQuery));
+    if (shortcutQuery != null &&
+        shortcutQuery.source == ref.read(shortcutSourceProvider)) {
+      ref.invalidate(scopedShortcutMemosProvider(shortcutQuery));
     } else if (useQuickSearch && quickSearchQuery != null) {
       ref.invalidate(quickSearchMemosProvider(quickSearchQuery));
     } else if (useAiSearch && aiSearchQuery != null) {
@@ -3541,6 +3553,12 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
         .normalizeVisibility(userSettings?.memoVisibility ?? 'PRIVATE');
     final searchQuery = _searchController.text;
     final filterDay = _effectiveDayFilter;
+    final shortcutSource = ref.watch(shortcutSourceProvider);
+    ref.listen(shortcutSourceProvider, (previous, next) {
+      if (previous != next && _selectedShortcutSource != next) {
+        _selectedShortcutSource = null;
+      }
+    });
     final shortcuts = ref.watch(visibleShortcutsProvider);
     final mediaQuery = MediaQuery.of(context);
     final bottomInset = mediaQuery.padding.bottom;
@@ -3583,6 +3601,13 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     final shortcutFilter = queryState.shortcutFilter;
     final selectedQuickSearchKind = queryState.selectedQuickSearchKind;
     final shortcutQuery = queryState.shortcutQuery;
+    final scopedShortcutQuery = shortcutSource != null && shortcutQuery != null
+        ? (
+            source: shortcutSource,
+            query: shortcutQuery,
+            isMemoView: queryState.selectedShortcut?.isMemoView == true,
+          )
+        : null;
     final quickSearchQuery = queryState.quickSearchQuery;
     final aiSearchQuery = queryState.aiSearchQuery;
     final queryKey = queryState.queryKey;
@@ -3618,7 +3643,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
 
     final memosAsync = switch (queryState.sourceKind) {
       MemosListMemoSourceKind.shortcut => ref.watch(
-        shortcutMemosProvider(shortcutQuery!),
+        scopedShortcutMemosProvider(scopedShortcutQuery!),
       ),
       MemosListMemoSourceKind.quickSearch => ref.watch(
         quickSearchMemosProvider(quickSearchQuery!),
@@ -3654,9 +3679,14 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     final inlineVisibility = _inlineComposeCoordinator.currentVisibility();
     final inlineVisibilityPresentation = _inlineComposeUiController
         .resolveInlineVisibilityPresentation(context, inlineVisibility);
-    final memosValue = memosAsync.valueOrNull;
     final memosLoading = memosAsync.isLoading;
-    final memosError = memosAsync.whenOrNull(error: (error, _) => error);
+    final isSavedView = scopedShortcutQuery?.isMemoView == true;
+    final memosError = isSavedView
+        ? memosAsync.error
+        : memosAsync.whenOrNull(error: (error, _) => error);
+    final hidePreviousViewResults =
+        isSavedView && (memosLoading || memosError != null);
+    final memosValue = hidePreviousViewResults ? null : memosAsync.valueOrNull;
     final normalMemoCount =
         ref.watch(memosListNormalMemoCountProvider).valueOrNull ?? 0;
     final currentLocalLibrary = ref.watch(currentLocalLibraryProvider);
@@ -3671,7 +3701,9 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
         queryState.useRemoteSearch && memosLoading && !hasProviderValue;
     final nextResultCount = hasProviderValue
         ? memosValue.length
-        : (showBlankSearchWaiting ? 0 : _animatedMemos.length);
+        : (showBlankSearchWaiting || hidePreviousViewResults
+              ? 0
+              : _animatedMemos.length);
     final previousCount = _lastResultCount;
     final wasLoadingMore = _loadingMore;
     final requestId = _activeLoadMoreRequestId;
@@ -3765,7 +3797,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       );
     }
 
-    final visibleMemos = showBlankSearchWaiting
+    final visibleMemos = showBlankSearchWaiting || hidePreviousViewResults
         ? const <LocalMemo>[]
         : _animatedMemos;
     _scrollPerfSession?.recordBuild(visibleMemos.length);
@@ -4572,10 +4604,9 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
         onDesktopPreviewPaneWidthChanged: _setDesktopPreviewPaneWidthPreference,
         floatingActionButton: floatingActionButton,
         onRefresh: () => _handleRefresh(
-          useShortcutFilter: useShortcutFilter,
           useQuickSearch: useQuickSearch,
           useAiSearch: useAiSearch,
-          shortcutQuery: shortcutQuery,
+          shortcutQuery: scopedShortcutQuery,
           quickSearchQuery: quickSearchQuery,
           aiSearchQuery: aiSearchQuery,
         ),

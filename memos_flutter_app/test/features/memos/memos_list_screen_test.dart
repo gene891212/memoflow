@@ -3940,7 +3940,7 @@ Widget _buildHarness({
       ),
       syncCoordinatorProvider.overrideWith((ref) => _TestSyncCoordinator()),
       memosStreamProvider.overrideWith((ref, query) => memosStream),
-      shortcutsProvider.overrideWith((ref) async => const []),
+      shortcutsProvider.overrideWith((ref, source) async => const []),
       tagStatsProvider.overrideWith((ref) => Stream.value(const <TagStat>[])),
       tagColorLookupProvider.overrideWith((ref) => TagColorLookup(const [])),
       memoReminderMapProvider.overrideWith(

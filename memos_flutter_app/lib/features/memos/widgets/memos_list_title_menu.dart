@@ -79,6 +79,7 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
     super.key,
     required this.selectedShortcutId,
     required this.showShortcuts,
+    this.source,
     required this.showAccountSwitcher,
     required this.maxHeight,
     required this.formatShortcutError,
@@ -86,6 +87,7 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
 
   final String? selectedShortcutId;
   final bool showShortcuts;
+  final ShortcutSource? source;
   final bool showAccountSwitcher;
   final double maxHeight;
   final String Function(BuildContext, Object) formatShortcutError;
@@ -112,7 +114,10 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
     final textMuted = textMain.withValues(alpha: isDark ? 0.55 : 0.6);
     final dividerColor = border.withValues(alpha: 0.6);
 
-    final shortcutsAsync = showShortcuts ? ref.watch(shortcutsProvider) : null;
+    final activeSource = ref.watch(shortcutSourceProvider);
+    final shortcutsAsync = showShortcuts && source == activeSource
+        ? ref.watch(shortcutsProvider(source))
+        : null;
     final canCreateShortcut = shortcutHints.canCreateShortcut;
     final items = <Widget>[];
 
@@ -126,7 +131,11 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
     if (showShortcuts && shortcutsAsync != null) {
       final visible = ref.watch(visibleShortcutsProvider);
       final showLocalLabels =
-          ref.watch(localViewShortcutsProvider).valueOrNull?.isNotEmpty == true;
+          ref
+              .watch(localViewShortcutsProvider(source))
+              .valueOrNull
+              ?.isNotEmpty ==
+          true;
       final hasSelection = visible.any(
         (shortcut) => shortcut.selectionKey == selectedShortcutId,
       );

@@ -13,6 +13,7 @@ import '../../platform/platform_route.dart';
 import '../../platform/widgets/platform_primary_action.dart';
 import '../../platform/widgets/platform_secondary_task_surface.dart';
 import '../../state/memos/memos_providers.dart';
+import '../../state/settings/user_settings_provider.dart';
 import '../../state/tags/tag_color_lookup.dart';
 import '../../i18n/strings.g.dart';
 import 'settings_ui.dart';
@@ -27,23 +28,37 @@ class ShortcutEditorResult {
 Future<ShortcutEditorResult?> openShortcutEditor(
   BuildContext context, {
   Shortcut? shortcut,
+  ShortcutSource? source,
 }) {
   final useTaskSurface = shouldUsePlatformSecondaryTaskSurface(context);
   final editor = ShortcutEditorScreen(
     shortcut: shortcut,
     embeddedTaskSurface: useTaskSurface,
   );
+  final Widget content = source == null
+      ? editor
+      : Consumer(
+          builder: (context, ref, _) {
+            if (ref.watch(shortcutSourceProvider) == source) return editor;
+            return Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(context.t.strings.legacy.msg_cancel_2),
+              ),
+            );
+          },
+        );
   if (useTaskSurface) {
     return showPlatformSecondaryTaskSurface<ShortcutEditorResult>(
       context: context,
       size: PlatformSecondaryTaskSurfaceSize.standard,
-      builder: (_) => editor,
+      builder: (_) => content,
     );
   }
   return Navigator.of(context).push<ShortcutEditorResult>(
     buildPlatformPageRoute<ShortcutEditorResult>(
       context: context,
-      builder: (_) => editor,
+      builder: (_) => content,
     ),
   );
 }

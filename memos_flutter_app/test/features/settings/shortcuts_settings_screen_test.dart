@@ -32,10 +32,10 @@ void main() {
       ProviderScope(
         overrides: [
           shortcutsProvider.overrideWith(
-            (ref) async => throw UnsupportedError('fixture'),
+            (ref, source) async => throw UnsupportedError('fixture'),
           ),
           localViewShortcutsProvider.overrideWith(
-            (ref) async => const [device],
+            (ref, source) async => const [device],
           ),
         ],
         child: _testApp(const ShortcutsSettingsScreen()),
@@ -55,9 +55,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          shortcutsProvider.overrideWith((ref) async => const [remote, device]),
+          shortcutsProvider.overrideWith(
+            (ref, source) async => const [remote, device],
+          ),
           localViewShortcutsProvider.overrideWith(
-            (ref) async => const [device],
+            (ref, source) async => const [device],
           ),
         ],
         child: _testApp(
@@ -109,7 +111,9 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [shortcutsProvider.overrideWith((ref) async => const [])],
+        overrides: [
+          shortcutsProvider.overrideWith((ref, source) async => const []),
+        ],
         child: _testApp(const ShortcutsSettingsScreen()),
       ),
     );

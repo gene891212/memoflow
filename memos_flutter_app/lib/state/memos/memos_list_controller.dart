@@ -260,5 +260,11 @@ class MemosListController {
   Future<Shortcut> createShortcut({
     required String title,
     required String filter,
-  }) => _ref.read(shortcutActionsProvider).save(title: title, filter: filter);
+  }) => _ref
+      .read(shortcutActionsProvider)
+      .save(
+        source: _ref.read(shortcutSourceProvider),
+        title: title,
+        filter: filter,
+      );
 }

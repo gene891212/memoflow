@@ -57,6 +57,7 @@ import '../system/logging_provider.dart';
 import '../settings/memoflow_bridge_settings_provider.dart';
 import '../system/network_log_provider.dart';
 import '../system/session_provider.dart';
+import '../settings/user_settings_provider.dart';
 import '../sync/local_sync_mutation_service.dart';
 import '../sync/sync_controller_base.dart';
 

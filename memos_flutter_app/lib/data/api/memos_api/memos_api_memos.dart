@@ -23,6 +23,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     String? oldFilter,
     Duration? receiveTimeout,
     bool preferModern = false,
+    bool filterIsServerCel = false,
   }) async {
     await _ensureServerHints();
     if (_useLegacyMemos) {
@@ -50,6 +51,7 @@ mixin _MemosApiMemos on _MemosApiBase {
       orderBy: orderBy,
       oldFilter: oldFilter,
       receiveTimeout: receiveTimeout,
+      filterIsServerCel: usesMemoViews && filterIsServerCel,
     );
   }
 
@@ -178,6 +180,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     String? oldFilter,
     Duration? receiveTimeout,
     bool requireMemoObjects = false,
+    bool filterIsServerCel = false,
   }) async {
     final normalizedPageToken = (pageToken ?? '').trim();
     final normalizedParent = (parent ?? '').trim();
@@ -205,7 +208,9 @@ mixin _MemosApiMemos on _MemosApiBase {
             state.isNotEmpty)
           'state': state,
         if (effectiveFilter != null && effectiveFilter.isNotEmpty)
-          'filter': _memoFilterForServer(effectiveFilter),
+          'filter': filterIsServerCel
+              ? effectiveFilter
+              : _memoFilterForServer(effectiveFilter),
         if (effectiveOrderBy != null && effectiveOrderBy.isNotEmpty)
           'orderBy': effectiveOrderBy,
         if (effectiveOrderBy != null && effectiveOrderBy.isNotEmpty)
