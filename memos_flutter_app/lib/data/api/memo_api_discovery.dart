@@ -31,11 +31,11 @@ MemoApiVersion resolveDiscoveredMemoApiVersion(
   final detected = parseMemoApiVersion(raw);
   if (raw.isNotEmpty && detected == null) {
     throw FormatException(
-      'Unsupported server version "$raw". Supported: 0.21.0–0.30.0.',
+      'Unsupported server version "$raw". Supported: 0.21.0–0.31.0.',
     );
   }
   if (detected == null &&
-      (selectedVersion == null || selectedVersion == MemoApiVersion.v030)) {
+      (selectedVersion == null || selectedVersion.requiresVerifiedLogin)) {
     throw const FormatException(
       'Unable to detect backend version. Check server version metadata or select a legacy API version manually.',
     );

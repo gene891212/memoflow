@@ -39,6 +39,81 @@ void main() {
   });
 
   test(
+    '0.31.0 sync pushes and pulls edits on the same private text memo',
+    () async {
+      final server = await _RemoteSyncAttachmentRegressionServer.start();
+      final dbName = uniqueDbName('remote_sync_v031_text');
+      final db = AppDatabase(dbName: dbName);
+      addTearDown(() async {
+        await db.close();
+        await server.close();
+        await deleteTestDatabase(dbName);
+      });
+      final api = MemoApiFacade.authenticated(
+        baseUrl: server.baseUrl,
+        personalAccessToken: 'test-pat',
+        version: MemoApiVersion.v031,
+      );
+      final controller = RemoteSyncController(
+        db: db,
+        api: api,
+        currentUserName: 'users/1',
+        syncStatusTracker: SyncStatusTracker(),
+        syncQueueProgressTracker: SyncQueueProgressTracker(),
+        imageBedRepository: _FakeImageBedSettingsRepository(),
+        attachmentPreprocessor: _PassThroughAttachmentPreprocessor(),
+      );
+      addTearDown(controller.dispose);
+      Future<void> sync() async {
+        expect(
+          await HttpOverrides.runWithHttpOverrides(
+            controller.syncNow,
+            _PassthroughHttpOverrides(),
+          ),
+          isA<MemoSyncSuccess>(),
+        );
+      }
+
+      const uid = 'fixture-text';
+      const path = '/api/v1/memos/$uid';
+      await db.enqueueOutbox(
+        type: 'create_memo',
+        payload: {
+          'uid': uid,
+          'content': 'app created',
+          'visibility': 'PRIVATE',
+        },
+      );
+      await sync();
+      final post = server.requests.singleWhere((r) => r.method == 'POST');
+      expect(post.path, '/api/v1/memos');
+      expect(post.queryParameters['memoId'], uid);
+      expect(post.jsonBody?['visibility'], 'PRIVATE');
+      expect(post.jsonBody?['content'], 'app created');
+      expect(server.createdMemo?['name'], 'memos/$uid');
+
+      await db.enqueueOutbox(
+        type: 'update_memo',
+        payload: {'uid': uid, 'content': 'app edited'},
+      );
+      await sync();
+      final patch = server.requests.singleWhere((r) => r.method == 'PATCH');
+      expect(patch.path, path);
+      expect(patch.queryParameters['updateMask'], 'content');
+      expect(patch.jsonBody, {'name': 'memos/$uid', 'content': 'app edited'});
+      expect(server.createdMemo?['content'], 'app edited');
+      expect(server.createdMemo?['visibility'], 'PRIVATE');
+
+      server.editFromServer('server edited');
+      await sync();
+      final pulled = await db.getMemoByUid(uid);
+      expect(pulled?['content'], 'server edited');
+      expect(pulled?['visibility'], 'PRIVATE');
+      expect(pulled?['sync_state'], 0);
+    },
+  );
+
+  test(
     '0.30.0 sync follows pagination and only imports the current user’s memos',
     () async {
       final server = await _RemoteSyncTagCompatibilityServer.start(
@@ -1879,6 +1954,13 @@ class _RemoteSyncAttachmentRegressionServer {
   Uri get baseUrl => Uri.parse('http://127.0.0.1:${_server.port}');
   Map<String, dynamic>? get createdMemo =>
       _createdMemo == null ? null : Map<String, dynamic>.from(_createdMemo!);
+
+  void editFromServer(String content) {
+    _createdMemo!['content'] = content;
+    _createdMemo!['updateTime'] = DateTime.parse(
+      _createdMemo!['updateTime'] as String,
+    ).add(const Duration(hours: 1)).toIso8601String();
+  }
 
   static Future<_RemoteSyncAttachmentRegressionServer> start({
     bool conflictOnCreate = false,

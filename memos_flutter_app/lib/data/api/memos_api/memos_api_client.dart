@@ -201,7 +201,12 @@ abstract class _MemosApiBase {
     _attachmentMode ??= _capabilities.defaultAttachmentMode;
     _userStatsMode ??= _capabilities.defaultUserStatsMode;
     _notificationMode ??= _capabilities.defaultNotificationMode;
-    _shortcutsSupported ??= _capabilities.shortcutsSupportedByDefault;
+    // The pinned 0.31.0 release replaces server shortcuts with Views.
+    if (_serverVersionRaw == '0.31.0') {
+      _shortcutsSupported = false;
+    } else {
+      _shortcutsSupported ??= _capabilities.shortcutsSupportedByDefault;
+    }
   }
 
   void _logServerHints() {

@@ -22,6 +22,59 @@ void main() {
     await support.dispose();
   });
 
+  test(
+    'a SPACE memo cannot be rewritten through direct memo actions',
+    () async {
+      final dbName = uniqueDbName('space_memo_mutation');
+      final db = AppDatabase(dbName: dbName);
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          memoTimelineServiceProvider.overrideWithValue(
+            MemoTimelineService(
+              db: db,
+              account: null,
+              triggerSync: () async {},
+            ),
+          ),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await db.close();
+        await deleteTestDatabase(dbName);
+      });
+      await db.upsertMemo(
+        uid: 'fixture-space',
+        content: 'original',
+        visibility: 'SPACE',
+        pinned: false,
+        state: 'NORMAL',
+        createTimeSec: 1735689600,
+        updateTimeSec: 1735689600,
+        tags: const [],
+        attachments: const [],
+        relationCount: 0,
+        syncState: 0,
+        location: null,
+      );
+      final before = (await db.getMemoByUid('fixture-space'))!;
+      final memo = LocalMemo.fromDb(before);
+      final service = container.read(memoMutationServiceProvider);
+      await expectLater(
+        service.updateMemoContent(memo, 'new'),
+        throwsUnsupportedError,
+      );
+      await expectLater(
+        service.updateMemo(memo, pinned: true),
+        throwsUnsupportedError,
+      );
+      expect(await db.getMemoByUid(memo.uid), before);
+      expect(await db.listOutboxPending(limit: 10), isEmpty);
+      expect(await db.listMemoVersionsByUid(memo.uid), isEmpty);
+    },
+  );
+
   test('createQuickInputMemo writes memo and create outbox', () async {
     final dbName = uniqueDbName('memo_mutation_quick_input');
     final db = AppDatabase(dbName: dbName);

@@ -112,19 +112,23 @@ void main() {
   test(
     'probe batch keeps one unsupported discovery decision before auth',
     () async {
-      final fixture = await _ProbeFixture.start(reportedVersion: '0.31.0');
+      final fixture = await _ProbeFixture.start(reportedVersion: '0.31.1');
       addTearDown(fixture.close);
       final summary = await const MemoApiProbeService().probeAll(
         baseUrl: fixture.url,
         personalAccessToken: 'fixture-pat',
         probeMemoNotice: '',
-        versions: [MemoApiVersion.v029, MemoApiVersion.v030],
+        versions: [
+          MemoApiVersion.v029,
+          MemoApiVersion.v030,
+          MemoApiVersion.v031,
+        ],
       );
-      expect(summary.reports, hasLength(2));
+      expect(summary.reports, hasLength(3));
       expect(summary.hasSuccess, isFalse);
       expect(
         summary.reports.map((report) => report.failures.single.reason),
-        everyElement(contains('0.31.0')),
+        everyElement(contains('Unsupported server version "0.31.1"')),
       );
       expect(fixture.requests, ['GET /api/v1/instance/profile']);
     },

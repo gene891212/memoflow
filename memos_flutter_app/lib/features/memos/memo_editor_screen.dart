@@ -67,6 +67,7 @@ import 'compose_toolbar_shared.dart';
 import 'gallery_attachment_picker.dart';
 import 'link_memo_sheet.dart';
 import 'memo_compose_surface.dart';
+import 'space_memo_notice.dart';
 import 'memo_video_grid.dart';
 import 'tag_autocomplete.dart';
 import 'widgets/attachment_processing_overlay.dart';
@@ -189,6 +190,10 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   final _locating = false;
   int get _tagAutocompleteIndex => _composer.tagAutocompleteIndex;
 
+  late final bool _openedAsSpaceMemo;
+  bool get _isSpaceMemo =>
+      _openedAsSpaceMemo || (widget.existing?.isSpaceMemo ?? false);
+
   bool get _isDesktopModalPresentation =>
       widget.presentation == MemoEditorPresentation.desktopModal;
 
@@ -212,6 +217,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   void initState() {
     super.initState();
     final existing = widget.existing;
+    _openedAsSpaceMemo = existing?.isSpaceMemo ?? false;
     _draftRepository = ref.read(memoEditorDraftRepositoryProvider);
     _composer = MemoComposerController(
       initialText: existing?.content ?? (widget.initialText ?? ''),
@@ -224,6 +230,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
       isRouteCurrent: _isKeyboardResumeRouteCurrent,
       isKeyboardVisible: _isKeyboardVisibleForResume,
     );
+    if (_isSpaceMemo) return;
     _contentController.addListener(_handleContentChanged);
     _contentController.addListener(_scheduleDraftSave);
     _loadTagStats();
@@ -259,7 +266,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    unawaited(_seedInitialAttachmentPathsIfNeeded());
+    if (!_isSpaceMemo) unawaited(_seedInitialAttachmentPathsIfNeeded());
   }
 
   @override
@@ -267,7 +274,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
     _draftTimer?.cancel();
     _contentController.removeListener(_handleContentChanged);
     _contentController.removeListener(_scheduleDraftSave);
-    if (!_skipDraftPersistOnDispose) {
+    if (!_isSpaceMemo && !_skipDraftPersistOnDispose) {
       unawaited(_persistEditorDraftNow());
     }
     _keyboardResumeController.dispose();
@@ -814,7 +821,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
     try {
       final repo = _draftRepository;
       final raw = await repo.read(memoUid: memoUid);
-      if (!mounted) return;
+      if (!mounted || _isSpaceMemo) return;
 
       final payload = _decodeEditorDraftPayload(raw);
       if (payload == null) return;
@@ -851,6 +858,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
       final restoredPendingAttachments = await _stagePendingAttachments(
         _decodeDraftPendingAttachments(payload['pending_attachments']),
       );
+      if (!mounted || _isSpaceMemo) return;
 
       final hasDiff = existing != null
           ? restoredContent != existing.content ||
@@ -889,7 +897,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
             ],
           ) ??
           false;
-      if (!mounted || !shouldRestore) {
+      if (!mounted || _isSpaceMemo || !shouldRestore) {
         return;
       }
 
@@ -926,6 +934,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   }
 
   Future<void> _persistEditorDraftNow() async {
+    if (_isSpaceMemo) return;
     final existing = widget.existing;
     final memoUid = _draftMemoUid;
     if (memoUid == null) return;
@@ -967,7 +976,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   Future<void> _requestCloseEditor() async {
     if (_saving) return;
     final existing = widget.existing;
-    if (existing == null || !_hasUnsavedEditorState(existing)) {
+    if (existing == null || _isSpaceMemo || !_hasUnsavedEditorState(existing)) {
       _performCloseEditor();
       return;
     }
@@ -1183,7 +1192,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_saving || _isSpaceMemo) return;
     final content = _contentController.text.trimRight();
     final existing = widget.existing;
     final location = _location;
@@ -2900,6 +2909,12 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
     String raw,
   ) {
     switch (raw.trim().toUpperCase()) {
+      case 'SPACE':
+        return (
+          spaceMemoVisibilityLabel(context),
+          Icons.group_outlined,
+          const Color(0xFF7C7C7C),
+        );
       case 'PUBLIC':
         return (
           context.t.strings.legacy.msg_public,
@@ -3197,8 +3212,31 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
     );
   }
 
+  Widget _buildSpaceMemoNotice(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          icon: const Icon(Icons.close_rounded),
+          onPressed: _performCloseEditor,
+        ),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            spaceMemoEditNotice(context),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_isSpaceMemo) return _buildSpaceMemoNotice(context);
     _keyboardResumeController.updateKeyboardVisibility();
     final existing = widget.existing;
     final isDark = Theme.of(context).brightness == Brightness.dark;

@@ -9,7 +9,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:memos_flutter_app/core/desktop_runtime_role.dart';
-import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/instance_profile.dart';
 import 'package:memos_flutter_app/data/models/user.dart';
@@ -133,6 +132,7 @@ void main() {
     (HttpStatus.notFound, '0.23.0', null),
     (HttpStatus.gone, '0.23.0', null),
     (HttpStatus.notFound, '0.30.0', null),
+    (HttpStatus.notFound, '0.31.0', null),
     (HttpStatus.notFound, null, null),
     (HttpStatus.notFound, '0.23.0', '/api/v1/instance/profile'),
     (HttpStatus.notFound, '0.23.0', '/api/v1/status'),
@@ -315,12 +315,128 @@ void main() {
             contains('0.31.0'),
           ),
         );
-        expect(repository.writeAttempts, 0);
+        expect(repository.writeAttempts, 1);
+        expect(repository.persisted.accounts, isEmpty);
       },
     );
   }
 
-  for (final reportedVersion in ['0.31.0', '0.30.0']) {
+  test(
+    'a confirmed conflict stays blocked after a cold session restore',
+    () async {
+      final previousOverrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previousOverrides);
+      FlutterSecureStorage.setMockInitialValues({});
+      const storage = FlutterSecureStorage();
+      final repository = AccountsRepository(storage);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final baseUrl = Uri.parse('http://127.0.0.1:${server.port}/memos');
+      final siblingUrl = baseUrl.replace(path: '/other');
+      final secondConflict = baseUrl.replace(path: '/second-conflict');
+      Account account(Uri url) => Account(
+        key: '$url|users/fixture',
+        baseUrl: url,
+        personalAccessToken: 'local-fixture',
+        user: _buildAccount(key: 'fixture').user,
+        instanceProfile: const InstanceProfile.empty(),
+        serverVersionOverride: '0.29.0',
+      );
+      final saved = account(baseUrl);
+      final sibling = account(siblingUrl);
+      await repository.write(
+        AccountsState(accounts: [saved, sibling], currentKey: saved.key),
+      );
+      var reportedVersion = '0.31.1';
+      server.listen((request) async {
+        final response = request.response;
+        response.headers.contentType = ContentType.json;
+        final path = request.uri.path;
+        if (path.endsWith('/instance/profile') && reportedVersion.isNotEmpty) {
+          response.write(jsonEncode({'version': reportedVersion}));
+        } else if (path.endsWith('/auth/me') && reportedVersion == '0.31.0') {
+          response.write(
+            jsonEncode({
+              'user': {'name': 'users/fixture'},
+            }),
+          );
+        } else if (path.endsWith('/memos') && reportedVersion == '0.31.0') {
+          response.write(jsonEncode({'memos': []}));
+        } else {
+          response.statusCode = HttpStatus.notFound;
+        }
+        await response.close();
+      });
+      ProviderContainer open() => ProviderContainer(
+        overrides: [
+          accountsRepositoryProvider.overrideWithValue(
+            AccountsRepository(storage),
+          ),
+        ],
+      );
+      Future<bool> connect(
+        ProviderContainer container,
+        String selection, {
+        bool validate = true,
+        Uri? endpoint,
+      }) => container
+          .read(appSessionProvider.notifier)
+          .connectAccount(
+            baseUrl: endpoint ?? baseUrl,
+            serverVersionOverride: selection,
+            personalAccessToken: 'new-local-fixture',
+            beforePublish: (_, _) async => validate,
+          );
+      final initial = open();
+      initial.read(appSessionProvider);
+      await _settleProviderLoads();
+      expect(await connect(initial, '0.29.0'), isFalse);
+      expect(initial.read(currentAccountApiRoutingBlockedProvider), isTrue);
+      expect(
+        await connect(initial, '0.29.0', endpoint: secondConflict),
+        isFalse,
+      );
+      initial.dispose();
+
+      reportedVersion = '';
+      final restored = open();
+      addTearDown(restored.dispose);
+      final controller = restored.read(appSessionProvider.notifier);
+      await _settleProviderLoads();
+      expect(
+        restored.read(appSessionProvider).requireValue.currentKey,
+        saved.key,
+      );
+      expect(restored.read(currentAccountApiRoutingBlockedProvider), isTrue);
+      expect(() => restored.read(memosApiProvider), throwsFormatException);
+      expect(await connect(restored, '0.29.0'), isFalse);
+      await controller.switchAccount(sibling.key);
+      expect(restored.read(currentAccountApiRoutingBlockedProvider), isFalse);
+      expect(restored.read(memosApiProvider), isNotNull);
+      await controller.switchAccount(saved.key);
+
+      reportedVersion = '0.31.0';
+      expect(await connect(restored, '0.31.0', validate: false), isFalse);
+      expect(restored.read(currentAccountApiRoutingBlockedProvider), isTrue);
+      expect(await connect(restored, '0.31.0'), isTrue);
+      expect(restored.read(currentAccountApiRoutingBlockedProvider), isFalse);
+      final verified = open();
+      addTearDown(verified.dispose);
+      verified.read(appSessionProvider);
+      await _settleProviderLoads();
+      expect(verified.read(currentAccountApiRoutingBlockedProvider), isFalse);
+      expect(verified.read(memosApiProvider).effectiveServerVersion, '0.31.0');
+      final stored = await repository.read();
+      expect(stored.blockedApiEndpoints, {secondConflict.toString()});
+      expect(stored.accounts.map((account) => account.key).toSet(), {
+        saved.key,
+        sibling.key,
+      });
+    },
+  );
+
+  for (final reportedVersion in ['0.31.1', '0.31.0-rc.1', '0.31.0', '0.30.0']) {
     test('empty discovery cannot bypass confirmed $reportedVersion', () async {
       final previousOverrides = HttpOverrides.current;
       HttpOverrides.global = null;
@@ -374,7 +490,8 @@ void main() {
       await attempt(baseUrl, '0.28.0');
       expect(requests, isEmpty);
       expect(container.read(appSessionProvider).error, isA<FormatException>());
-      expect(repository.writeAttempts, 0);
+      expect(repository.writeAttempts, 1);
+      expect(repository.persisted.accounts, isEmpty);
 
       // An unrelated install under the same host retains the legacy fallback.
       await attempt(baseUrl.replace(path: '/other'), '0.29.0');
@@ -388,6 +505,8 @@ void main() {
   }
 
   for (final (savedVersion, selectedVersion, usePassword) in [
+    ('0.31.1', '0.23.0', false),
+    ('0.31.1', '0.23.0', true),
     ('0.31.0', '0.23.0', false),
     ('0.31.0', '0.23.0', true),
     ('0.30.0', '0.29.0', false),
@@ -424,6 +543,8 @@ void main() {
           }
           await response.close();
         });
+        final savedHasVerifiedRoutes =
+            savedVersion == '0.30.0' || savedVersion == '0.31.0';
         final existing = Account(
           key: '$baseUrl|users/1',
           baseUrl: baseUrl,
@@ -435,7 +556,7 @@ void main() {
             instanceUrl: '',
             owner: '',
           ),
-          serverVersionOverride: savedVersion == '0.30.0'
+          serverVersionOverride: savedHasVerifiedRoutes
               ? savedVersion
               : selectedVersion,
         );
@@ -447,7 +568,7 @@ void main() {
         );
         addTearDown(container.dispose);
         final controller = container.read(appSessionProvider.notifier);
-        if (savedVersion == '0.30.0') {
+        if (savedHasVerifiedRoutes) {
           expect(container.read(appSessionProvider).isLoading, isTrue);
         } else {
           await _settleProviderLoads();
@@ -492,7 +613,7 @@ void main() {
         expect(repository.persisted.accounts.single, same(existing));
         expect(repository.persisted.currentKey, isNull);
 
-        if (savedVersion == '0.30.0') {
+        if (savedHasVerifiedRoutes) {
           requests.clear();
           await controller.addAccountWithPat(
             baseUrl: baseUrl.replace(path: '/other'),
@@ -521,7 +642,8 @@ void main() {
           repository.persisted.accounts.single.instanceProfile.version,
           selectedVersion,
         );
-        expect(repository.writeAttempts, 1);
+        expect(repository.writeAttempts, 2);
+        expect(repository.persisted.blockedApiEndpoints, isEmpty);
       },
     );
   }
@@ -594,7 +716,7 @@ void main() {
       final saved = repository.persisted.accounts.single;
       expect(saved.personalAccessToken, existing.personalAccessToken);
       expect(saved.instanceProfile.version, '0.30.0');
-      expect(repository.writeAttempts, 0);
+      expect(repository.writeAttempts, 1);
       expect(repository.persisted.currentKey, existing.key);
       expect(
         () =>
@@ -741,6 +863,9 @@ void main() {
     ('0.30.0', 'list payload', '{"memos":null}'),
     ('0.30.0', 'list payload', '{"memos":{}}'),
     ('0.30.0', 'list payload', '{"memos":[{"name":"memos/one"},17]}'),
+    ('0.31.0', 'empty identity', null),
+    ('0.31.0', 'list payload', '{"memos":[{"name":"memos/one"},17]}'),
+    ('0.31.0', null, '{"memos":[],"nextPageToken":""}'),
     // The official REST gateway emits an empty array for an empty page.
     ('0.30.0', null, '{"memos":[],"nextPageToken":""}'),
     (
@@ -765,7 +890,7 @@ void main() {
       final requests = <(String, String?)>[];
       final listQueries = <Map<String, String>>[];
       const user = {'name': 'users/demo', 'username': 'demo'};
-      final isV030 = version == '0.30.0';
+      final isV030 = version == '0.30.0' || version == '0.31.0';
       final identityRoute = version == '0.25.0'
           ? 'GET /api/v1/auth/sessions/current'
           : 'GET /api/v1/auth/me';
@@ -867,7 +992,7 @@ void main() {
     });
   }
 
-  test('detects 0.30.0 before password sign-in and restores its PAT', () async {
+  Future<void> verifyPasswordSignInAndRestore(String version) async {
     final previousOverrides = HttpOverrides.current;
     HttpOverrides.global = null;
     addTearDown(() => HttpOverrides.global = previousOverrides);
@@ -877,6 +1002,23 @@ void main() {
     final requests = <(String, String?)>[];
     const user = {'name': 'users/demo', 'username': 'demo'};
     String? probeContent;
+    var issued = 0;
+    const firstPatId = '00000000-0000-4000-8000-000000000001';
+    const secondPatId = '00000000-0000-4000-8000-000000000002';
+    const otherOwnerPatId = '00000000-0000-4000-8000-000000000003';
+    Map<String, Object> issuePat() {
+      ++issued;
+      final name = switch (issued) {
+        1 => 'users/demo/personalAccessTokens/$firstPatId',
+        2 => 'users/demo/personalAccessTokens/$secondPatId',
+        _ => 'users/another/personalAccessTokens/$otherOwnerPatId',
+      };
+      return {
+        'token': 'fixture-pat',
+        'personalAccessToken': {'name': name},
+      };
+    }
+
     var failProbeCleanup = false;
     Map<String, Object?> probeMemo() => {
       'name': 'memos/fixture-probe',
@@ -905,7 +1047,7 @@ void main() {
         probeContent = null;
       }
       final Object? response = switch ((route, auth)) {
-        ('GET /api/v1/instance/profile', null) => {'version': '0.30.0'},
+        ('GET /api/v1/instance/profile', null) => {'version': version},
         ('POST /api/v1/auth/signin', null) =>
           jsonDecode(body)['passwordCredentials']?['username'] == 'demo'
               ? {'user': user, 'accessToken': 'fixture-access'}
@@ -914,7 +1056,12 @@ void main() {
           'POST /api/v1/users/demo/personalAccessTokens',
           'Bearer fixture-access',
         ) =>
-          {'token': 'fixture-pat'},
+          issuePat(),
+        (
+          'DELETE /api/v1/users/demo/personalAccessTokens/$secondPatId',
+          'Bearer fixture-access',
+        ) =>
+          {},
         ('GET /api/v1/auth/me', 'Bearer fixture-pat') => {'user': user},
         ('GET /api/v1/memos', 'Bearer fixture-pat') => {'memos': []},
         (
@@ -958,14 +1105,14 @@ void main() {
           password: 'fixture-password',
           useLegacyApi: false,
         );
+    expect(session.read(appSessionProvider).error, isNull);
     final account = session
         .read(appSessionProvider)
         .requireValue
         .currentAccount!;
-    expect(account.serverVersionOverride, '0.30.0');
-    expect(account.instanceProfile.version, '0.30.0');
+    expect(account.serverVersionOverride, version);
+    expect(account.instanceProfile.version, version);
     expect(account.personalAccessToken, 'fixture-pat');
-    expect(kMemoApiVersionsProbeOrder.last.versionString, '0.30.0');
 
     final reopened = openSession();
     reopened.read(appSessionProvider);
@@ -979,7 +1126,7 @@ void main() {
       reopened
           .read(appSessionProvider.notifier)
           .resolveEffectiveServerVersionForAccount(account: restored),
-      '0.30.0',
+      version,
     );
     await reopened
         .read(appSessionProvider.notifier)
@@ -1047,10 +1194,45 @@ void main() {
       requests.where((entry) => entry.$1 == 'GET /api/v1/memos'),
       hasLength(2),
     );
-    expect(requests.last.$1, 'DELETE /api/v1/memos/fixture-probe');
+    final patRevocations = requests.where(
+      (entry) =>
+          entry.$1.startsWith('DELETE ') &&
+          entry.$1.contains('/personalAccessTokens/'),
+    );
+    expect(
+      patRevocations,
+      version == '0.31.0'
+          ? [
+              (
+                'DELETE /api/v1/users/demo/personalAccessTokens/$secondPatId',
+                'Bearer fixture-access',
+              ),
+            ]
+          : isEmpty,
+    );
+    if (version == '0.31.0') {
+      requests.clear();
+      expect(
+        await reopened
+            .read(appSessionProvider.notifier)
+            .connectAccount(
+              baseUrl: baseUrl,
+              serverVersionOverride: null,
+              passwordCredentials: (
+                username: 'demo',
+                password: 'fixture-password',
+              ),
+              beforePublish: (_, _) async => false,
+            ),
+        isFalse,
+      );
+      expect(patRevocations, isEmpty);
+    } else {
+      expect(requests.last.$1, 'DELETE /api/v1/memos/fixture-probe');
+    }
 
-    // A cleanup error on a newer server must never trigger even a metadata
-    // write, although the previous metadata differs and storage would fail.
+    // A cleanup error on a newer server must not publish a candidate or
+    // release a previously persisted routing block.
     final stale = Account(
       key: restored.key,
       baseUrl: restored.baseUrl,
@@ -1067,6 +1249,7 @@ void main() {
     repository._persisted = AccountsState(
       accounts: [stale],
       currentKey: stale.key,
+      blockedApiEndpoints: {baseUrl.toString()},
     );
     final recovering = openSession();
     final recovery = recovering.read(appSessionProvider.notifier);
@@ -1078,7 +1261,7 @@ void main() {
     expect(
       await recovery.connectAccount(
         baseUrl: baseUrl,
-        serverVersionOverride: '0.30.0',
+        serverVersionOverride: version,
         personalAccessToken: 'fixture-pat',
         beforePublish: (candidate, profile) async {
           final report = await login.probeSingleVersion(
@@ -1105,7 +1288,14 @@ void main() {
       recovering.read(appSessionProvider).requireValue.currentAccount,
       same(stale),
     );
-  });
+  }
+
+  for (final version in ['0.30.0', '0.31.0']) {
+    test(
+      'detects $version before password sign-in and restores its PAT',
+      () => verifyPasswordSignInAndRestore(version),
+    );
+  }
 
   test(
     'switchWorkspace retries persisting current workspace after a failed write',

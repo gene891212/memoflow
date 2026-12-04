@@ -31,6 +31,13 @@ class MemoMutationService {
   final Ref _ref;
   final AppDatabase db;
 
+  Future<void> _ensureMemoEditable(LocalMemo memo) async {
+    ensureMemoVisibilityEditable(memo.visibility);
+    // The memo's visibility may have changed on sync since the UI opened it.
+    final current = await db.getMemoByUid(memo.uid);
+    ensureMemoVisibilityEditable(current?['visibility'] as String?);
+  }
+
   Future<void> createQuickInputMemo({
     required String uid,
     required String content,
@@ -87,6 +94,7 @@ class MemoMutationService {
   }
 
   Future<void> deleteMemoAfterRecycleBinMove(LocalMemo memo) async {
+    await _ensureMemoEditable(memo);
     final memoUid = memo.uid.trim();
     if (memoUid.isEmpty) return;
 
@@ -410,6 +418,7 @@ class MemoMutationService {
   }
 
   Future<void> updateMemo(LocalMemo memo, {bool? pinned, String? state}) async {
+    await _ensureMemoEditable(memo);
     final now = DateTime.now();
     final updateTimeSec = now.toUtc().millisecondsSinceEpoch ~/ 1000;
     final db = this.db;
@@ -451,6 +460,7 @@ class MemoMutationService {
     required LocalMemo memo,
     required DateTime selectedTime,
   }) async {
+    await _ensureMemoEditable(memo);
     final adjustedTime = selectedTime.toLocal();
     final createTimeSec = adjustedTime.toUtc().millisecondsSinceEpoch ~/ 1000;
     final nowSec = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
@@ -496,6 +506,7 @@ class MemoMutationService {
     bool preserveUpdateTime = false,
   }) async {
     if (content == memo.content) return;
+    await _ensureMemoEditable(memo);
     final updateTime = preserveUpdateTime ? memo.updateTime : DateTime.now();
     final db = this.db;
     final timelineService = _ref.read(memoTimelineServiceProvider);
@@ -560,6 +571,7 @@ class MemoMutationService {
     required DateTime updateTime,
     required List<String> tags,
   }) async {
+    await _ensureMemoEditable(memo);
     final db = this.db;
     final timelineService = _ref.read(memoTimelineServiceProvider);
     final syncPolicy = resolveMemoSyncMutationPolicy(
@@ -617,6 +629,7 @@ class MemoMutationService {
     required int size,
     required DateTime now,
   }) async {
+    await _ensureMemoEditable(memo);
     final db = this.db;
     final timelineService = _ref.read(memoTimelineServiceProvider);
     final queuedAttachmentStager = _ref.read(queuedAttachmentStagerProvider);
@@ -730,6 +743,8 @@ class MemoMutationService {
     required bool hasPendingAttachments,
     required List<MemoComposerPendingAttachment> pendingAttachments,
   }) async {
+    ensureMemoVisibilityEditable(visibility);
+    if (existing != null) await _ensureMemoEditable(existing);
     final db = this.db;
     final timelineService = _ref.read(memoTimelineServiceProvider);
     final queuedAttachmentStager = _ref.read(queuedAttachmentStagerProvider);
@@ -922,6 +937,7 @@ class MemoMutationService {
     String normalizedSourceUrl = '',
     required Map<String, dynamic> stagedUploadPayload,
   }) async {
+    await _ensureMemoEditable(memo);
     final contentChanged = updatedContent != memo.content;
     final attachmentsChanged =
         updatedAttachments.length != memo.attachments.length;

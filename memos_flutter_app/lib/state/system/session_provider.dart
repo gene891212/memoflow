@@ -70,12 +70,13 @@ final appSessionProvider =
 
 typedef _AccountRoute = ({String endpoint, String accountKey});
 
-_AccountRoute _accountRoute(Account account) => (
-  endpoint: canonicalBaseUrlString(account.baseUrl),
-  accountKey: account.key,
-);
+String _routingEndpoint(Uri baseUrl) =>
+    canonicalBaseUrlString(sanitizeUserBaseUrl(baseUrl).replace(userInfo: ''));
 
-final _blockedAccountRoutesProvider = StateProvider<Set<_AccountRoute>>(
+_AccountRoute _accountRoute(Account account) =>
+    (endpoint: _routingEndpoint(account.baseUrl), accountKey: account.key);
+
+final _blockedApiEndpointsProvider = StateProvider<Set<String>>(
   (_) => const {},
 );
 
@@ -83,11 +84,13 @@ final currentAccountApiRoutingBlockedProvider = Provider<bool>((ref) {
   final route = ref.watch(
     appSessionProvider.select((session) {
       final account = session.valueOrNull?.currentAccount;
-      return account == null ? null : _accountRoute(account);
+      return account == null ? null : _routingEndpoint(account.baseUrl);
     }),
   );
   return ref.watch(
-    _blockedAccountRoutesProvider.select((routes) => routes.contains(route)),
+    _blockedApiEndpointsProvider.select(
+      (endpoints) => endpoints.contains(route),
+    ),
   );
 });
 
@@ -156,7 +159,7 @@ abstract class AppSessionController
 class AppSessionNotifier extends AppSessionController {
   AppSessionNotifier(this._accountsRepository, this._ref)
     : super(const AsyncValue.loading()) {
-    _loadFromStorage();
+    _initialLoad = _loadFromStorage();
   }
 
   @override
@@ -198,7 +201,7 @@ class AppSessionNotifier extends AppSessionController {
         nextKey: nextKey,
         operation: 'set_current_key',
       );
-      await _accountsRepository.write(
+      await _writeSession(
         AccountsState(accounts: accounts, currentKey: nextKey),
       );
       return AppSessionState(accounts: accounts, currentKey: nextKey);
@@ -207,9 +210,33 @@ class AppSessionNotifier extends AppSessionController {
 
   final AccountsRepository _accountsRepository;
   final Ref _ref;
-  static const _maxRejectedLoginEndpoints = 64;
-  final _rejectedLoginEndpoints = <String, FormatException>{};
-  bool _loginRejectionsOverflowed = false;
+  late final Future<void> _initialLoad;
+  final _pendingBlocks = <String>{};
+  bool _connecting = false;
+
+  Set<String> get _blockedEndpoints => _ref.read(_blockedApiEndpointsProvider);
+
+  void _setBlockedEndpoints(Set<String> endpoints) {
+    if (!setEquals(endpoints, _blockedEndpoints)) {
+      _ref.read(_blockedApiEndpointsProvider.notifier).state = Set.unmodifiable(
+        endpoints,
+      );
+    }
+  }
+
+  Future<void> _writeSession(AccountsState snapshot) async {
+    await _initialLoad;
+    if (!mounted) return;
+    final blocked = _blockedEndpoints;
+    await _accountsRepository.write(
+      AccountsState(
+        accounts: snapshot.accounts,
+        currentKey: snapshot.currentKey,
+        blockedApiEndpoints: blocked,
+      ),
+    );
+    _pendingBlocks.removeAll(blocked);
+  }
 
   MemoApiVersion _resolveLoginVersion(
     Uri baseUrl,
@@ -217,27 +244,17 @@ class AppSessionNotifier extends AppSessionController {
     MemoApiVersion? selected,
     List<Account> persistedAccounts,
   ) {
-    final endpoint = canonicalBaseUrlString(baseUrl);
+    final endpoint = _routingEndpoint(baseUrl);
     if (profile.version.trim().isEmpty) {
-      final rejection = _rejectedLoginEndpoints[endpoint];
-      if (rejection != null) throw rejection;
-      if (_loginRejectionsOverflowed ||
-          _ref
-              .read(_blockedAccountRoutesProvider)
-              .any((route) => route.endpoint == endpoint)) {
-        // Do not forget a rejection and silently send credentials after many
-        // distinct failed endpoints. Fresh metadata can still permit login.
+      if (_blockedEndpoints.contains(endpoint)) {
         throw const FormatException(
           'Fresh server version metadata is required.',
         );
       }
-      for (final account in [
-        ...persistedAccounts,
-        ...?state.valueOrNull?.accounts,
-      ]) {
+      for (final account in persistedAccounts) {
         final savedVersion = account.instanceProfile.version.trim();
         if (savedVersion.isEmpty ||
-            canonicalBaseUrlString(account.baseUrl) != endpoint) {
+            _routingEndpoint(account.baseUrl) != endpoint) {
           continue;
         }
         final saved = parseMemoApiVersion(savedVersion);
@@ -245,7 +262,7 @@ class AppSessionNotifier extends AppSessionController {
           // Report the confirmed unsupported metadata, not its manual override.
           return resolveDiscoveredMemoApiVersion(account.instanceProfile);
         }
-        if (saved == MemoApiVersion.v030 &&
+        if (saved.requiresVerifiedLogin &&
             selected != null &&
             selected != saved) {
           // Missing fresh metadata must not authorize a downgrade to legacy.
@@ -260,22 +277,7 @@ class AppSessionNotifier extends AppSessionController {
         selectedVersion: selected,
       );
     }
-    try {
-      final version = resolveDiscoveredMemoApiVersion(
-        profile,
-        selectedVersion: selected,
-      );
-      _rejectedLoginEndpoints.remove(endpoint);
-      return version;
-    } on FormatException catch (error) {
-      if (_rejectedLoginEndpoints.containsKey(endpoint) ||
-          _rejectedLoginEndpoints.length < _maxRejectedLoginEndpoints) {
-        _rejectedLoginEndpoints[endpoint] = error;
-      } else {
-        _loginRejectionsOverflowed = true;
-      }
-      rethrow;
-    }
+    return resolveDiscoveredMemoApiVersion(profile, selectedVersion: selected);
   }
 
   Future<void> _loadFromStorage() async {
@@ -286,6 +288,13 @@ class AppSessionNotifier extends AppSessionController {
     try {
       final result = await _accountsRepository.readWithStatus();
       if (!mounted) return;
+      if (!result.isError &&
+          (identical(state, stateBeforeLoad) || state.isLoading)) {
+        _setBlockedEndpoints({
+          ...?result.data?.blockedApiEndpoints,
+          ..._pendingBlocks,
+        });
+      }
       if (!identical(state, stateBeforeLoad)) return;
       if (result.isError) {
         final error = StorageLoadError(
@@ -404,7 +413,7 @@ class AppSessionNotifier extends AppSessionController {
       logManager: LogManager.instance,
     );
     final user = await api.getCurrentUser();
-    if (resolvedVersion == MemoApiVersion.v030) {
+    if (resolvedVersion.requiresVerifiedLogin) {
       if (user.name.trim().isEmpty) {
         throw const FormatException('Server did not return a current user.');
       }
@@ -440,12 +449,16 @@ class AppSessionNotifier extends AppSessionController {
     final raw = profile.version.trim();
     if (raw.isEmpty) return current;
     final reported = parseMemoApiVersion(raw);
-    final server = canonicalBaseUrlString(baseUrl);
+    final server = _routingEndpoint(baseUrl);
     var changed = false;
     final accounts = current.accounts
         .map((account) {
-          if (canonicalBaseUrlString(account.baseUrl) != server) return account;
+          if (_routingEndpoint(account.baseUrl) != server) return account;
           final saved = account.instanceProfile.version.trim();
+          final fixed =
+              parseMemoApiVersion(account.serverVersionOverride) ??
+              parseMemoApiVersion(saved);
+          if (fixed == null) return account;
           if (saved == raw ||
               (reported != null && reported == parseMemoApiVersion(saved))) {
             return account;
@@ -461,7 +474,7 @@ class AppSessionNotifier extends AppSessionController {
               newProfile: profile,
             ),
             useLegacyApiOverride: account.useLegacyApiOverride,
-            serverVersionOverride: account.serverVersionOverride,
+            serverVersionOverride: fixed.versionString,
           );
         })
         .toList(growable: false);
@@ -470,26 +483,38 @@ class AppSessionNotifier extends AppSessionController {
         : current;
   }
 
-  void _blockIncompatibleAccountRoutes(Uri baseUrl, InstanceProfile profile) {
+  Future<void> _persistVersionConflict({
+    required Uri baseUrl,
+    required InstanceProfile profile,
+    required MemoApiVersion? selected,
+    required AppSessionState current,
+  }) async {
     final raw = profile.version.trim();
-    if (raw.isEmpty) return;
     final version = parseMemoApiVersion(raw);
-    final endpoint = canonicalBaseUrlString(baseUrl);
-    final routes = _ref.read(_blockedAccountRoutesProvider.notifier);
-    final accounts = state.valueOrNull?.accounts ?? const <Account>[];
-    final savedRoutes = accounts.map(_accountRoute).toSet();
-    final next = routes.state.intersection(savedRoutes);
-    for (final account in accounts) {
-      final route = _accountRoute(account);
-      if (route.endpoint != endpoint) continue;
-      try {
-        if (_resolveStoredAccountVersion(account) == version) continue;
-      } on FormatException {
-        // An already unrouteable saved account must also wait for validation.
-      }
-      next.add(route);
+    final endpoint = _routingEndpoint(baseUrl);
+    final conflicts =
+        raw.isNotEmpty &&
+        (version == null ||
+            (selected != null && selected != version) ||
+            current.accounts.any((account) {
+              if (_accountRoute(account).endpoint != endpoint) return false;
+              try {
+                return _resolveStoredAccountVersion(account) != version;
+              } on FormatException {
+                return true;
+              }
+            }));
+    if (!conflicts && !_pendingBlocks.contains(endpoint)) return;
+    if (_blockedEndpoints.contains(endpoint) &&
+        !_pendingBlocks.contains(endpoint)) {
+      return;
     }
-    if (!setEquals(next, routes.state)) routes.state = next;
+    _pendingBlocks.add(endpoint);
+    _setBlockedEndpoints({..._blockedEndpoints, endpoint});
+    // Persist the rejection without changing any account, credential or key.
+    await _writeSession(
+      AccountsState(accounts: current.accounts, currentKey: current.currentKey),
+    );
   }
 
   @override
@@ -545,10 +570,16 @@ class AppSessionNotifier extends AppSessionController {
     bool? useLegacyApiOverride,
     Future<bool> Function(Account, InstanceProfile)? beforePublish,
   }) async {
+    if (_connecting) return false;
+    _connecting = true;
+    await _initialLoad;
+    if (!mounted) return false;
     final previous =
         state.valueOrNull ??
         const AppSessionState(accounts: [], currentKey: null);
     state = const AsyncValue<AppSessionState>.loading().copyWithPrevious(state);
+    Future<bool> Function()? revokeIssuedPat;
+    var storedCandidate = false;
     try {
       if ((passwordCredentials == null) == (personalAccessToken == null)) {
         throw ArgumentError('Provide exactly one type of login credentials');
@@ -558,11 +589,24 @@ class AppSessionNotifier extends AppSessionController {
       );
       final profile = await discoverMemoApiProfile(baseUrl);
       if (!mounted) return false;
-      var persistedAccounts = const <Account>[];
+      final storageError = _ref.read(appSessionStorageErrorProvider);
+      if (storageError != null) {
+        Error.throwWithStackTrace(storageError.error, storageError.stackTrace);
+      }
+      final current = state.valueOrNull ?? previous;
+      await _persistVersionConflict(
+        baseUrl: baseUrl,
+        profile: profile,
+        selected: selected,
+        current: current,
+      );
+      if (!mounted) return false;
+      var knownAccounts = current.accounts;
       if (profile.version.trim().isEmpty &&
           selected != null &&
-          selected != MemoApiVersion.v030) {
-        // Manual fallback must also see saved metadata during initial load.
+          !selected.requiresVerifiedLogin) {
+        // Legacy manual fallback must also honor storage if another window
+        // updated the snapshot after this session loaded it.
         final stored = await _accountsRepository.readWithStatus();
         if (!mounted) return false;
         if (stored.isError) {
@@ -571,14 +615,17 @@ class AppSessionNotifier extends AppSessionController {
             stored.stackTrace ?? StackTrace.current,
           );
         }
-        persistedAccounts = stored.data?.accounts ?? const [];
+        _setBlockedEndpoints({
+          ..._blockedEndpoints,
+          ...?stored.data?.blockedApiEndpoints,
+        });
+        knownAccounts = [...?stored.data?.accounts, ...knownAccounts];
       }
-      _blockIncompatibleAccountRoutes(baseUrl, profile);
       final version = _resolveLoginVersion(
         baseUrl,
         profile,
         selected,
-        persistedAccounts,
+        knownAccounts,
       );
       var token = personalAccessToken;
       if (passwordCredentials != null) {
@@ -592,8 +639,10 @@ class AppSessionNotifier extends AppSessionController {
           baseUrl: baseUrl,
           signIn: signIn,
           version: version,
+          onV031PatIssued: (revoke) => revokeIssuedPat = revoke,
         );
       }
+      if (!mounted) return false;
       final candidate = await _prepareAccount(
         baseUrl: baseUrl,
         personalAccessToken: token!,
@@ -615,19 +664,25 @@ class AppSessionNotifier extends AppSessionController {
         } else {
           accounts.add(candidate);
         }
+        final endpoint = _routingEndpoint(baseUrl);
+        final blocked = _blockedEndpoints;
+        final next = {...blocked}..remove(endpoint);
+        // Commit the validated account and the release of its endpoint together.
         await _accountsRepository.write(
-          AccountsState(accounts: accounts, currentKey: candidate.key),
+          AccountsState(
+            accounts: accounts,
+            currentKey: candidate.key,
+            blockedApiEndpoints: next,
+          ),
         );
+        storedCandidate = true;
+        _pendingBlocks.remove(endpoint);
+        _pendingBlocks.removeAll(next);
         if (mounted) {
           state = AsyncValue.data(
             AppSessionState(accounts: accounts, currentKey: candidate.key),
           );
-          final endpoint = canonicalBaseUrlString(baseUrl);
-          final routes = _ref.read(_blockedAccountRoutesProvider.notifier);
-          final next = routes.state
-              .where((r) => r.endpoint != endpoint)
-              .toSet();
-          if (next.length != routes.state.length) routes.state = next;
+          _setBlockedEndpoints(next);
         }
         return true;
       }
@@ -639,6 +694,22 @@ class AppSessionNotifier extends AppSessionController {
         ).copyWithPrevious(AsyncValue.data(state.valueOrNull ?? previous));
       }
       return false;
+    } finally {
+      final revoke = revokeIssuedPat;
+      if (!storedCandidate && revoke != null) {
+        try {
+          if (!await revoke()) {
+            LogManager.instance.warn(
+              'Could not identify the PAT issued for this sign-in.',
+            );
+          }
+        } catch (_) {
+          LogManager.instance.warn(
+            'Could not revoke the PAT issued for this sign-in.',
+          );
+        }
+      }
+      _connecting = false;
     }
     if (mounted) state = AsyncValue.data(state.valueOrNull ?? previous);
     return false;
@@ -653,7 +724,7 @@ class AppSessionNotifier extends AppSessionController {
 
     state = const AsyncValue<AppSessionState>.loading().copyWithPrevious(state);
     state = await AsyncValue.guard(() async {
-      await _accountsRepository.write(
+      await _writeSession(
         AccountsState(accounts: current.accounts, currentKey: accountKey),
       );
       return AppSessionState(
@@ -703,9 +774,7 @@ class AppSessionNotifier extends AppSessionController {
           AppSessionState(accounts: accounts, currentKey: key),
         );
       }
-      await _accountsRepository.write(
-        AccountsState(accounts: accounts, currentKey: key),
-      );
+      await _writeSession(AccountsState(accounts: accounts, currentKey: key));
       if (kDebugMode) {
         LogManager.instance.info(
           'Session: switch_workspace_persisted',
@@ -736,7 +805,7 @@ class AppSessionNotifier extends AppSessionController {
 
     state = const AsyncValue<AppSessionState>.loading().copyWithPrevious(state);
     state = await AsyncValue.guard(() async {
-      await _accountsRepository.write(
+      await _writeSession(
         AccountsState(accounts: accounts, currentKey: nextKey),
       );
       return AppSessionState(accounts: accounts, currentKey: nextKey);
@@ -789,7 +858,7 @@ class AppSessionNotifier extends AppSessionController {
         currentKey: current.currentKey,
       );
       state = AsyncValue.data(next);
-      await _accountsRepository.write(
+      await _writeSession(
         AccountsState(accounts: accounts, currentKey: current.currentKey),
       );
     } catch (e) {
@@ -798,9 +867,7 @@ class AppSessionNotifier extends AppSessionController {
   }
 
   MemoApiVersion _resolveMemoApiVersionForAccount({required Account account}) {
-    if (_ref
-        .read(_blockedAccountRoutesProvider)
-        .contains(_accountRoute(account))) {
+    if (_blockedEndpoints.contains(_accountRoute(account).endpoint)) {
       throw const FormatException('Account API version requires validation.');
     }
     return _resolveStoredAccountVersion(account);
@@ -832,7 +899,7 @@ class AppSessionNotifier extends AppSessionController {
         selectedVersion: manual,
       );
     }
-    if (manual != null && manual != MemoApiVersion.v030) return manual;
+    if (manual != null && !manual.requiresVerifiedLogin) return manual;
 
     throw const FormatException(
       'No fixed API version selected. Please select version manually.',
@@ -906,7 +973,7 @@ class AppSessionNotifier extends AppSessionController {
     );
 
     state = AsyncValue.data(next);
-    await _accountsRepository.write(
+    await _writeSession(
       AccountsState(accounts: accounts, currentKey: current.currentKey),
     );
   }
@@ -948,7 +1015,7 @@ class AppSessionNotifier extends AppSessionController {
     );
 
     state = AsyncValue.data(next);
-    await _accountsRepository.write(
+    await _writeSession(
       AccountsState(accounts: accounts, currentKey: current.currentKey),
     );
   }
@@ -961,7 +1028,25 @@ class AppSessionNotifier extends AppSessionController {
       throw StateError('No current account');
     }
 
+    final startingState = state;
     final profile = await discoverMemoApiProfile(account.baseUrl);
+    if (!mounted || !identical(state, startingState) || _connecting) {
+      return profile;
+    }
+    await _persistVersionConflict(
+      baseUrl: account.baseUrl,
+      profile: profile,
+      selected: parseMemoApiVersion(account.serverVersionOverride),
+      current: current,
+    );
+    if (!mounted || !identical(state, startingState) || _connecting) {
+      return profile;
+    }
+    if (_blockedEndpoints.contains(_routingEndpoint(account.baseUrl))) {
+      // Discovery alone is not account validation. Keep the old fixed route
+      // until a successful account connection proves the replacement.
+      return profile;
+    }
     final mergedProfile = _mergeInstanceProfile(
       oldProfile: account.instanceProfile,
       newProfile: profile,
@@ -985,7 +1070,7 @@ class AppSessionNotifier extends AppSessionController {
     );
 
     state = AsyncValue.data(next);
-    await _accountsRepository.write(
+    await _writeSession(
       AccountsState(accounts: accounts, currentKey: current.currentKey),
     );
     return mergedProfile;
@@ -1016,7 +1101,7 @@ class AppSessionNotifier extends AppSessionController {
     if (trimmed.isEmpty) return null;
     final normalized = normalizeMemoApiVersion(trimmed);
     if (normalized.isEmpty) {
-      throw const FormatException('Only API 0.21.0 ~ 0.30.0 are supported');
+      throw const FormatException('Only API 0.21.0 ~ 0.31.0 are supported');
     }
     return normalized;
   }
@@ -1099,6 +1184,7 @@ class AppSessionNotifier extends AppSessionController {
     required Uri baseUrl,
     required MemoPasswordSignInResult signIn,
     required MemoApiVersion version,
+    required void Function(Future<bool> Function()) onV031PatIssued,
   }) async {
     final bearerToken = (signIn.accessToken ?? '').trim();
     final sessionCookie = (signIn.sessionCookie ?? '').trim();
@@ -1185,6 +1271,20 @@ class AppSessionNotifier extends AppSessionController {
         'version': version.versionString,
       },
     );
+    if (version == MemoApiVersion.v031) {
+      final issued = await api.createPersonalAccessToken(
+        userName: userName,
+        description: description,
+        expiresInDays: 0,
+      );
+      onV031PatIssued(
+        () => api.revokeV031IssuedPat(
+          issuedName: issued.personalAccessToken.name,
+          signedInUser: userName,
+        ),
+      );
+      return issued.token;
+    }
     return createViaApi(api);
   }
 }

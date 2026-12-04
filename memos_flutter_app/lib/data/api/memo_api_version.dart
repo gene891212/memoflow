@@ -9,6 +9,7 @@ enum MemoApiVersion {
   v028,
   v029,
   v030,
+  v031,
 }
 
 const List<MemoApiVersion> kMemoApiVersionsProbeOrder = <MemoApiVersion>[
@@ -22,6 +23,7 @@ const List<MemoApiVersion> kMemoApiVersionsProbeOrder = <MemoApiVersion>[
   MemoApiVersion.v028,
   MemoApiVersion.v029,
   MemoApiVersion.v030,
+  MemoApiVersion.v031,
 ];
 
 extension MemoApiVersionX on MemoApiVersion {
@@ -37,6 +39,7 @@ extension MemoApiVersionX on MemoApiVersion {
       MemoApiVersion.v028 => '0.28.0',
       MemoApiVersion.v029 => '0.29.0',
       MemoApiVersion.v030 => '0.30.0',
+      MemoApiVersion.v031 => '0.31.0',
     };
   }
 
@@ -44,12 +47,18 @@ extension MemoApiVersionX on MemoApiVersion {
     return this == MemoApiVersion.v021 || this == MemoApiVersion.v022;
   }
 
+  // These adapters require confirmed metadata and a validated text memo read
+  // before account publication; manual fallback is only for older adapters.
+  bool get requiresVerifiedLogin =>
+      this == MemoApiVersion.v030 || this == MemoApiVersion.v031;
+
   String get label => 'v$versionString';
 }
 
 MemoApiVersion? parseMemoApiVersion(String? raw) {
   final trimmed = (raw ?? '').trim();
   if (trimmed.isEmpty) return null;
+  if (trimmed == '0.31.0') return MemoApiVersion.v031;
   final match = RegExp(r'^(\d+)\.(\d+)(?:\.(\d+))?$').firstMatch(trimmed);
   if (match == null) return null;
   final major = int.tryParse(match.group(1) ?? '');

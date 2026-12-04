@@ -28,10 +28,12 @@ void main() {
             visibility: 'PRIVATE',
             createTime: DateTime.utc(2026, 3, 13, 18, 0),
             displayTime: DateTime.utc(2026, 3, 13, 18, 0),
-            attachmentNames: version == MemoApiVersion.v030
+            attachmentNames:
+                version == MemoApiVersion.v030 || version == MemoApiVersion.v031
                 ? const []
                 : const <String>['resources/201'],
-            relations: version == MemoApiVersion.v030
+            relations:
+                version == MemoApiVersion.v030 || version == MemoApiVersion.v031
                 ? const []
                 : const <Map<String, dynamic>>[
                     {
@@ -58,7 +60,8 @@ void main() {
           } else {
             expect(capturedRequest.path, '/api/v1/memos');
             expect(capturedRequest.queryParameters['memoId'], '101');
-            if (version == MemoApiVersion.v030) {
+            if (version == MemoApiVersion.v030 ||
+                version == MemoApiVersion.v031) {
               expect(jsonBody['content'], 'created memo content');
               expect(jsonBody['visibility'], 'PRIVATE');
               expect(jsonBody['createTime'], '2026-03-13T18:00:00.000Z');

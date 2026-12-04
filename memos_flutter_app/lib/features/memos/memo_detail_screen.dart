@@ -42,6 +42,7 @@ import '../reminders/memo_reminder_editor_screen.dart';
 import 'attachment_gallery_screen.dart';
 import 'memo_card_action.dart';
 import 'memo_editor_screen.dart';
+import 'space_memo_notice.dart';
 import 'memo_detail_view.dart';
 import 'memo_image_grid.dart';
 import 'memo_image_preview_adapters.dart';
@@ -791,6 +792,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
     final memo = _memo;
     if (memo == null) return;
     if (_isArchivedMemo()) return;
+    if (memo.isSpaceMemo) {
+      showTopToast(context, spaceMemoEditNotice(context));
+      return;
+    }
     final updated = const MemoTaskListService().toggle(
       memo.content,
       request.taskIndex,

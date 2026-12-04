@@ -7,10 +7,15 @@ import '../../core/storage_read.dart';
 import '../models/account.dart';
 
 class AccountsState {
-  const AccountsState({required this.accounts, required this.currentKey});
+  const AccountsState({
+    required this.accounts,
+    required this.currentKey,
+    this.blockedApiEndpoints = const {},
+  });
 
   final List<Account> accounts;
   final String? currentKey;
+  final Set<String> blockedApiEndpoints;
 
   Account? get currentAccount {
     final key = currentKey;
@@ -25,11 +30,14 @@ class AccountsState {
     return AccountsState(
       accounts: accounts ?? this.accounts,
       currentKey: currentKey ?? this.currentKey,
+      blockedApiEndpoints: blockedApiEndpoints,
     );
   }
 
   Map<String, dynamic> toJson() => {
     'currentKey': currentKey,
+    if (blockedApiEndpoints.isNotEmpty)
+      'blockedApiEndpoints': blockedApiEndpoints.toList(growable: false),
     'accounts': accounts.map((a) => a.toJson()).toList(growable: false),
   };
 
@@ -46,6 +54,9 @@ class AccountsState {
     return AccountsState(
       accounts: accounts,
       currentKey: json['currentKey'] as String?,
+      blockedApiEndpoints:
+          (json['blockedApiEndpoints'] as List?)?.cast<String>().toSet() ??
+          const {},
     );
   }
 }

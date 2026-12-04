@@ -105,6 +105,7 @@ class _TestSessionController extends AppSessionController {
   Uri? lastPasswordBaseUrl;
   String? lastPasswordVersionOverride;
   Uri? lastPatBaseUrl;
+  String? lastPatVersionOverride;
 
   @override
   Future<bool> connectAccount({
@@ -149,6 +150,7 @@ class _TestSessionController extends AppSessionController {
     if (passwordCredentials == null) {
       addPatCalls += 1;
       lastPatBaseUrl = baseUrl;
+      lastPatVersionOverride = serverVersionOverride;
     }
     state = AsyncValue.data(
       AppSessionState(accounts: [account], currentKey: account.key),
@@ -343,6 +345,45 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
   }
+
+  testWidgets('PAT mode submits the exact manual v0.31.0 selection', (
+    tester,
+  ) async {
+    prepareViewport(tester);
+    final session = _TestSessionController(detectedVersion: '0.31.0');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSessionProvider.overrideWith((ref) => session),
+          loginControllerProvider.overrideWith(
+            (ref) => _FakeLoginController(ref),
+          ),
+        ],
+        child: _LoginTestHost(observer: _RecordingNavigatorObserver()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(LoginScreen));
+    await tester.tap(find.text(context.t.strings.login.mode.token));
+    await tester.pumpAndSettle();
+    expect(find.text('v0.29.0'), findsOneWidget);
+    await tester.tap(find.text('v0.29.0'));
+    await tester.pumpAndSettle();
+    expect(find.text(context.t.strings.common.auto), findsNothing);
+    expect(find.text('v0.31.0'), findsOneWidget);
+    await tester.tap(find.text('v0.31.0'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'fixture.invalid');
+    await tester.enterText(fields.at(1), 'synthetic-pat');
+    await tester.tap(connectButtonFinder(context));
+    await tester.pump();
+    expect(session.addPatCalls, 1);
+    expect(session.lastPatVersionOverride, '0.31.0');
+    expect(session.addPasswordCalls, 0);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('probe cleanup diagnostics survive a secondary session error', (
     tester,

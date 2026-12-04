@@ -8,6 +8,15 @@ import 'memo_location.dart';
 
 enum SyncState { synced, pending, error }
 
+bool isSpaceMemoVisibility(String? visibility) =>
+    visibility?.trim().toUpperCase() == 'SPACE';
+
+void ensureMemoVisibilityEditable(String? visibility) {
+  if (isSpaceMemoVisibility(visibility)) {
+    throw UnsupportedError('Space memos cannot be edited in this app.');
+  }
+}
+
 class LocalMemo {
   const LocalMemo({
     required this.uid,
@@ -42,6 +51,8 @@ class LocalMemo {
   final MemoLocation? location;
   final SyncState syncState;
   final String? lastError;
+
+  bool get isSpaceMemo => isSpaceMemoVisibility(visibility);
 
   DateTime get effectiveDisplayTime => displayTime ?? createTime;
 

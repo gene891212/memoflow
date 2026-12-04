@@ -152,7 +152,7 @@ class MemoApiProbeService {
     final updateContent = normalizedProbeMemoNotice.isEmpty
         ? '$contentPrefix update'
         : '$contentPrefix update\n$normalizedProbeMemoNotice';
-    final plainTextOnly = version == MemoApiVersion.v030;
+    final plainTextOnly = version.requiresVerifiedLogin;
 
     Future<void> deleteProbeMemo(String memoUid) => _runStep(
       failures: failures,
@@ -398,7 +398,7 @@ class MemoApiProbeService {
       // Stop at first failed required step.
     } finally {
       if (plainTextOnly) {
-        // The v0.30 probe needs no sync or attachment checks. Always delete
+        // The text-only probe needs no sync or attachment checks. Always delete
         // its own memo before handing control back to the login flow.
         final memoUid = _normalizeDeferredValue(createdMemoUid);
         if (memoUid != null) {
@@ -522,7 +522,8 @@ class MemoApiProbeService {
           MemoApiVersion.v027 ||
           MemoApiVersion.v028 ||
           MemoApiVersion.v029 ||
-          MemoApiVersion.v030 => 'api/v1/auth/me',
+          MemoApiVersion.v030 ||
+          MemoApiVersion.v031 => 'api/v1/auth/me',
         };
       case 'list_memos_normal':
       case 'list_memos_archived':
@@ -545,7 +546,8 @@ class MemoApiProbeService {
           MemoApiVersion.v027 ||
           MemoApiVersion.v028 ||
           MemoApiVersion.v029 ||
-          MemoApiVersion.v030 => 'api/v1/attachments',
+          MemoApiVersion.v030 ||
+          MemoApiVersion.v031 => 'api/v1/attachments',
         };
       case 'attachment_bind':
       case 'attachment_list':
@@ -559,7 +561,8 @@ class MemoApiProbeService {
           MemoApiVersion.v027 ||
           MemoApiVersion.v028 ||
           MemoApiVersion.v029 ||
-          MemoApiVersion.v030 => 'api/v1/memos/{uid}/attachments',
+          MemoApiVersion.v030 ||
+          MemoApiVersion.v031 => 'api/v1/memos/{uid}/attachments',
         };
       case 'attachment_get':
       case 'attachment_delete':
@@ -573,7 +576,8 @@ class MemoApiProbeService {
           MemoApiVersion.v027 ||
           MemoApiVersion.v028 ||
           MemoApiVersion.v029 ||
-          MemoApiVersion.v030 => 'api/v1/attachments/{uid}',
+          MemoApiVersion.v030 ||
+          MemoApiVersion.v031 => 'api/v1/attachments/{uid}',
         };
       case 'explore':
         return version == MemoApiVersion.v021
@@ -591,7 +595,8 @@ class MemoApiProbeService {
       MemoApiVersion.v027 ||
       MemoApiVersion.v028 ||
       MemoApiVersion.v029 ||
-      MemoApiVersion.v030 => true,
+      MemoApiVersion.v030 ||
+      MemoApiVersion.v031 => true,
       MemoApiVersion.v021 ||
       MemoApiVersion.v022 ||
       MemoApiVersion.v023 ||

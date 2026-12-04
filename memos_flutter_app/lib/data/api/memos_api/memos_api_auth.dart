@@ -365,6 +365,30 @@ mixin _MemosApiAuth on _MemosApiBase {
     return version != null && version.major == 0 && version.minor >= 27;
   }
 
+  /// Revokes only the resource returned by a v0.31.0 password-login issuance.
+  /// A missing or unrelated resource name is not a license to list or guess.
+  Future<bool> revokeV031IssuedPat({
+    required String issuedName,
+    required String signedInUser,
+  }) async {
+    if (!strictRouteLock || effectiveServerVersion != '0.31.0') return false;
+    final owner = RegExp(r'^users/[a-zA-Z0-9-]+$');
+    if (!owner.hasMatch(signedInUser)) return false;
+    final prefix = '$signedInUser/personalAccessTokens/';
+    if (!issuedName.startsWith(prefix)) return false;
+    final id = issuedName.substring(prefix.length);
+    if (!RegExp(
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+    ).hasMatch(id)) {
+      return false;
+    }
+    await _dio.delete<void>(
+      'api/v1/$issuedName',
+      options: Options(followRedirects: false),
+    );
+    return true;
+  }
+
   Future<String> createUserAccessToken({
     String? userName,
     required String description,

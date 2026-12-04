@@ -38,6 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   static const _automaticVersion = 'auto';
   static const _defaultTokenVersion = '0.29.0';
   static const List<String> _serverVersionOptions = <String>[
+    '0.31.0',
     '0.30.0',
     '0.29.0',
     '0.28.0',
@@ -737,7 +738,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             return false;
           }
           version = resolved;
-          // The session already performed required v0.30.0 reads. Only debug
+          // The session already performed the required text memo reads. Only debug
           // diagnostics are optional; retain the 0.23 password bypass.
           if (!isVersionProbeEnabled ||
               (passwordCredentials != null && resolved.isV023)) {

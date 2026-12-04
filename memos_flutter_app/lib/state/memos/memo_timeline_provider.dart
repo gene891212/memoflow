@@ -208,11 +208,13 @@ class MemoTimelineService {
       throw StateError('Memo not found');
     }
     final current = LocalMemo.fromDb(row);
+    ensureMemoVisibilityEditable(current.visibility);
+    final payloadMemo = _payloadMemo(version.payload);
+    ensureMemoVisibilityEditable(payloadMemo['visibility'] as String?);
     await captureMemoVersion(current);
     // Overwrite semantics: discard pending sync ops for this memo first.
     await _mutations.deleteOutboxForMemo(current.uid);
 
-    final payloadMemo = _payloadMemo(version.payload);
     final restoredContent = (payloadMemo['content'] as String?) ?? '';
     final restoredVisibility =
         (payloadMemo['visibility'] as String?) ?? current.visibility;
@@ -297,6 +299,7 @@ class MemoTimelineService {
   }
 
   Future<void> moveMemoToRecycleBin(LocalMemo memo) async {
+    ensureMemoVisibilityEditable(memo.visibility);
     final memoUid = memo.uid.trim();
     if (memoUid.isEmpty) return;
     await purgeExpiredRecycleBin();
@@ -414,6 +417,8 @@ class MemoTimelineService {
 
     final existingRow = await db.getMemoByUid(memoUid);
     final existing = existingRow == null ? null : LocalMemo.fromDb(existingRow);
+    ensureMemoVisibilityEditable(existing?.visibility);
+    ensureMemoVisibilityEditable(payloadMemo['visibility'] as String?);
     final content = (payloadMemo['content'] as String?) ?? '';
     final visibility = (payloadMemo['visibility'] as String?) ?? 'PRIVATE';
     final pinned = (payloadMemo['pinned'] as bool?) ?? false;
@@ -576,6 +581,7 @@ class MemoTimelineService {
       throw StateError('Memo not found');
     }
     final memo = LocalMemo.fromDb(row);
+    ensureMemoVisibilityEditable(memo.visibility);
     final attachmentRaw = payload['attachment'];
     if (attachmentRaw is! Map) {
       throw const FormatException('attachment payload missing');

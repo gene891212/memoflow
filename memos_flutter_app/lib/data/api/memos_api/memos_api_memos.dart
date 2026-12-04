@@ -158,7 +158,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     return normalized == 'display_time' || normalized == 'displayTime';
   }
 
-  /// Verify the authenticated v0.30.0 memo route before publishing a login.
+  /// Verify the authenticated text memo route before publishing a login.
   Future<void> verifyLoginMemoPage() async {
     await _ensureServerHints();
     await _listMemosModern(
@@ -216,7 +216,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     );
     final body = _expectJsonMap(response.data);
     final list = body['memos'];
-    // The pinned v0.30.0 REST gateway emits empty repeated fields as [].
+    // The pinned v0.30.0 and v0.31.0 REST gateways emit empty repeated fields as [].
     if (requireMemoObjects &&
         (list is! List || list.any((item) => item is! Map))) {
       throw const FormatException('Expected a memos array of JSON objects.');

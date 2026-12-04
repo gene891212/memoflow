@@ -116,13 +116,20 @@ void main() {
     expect(updated.filter, cel);
   });
 
-  group('MemoApiVersion 0.28–0.30 support', () {
+  group('MemoApiVersion 0.28–0.31 support', () {
     test('recognizes only the approved 0.30.0 release in the new series', () {
       expect(parseMemoApiVersion('0.30.0'), MemoApiVersion.v030);
       expect(normalizeMemoApiVersion(' 0.30 '), '0.30.0');
       expect(MemoApiVersion.v030.label, 'v0.30.0');
       expect(parseMemoApiVersion('0.30.1'), isNull);
-      expect(parseMemoApiVersion('0.31.0'), isNull);
+    });
+    test('recognizes exactly the approved 0.31.0 release', () {
+      final version = parseMemoApiVersion('0.31.0');
+      expect(version?.versionString, '0.31.0');
+      expect(version?.label, 'v0.31.0');
+      for (final raw in ['0.31', '0.31.1', '0.31.0-rc.1', '0.32.0']) {
+        expect(parseMemoApiVersion(raw), isNull, reason: raw);
+      }
     });
     test('parses and normalizes 0.28 versions', () {
       expect(parseMemoApiVersion('0.28'), MemoApiVersion.v028);
@@ -140,14 +147,51 @@ void main() {
       expect(MemoApiVersion.v029.label, 'v0.29.0');
     });
 
-    test('includes 0.30.0 in probe order as the newest version', () {
-      expect(kMemoApiVersionsProbeOrder.last, MemoApiVersion.v030);
+    test('includes 0.31.0 in probe order as the newest version', () {
+      expect(kMemoApiVersionsProbeOrder.last.versionString, '0.31.0');
       expect(
         kMemoApiVersionsProbeOrder.map((version) => version.versionString),
-        containsAll(<String>['0.28.0', '0.29.0']),
+        containsAll(<String>['0.28.0', '0.29.0', '0.30.0']),
       );
     });
   });
+
+  test(
+    '0.31.0 uses strict text routes without legacy server shortcuts',
+    () async {
+      final version = parseMemoApiVersion('0.31.0');
+      expect(version, isNotNull);
+      final harness = await _FakeMemosServer.start(version!);
+      addTearDown(harness.close);
+      final api = MemoApiFacade.authenticated(
+        baseUrl: harness.baseUrl,
+        personalAccessToken: 'fixture-pat',
+        version: version,
+      );
+      expect(api.isStrictRouteLocked, isTrue);
+      expect(api.effectiveServerVersion, '0.31.0');
+      expect(api.supportsMemoParentQuery, isFalse);
+      expect(api.shortcutsSupportedHint, isFalse);
+      expect(await api.listShortcuts(userName: 'users/1'), isEmpty);
+      expect(harness.requests, isEmpty);
+
+      final (memos, _) = await api.listMemos(
+        parent: 'users/1',
+        filter: 'created_ts >= 1704067200',
+      );
+      final memo = await api.getMemo(memoUid: memos.single.uid);
+      expect(memo.creator, 'users/1');
+      expect(memo.content, 'modern memo');
+      expect(memo.visibility, 'PRIVATE');
+      expect(harness.requests.map((request) => request.path), [
+        '/api/v1/memos',
+        '/api/v1/memos/101',
+      ]);
+      final query = harness.requests.first.queryParameters;
+      expect(query['parent'], isNull);
+      expect(query['filter'], 'created_ts >= timestamp(1704067200)');
+    },
+  );
 
   group('MemoApiFacade 0.29 profile', () {
     test('creates strict 0.29 clients', () {
@@ -291,6 +335,7 @@ void main() {
             case MemoApiVersion.v028:
             case MemoApiVersion.v029:
             case MemoApiVersion.v030:
+            case MemoApiVersion.v031:
               expect(capturedListRequest.queryParameters['state'], 'NORMAL');
               expect(
                 capturedListRequest.queryParameters.containsKey('view'),
@@ -464,7 +509,9 @@ _ExpectedRoutes _expectedRoutes(MemoApiVersion version) {
       listMemosPath: '/api/v1/memos',
       usesLegacyMemoListRoute: false,
     ),
-    MemoApiVersion.v029 || MemoApiVersion.v030 => const _ExpectedRoutes(
+    MemoApiVersion.v029 ||
+    MemoApiVersion.v030 ||
+    MemoApiVersion.v031 => const _ExpectedRoutes(
       currentUserMethod: 'GET',
       currentUserPath: '/api/v1/auth/me',
       listMemosPath: '/api/v1/memos',
@@ -584,6 +631,13 @@ class _FakeMemosServer {
         request.method == 'GET' && request.uri.path == expected.listMemosPath;
     if (isListMemosRoute) {
       await _writeJson(request.response, _listMemosPayload(version));
+      return;
+    }
+    if (!expected.usesLegacyMemoListRoute &&
+        request.method == 'GET' &&
+        request.uri.path == '/api/v1/memos/101') {
+      final page = _listMemosPayload(version) as Map<String, Object?>;
+      await _writeJson(request.response, (page['memos'] as List).single);
       return;
     }
 

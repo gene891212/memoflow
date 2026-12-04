@@ -2,22 +2,15 @@ import '../logs/breadcrumb_store.dart';
 import '../logs/log_manager.dart';
 import '../logs/network_log_buffer.dart';
 import '../logs/network_log_store.dart';
-import '../models/instance_profile.dart';
+import 'memo_api_version.dart';
 import 'memos_api.dart';
 import 'password_sign_in_api.dart';
 
+/// Strict REST adapter shared by the approved 0.30.0 and 0.31.0 text APIs.
 class MemoApi030 {
-  static const String version = '0.30.0';
-
-  static const InstanceProfile _profile = InstanceProfile(
-    version: version,
-    mode: '',
-    instanceUrl: '',
-    owner: '',
-  );
-
   static MemosApi unauthenticated(
     Uri baseUrl, {
+    required MemoApiVersion apiVersion,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
     BreadcrumbStore? breadcrumbStore,
@@ -26,9 +19,8 @@ class MemoApi030 {
     return MemosApi.unauthenticated(
       baseUrl,
       useLegacyApi: false,
-      instanceProfile: _profile,
       strictRouteLock: true,
-      strictServerVersion: version,
+      strictServerVersion: apiVersion.versionString,
       logStore: logStore,
       logBuffer: logBuffer,
       breadcrumbStore: breadcrumbStore,
@@ -39,6 +31,7 @@ class MemoApi030 {
   static MemosApi authenticated({
     required Uri baseUrl,
     required String personalAccessToken,
+    required MemoApiVersion apiVersion,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
     BreadcrumbStore? breadcrumbStore,
@@ -48,9 +41,8 @@ class MemoApi030 {
       baseUrl: baseUrl,
       personalAccessToken: personalAccessToken,
       useLegacyApi: false,
-      instanceProfile: _profile,
       strictRouteLock: true,
-      strictServerVersion: version,
+      strictServerVersion: apiVersion.versionString,
       logStore: logStore,
       logBuffer: logBuffer,
       breadcrumbStore: breadcrumbStore,
@@ -73,6 +65,7 @@ class MemoApi030 {
   static MemosApi sessionAuthenticated({
     required Uri baseUrl,
     required String sessionCookie,
+    required MemoApiVersion apiVersion,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
     BreadcrumbStore? breadcrumbStore,
@@ -82,9 +75,8 @@ class MemoApi030 {
       baseUrl: baseUrl,
       sessionCookie: sessionCookie,
       useLegacyApi: false,
-      instanceProfile: _profile,
       strictRouteLock: true,
-      strictServerVersion: version,
+      strictServerVersion: apiVersion.versionString,
       logStore: logStore,
       logBuffer: logBuffer,
       breadcrumbStore: breadcrumbStore,

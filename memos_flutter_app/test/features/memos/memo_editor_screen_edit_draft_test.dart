@@ -57,6 +57,26 @@ import 'package:memos_flutter_app/state/tags/tag_color_lookup.dart';
 void main() {
   setUp(() => LocaleSettings.setLocale(AppLocale.en));
 
+  testWidgets('SPACE memo is explained without opening a writable editor', (
+    tester,
+  ) async {
+    final context = await _pumpEditor(
+      tester,
+      existing: _buildLocalMemo(visibility: 'SPACE'),
+      initialEditDraft: _buildEditDraft(content: 'Earlier draft'),
+    );
+    expect(
+      find.text('Space memos cannot be edited in this app.'),
+      findsOneWidget,
+    );
+    expect(find.text('Private'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    await _requestEditorPop(tester);
+    expect(context.composeDrafts.savedEditDrafts, isEmpty);
+    expect(context.composeDrafts.deletedDraftUids, isEmpty);
+    expect(context.editorController.savedContents, isEmpty);
+  });
+
   testWidgets('closing unchanged existing memo does not prompt or save draft', (
     tester,
   ) async {
@@ -1163,13 +1183,13 @@ ComposeDraftRecord _buildCreateDraft({required String content}) {
   );
 }
 
-LocalMemo _buildLocalMemo() {
+LocalMemo _buildLocalMemo({String visibility = 'PRIVATE'}) {
   final now = DateTime.utc(2025, 1, 2, 3, 4, 5);
   return LocalMemo(
     uid: 'memo-1',
     content: 'Original memo',
     contentFingerprint: 'fingerprint-memo-1',
-    visibility: 'PRIVATE',
+    visibility: visibility,
     pinned: false,
     state: 'NORMAL',
     createTime: now,

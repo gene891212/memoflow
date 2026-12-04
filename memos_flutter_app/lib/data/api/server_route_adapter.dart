@@ -131,7 +131,7 @@ class MemosRouteAdapters {
     required MemosVersionNumber? parsedVersion,
   }) {
     if (parsedVersion?.major == 0 &&
-        parsedVersion?.minor == 30 &&
+        (parsedVersion?.minor == 30 || parsedVersion?.minor == 31) &&
         parsedVersion?.patch == 0) {
       return MemosRouteAdapter(
         profile: profile,

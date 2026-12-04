@@ -6,6 +6,7 @@ import 'memo_card_action.dart';
 import 'memo_time_adjustment_sheet.dart';
 import 'memo_task_list_service.dart';
 import 'memos_list_mutation_coordinator.dart';
+import 'space_memo_notice.dart';
 
 class MemosListMemoActionDelegate {
   MemosListMemoActionDelegate({
@@ -122,6 +123,11 @@ class MemosListMemoActionDelegate {
     int index, {
     required bool skipQuotedLines,
   }) async {
+    if (memo.isSpaceMemo) {
+      final context = _contextResolver();
+      if (context.mounted) _showTopToast(spaceMemoEditNotice(context));
+      return;
+    }
     final updated = toggleCheckbox(
       memo.content,
       index,
