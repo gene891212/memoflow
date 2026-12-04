@@ -11,6 +11,12 @@ class Shortcut {
   final String title;
   final String filter;
 
+  bool get isLocal => name.startsWith('local/');
+  bool get isMemoView => RegExp(r'^users/[^/]+/views/[^/]+$').hasMatch(name);
+
+  // A View and an existing local shortcut can have the same final segment.
+  String get selectionKey => isMemoView ? name : shortcutId;
+
   String get shortcutId {
     final rawId = id.trim();
     if (rawId.isNotEmpty) return rawId;
@@ -31,9 +37,9 @@ class Shortcut {
   }
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'id': id,
-        'title': title,
-        'filter': filter,
-      };
+    'name': name,
+    'id': id,
+    'title': title,
+    'filter': filter,
+  };
 }

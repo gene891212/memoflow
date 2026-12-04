@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:memos_flutter_app/data/db/app_database.dart';
@@ -12,6 +13,7 @@ import 'package:memos_flutter_app/data/models/user.dart';
 import 'package:memos_flutter_app/state/memos/link_memo_providers.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/system/database_provider.dart';
+import 'package:memos_flutter_app/state/settings/user_settings_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
 
 import '../../test_support.dart';
@@ -87,6 +89,198 @@ void main() {
       ]);
     },
   );
+
+  test('0.31 keeps existing local shortcuts alongside server Views', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final server = await _FakeSearchServer.start(memos: const [], views: true);
+    addTearDown(server.close);
+    final container = ProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(const FlutterSecureStorage()),
+        appSessionProvider.overrideWith(
+          (ref) => _TestSessionController(
+            server.baseUrl,
+            version: '0.31.0',
+            userName: 'users/demo',
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final local = container.read(localShortcutsRepositoryProvider);
+    final saved = await local.create(
+      title: 'Local work',
+      filter: 'tag in ["work"]',
+    );
+    final shortcuts = await HttpOverrides.runWithHttpOverrides(
+      () => container.read(shortcutsProvider.future),
+      _PassthroughHttpOverrides(),
+    );
+    expect(shortcuts.map((s) => s.title), ['Server work', 'Local work']);
+    expect((await local.read()).single.toJson(), saved.toJson());
+    expect(server.requests, ['GET /api/v1/users/demo/views']);
+  });
+
+  test(
+    '0.31 remote failures never write local shortcuts or hide them',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final server = await _FakeSearchServer.start(memos: const []);
+      addTearDown(server.close);
+      final container = ProviderContainer(
+        overrides: [
+          secureStorageProvider.overrideWithValue(const FlutterSecureStorage()),
+          appSessionProvider.overrideWith(
+            (ref) => _TestSessionController(
+              server.baseUrl,
+              version: '0.31.0',
+              userName: 'users/demo',
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final local = container.read(localShortcutsRepositoryProvider);
+      final saved = await local.create(
+        title: 'Local work',
+        filter: 'tag in ["work"]',
+      );
+      final actions = container.read(shortcutActionsProvider);
+      await HttpOverrides.runWithHttpOverrides(() async {
+        await expectLater(
+          container.read(shortcutsProvider.future),
+          throwsException,
+        );
+        expect(container.read(shortcutsProvider).hasError, isTrue);
+        expect(
+          container.read(visibleShortcutsProvider).single.toJson(),
+          saved.toJson(),
+        );
+        await expectLater(
+          actions.save(title: 'Remote only', filter: saved.filter),
+          throwsException,
+        );
+        expect((await local.read()).single.toJson(), saved.toJson());
+        final renamed = await actions.save(
+          shortcut: saved,
+          title: 'Renamed locally',
+          filter: saved.filter,
+        );
+        expect((await local.read()).single.title, 'Renamed locally');
+        await actions.delete(renamed);
+        expect(await local.read(), isEmpty);
+      }, _PassthroughHttpOverrides());
+      expect(server.requests, [
+        'GET /api/v1/users/demo/views',
+        'POST /api/v1/users/demo/views',
+      ]);
+    },
+  );
+
+  test('0.31 delegates unhandled CEL with tagged constraints', () async {
+    final dbName = uniqueDbName('remote_view');
+    final db = AppDatabase(dbName: dbName);
+    final server = await _FakeSearchServer.start(memos: const []);
+    addTearDown(() async {
+      await server.close();
+      await db.close();
+      await deleteTestDatabase(dbName);
+    });
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        appSessionProvider.overrideWith(
+          (ref) => _TestSessionController(
+            server.baseUrl,
+            version: '0.31.0',
+            userName: 'users/42',
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final result = await HttpOverrides.runWithHttpOverrides(
+      () => container.read(
+        shortcutMemosProvider((
+          searchQuery: '',
+          state: 'NORMAL',
+          tag: 'work',
+          startTimeSec: null,
+          endTimeSecExclusive: null,
+          advancedFilters: AdvancedSearchFilters.empty,
+          pageSize: 20,
+          shortcutFilter: 'has_link == true',
+        )).future,
+      ),
+      _PassthroughHttpOverrides(),
+    );
+    expect(result, isEmpty);
+    expect(server.filters, [
+      'creator == "users/42" && "work" in tags && (has_link == true)',
+    ]);
+  });
+
+  for (final filter in [
+    '"work" in tags && created_ts >= now - duration("24h")',
+    'tags.exists(t, t == "work") && created_ts >= now - duration("24h")',
+  ]) {
+    test('0.31 applies tagged CEL locally: $filter', () async {
+      final dbName = uniqueDbName('view_shortcut');
+      final db = AppDatabase(dbName: dbName);
+      addTearDown(() async {
+        await db.close();
+        await deleteTestDatabase(dbName);
+      });
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await _insertMemo(
+        db,
+        uid: 'match',
+        content: '#work',
+        tags: ['work'],
+        createTimeSec: now - 3600,
+      );
+      await _insertMemo(
+        db,
+        uid: 'old',
+        content: '#work',
+        tags: ['work'],
+        createTimeSec: now - 172800,
+      );
+      await _insertMemo(
+        db,
+        uid: 'other',
+        content: '#other',
+        tags: ['other'],
+        createTimeSec: now - 3600,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          appSessionProvider.overrideWith(
+            (ref) => _TestSessionController(
+              Uri.parse('http://127.0.0.1:1'),
+              version: '0.31.0',
+              userName: 'users/demo',
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final results = await container.read(
+        shortcutMemosProvider((
+          searchQuery: '',
+          state: 'NORMAL',
+          tag: null,
+          startTimeSec: null,
+          endTimeSecExclusive: null,
+          advancedFilters: AdvancedSearchFilters.empty,
+          pageSize: 20,
+          shortcutFilter: filter,
+        )).future,
+      );
+      expect(results.map((memo) => memo.uid), ['match']);
+    });
+  }
 
   test('time shortcuts apply timestamp ranges locally without network', () async {
     final dbName = uniqueDbName('timestamp_shortcut');
@@ -478,6 +672,7 @@ Future<void> _insertMemo(
   required String uid,
   required String content,
   required int createTimeSec,
+  List<String> tags = const [],
 }) {
   return db.upsertMemo(
     uid: uid,
@@ -487,7 +682,7 @@ Future<void> _insertMemo(
     state: 'NORMAL',
     createTimeSec: createTimeSec,
     updateTimeSec: createTimeSec,
-    tags: const <String>[],
+    tags: tags,
     attachments: const <Map<String, dynamic>>[],
     location: null,
     relationCount: 0,
@@ -595,7 +790,10 @@ class _TestSessionController extends AppSessionController {
 }
 
 class _FakeSearchServer {
-  _FakeSearchServer._(this._server, this.memos);
+  _FakeSearchServer._(this._server, this.memos, this.views);
+
+  final bool views;
+  final requests = <String>[];
 
   final HttpServer _server;
   final List<Map<String, Object?>> memos;
@@ -605,9 +803,10 @@ class _FakeSearchServer {
 
   static Future<_FakeSearchServer> start({
     required List<Map<String, Object?>> memos,
+    bool views = false,
   }) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final harness = _FakeSearchServer._(server, memos);
+    final harness = _FakeSearchServer._(server, memos, views);
     server.listen(harness._handleRequest);
     return harness;
   }
@@ -619,6 +818,21 @@ class _FakeSearchServer {
   Future<void> _handleRequest(HttpRequest request) async {
     await utf8.decoder.bind(request).join();
 
+    requests.add('${request.method} ${request.uri.path}');
+    if (views &&
+        request.method == 'GET' &&
+        request.uri.path == '/api/v1/users/demo/views') {
+      await _writeJson(request.response, {
+        'memoViews': [
+          {
+            'name': 'users/demo/views/work',
+            'title': 'Server work',
+            'filter': '"work" in tags',
+          },
+        ],
+      });
+      return;
+    }
     if (request.method == 'GET' && request.uri.path == '/api/v1/memos') {
       filters.add(request.uri.queryParameters['filter']);
       await _writeJson(request.response, <String, Object?>{

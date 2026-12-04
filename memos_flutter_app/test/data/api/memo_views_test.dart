@@ -1,0 +1,115 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:memos_flutter_app/data/api/memo_api_facade.dart';
+import 'package:memos_flutter_app/data/api/memo_api_version.dart';
+
+void main() {
+  test('0.31 Views use name and preserve exact CEL and icon on rename', () async {
+    const user = 'users/demo';
+    const path = '/api/v1/$user/views';
+    const name = '$user/views/recent';
+    const raw =
+        '  created_ts >= timestamp("2024-01-01T00:00:00Z") && pinned == true  ';
+    final requests = <(String, String, Map<String, String>, Object?)>[];
+    var view = <String, Object?>{};
+    var reads = 0;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      final input = await utf8.decoder.bind(request).join();
+      final body = input.isEmpty
+          ? null
+          : jsonDecode(input) as Map<String, dynamic>;
+      requests.add((
+        request.method,
+        request.uri.path,
+        request.uri.queryParameters,
+        body,
+      ));
+      Object result = {};
+      if (request.uri.path != path && request.uri.path != '$path/recent') {
+        request.response.statusCode = 404;
+      } else if (request.method == 'GET') {
+        if (reads++ != 0) {
+          result = {
+            'memoViews': view.isEmpty ? [] : [view],
+          };
+        }
+      } else if (request.method == 'POST') {
+        view = {
+          'name': name,
+          'title': body!['title'],
+          'filter': raw,
+          'icon': 'fixture-icon',
+        };
+        result = view;
+      } else if (request.method == 'PATCH') {
+        view.addAll(body!);
+        result = view;
+      } else if (request.method == 'DELETE') {
+        view.clear();
+      }
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode(result));
+      await request.response.close();
+    });
+    final api = MemoApiFacade.authenticated(
+      baseUrl: Uri.parse('http://127.0.0.1:${server.port}'),
+      personalAccessToken: 'fixture',
+      version: MemoApiVersion.v031,
+    );
+    expect(await api.listShortcuts(userName: user), isEmpty);
+    expect(await api.listShortcuts(userName: user), isEmpty);
+    final created = await api.createShortcut(
+      userName: user,
+      title: 'Recent',
+      filter: 'tag in ["work", "notes"] && created_ts >= now() - 86400',
+    );
+    expect(created.name, name);
+    expect(created.shortcutId, 'recent');
+    expect(requests.last.$4, {
+      'title': 'Recent',
+      'filter':
+          '("work" in tags || "notes" in tags) && created_ts >= now - duration("86400s")',
+    });
+    final original = (await api.listShortcuts(userName: user)).single;
+    expect(original.filter, raw);
+    final renamed = await api.updateShortcut(
+      userName: user,
+      shortcut: original,
+      title: 'Renamed',
+      filter: original.filter,
+    );
+    expect(requests.last.$3, {'updateMask': 'title'});
+    expect(requests.last.$4, {'name': name, 'title': 'Renamed'});
+    expect(renamed.filter, raw);
+    expect(view['icon'], 'fixture-icon');
+    await api.updateShortcut(
+      userName: user,
+      shortcut: renamed,
+      title: renamed.title,
+      filter: 'created_ts >= 1704067200',
+    );
+    expect(requests.last.$3, {'updateMask': 'title,filter'});
+    expect(requests.last.$4, {
+      'name': name,
+      'title': 'Renamed',
+      'filter': 'created_ts >= timestamp(1704067200)',
+    });
+    expect(view['icon'], 'fixture-icon');
+    await api.deleteShortcut(userName: user, shortcut: renamed);
+    expect(await api.listShortcuts(userName: user), isEmpty);
+    expect(requests.map((r) => '${r.$1} ${r.$2}'), [
+      'GET $path',
+      'GET $path',
+      'POST $path',
+      'GET $path',
+      'PATCH $path/recent',
+      'PATCH $path/recent',
+      'DELETE $path/recent',
+      'GET $path',
+    ]);
+  });
+}

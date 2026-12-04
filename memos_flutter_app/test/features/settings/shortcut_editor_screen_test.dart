@@ -65,6 +65,8 @@ void main() {
   final end = DateTime(2024, 1, 2).millisecondsSinceEpoch ~/ 1000;
   for (final (savedFilter, readOnly) in [
     ('tag in ["work"]', false),
+    ('"work" in tags && created_ts >= now - duration("48h")', false),
+    ('', false),
     ('created_ts >= now - duration("48h")', false),
     ('created_ts > now - duration("48h")', true),
     (
@@ -90,7 +92,11 @@ void main() {
                     result = await openShortcutEditor(
                       context,
                       shortcut: Shortcut(
-                        name: 'shortcuts/work',
+                        name:
+                            savedFilter.contains('in tags') ||
+                                savedFilter.isEmpty
+                            ? 'users/demo/views/work'
+                            : 'shortcuts/work',
                         id: 'work',
                         title: 'Work',
                         filter: savedFilter,
@@ -114,7 +120,7 @@ void main() {
       expect(find.byType(SettingsSection), findsWidgets);
       expect(find.byType(SettingsInputRow), findsWidgets);
       expect(find.text('Work'), findsOneWidget);
-      if (savedFilter.startsWith('tag')) {
+      if (savedFilter.startsWith('tag') || savedFilter.contains('in tags')) {
         expect(find.text('#work'), findsOneWidget);
       }
 

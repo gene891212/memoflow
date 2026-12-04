@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:memos_flutter_app/data/models/shortcut.dart';
+import 'package:memos_flutter_app/features/memos/widgets/memos_list_title_menu.dart';
 import 'package:memos_flutter_app/features/settings/shortcut_editor_screen.dart';
 import 'package:memos_flutter_app/features/settings/shortcuts_settings_screen.dart';
 import 'package:memos_flutter_app/features/settings/settings_ui.dart';
@@ -9,6 +11,97 @@ import 'package:memos_flutter_app/i18n/strings.g.dart';
 import 'package:memos_flutter_app/state/settings/user_settings_provider.dart';
 
 void main() {
+  const device = Shortcut(
+    name: 'local/work',
+    id: 'work',
+    title: 'Device work',
+    filter: 'tag in ["work"]',
+  );
+  const remote = Shortcut(
+    name: 'users/demo/views/work',
+    id: '',
+    title: 'Server work',
+    filter: '"work" in tags',
+  );
+
+  testWidgets('failed Views load leaves device rows and retry in settings', (
+    tester,
+  ) async {
+    LocaleSettings.setLocale(AppLocale.en);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          shortcutsProvider.overrideWith(
+            (ref) async => throw UnsupportedError('fixture'),
+          ),
+          localViewShortcutsProvider.overrideWith(
+            (ref) async => const [device],
+          ),
+        ],
+        child: _testApp(const ShortcutsSettingsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Device work (Local)'), findsOneWidget);
+    expect(find.text('Failed to load'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
+  testWidgets('existing title menu selects View by name and clears it', (
+    tester,
+  ) async {
+    LocaleSettings.setLocale(AppLocale.en);
+    MemosListTitleMenuAction? selection;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          shortcutsProvider.overrideWith((ref) async => const [remote, device]),
+          localViewShortcutsProvider.overrideWith(
+            (ref) async => const [device],
+          ),
+        ],
+        child: _testApp(
+          Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async {
+                  final previous = selection;
+                  selection = await Navigator.of(context)
+                      .push<MemosListTitleMenuAction>(
+                        MaterialPageRoute(
+                          builder: (context) => Scaffold(
+                            body: MemosListTitleMenuDropdown(
+                              selectedShortcutId: previous?.shortcutId,
+                              showShortcuts: true,
+                              showAccountSwitcher: false,
+                              maxHeight: 440,
+                              formatShortcutError: (_, _) => 'Fixture error',
+                            ),
+                          ),
+                        ),
+                      );
+                },
+                child: const Text('Open title menu'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open title menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Device work (Local)'), findsOneWidget);
+    await tester.tap(find.text('Server work'));
+    await tester.pumpAndSettle();
+    expect(selection?.type, MemosListTitleMenuActionType.selectShortcut);
+    expect(selection?.shortcutId, 'users/demo/views/work');
+    await tester.tap(find.text('Open title menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All memos'));
+    await tester.pumpAndSettle();
+    expect(selection?.type, MemosListTitleMenuActionType.clearShortcut);
+  });
+
   testWidgets('empty shortcuts list uses settings seams and opens editor', (
     tester,
   ) async {
@@ -17,14 +110,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [shortcutsProvider.overrideWith((ref) async => const [])],
-        child: TranslationProvider(
-          child: MaterialApp(
-            locale: AppLocale.en.flutterLocale,
-            supportedLocales: AppLocaleUtils.supportedLocales,
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            home: const ShortcutsSettingsScreen(),
-          ),
-        ),
+        child: _testApp(const ShortcutsSettingsScreen()),
       ),
     );
     await tester.pumpAndSettle();
@@ -40,3 +126,12 @@ void main() {
     expect(find.byType(SettingsPage), findsOneWidget);
   });
 }
+
+Widget _testApp(Widget home) => TranslationProvider(
+  child: MaterialApp(
+    locale: AppLocale.en.flutterLocale,
+    supportedLocales: AppLocaleUtils.supportedLocales,
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: home,
+  ),
+);

@@ -260,24 +260,5 @@ class MemosListController {
   Future<Shortcut> createShortcut({
     required String title,
     required String filter,
-  }) async {
-    final account = _ref.read(appSessionProvider).valueOrNull?.currentAccount;
-    if (account == null) {
-      throw StateError('Not authenticated');
-    }
-    final api = _ref.read(memosApiProvider);
-    await api.ensureServerHintsLoaded();
-    final useLocalShortcuts =
-        api.usesLegacySearchFilterDialect ||
-        api.shortcutsSupportedHint == false;
-    return useLocalShortcuts
-        ? await _ref
-              .read(localShortcutsRepositoryProvider)
-              .create(title: title, filter: filter)
-        : await api.createShortcut(
-            userName: account.user.name,
-            title: title,
-            filter: filter,
-          );
-  }
+  }) => _ref.read(shortcutActionsProvider).save(title: title, filter: filter);
 }

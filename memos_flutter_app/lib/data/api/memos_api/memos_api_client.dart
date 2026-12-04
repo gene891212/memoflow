@@ -74,6 +74,7 @@ abstract class _MemosApiBase {
   bool get isRouteProfileV024 =>
       _routeAdapter.profile.flavor == MemosServerFlavor.v0_24;
   bool? get shortcutsSupportedHint => _shortcutsSupported;
+  bool get usesMemoViews => _routeAdapter.usesMemoViews;
   bool get isStrictRouteLocked => strictRouteLock;
   String get effectiveServerVersion {
     if (_serverVersionRaw.trim().isNotEmpty) return _serverVersionRaw.trim();
@@ -201,12 +202,7 @@ abstract class _MemosApiBase {
     _attachmentMode ??= _capabilities.defaultAttachmentMode;
     _userStatsMode ??= _capabilities.defaultUserStatsMode;
     _notificationMode ??= _capabilities.defaultNotificationMode;
-    // The pinned 0.31.0 release replaces server shortcuts with Views.
-    if (_serverVersionRaw == '0.31.0') {
-      _shortcutsSupported = false;
-    } else {
-      _shortcutsSupported ??= _capabilities.shortcutsSupportedByDefault;
-    }
+    _shortcutsSupported ??= _capabilities.shortcutsSupportedByDefault;
   }
 
   void _logServerHints() {

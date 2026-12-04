@@ -3541,8 +3541,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
         .normalizeVisibility(userSettings?.memoVisibility ?? 'PRIVATE');
     final searchQuery = _searchController.text;
     final filterDay = _effectiveDayFilter;
-    final shortcutsAsync = ref.watch(shortcutsProvider);
-    final shortcuts = shortcutsAsync.valueOrNull ?? const <Shortcut>[];
+    final shortcuts = ref.watch(visibleShortcutsProvider);
     final mediaQuery = MediaQuery.of(context);
     final bottomInset = mediaQuery.padding.bottom;
     final screenWidth = mediaQuery.size.width;

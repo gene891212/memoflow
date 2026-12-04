@@ -766,6 +766,32 @@ mixin _MemosApiAuth on _MemosApiBase {
     );
   }
 
+  String get _shortcutCollection => usesMemoViews ? 'views' : 'shortcuts';
+
+  Shortcut _decodeShortcut(Map<String, dynamic> json) =>
+      Shortcut.fromJson(usesMemoViews ? {...json, 'id': null} : json);
+
+  String _shortcutItemPath(String parent, Shortcut shortcut) {
+    if (usesMemoViews) {
+      final prefix = '$parent/views/';
+      if (!shortcut.name.startsWith(prefix)) {
+        throw ArgumentError('Expected a View name under $parent');
+      }
+      final id = shortcut.name.substring(prefix.length);
+      if (id.isEmpty || id.contains('/') || id == '.' || id == '..') {
+        throw ArgumentError('Invalid View name');
+      }
+      return 'api/v1/$prefix${Uri.encodeComponent(id)}';
+    }
+    final id = shortcut.shortcutId;
+    if (id.isEmpty) throw ArgumentError('Expected a shortcut id');
+    return 'api/v1/$parent/shortcuts/$id';
+  }
+
+  String _shortcutFilterForServer(String filter) => _memoFilterForServer(
+    usesMemoViews ? memoViewTagsForServer(filter) : filter,
+  );
+
   Future<List<Shortcut>> listShortcuts({String? userName}) async {
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
@@ -794,14 +820,14 @@ mixin _MemosApiAuth on _MemosApiBase {
       throw ArgumentError('createShortcut requires title');
     }
     final response = await _dio.post(
-      'api/v1/$parent/shortcuts',
+      'api/v1/$parent/$_shortcutCollection',
       data: <String, Object?>{
         'title': trimmedTitle,
-        'filter': _memoFilterForServer(filter),
+        'filter': _shortcutFilterForServer(filter),
       },
     );
     _shortcutsSupported = true;
-    return Shortcut.fromJson(_expectJsonMap(response.data));
+    return _decodeShortcut(_expectJsonMap(response.data));
   }
 
   Future<Shortcut> updateShortcut({
@@ -816,10 +842,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     }
 
     final parent = await _resolveUserName(userName: userName);
-    final shortcutId = shortcut.shortcutId;
-    if (shortcutId.isEmpty) {
-      throw ArgumentError('updateShortcut requires shortcut id');
-    }
+    final path = _shortcutItemPath(parent, shortcut);
     final trimmedTitle = title.trim();
     if (trimmedTitle.isEmpty) {
       throw ArgumentError('updateShortcut requires title');
@@ -829,20 +852,21 @@ mixin _MemosApiAuth on _MemosApiBase {
     final mask = renameOnly ? 'title' : 'title,filter';
     final shortcutPayload = <String, Object?>{
       if (shortcut.name.trim().isNotEmpty) 'name': shortcut.name.trim(),
-      if (shortcut.id.trim().isNotEmpty) 'id': shortcut.id.trim(),
+      if (!usesMemoViews && shortcut.id.trim().isNotEmpty)
+        'id': shortcut.id.trim(),
       'title': trimmedTitle,
-      if (!renameOnly) 'filter': _memoFilterForServer(filter),
+      if (!renameOnly) 'filter': _shortcutFilterForServer(filter),
     };
     final response = await _dio.patch(
-      'api/v1/$parent/shortcuts/$shortcutId',
+      path,
       queryParameters: <String, Object?>{
         'updateMask': mask,
-        'update_mask': mask,
+        if (!usesMemoViews) 'update_mask': mask,
       },
       data: shortcutPayload,
     );
     _shortcutsSupported = true;
-    return Shortcut.fromJson(_expectJsonMap(response.data));
+    return _decodeShortcut(_expectJsonMap(response.data));
   }
 
   Future<void> deleteShortcut({
@@ -855,11 +879,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     }
 
     final parent = await _resolveUserName(userName: userName);
-    final shortcutId = shortcut.shortcutId;
-    if (shortcutId.isEmpty) {
-      throw ArgumentError('deleteShortcut requires shortcut id');
-    }
-    await _dio.delete('api/v1/$parent/shortcuts/$shortcutId');
+    await _dio.delete(_shortcutItemPath(parent, shortcut));
     _shortcutsSupported = true;
   }
 
@@ -1065,14 +1085,14 @@ mixin _MemosApiAuth on _MemosApiBase {
   }
 
   Future<List<Shortcut>> _listShortcutsModern({required String parent}) async {
-    final response = await _dio.get('api/v1/$parent/shortcuts');
+    final response = await _dio.get('api/v1/$parent/$_shortcutCollection');
     final body = _expectJsonMap(response.data);
-    final list = body['shortcuts'];
+    final list = body[usesMemoViews ? 'memoViews' : 'shortcuts'];
     final shortcuts = <Shortcut>[];
     if (list is List) {
       for (final item in list) {
         if (item is Map) {
-          shortcuts.add(Shortcut.fromJson(item.cast<String, dynamic>()));
+          shortcuts.add(_decodeShortcut(item.cast<String, dynamic>()));
         }
       }
     }

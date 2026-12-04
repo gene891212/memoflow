@@ -363,7 +363,10 @@ String _normalizeFilterTag(String raw) {
 
 String _normalizeShortcutFilterForLocal(String raw) {
   final nowSec = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
-  return memoTimestampFilterForLocal(raw, nowSec: nowSec).replaceAllMapped(
+  return memoTimestampFilterForLocal(
+    memoViewTagsForLocal(raw),
+    nowSec: nowSec,
+  ).replaceAllMapped(
     RegExp(r'(created_ts|updated_ts)\s*>=\s*now\(\)\s*-\s*(\d+)'),
     (match) {
       final field = match.group(1) ?? '';

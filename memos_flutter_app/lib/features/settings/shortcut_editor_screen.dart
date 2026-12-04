@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/app_localization.dart';
 import '../../core/memo_time_filter.dart';
+import '../../core/memo_view_filter.dart';
 import '../../core/top_toast.dart';
 import '../../core/windows_adaptive_surface.dart';
 import '../../data/models/shortcut.dart';
@@ -83,13 +84,20 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
     );
     _titleController.addListener(() => setState(() {}));
     _lastDaysController = TextEditingController();
-    final original = widget.shortcut?.filter.trim() ?? '';
+    final raw = widget.shortcut?.filter.trim() ?? '';
+    final original = widget.shortcut?.isMemoView == true
+        ? memoViewTagsForLocal(raw)
+        : raw;
     _applyExistingFilter(original);
+    final normalized = memoTimestampFilterForLocal(original);
+    if (widget.shortcut?.isMemoView == true && _buildFilter() != normalized) {
+      _matchAll = !_matchAll;
+      if (_buildFilter() != normalized) _matchAll = !_matchAll;
+    }
     _initialEditorFilter = _buildFilter();
     // A partial parse may silently lose operators or time precision.
     _hasUnsupportedFilter =
-        original.isNotEmpty &&
-        memoTimestampFilterForLocal(original) != _initialEditorFilter;
+        original.isNotEmpty && normalized != _initialEditorFilter;
   }
 
   @override
@@ -182,6 +190,11 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
     return edited;
   }
 
+  bool _canSaveFilter(String filter) =>
+      filter.trim().isNotEmpty ||
+      (widget.shortcut?.isMemoView == true &&
+          filter == widget.shortcut!.filter);
+
   void _submit() {
     final title = _titleController.text.trim();
     final filter = _filterForSave();
@@ -189,7 +202,7 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
       showTopToast(context, context.t.strings.legacy.msg_enter_name);
       return;
     }
-    if (filter.trim().isEmpty) {
+    if (!_canSaveFilter(filter)) {
       showTopToast(
         context,
         context.t.strings.legacy.msg_add_least_one_condition,
@@ -205,7 +218,7 @@ class _ShortcutEditorScreenState extends ConsumerState<ShortcutEditorScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final canSubmit =
         _titleController.text.trim().isNotEmpty &&
-        _filterForSave().trim().isNotEmpty;
+        _canSaveFilter(_filterForSave());
     final tags = ref.watch(tagStatsProvider).valueOrNull ?? const <TagStat>[];
     final tagColors = ref.watch(tagColorLookupProvider);
     final dateFormat = DateFormat('yyyy/MM/dd');

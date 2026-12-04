@@ -8,10 +8,10 @@ import '../../core/top_toast.dart';
 import '../../data/models/shortcut.dart';
 import '../../i18n/strings.g.dart';
 import '../../platform/widgets/platform_list_section.dart';
-import '../../state/memos/memos_providers.dart';
+
 import '../../state/settings/device_preferences_provider.dart';
 import '../../state/settings/user_settings_provider.dart';
-import '../../state/system/session_provider.dart';
+
 import 'shortcut_editor_screen.dart';
 import 'settings_ui.dart';
 
@@ -45,42 +45,9 @@ class _ShortcutsSettingsScreenState
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      final api = ref.read(memosApiProvider);
-      await api.ensureServerHintsLoaded();
-      final useLocalShortcuts =
-          api.usesLegacySearchFilterDialect ||
-          api.shortcutsSupportedHint == false;
-      final account = ref.read(appSessionProvider).valueOrNull?.currentAccount;
-      if (account == null) {
-        throw StateError('Not authenticated');
-      }
-      if (useLocalShortcuts) {
-        if (shortcut == null) {
-          await ref
-              .read(localShortcutsRepositoryProvider)
-              .create(title: title, filter: filter);
-        } else {
-          await ref
-              .read(localShortcutsRepositoryProvider)
-              .update(shortcut: shortcut, title: title, filter: filter);
-        }
-      } else {
-        if (shortcut == null) {
-          await api.createShortcut(
-            userName: account.user.name,
-            title: title,
-            filter: filter,
-          );
-        } else {
-          await api.updateShortcut(
-            userName: account.user.name,
-            shortcut: shortcut,
-            title: title,
-            filter: filter,
-          );
-        }
-      }
-      ref.invalidate(shortcutsProvider);
+      await ref
+          .read(shortcutActionsProvider)
+          .save(shortcut: shortcut, title: title, filter: filter);
       if (!mounted) return;
       showTopToast(context, context.t.strings.legacy.msg_saved_2);
     } catch (e) {
@@ -124,24 +91,7 @@ class _ShortcutsSettingsScreenState
 
     setState(() => _saving = true);
     try {
-      final api = ref.read(memosApiProvider);
-      await api.ensureServerHintsLoaded();
-      final useLocalShortcuts =
-          api.usesLegacySearchFilterDialect ||
-          api.shortcutsSupportedHint == false;
-      final account = ref.read(appSessionProvider).valueOrNull?.currentAccount;
-      if (account == null) {
-        throw StateError('Not authenticated');
-      }
-      if (useLocalShortcuts) {
-        await ref.read(localShortcutsRepositoryProvider).delete(shortcut);
-      } else {
-        await api.deleteShortcut(
-          userName: account.user.name,
-          shortcut: shortcut,
-        );
-      }
-      ref.invalidate(shortcutsProvider);
+      await ref.read(shortcutActionsProvider).delete(shortcut);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -183,6 +133,24 @@ class _ShortcutsSettingsScreenState
     }
 
     final shortcutsAsync = ref.watch(shortcutsProvider);
+    final visible = ref.watch(visibleShortcutsProvider);
+    final deviceShortcuts =
+        ref.watch(localViewShortcutsProvider).valueOrNull ?? [];
+    final rows = [
+      for (final shortcut in visible)
+        _ShortcutRow(
+          shortcut: shortcut,
+          showLocalLabel: shortcut.isLocal && deviceShortcuts.isNotEmpty,
+          onEdit: () {
+            maybeHaptic();
+            _openEditor(shortcut: shortcut);
+          },
+          onDelete: () {
+            maybeHaptic();
+            _deleteShortcut(shortcut);
+          },
+        ),
+    ];
 
     return SettingsPage(
       title: Text(tr.msg_shortcuts),
@@ -209,31 +177,19 @@ class _ShortcutsSettingsScreenState
               );
             }
 
-            return SettingsSection(
-              children: [
-                for (final shortcut in shortcuts)
-                  _ShortcutRow(
-                    shortcut: shortcut,
-                    onEdit: () {
-                      maybeHaptic();
-                      _openEditor(shortcut: shortcut);
-                    },
-                    onDelete: () {
-                      maybeHaptic();
-                      _deleteShortcut(shortcut);
-                    },
-                  ),
-              ],
-            );
+            return SettingsSection(children: rows);
           },
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 28),
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () => rows.isNotEmpty
+              ? SettingsSection(children: rows)
+              : const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 28),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
           error: (error, _) => SettingsSection(
             children: [
               SettingsWarningRow(message: tr.msg_failed_load_2),
               SettingsInfoRow(description: _formatLoadError(context, error)),
+              ...rows,
             ],
           ),
         ),
@@ -257,11 +213,13 @@ class _ShortcutRow extends StatelessWidget {
   const _ShortcutRow({
     required this.shortcut,
     required this.onEdit,
+    required this.showLocalLabel,
     required this.onDelete,
   });
 
   final Shortcut shortcut;
   final VoidCallback onEdit;
+  final bool showLocalLabel;
   final VoidCallback onDelete;
 
   @override
@@ -270,7 +228,11 @@ class _ShortcutRow extends StatelessWidget {
     final filter = shortcut.filter.trim();
     final tokens = settingsPageTokens(context);
     return PlatformListSectionRow(
-      title: SettingsRowTitle(title),
+      title: SettingsRowTitle(
+        showLocalLabel
+            ? "$title (${context.t.strings.legacy.msg_local})"
+            : title,
+      ),
       subtitle: filter.isEmpty ? null : SettingsRowDescription(filter),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

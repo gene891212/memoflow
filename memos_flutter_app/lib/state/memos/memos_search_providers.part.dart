@@ -276,9 +276,12 @@ String? _buildShortcutFilter({
   int? endTimeSecExclusive,
   bool includeCreatorId = true,
   bool useLegacyDialect = false,
+  String? memoViewsUserName,
 }) {
   final filters = <String>[];
-  if (includeCreatorId && creatorId != null) {
+  if (memoViewsUserName != null) {
+    filters.add('creator == "${_escapeFilterValue(memoViewsUserName)}"');
+  } else if (includeCreatorId && creatorId != null) {
     filters.add(
       _buildCreatorFilterExpression(
         creatorId: creatorId,
@@ -294,7 +297,10 @@ String? _buildShortcutFilter({
 
   final normalizedTag = _normalizeTagInput(tag);
   if (normalizedTag.isNotEmpty) {
-    filters.add('tag in ["${_escapeFilterValue(normalizedTag)}"]');
+    final value = _escapeFilterValue(normalizedTag);
+    filters.add(
+      memoViewsUserName == null ? 'tag in ["$value"]' : '"$value" in tags',
+    );
   }
 
   if (startTimeSec != null) {

@@ -156,42 +156,37 @@ void main() {
     });
   });
 
-  test(
-    '0.31.0 uses strict text routes without legacy server shortcuts',
-    () async {
-      final version = parseMemoApiVersion('0.31.0');
-      expect(version, isNotNull);
-      final harness = await _FakeMemosServer.start(version!);
-      addTearDown(harness.close);
-      final api = MemoApiFacade.authenticated(
-        baseUrl: harness.baseUrl,
-        personalAccessToken: 'fixture-pat',
-        version: version,
-      );
-      expect(api.isStrictRouteLocked, isTrue);
-      expect(api.effectiveServerVersion, '0.31.0');
-      expect(api.supportsMemoParentQuery, isFalse);
-      expect(api.shortcutsSupportedHint, isFalse);
-      expect(await api.listShortcuts(userName: 'users/1'), isEmpty);
-      expect(harness.requests, isEmpty);
+  test('0.31.0 uses strict text routes with Views capability', () async {
+    final version = parseMemoApiVersion('0.31.0');
+    expect(version, isNotNull);
+    final harness = await _FakeMemosServer.start(version!);
+    addTearDown(harness.close);
+    final api = MemoApiFacade.authenticated(
+      baseUrl: harness.baseUrl,
+      personalAccessToken: 'fixture-pat',
+      version: version,
+    );
+    expect(api.isStrictRouteLocked, isTrue);
+    expect(api.effectiveServerVersion, '0.31.0');
+    expect(api.supportsMemoParentQuery, isFalse);
+    expect(api.shortcutsSupportedHint, isTrue);
 
-      final (memos, _) = await api.listMemos(
-        parent: 'users/1',
-        filter: 'created_ts >= 1704067200',
-      );
-      final memo = await api.getMemo(memoUid: memos.single.uid);
-      expect(memo.creator, 'users/1');
-      expect(memo.content, 'modern memo');
-      expect(memo.visibility, 'PRIVATE');
-      expect(harness.requests.map((request) => request.path), [
-        '/api/v1/memos',
-        '/api/v1/memos/101',
-      ]);
-      final query = harness.requests.first.queryParameters;
-      expect(query['parent'], isNull);
-      expect(query['filter'], 'created_ts >= timestamp(1704067200)');
-    },
-  );
+    final (memos, _) = await api.listMemos(
+      parent: 'users/1',
+      filter: 'created_ts >= 1704067200',
+    );
+    final memo = await api.getMemo(memoUid: memos.single.uid);
+    expect(memo.creator, 'users/1');
+    expect(memo.content, 'modern memo');
+    expect(memo.visibility, 'PRIVATE');
+    expect(harness.requests.map((request) => request.path), [
+      '/api/v1/memos',
+      '/api/v1/memos/101',
+    ]);
+    final query = harness.requests.first.queryParameters;
+    expect(query['parent'], isNull);
+    expect(query['filter'], 'created_ts >= timestamp(1704067200)');
+  });
 
   group('MemoApiFacade 0.29 profile', () {
     test('creates strict 0.29 clients', () {

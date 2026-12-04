@@ -19,6 +19,7 @@ class MemosRouteAdapter {
     required this.usesLegacyRowStatusFilterInListMemos,
     required this.sendsStateInListMemos,
     this.usesTimestampMemoFilters = false,
+    this.usesMemoViews = false,
     bool? supportsMemoParentQuery,
   }) : _supportsMemoParentQuery = supportsMemoParentQuery;
 
@@ -28,6 +29,7 @@ class MemosRouteAdapter {
   final bool usesLegacyRowStatusFilterInListMemos;
   final bool sendsStateInListMemos;
   final bool usesTimestampMemoFilters;
+  final bool usesMemoViews;
   final bool? _supportsMemoParentQuery;
 
   bool get usesRowStatusMemoStateField =>
@@ -141,6 +143,7 @@ class MemosRouteAdapters {
         sendsStateInListMemos: true,
         supportsMemoParentQuery: false,
         usesTimestampMemoFilters: true,
+        usesMemoViews: parsedVersion?.minor == 31,
       );
     }
     final isV025Series =

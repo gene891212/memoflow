@@ -440,7 +440,7 @@ Shortcut? _findShortcutById(
   final id = selectedShortcutId;
   if (id == null || id.isEmpty) return null;
   for (final shortcut in shortcuts) {
-    if (shortcut.shortcutId == id) return shortcut;
+    if (shortcut.selectionKey == id) return shortcut;
   }
   return null;
 }

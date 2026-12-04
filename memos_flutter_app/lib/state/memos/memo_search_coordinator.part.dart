@@ -455,6 +455,7 @@ class MemoSearchCoordinator {
       endTimeSecExclusive: query.endTimeSecExclusive,
       includeCreatorId: parent == null || !api.supportsMemoParentQuery,
       useLegacyDialect: api.usesLegacySearchFilterDialect,
+      memoViewsUserName: api.usesMemoViews ? account.user.name : null,
     );
 
     try {
