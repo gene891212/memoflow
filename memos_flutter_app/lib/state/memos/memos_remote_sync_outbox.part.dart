@@ -812,7 +812,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     if (uid == null || uid.isEmpty) {
       throw const FormatException('update_memo missing uid');
     }
-    var visibility = payload['visibility'] as String?;
+    final rawContent = payload['content'] as String?;
+    final expectedVisibility = payload['visibility'];
+    final String? visibility;
     if (api.effectiveServerVersion == MemoApiVersion.v031.versionString) {
       final String remoteVisibility;
       try {
@@ -822,20 +824,19 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       } on FormatException {
         throw const _QueuedMemoVisibilityConflict();
       }
-      // Old tasks cannot prove whether a differing visibility was an explicit
-      // edit. Keep those tasks for retry instead of silently dropping the field.
-      // The tagged PATCH cannot condition on the memo's current placement: never
-      // include visibility in this queued PATCH, even after a successful read.
-      if (remoteVisibility == 'SPACE' ||
-          visibility == 'SPACE' ||
-          (visibility != null &&
-              visibility != remoteVisibility &&
-              payload['visibility_changed'] != false)) {
+      // An unchanged local visibility is not proof of the current audience.
+      if (!allowsV031QueuedMemoUpdate(
+        sendsContent: rawContent != null,
+        expectedVisibility: expectedVisibility,
+        remoteVisibility: remoteVisibility,
+      )) {
         throw const _QueuedMemoVisibilityConflict();
       }
+      // GET/PATCH are not atomic. Never include visibility in the queued PATCH.
       visibility = null;
+    } else {
+      visibility = expectedVisibility as String?;
     }
-    final rawContent = payload['content'] as String?;
     final content = rawContent == null
         ? null
         : await _rewriteThirdPartyShareInlineUrlsForRemote(

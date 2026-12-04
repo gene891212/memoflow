@@ -19,6 +19,7 @@ import 'package:memos_flutter_app/data/models/memo_sort_order.dart';
 import 'package:memos_flutter_app/data/repositories/image_bed_settings_repository.dart';
 import 'package:memos_flutter_app/features/share/share_inline_image_content.dart';
 import 'package:memos_flutter_app/state/memos/memo_mutation_service.dart';
+import 'package:memos_flutter_app/state/memos/memo_sync_constraints.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/memos/note_input_providers.dart';
 import 'package:memos_flutter_app/state/memos/sync_queue_controller.dart';
@@ -36,6 +37,66 @@ void main() {
 
   tearDownAll(() async {
     await support.dispose();
+  });
+
+  group('v0.31 queued update audience guard', () {
+    for (final (expected, remote) in <(Object?, String?)>[
+      ('PRIVATE', 'PUBLIC'),
+      ('PRIVATE', 'PROTECTED'),
+      ('PUBLIC', 'PRIVATE'),
+      ('PRIVATE', null),
+      ('PRIVATE', 'SPACE'),
+      ('SPACE', 'SPACE'),
+      ('UNKNOWN', 'UNKNOWN'),
+      (0, 'PRIVATE'),
+      (null, 'PRIVATE'),
+    ]) {
+      test('holds queued text: expected $expected, remote $remote', () {
+        expect(
+          allowsV031QueuedMemoUpdate(
+            sendsContent: true,
+            expectedVisibility: expected,
+            remoteVisibility: remote,
+          ),
+          isFalse,
+        );
+      });
+    }
+
+    for (final audience in ['PRIVATE', 'PROTECTED', 'PUBLIC']) {
+      test('permits queued text when $audience matches', () {
+        expect(
+          allowsV031QueuedMemoUpdate(
+            sendsContent: true,
+            expectedVisibility: audience,
+            remoteVisibility: audience,
+          ),
+          isTrue,
+        );
+      });
+    }
+
+    test('permits metadata-only updates without a text audience', () {
+      expect(
+        allowsV031QueuedMemoUpdate(
+          sendsContent: false,
+          expectedVisibility: null,
+          remoteVisibility: 'PRIVATE',
+        ),
+        isTrue,
+      );
+    });
+
+    test('still holds a differing explicit visibility without text', () {
+      expect(
+        allowsV031QueuedMemoUpdate(
+          sendsContent: false,
+          expectedVisibility: 'PRIVATE',
+          remoteVisibility: 'PUBLIC',
+        ),
+        isFalse,
+      );
+    });
   });
 
   for (final version in [MemoApiVersion.v031, MemoApiVersion.v030]) {
@@ -99,6 +160,7 @@ void main() {
             'uid': uid,
             'content': 'app edited',
             'visibility': 'PRIVATE',
+            if (version == MemoApiVersion.v031) 'visibility_changed': false,
           },
         );
         await sync();
@@ -182,6 +244,10 @@ void main() {
               server.requests.where((r) => r.method == 'PATCH'),
               hasLength(1),
             );
+            expect((await db.getLatestOutboxAttention())?['id'], held['id']);
+            final retained = await db.getMemoByUid(uid);
+            expect(retained?['sync_state'], 2);
+            expect(retained?['content'], 'queued text');
           }
           server.setVisibility('PRIVATE');
           await db.retryOutboxItem(held['id'] as int);
@@ -190,6 +256,15 @@ void main() {
           final retry = server.requests.lastWhere((r) => r.method == 'PATCH');
           expect(retry.queryParameters['updateMask'], 'content');
           expect(retry.jsonBody, isNot(contains('visibility')));
+
+          await db.enqueueOutbox(
+            type: 'update_memo',
+            payload: {'uid': uid, 'pinned': true},
+          );
+          await sync();
+          final pin = server.requests.lastWhere((r) => r.method == 'PATCH');
+          expect(pin.queryParameters['updateMask'], 'pinned');
+          expect(pin.jsonBody, {'name': 'memos/$uid', 'pinned': true});
         }
 
         server.editFromServer('server edited');
