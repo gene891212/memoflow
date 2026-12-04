@@ -273,6 +273,68 @@ void main() {
         expect(pulled?['content'], 'server edited');
         expect(pulled?['visibility'], 'PRIVATE');
         expect(pulled?['sync_state'], 0);
+
+        if (v031) {
+          // Seed an already isolated edit. This fixture only sends a pin.
+          const localText = 'synthetic local draft';
+          await db.upsertMemo(
+            uid: uid,
+            content: localText,
+            visibility: 'PRIVATE',
+            pinned: false,
+            state: 'NORMAL',
+            createTimeSec: pulled!['create_time'] as int,
+            updateTimeSec: pulled['update_time'] as int,
+            tags: [],
+            attachments: [],
+            location: null,
+            syncState: 2,
+            lastError: 'held edit fixture',
+          );
+          final heldId = await db.enqueueOutbox(
+            type: 'update_memo',
+            payload: {
+              'uid': uid,
+              'content': localText,
+              'visibility': 'PRIVATE',
+            },
+          );
+          await db.markOutboxQuarantined(
+            heldId,
+            error: 'held edit fixture',
+            failureCode: 'remote_memo_visibility_conflict',
+            failureKind: 'remote_conflict',
+          );
+          server.editFromServer('newer synthetic server text');
+          await db.enqueueOutbox(
+            type: 'update_memo',
+            payload: {'uid': uid, 'pinned': false},
+          );
+          expect(
+            await HttpOverrides.runWithHttpOverrides(
+              controller.syncNow,
+              _PassthroughHttpOverrides(),
+            ),
+            isA<MemoSyncSuccessWithAttention>(),
+          );
+          final pin = server.requests.lastWhere((r) => r.method == 'PATCH');
+          expect(pin.queryParameters['updateMask'], 'pinned');
+          expect(pin.jsonBody, {'name': 'memos/$uid', 'pinned': false});
+          final retained = await db.getMemoByUid(uid);
+          expect(retained?['sync_state'], 2);
+          expect(retained?['last_error'], 'held edit fixture');
+          expect(retained?['content'], localText);
+          final queued = await db.listOutboxByMemoUid(
+            uid,
+            states: {AppDatabase.outboxStateQuarantined},
+          );
+          expect(queued.single['id'], heldId);
+          expect(jsonDecode(queued.single['payload'] as String), {
+            'uid': uid,
+            'content': localText,
+            'visibility': 'PRIVATE',
+          });
+        }
       },
     );
   }
@@ -1717,121 +1779,144 @@ void main() {
     },
   );
 
-  test(
-    'RemoteSyncController rewrites syncCurrentLocalMemoContent after inline upload',
-    () async {
-      final server = await _RemoteSyncAttachmentRegressionServer.start();
-      final dbName = uniqueDbName(
-        'remote_sync_inline_upload_rewrites_sync_current',
-      );
-      final db = AppDatabase(dbName: dbName);
-      final api = MemoApiFacade.authenticated(
-        baseUrl: server.baseUrl,
-        personalAccessToken: 'test-pat',
-        version: MemoApiVersion.v024,
-      );
-      final tempDir = await support.createTempDir(
-        'remote_sync_inline_upload_rewrites_sync_current',
-      );
-      final stagedFile = File(
-        '${tempDir.path}${Platform.pathSeparator}uploaded-sample.png',
-      );
-      await stagedFile.writeAsBytes(const <int>[137, 80, 78, 71, 1, 2, 3, 4]);
-      final contentLocalUrl = shareInlineLocalUrlFromPath(
-        '${tempDir.path}${Platform.pathSeparator}content-only.png',
-      );
-      final payloadLocalUrl = shareInlineLocalUrlFromPath(stagedFile.path);
-      const sourceUrl = 'https://example.com/source-inline-image.png';
-      final content = '<p>intro</p><img src="$contentLocalUrl">';
+  for (final version in [MemoApiVersion.v031, MemoApiVersion.v024]) {
+    test(
+      '${version.versionString} inline upload respects automatic body write policy',
+      () async {
+        final server = await _RemoteSyncAttachmentRegressionServer.start();
+        final dbName = uniqueDbName(
+          'remote_sync_inline_upload_rewrites_sync_current',
+        );
+        final db = AppDatabase(dbName: dbName);
+        final api = MemoApiFacade.authenticated(
+          baseUrl: server.baseUrl,
+          personalAccessToken: 'test-pat',
+          version: version,
+        );
+        final tempDir = await support.createTempDir(
+          'remote_sync_inline_upload_rewrites_sync_current',
+        );
+        final stagedFile = File(
+          '${tempDir.path}${Platform.pathSeparator}uploaded-sample.png',
+        );
+        await stagedFile.writeAsBytes(const <int>[137, 80, 78, 71, 1, 2, 3, 4]);
+        final contentLocalUrl = shareInlineLocalUrlFromPath(
+          '${tempDir.path}${Platform.pathSeparator}content-only.png',
+        );
+        final payloadLocalUrl = shareInlineLocalUrlFromPath(stagedFile.path);
+        const sourceUrl = 'https://example.com/source-inline-image.png';
+        final content = '<p>intro</p><img src="$contentLocalUrl">';
 
-      addTearDown(() async {
-        await db.close();
-        await server.close();
-        await deleteTestDatabase(dbName);
-      });
+        addTearDown(() async {
+          await db.close();
+          await server.close();
+          await deleteTestDatabase(dbName);
+        });
 
-      await db.upsertMemo(
-        uid: 'memo-1',
-        content: content,
-        visibility: 'PRIVATE',
-        pinned: false,
-        state: 'NORMAL',
-        createTimeSec: 1773424800,
-        updateTimeSec: 1773424800,
-        tags: const <String>[],
-        attachments: [
-          {
-            'name': 'attachments/att-1',
+        await db.upsertMemo(
+          uid: 'memo-1',
+          content: content,
+          visibility: 'PRIVATE',
+          pinned: false,
+          state: 'NORMAL',
+          createTimeSec: 1773424800,
+          updateTimeSec: 1773424800,
+          tags: const <String>[],
+          attachments: [
+            {
+              'name': 'attachments/att-1',
+              'filename': 'sample.png',
+              'type': 'image/png',
+              'size': 42,
+              'externalLink': contentLocalUrl,
+            },
+          ],
+          location: null,
+          relationCount: 0,
+          syncState: 1,
+          lastError: null,
+        );
+        await db.upsertMemoInlineImageSource(
+          memoUid: 'memo-1',
+          localUrl: contentLocalUrl,
+          sourceUrl: sourceUrl,
+        );
+        await db.enqueueOutbox(
+          type: 'upload_attachment',
+          payload: {
+            'uid': 'att-1',
+            'memo_uid': 'memo-1',
+            'file_path': stagedFile.path,
             'filename': 'sample.png',
-            'type': 'image/png',
-            'size': 42,
-            'externalLink': contentLocalUrl,
+            'mime_type': 'image/png',
+            'file_size': await stagedFile.length(),
+            'share_inline_image': true,
+            'share_inline_local_url': payloadLocalUrl,
           },
-        ],
-        location: null,
-        relationCount: 0,
-        syncState: 1,
-        lastError: null,
-      );
-      await db.upsertMemoInlineImageSource(
-        memoUid: 'memo-1',
-        localUrl: contentLocalUrl,
-        sourceUrl: sourceUrl,
-      );
-      await db.enqueueOutbox(
-        type: 'upload_attachment',
-        payload: {
-          'uid': 'att-1',
-          'memo_uid': 'memo-1',
-          'file_path': stagedFile.path,
-          'filename': 'sample.png',
-          'mime_type': 'image/png',
-          'file_size': await stagedFile.length(),
-          'share_inline_image': true,
-          'share_inline_local_url': payloadLocalUrl,
-        },
-      );
+        );
 
-      final controller = RemoteSyncController(
-        db: db,
-        api: api,
-        currentUserName: 'users/1',
-        serverBaseUrl: server.baseUrl,
-        syncStatusTracker: SyncStatusTracker(),
-        syncQueueProgressTracker: SyncQueueProgressTracker(),
-        imageBedRepository: _FakeImageBedSettingsRepository(),
-        attachmentPreprocessor: _PassThroughAttachmentPreprocessor(),
-      );
-      addTearDown(controller.dispose);
+        final controller = RemoteSyncController(
+          db: db,
+          api: api,
+          currentUserName: 'users/1',
+          serverBaseUrl: server.baseUrl,
+          syncStatusTracker: SyncStatusTracker(),
+          syncQueueProgressTracker: SyncQueueProgressTracker(),
+          imageBedRepository: _FakeImageBedSettingsRepository(),
+          attachmentPreprocessor: _PassThroughAttachmentPreprocessor(
+            rejectUpload: version == MemoApiVersion.v031,
+          ),
+        );
+        addTearDown(controller.dispose);
 
-      final result = await HttpOverrides.runWithHttpOverrides(
-        () => controller.syncNow(),
-        _PassthroughHttpOverrides(),
-      );
+        final result = await HttpOverrides.runWithHttpOverrides(
+          () => controller.syncNow(),
+          _PassthroughHttpOverrides(),
+        );
 
-      expect(result, isA<MemoSyncSuccess>());
-      final patchRequest = server.requests.lastWhere(
-        (request) =>
-            request.method == 'PATCH' && request.path == '/api/v1/memos/memo-1',
-      );
-      final rewrittenContent =
-          patchRequest.jsonBody?['content'] as String? ?? '';
-      expect(rewrittenContent, contains(sourceUrl));
-      expect(rewrittenContent, isNot(contains(contentLocalUrl)));
-      expect(rewrittenContent, isNot(contains(payloadLocalUrl)));
-      final row = await db.getMemoByUid('memo-1');
-      final updateTimeSec = row?['update_time'] as int?;
-      expect(updateTimeSec, isNotNull);
-      expect(
-        patchRequest.queryParameters['updateMask'],
-        'content,visibility,pinned,update_time',
-      );
-      expect(
-        DateTime.parse(patchRequest.jsonBody?['updateTime'] as String).toUtc(),
-        DateTime.fromMillisecondsSinceEpoch(updateTimeSec! * 1000, isUtc: true),
-      );
-    },
-  );
+        if (version == MemoApiVersion.v031) {
+          expect(result, isA<MemoSyncSuccessWithAttention>());
+          expect(server.requests.every((r) => r.method == 'GET'), isTrue);
+          expect(await stagedFile.exists(), isTrue);
+          final row = await db.getMemoByUid('memo-1');
+          expect(row?['content'], content);
+          expect(row?['sync_state'], 2);
+          expect(
+            (await db.getLatestOutboxAttention())?['failure_code'],
+            'inline_attachment_body_sync_paused',
+          );
+          return;
+        }
+        expect(result, isA<MemoSyncSuccess>());
+        final patchRequest = server.requests.lastWhere(
+          (request) =>
+              request.method == 'PATCH' &&
+              request.path == '/api/v1/memos/memo-1',
+        );
+        final rewrittenContent =
+            patchRequest.jsonBody?['content'] as String? ?? '';
+        expect(rewrittenContent, contains(sourceUrl));
+        expect(rewrittenContent, isNot(contains(contentLocalUrl)));
+        expect(rewrittenContent, isNot(contains(payloadLocalUrl)));
+        final row = await db.getMemoByUid('memo-1');
+        final updateTimeSec = row?['update_time'] as int?;
+        expect(updateTimeSec, isNotNull);
+        expect(
+          patchRequest.queryParameters['updateMask'],
+          'content,visibility,pinned,update_time',
+        );
+        expect(
+          DateTime.parse(
+            patchRequest.jsonBody?['updateTime'] as String,
+          ).toUtc(),
+          DateTime.fromMillisecondsSinceEpoch(
+            updateTimeSec! * 1000,
+            isUtc: true,
+          ),
+        );
+      },
+    );
+  }
 
   test(
     'RemoteSyncController still runs delete_attachment with memo tombstone',
@@ -2065,10 +2150,15 @@ class _RemoteSyncTagCompatibilityServer {
 class _PassthroughHttpOverrides extends HttpOverrides {}
 
 class _PassThroughAttachmentPreprocessor implements AttachmentPreprocessor {
+  _PassThroughAttachmentPreprocessor({this.rejectUpload = false});
+
+  final bool rejectUpload;
+
   @override
   Future<AttachmentPreprocessResult> preprocess(
     AttachmentPreprocessRequest request,
   ) async {
+    if (rejectUpload) fail('Inline upload must stop before reading a file.');
     final file = File(request.filePath);
     return AttachmentPreprocessResult(
       filePath: request.filePath,

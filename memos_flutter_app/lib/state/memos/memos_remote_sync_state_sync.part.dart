@@ -433,7 +433,13 @@ extension _RemoteSyncStateSync on RemoteSyncController {
               _shouldDuplicateConflictWithRemote(
                 localMemo: localMemo,
                 remoteMemo: memo,
-              )) {
+              ) &&
+              // Conflict duplication would retarget the original queued edit.
+              !(_usesV031QueuedWriteProtection &&
+                  await db.hasPendingOutboxTaskForMemo(
+                    localMemo.uid,
+                    types: const {'update_memo', 'upload_attachment'},
+                  ))) {
             final duplicateUid = await _duplicateConflictLocalMemo(
               localMemo: localMemo,
               localLastError: (local?['last_error'] as String?)?.trim(),

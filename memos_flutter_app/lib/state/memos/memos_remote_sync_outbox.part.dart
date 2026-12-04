@@ -108,6 +108,15 @@ class _QueuedMemoVisibilityConflict implements Exception {
       'The local edit is retained for retry.';
 }
 
+class _InlineAttachmentBodySyncPaused implements Exception {
+  const _InlineAttachmentBodySyncPaused();
+
+  @override
+  String toString() =>
+      'Automatic inline image sync is paused for this server version. '
+      'The local note and upload task are retained.';
+}
+
 class _OutboxFailureClassification {
   const _OutboxFailureClassification._({
     required this.disposition,
@@ -142,6 +151,25 @@ class _OutboxFailureClassification {
 }
 
 extension _RemoteSyncOutbox on RemoteSyncController {
+  bool get _usesV031QueuedWriteProtection =>
+      api.effectiveServerVersion == MemoApiVersion.v031.versionString;
+
+  Future<void> _completeMemoOutboxTask(int id, String? syncedMemoUid) async {
+    if (_usesV031QueuedWriteProtection) {
+      // Pending includes attention/quarantined tasks, not just runnable ones.
+      await _mutations.completeOutboxTask(id);
+      if (syncedMemoUid != null &&
+          !await db.hasPendingOutboxTaskForMemo(syncedMemoUid)) {
+        await _mutations.updateMemoSyncState(syncedMemoUid, syncState: 0);
+      }
+      return;
+    }
+    if (syncedMemoUid != null) {
+      await _mutations.updateMemoSyncState(syncedMemoUid, syncState: 0);
+    }
+    await _mutations.completeOutboxTask(id);
+  }
+
   Future<_OutboxProcessResult> _processOutbox() async {
     var processedCount = 0;
     var successCount = 0;
@@ -297,6 +325,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
           case 'create_memo':
             final uid = await _handleCreateMemo(payload);
             final hasAttachments = payload['has_attachments'] as bool? ?? false;
+            String? syncedMemoUid;
             if (uid != null && uid.isNotEmpty) {
               final hasFollowUpOutbox =
                   hasAttachments &&
@@ -305,10 +334,10 @@ extension _RemoteSyncOutbox on RemoteSyncController {
                     types: const {'upload_attachment', 'update_memo'},
                   );
               if (!hasFollowUpOutbox) {
-                await _mutations.updateMemoSyncState(uid, syncState: 0);
+                syncedMemoUid = uid;
               }
             }
-            await _mutations.completeOutboxTask(id);
+            await _completeMemoOutboxTask(id, syncedMemoUid);
             break;
           case 'update_memo':
             await _handleUpdateMemo(payload);
@@ -323,13 +352,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
                   uid,
                   types: const {'upload_attachment', 'delete_attachment'},
                 );
-            if (!hasPendingAttachments &&
+            final canMarkSynced =
+                !hasPendingAttachments &&
                 !hasPendingAttachmentTasks &&
                 uid != null &&
-                uid.isNotEmpty) {
-              await _mutations.updateMemoSyncState(uid, syncState: 0);
-            }
-            await _mutations.completeOutboxTask(id);
+                uid.isNotEmpty;
+            await _completeMemoOutboxTask(id, canMarkSynced ? uid : null);
             break;
           case 'delete_memo':
             await _handleDeleteMemo(payload);
@@ -345,23 +373,23 @@ extension _RemoteSyncOutbox on RemoteSyncController {
               currentOutboxId: id,
             );
             final memoUid = payload['memo_uid'] as String?;
-            if (isFinalized && memoUid != null && memoUid.isNotEmpty) {
-              await _mutations.updateMemoSyncState(memoUid, syncState: 0);
-            }
-            await _mutations.completeOutboxTask(id);
+            final canMarkSynced =
+                isFinalized && memoUid != null && memoUid.isNotEmpty;
+            await _completeMemoOutboxTask(id, canMarkSynced ? memoUid : null);
             break;
           case 'delete_attachment':
             await _handleDeleteAttachment(payload);
             final memoUid = payload['memo_uid'] as String?;
+            String? syncedMemoUid;
             if (memoUid != null && memoUid.isNotEmpty) {
               final pendingUploads = await _countPendingAttachmentUploads(
                 memoUid,
               );
               if (pendingUploads <= 0) {
-                await _mutations.updateMemoSyncState(memoUid, syncState: 0);
+                syncedMemoUid = memoUid;
               }
             }
-            await _mutations.completeOutboxTask(id);
+            await _completeMemoOutboxTask(id, syncedMemoUid);
             break;
           case 'submit_log_report':
             LogManager.instance.info(
@@ -815,7 +843,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     final rawContent = payload['content'] as String?;
     final expectedVisibility = payload['visibility'];
     final String? visibility;
-    if (api.effectiveServerVersion == MemoApiVersion.v031.versionString) {
+    if (_usesV031QueuedWriteProtection) {
       final String remoteVisibility;
       try {
         remoteVisibility = await api.readMemoVisibilityForQueuedUpdate(
@@ -1038,6 +1066,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     required Object error,
     required int attemptsSoFar,
   }) {
+    if (error is _InlineAttachmentBodySyncPaused) {
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: 'inline_attachment_body_sync_paused',
+        failureKind: 'fatal_immediate',
+      );
+    }
     if (error is _QueuedMemoVisibilityConflict) {
       return const _OutboxFailureClassification.quarantine(
         failureCode: 'remote_memo_visibility_conflict',
