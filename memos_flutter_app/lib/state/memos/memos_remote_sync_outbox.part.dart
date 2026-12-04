@@ -99,6 +99,15 @@ class _OutboxProcessResult {
 
 enum _OutboxFailureDisposition { retry, quarantine }
 
+class _QueuedMemoVisibilityConflict implements Exception {
+  const _QueuedMemoVisibilityConflict();
+
+  @override
+  String toString() =>
+      'Remote memo visibility or Space prevents a safe update. '
+      'The local edit is retained for retry.';
+}
+
 class _OutboxFailureClassification {
   const _OutboxFailureClassification._({
     required this.disposition,
@@ -803,6 +812,29 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     if (uid == null || uid.isEmpty) {
       throw const FormatException('update_memo missing uid');
     }
+    var visibility = payload['visibility'] as String?;
+    if (api.effectiveServerVersion == MemoApiVersion.v031.versionString) {
+      final String remoteVisibility;
+      try {
+        remoteVisibility = await api.readMemoVisibilityForQueuedUpdate(
+          memoUid: uid,
+        );
+      } on FormatException {
+        throw const _QueuedMemoVisibilityConflict();
+      }
+      // Old tasks cannot prove whether a differing visibility was an explicit
+      // edit. Keep those tasks for retry instead of silently dropping the field.
+      // The tagged PATCH cannot condition on the memo's current placement: never
+      // include visibility in this queued PATCH, even after a successful read.
+      if (remoteVisibility == 'SPACE' ||
+          visibility == 'SPACE' ||
+          (visibility != null &&
+              visibility != remoteVisibility &&
+              payload['visibility_changed'] != false)) {
+        throw const _QueuedMemoVisibilityConflict();
+      }
+      visibility = null;
+    }
     final rawContent = payload['content'] as String?;
     final content = rawContent == null
         ? null
@@ -810,7 +842,6 @@ extension _RemoteSyncOutbox on RemoteSyncController {
             memoUid: uid,
             content: rawContent,
           );
-    final visibility = payload['visibility'] as String?;
     final pinned = payload['pinned'] as bool?;
     final state = payload['state'] as String?;
     final hasLocation = payload.containsKey('location');
@@ -1006,6 +1037,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     required Object error,
     required int attemptsSoFar,
   }) {
+    if (error is _QueuedMemoVisibilityConflict) {
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: 'remote_memo_visibility_conflict',
+        failureKind: 'remote_conflict',
+      );
+    }
     if (error is FormatException) {
       return const _OutboxFailureClassification.quarantine(
         failureCode: 'invalid_payload',

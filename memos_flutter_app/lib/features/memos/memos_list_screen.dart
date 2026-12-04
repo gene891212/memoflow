@@ -3344,6 +3344,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     required QuickSearchMemosQuery? quickSearchQuery,
     required AiSearchMemosQuery? aiSearchQuery,
   }) async {
+    if (!mounted) return;
     final initialContext = context;
     final scanner = ref.read(localLibraryScannerProvider);
     final coordinator = ref.read(syncCoordinatorProvider.notifier);
@@ -3360,34 +3361,41 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
           DateTime.now().isBefore(deadline)) {
         await Future<void>.delayed(const Duration(milliseconds: 180));
       }
-      if (!context.mounted) return;
+      if (!mounted) return;
       final inFlightStatus = ref.read(syncCoordinatorProvider).memos;
       if (!inFlightStatus.running) {
-        _showRefreshSyncFeedback(succeeded: inFlightStatus.lastError == null);
+        _showRefreshSyncFeedback(
+          succeeded:
+              inFlightStatus.lastError == null &&
+              inFlightStatus.attention == null,
+        );
       }
       return;
     }
     if (scanner != null) {
       try {
         await scanner.scanAndMergeIncremental(forceDisk: false);
+        if (!mounted) return;
         _localLibraryCoordinator.markAutoScanTriggered();
       } catch (error) {
-        if (!context.mounted) return;
+        if (!mounted) return;
         _showRefreshScanFailure(error);
       }
     }
-    if (!context.mounted) return;
+    if (!mounted) return;
     final syncResult = await coordinator.requestSync(
       const SyncRequest(
         kind: SyncRequestKind.memos,
         reason: SyncRequestReason.manual,
       ),
     );
-    if (!context.mounted) return;
+    if (!mounted) return;
     if (syncResult is SyncRunQueued) return;
     final syncStatus = ref.read(syncCoordinatorProvider).memos;
     if (syncStatus.running) return;
-    _showRefreshSyncFeedback(succeeded: syncStatus.lastError == null);
+    _showRefreshSyncFeedback(
+      succeeded: syncStatus.lastError == null && syncStatus.attention == null,
+    );
     if (useShortcutFilter && shortcutQuery != null) {
       ref.invalidate(shortcutMemosProvider(shortcutQuery));
     } else if (useQuickSearch && quickSearchQuery != null) {

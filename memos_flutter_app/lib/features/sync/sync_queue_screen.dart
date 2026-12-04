@@ -140,7 +140,7 @@ class SyncQueueScreen extends ConsumerWidget {
       overlayContext: context,
       messengerContext: context,
       language: language,
-      succeeded: syncStatus.lastError == null,
+      succeeded: syncStatus.lastError == null && syncStatus.attention == null,
     );
   }
 

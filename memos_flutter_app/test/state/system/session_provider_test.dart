@@ -30,6 +30,7 @@ class _FakeAccountsRepository extends AccountsRepository {
 
   AccountsState _persisted;
   int failingWrites;
+  bool failBeforeUpdate = false;
   int writeAttempts = 0;
 
   AccountsState get persisted => _persisted;
@@ -41,6 +42,19 @@ class _FakeAccountsRepository extends AccountsRepository {
 
   @override
   Future<AccountsState> read() async => _persisted;
+
+  @override
+  Future<AccountsState?> update(
+    AccountsState? Function(AccountsState?) transform,
+  ) async {
+    if (failBeforeUpdate) {
+      failBeforeUpdate = false;
+      throw StateError('simulated update read failure');
+    }
+    final next = transform(_persisted);
+    if (next != null && !identical(next, _persisted)) await write(next);
+    return next;
+  }
 
   @override
   Future<void> write(AccountsState state) async {
@@ -355,13 +369,15 @@ void main() {
         final path = request.uri.path;
         if (path.endsWith('/instance/profile') && reportedVersion.isNotEmpty) {
           response.write(jsonEncode({'version': reportedVersion}));
-        } else if (path.endsWith('/auth/me') && reportedVersion == '0.31.0') {
+        } else if (path.endsWith('/auth/me') &&
+            const {'0.31.0', '0.30.0'}.contains(reportedVersion)) {
           response.write(
             jsonEncode({
               'user': {'name': 'users/fixture'},
             }),
           );
-        } else if (path.endsWith('/memos') && reportedVersion == '0.31.0') {
+        } else if (path.endsWith('/memos') &&
+            const {'0.31.0', '0.30.0'}.contains(reportedVersion)) {
           response.write(jsonEncode({'memos': []}));
         } else {
           response.statusCode = HttpStatus.notFound;
@@ -391,6 +407,10 @@ void main() {
       final initial = open();
       initial.read(appSessionProvider);
       await _settleProviderLoads();
+      final staleWindow = open();
+      addTearDown(staleWindow.dispose);
+      final staleController = staleWindow.read(appSessionProvider.notifier);
+      await _settleProviderLoads();
       expect(await connect(initial, '0.29.0'), isFalse);
       expect(initial.read(currentAccountApiRoutingBlockedProvider), isTrue);
       expect(
@@ -398,12 +418,27 @@ void main() {
         isFalse,
       );
       initial.dispose();
+      await staleController.switchWorkspace(saved.key);
+      expect((await repository.read()).blockedApiEndpoints, {
+        baseUrl.toString(),
+        secondConflict.toString(),
+      });
 
       reportedVersion = '';
       final restored = open();
       addTearDown(restored.dispose);
+      final publishedBlocked = <bool>[];
+      restored.listen(appSessionProvider, (_, next) {
+        if (next.valueOrNull?.currentAccount?.key == saved.key) {
+          publishedBlocked.add(
+            restored.read(currentAccountApiRoutingBlockedProvider),
+          );
+        }
+      });
       final controller = restored.read(appSessionProvider.notifier);
-      await _settleProviderLoads();
+      await controller.switchWorkspace(saved.key);
+      expect(publishedBlocked, isNotEmpty);
+      expect(publishedBlocked, everyElement(isTrue));
       expect(
         restored.read(appSessionProvider).requireValue.currentKey,
         saved.key,
@@ -419,6 +454,29 @@ void main() {
       reportedVersion = '0.31.0';
       expect(await connect(restored, '0.31.0', validate: false), isFalse);
       expect(restored.read(currentAccountApiRoutingBlockedProvider), isTrue);
+      final validationEntered = Completer<void>();
+      final finishValidation = Completer<bool>();
+      final olderRecovery = controller.connectAccount(
+        baseUrl: baseUrl,
+        serverVersionOverride: '0.31.0',
+        personalAccessToken: 'validated-fixture',
+        beforePublish: (_, _) {
+          validationEntered.complete();
+          return finishValidation.future;
+        },
+      );
+      await validationEntered.future;
+      reportedVersion = '0.31.1';
+      final concurrent = open();
+      addTearDown(concurrent.dispose);
+      expect(await connect(concurrent, '0.29.0'), isFalse);
+      finishValidation.complete(true);
+      expect(await olderRecovery, isFalse);
+      expect(
+        (await repository.read()).blockedApiEndpoints,
+        contains(baseUrl.toString()),
+      );
+      reportedVersion = '0.31.0';
       expect(await connect(restored, '0.31.0'), isTrue);
       expect(restored.read(currentAccountApiRoutingBlockedProvider), isFalse);
       final verified = open();
@@ -427,14 +485,161 @@ void main() {
       await _settleProviderLoads();
       expect(verified.read(currentAccountApiRoutingBlockedProvider), isFalse);
       expect(verified.read(memosApiProvider).effectiveServerVersion, '0.31.0');
+      expect(await connect(verified, '0.29.0'), isFalse);
+      expect(verified.read(currentAccountApiRoutingBlockedProvider), isFalse);
+      expect(verified.read(memosApiProvider).effectiveServerVersion, '0.31.0');
+      await staleController.setCurrentAccountUseLegacyApiOverride(true);
       final stored = await repository.read();
+      expect(stored.currentAccount?.serverVersionOverride, '0.31.0');
       expect(stored.blockedApiEndpoints, {secondConflict.toString()});
       expect(stored.accounts.map((account) => account.key).toSet(), {
         saved.key,
         sibling.key,
       });
+
+      final oldValidatorEntered = Completer<void>();
+      final completeOldValidator = Completer<bool>();
+      final oldValidator = verified
+          .read(appSessionProvider.notifier)
+          .connectAccount(
+            baseUrl: baseUrl,
+            serverVersionOverride: '0.31.0',
+            personalAccessToken: 'stale-fixture',
+            beforePublish: (_, _) {
+              oldValidatorEntered.complete();
+              return completeOldValidator.future;
+            },
+          );
+      await oldValidatorEntered.future;
+      reportedVersion = '0.30.0';
+      expect(await connect(concurrent, '0.30.0'), isTrue);
+      completeOldValidator.complete(true);
+      expect(await oldValidator, isFalse);
+      expect(
+        (await repository.read()).currentAccount?.serverVersionOverride,
+        '0.30.0',
+      );
+      expect((await repository.read()).blockedApiEndpoints, {
+        secondConflict.toString(),
+      });
     },
   );
+
+  for (final (mixed, failBeforeUpdate) in [
+    (false, false),
+    (true, false),
+    (false, true),
+  ]) {
+    test(
+      'wrong selection preserves compatible routes and rejection fails closed (mixed: $mixed, update read failure: $failBeforeUpdate)',
+      () async {
+        final previousOverrides = HttpOverrides.current;
+        HttpOverrides.global = null;
+        addTearDown(() => HttpOverrides.global = previousOverrides);
+        FlutterSecureStorage.setMockInitialValues({});
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => server.close(force: true));
+        final endpoint = Uri.parse('http://127.0.0.1:${server.port}');
+        final account = Account(
+          key: 'established',
+          baseUrl: endpoint,
+          personalAccessToken: 'fixture',
+          user: _buildAccount(key: 'fixture').user,
+          instanceProfile: const InstanceProfile(
+            version: '0.31.0',
+            mode: '',
+            instanceUrl: '',
+            owner: '',
+          ),
+          serverVersionOverride: '0.31.0',
+        );
+        final incompatible = Account(
+          key: 'incompatible',
+          baseUrl: endpoint,
+          personalAccessToken: 'fixture',
+          user: account.user,
+          instanceProfile: const InstanceProfile.empty(),
+          serverVersionOverride: '0.29.0',
+        );
+        final repository = _FakeAccountsRepository(
+          initialState: AccountsState(
+            accounts: [account, if (mixed) incompatible],
+            currentKey: account.key,
+          ),
+        );
+        var reportedVersion = '0.31.0';
+        server.listen((request) async {
+          expect(
+            request.headers.value(HttpHeaders.authorizationHeader),
+            isNull,
+          );
+          request.response.headers.contentType = ContentType.json;
+          if (reportedVersion.isEmpty) {
+            request.response.statusCode = HttpStatus.notFound;
+          } else {
+            request.response.write(jsonEncode({'version': reportedVersion}));
+          }
+          await request.response.close();
+        });
+        final container = ProviderContainer(
+          overrides: [accountsRepositoryProvider.overrideWithValue(repository)],
+        );
+        addTearDown(container.dispose);
+        final controller = container.read(appSessionProvider.notifier);
+        Future<bool> tryWrongSelection() => controller.connectAccount(
+          baseUrl: endpoint,
+          serverVersionOverride: '0.29.0',
+          personalAccessToken: 'fixture',
+          beforePublish: (_, _) async =>
+              fail('wrong selection reached validation'),
+        );
+        expect(await tryWrongSelection(), isFalse);
+        expect(
+          container.read(currentAccountApiRoutingBlockedProvider),
+          isFalse,
+        );
+        expect(
+          container.read(memosApiProvider).effectiveServerVersion,
+          '0.31.0',
+        );
+        expect(await tryWrongSelection(), isFalse);
+        expect(
+          container.read(currentAccountApiRoutingBlockedProvider),
+          isFalse,
+        );
+        if (mixed) {
+          await controller.switchAccount(incompatible.key);
+          expect(
+            container.read(currentAccountApiRoutingBlockedProvider),
+            isTrue,
+          );
+          await controller.switchAccount(account.key);
+          expect(
+            container.read(currentAccountApiRoutingBlockedProvider),
+            isFalse,
+          );
+        }
+        final committed = (await repository.read()).apiRoutingRejections;
+        expect(committed.keys, mixed ? [endpoint.toString()] : isEmpty);
+
+        repository.failBeforeUpdate = failBeforeUpdate;
+        repository.failingWrites = failBeforeUpdate ? 0 : 1;
+        reportedVersion = '0.31.1';
+        expect(await tryWrongSelection(), isFalse);
+        expect(container.read(currentAccountApiRoutingBlockedProvider), isTrue);
+        expect((await repository.read()).apiRoutingRejections, committed);
+        await controller.reloadFromStorage();
+        expect(container.read(currentAccountApiRoutingBlockedProvider), isTrue);
+        await controller.switchWorkspace(account.key);
+        expect(container.read(currentAccountApiRoutingBlockedProvider), isTrue);
+        reportedVersion = '';
+        expect(await tryWrongSelection(), isFalse);
+        expect((await repository.read()).blockedApiEndpoints, {
+          endpoint.toString(),
+        });
+      },
+    );
+  }
 
   for (final reportedVersion in ['0.31.1', '0.31.0-rc.1', '0.31.0', '0.30.0']) {
     test('empty discovery cannot bypass confirmed $reportedVersion', () async {

@@ -869,6 +869,7 @@ class MemoMutationService {
             'uid': uid,
             'content': content,
             'visibility': visibility,
+            'visibility_changed': existing.visibility != visibility,
             'pinned': pinned,
             if (locationChanged) 'location': location?.toJson(),
             if (includeRelations) 'relations': relations,

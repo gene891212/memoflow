@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +20,7 @@ import '../../data/repositories/ephemeral_secure_storage.dart';
 import '../../data/repositories/queued_secure_storage.dart';
 import '../../data/repositories/windows_locked_secure_storage.dart';
 import '../../core/url.dart';
+import '../../core/uid.dart';
 import '../../core/debug_ephemeral_storage.dart';
 import 'storage_error_provider.dart';
 
@@ -76,23 +79,58 @@ String _routingEndpoint(Uri baseUrl) =>
 _AccountRoute _accountRoute(Account account) =>
     (endpoint: _routingEndpoint(account.baseUrl), accountKey: account.key);
 
-final _blockedApiEndpointsProvider = StateProvider<Set<String>>(
-  (_) => const {},
-);
+final _apiRoutingRejectionsProvider =
+    StateProvider<Map<String, ApiRoutingRejection>>((_) => const {});
+
+/// Also observed by the desktop window bridge: a rejection need not change
+/// the selected workspace key.
+final sessionApiRoutingCommitProvider = StateProvider<int>((_) => 0);
 
 final currentAccountApiRoutingBlockedProvider = Provider<bool>((ref) {
-  final route = ref.watch(
-    appSessionProvider.select((session) {
-      final account = session.valueOrNull?.currentAccount;
-      return account == null ? null : _routingEndpoint(account.baseUrl);
-    }),
+  final account = ref.watch(
+    appSessionProvider.select((s) => s.valueOrNull?.currentAccount),
   );
-  return ref.watch(
-    _blockedApiEndpointsProvider.select(
-      (endpoints) => endpoints.contains(route),
+  if (account == null) return false;
+  final rejection = ref.watch(
+    _apiRoutingRejectionsProvider.select(
+      (records) => records[_routingEndpoint(account.baseUrl)],
     ),
   );
+  return ref.watch(appSessionStorageErrorProvider) != null ||
+      _rejectsAccount(rejection, account);
 });
+
+bool _rejectsAccount(ApiRoutingRejection? rejection, Account account) =>
+    rejection != null &&
+    (rejection.compatibleVersion.isEmpty ||
+        !_accountMatchesVersion(
+          account,
+          parseMemoApiVersion(rejection.compatibleVersion),
+        ));
+
+bool _accountMatchesVersion(Account account, MemoApiVersion? version) {
+  if (version == null) return false;
+  try {
+    return _resolveStoredAccountVersion(account) == version;
+  } on FormatException {
+    return false;
+  }
+}
+
+MemoApiVersion _resolveStoredAccountVersion(Account account) {
+  final manual = parseMemoApiVersion(account.serverVersionOverride);
+  if (account.instanceProfile.version.trim().isNotEmpty) {
+    return resolveDiscoveredMemoApiVersion(
+      account.instanceProfile,
+      selectedVersion: manual,
+    );
+  }
+  if (manual != null && !manual.requiresVerifiedLogin) return manual;
+
+  throw const FormatException(
+    'No fixed API version selected. Please select version manually.',
+  );
+}
 
 abstract class AppSessionController
     extends StateNotifier<AsyncValue<AppSessionState>> {
@@ -164,6 +202,8 @@ class AppSessionNotifier extends AppSessionController {
 
   @override
   Future<void> setCurrentKey(String? key) async {
+    await _initialLoad;
+    if (!mounted) return;
     final current =
         state.valueOrNull ??
         const AppSessionState(accounts: [], currentKey: null);
@@ -194,48 +234,111 @@ class AppSessionNotifier extends AppSessionController {
       );
     }
 
-    state = const AsyncValue<AppSessionState>.loading().copyWithPrevious(state);
-    state = await AsyncValue.guard(() async {
-      final accounts = await _resolveAccountsForKeyWrite(
-        currentAccounts: current.accounts,
-        nextKey: nextKey,
-        operation: 'set_current_key',
-      );
-      await _writeSession(
-        AccountsState(accounts: accounts, currentKey: nextKey),
-      );
-      return AppSessionState(accounts: accounts, currentKey: nextKey);
-    });
+    await _switchSessionKey(current, nextKey, optimistic: false);
   }
 
   final AccountsRepository _accountsRepository;
   final Ref _ref;
   late final Future<void> _initialLoad;
-  final _pendingBlocks = <String>{};
+  final _pendingRejections = <String, ApiRoutingRejection>{};
   bool _connecting = false;
 
-  Set<String> get _blockedEndpoints => _ref.read(_blockedApiEndpointsProvider);
+  Map<String, ApiRoutingRejection> get _rejections =>
+      _ref.read(_apiRoutingRejectionsProvider);
 
-  void _setBlockedEndpoints(Set<String> endpoints) {
-    if (!setEquals(endpoints, _blockedEndpoints)) {
-      _ref.read(_blockedApiEndpointsProvider.notifier).state = Set.unmodifiable(
-        endpoints,
-      );
+  void _adoptRejections(Map<String, ApiRoutingRejection> stored) {
+    final combined = _combineRejections(stored, _pendingRejections);
+    if (!mapEquals(combined, _rejections)) {
+      _ref.read(_apiRoutingRejectionsProvider.notifier).state =
+          Map.unmodifiable(combined);
     }
   }
 
-  Future<void> _writeSession(AccountsState snapshot) async {
-    await _initialLoad;
-    if (!mounted) return;
-    final blocked = _blockedEndpoints;
-    await _accountsRepository.write(
-      AccountsState(
-        accounts: snapshot.accounts,
-        currentKey: snapshot.currentKey,
-        blockedApiEndpoints: blocked,
-      ),
+  // When two observations disagree, do not let either snapshot release a
+  // route until the matching account snapshot has also been published.
+  Map<String, ApiRoutingRejection> _combineRejections(
+    Map<String, ApiRoutingRejection> previous,
+    Map<String, ApiRoutingRejection> newer,
+  ) => {
+    ...previous,
+    for (final entry in newer.entries)
+      entry.key:
+          previous[entry.key] != null &&
+              previous[entry.key]?.compatibleVersion !=
+                  entry.value.compatibleVersion
+          ? (revision: entry.value.revision, compatibleVersion: '')
+          : entry.value,
+  };
+
+  void _primeRejections(Map<String, ApiRoutingRejection> stored) =>
+      _adoptRejections(_combineRejections(_rejections, stored));
+
+  void _markRoutingCommitted() {
+    _ref.read(sessionApiRoutingCommitProvider.notifier).state++;
+  }
+
+  void _publishSnapshot(AccountsState stored) {
+    _primeRejections(stored.apiRoutingRejections);
+    state = AsyncValue.data(
+      AppSessionState(accounts: stored.accounts, currentKey: stored.currentKey),
     );
-    _pendingBlocks.removeAll(blocked);
+    _adoptRejections(stored.apiRoutingRejections);
+    _setStorageError(null);
+  }
+
+  // Secure storage deserializes fresh Account instances for every window.
+  // Compare payloads without logging credentials or accepting stale routes.
+  bool _sameAccounts(Iterable<Account> before, Iterable<Account> after) =>
+      jsonEncode(before.map((a) => a.toJson()).toList()) ==
+      jsonEncode(after.map((a) => a.toJson()).toList());
+
+  Future<void> _writeSession(
+    AppSessionState previous,
+    AppSessionState next,
+  ) async {
+    final request = state;
+    await _initialLoad;
+    if (!mounted || !identical(state, request)) return;
+    final stored = (await _accountsRepository.update((latest) {
+      if (latest != null &&
+          !_sameAccounts(latest.accounts, previous.accounts)) {
+        return latest;
+      }
+      return AccountsState(
+        accounts: next.accounts,
+        currentKey: latest != null && latest.currentKey != previous.currentKey
+            ? latest.currentKey
+            : next.currentKey,
+        apiRoutingRejections: latest?.apiRoutingRejections ?? const {},
+      );
+    }))!;
+    if (!mounted) return;
+    _primeRejections(stored.apiRoutingRejections);
+    if (identical(state, request)) _publishSnapshot(stored);
+  }
+
+  Future<AccountsState?> _readRoutingSnapshot() async {
+    final result = await _accountsRepository.readWithStatus();
+    if (mounted) {
+      if (result.isError) {
+        _setStorageError(
+          StorageLoadError(
+            source: 'session',
+            error: result.error!,
+            stackTrace: result.stackTrace ?? StackTrace.current,
+          ),
+        );
+      } else {
+        _primeRejections(result.data?.apiRoutingRejections ?? const {});
+      }
+    }
+    if (result.isError) {
+      Error.throwWithStackTrace(
+        result.error!,
+        result.stackTrace ?? StackTrace.current,
+      );
+    }
+    return result.data;
   }
 
   MemoApiVersion _resolveLoginVersion(
@@ -246,7 +349,7 @@ class AppSessionNotifier extends AppSessionController {
   ) {
     final endpoint = _routingEndpoint(baseUrl);
     if (profile.version.trim().isEmpty) {
-      if (_blockedEndpoints.contains(endpoint)) {
+      if (_rejections.containsKey(endpoint)) {
         throw const FormatException(
           'Fresh server version metadata is required.',
         );
@@ -288,12 +391,8 @@ class AppSessionNotifier extends AppSessionController {
     try {
       final result = await _accountsRepository.readWithStatus();
       if (!mounted) return;
-      if (!result.isError &&
-          (identical(state, stateBeforeLoad) || state.isLoading)) {
-        _setBlockedEndpoints({
-          ...?result.data?.blockedApiEndpoints,
-          ..._pendingBlocks,
-        });
+      if (!result.isError) {
+        _primeRejections(result.data?.apiRoutingRejections ?? const {});
       }
       if (!identical(state, stateBeforeLoad)) return;
       if (result.isError) {
@@ -311,20 +410,16 @@ class AppSessionNotifier extends AppSessionController {
         _setStorageError(error);
         return;
       }
-      _setStorageError(null);
       if (result.isEmpty) {
         state = const AsyncValue.data(
           AppSessionState(accounts: [], currentKey: null),
         );
+        _adoptRejections(const {});
+        _setStorageError(null);
         return;
       }
       final stored = result.data!;
-      state = AsyncValue.data(
-        AppSessionState(
-          accounts: stored.accounts,
-          currentKey: stored.currentKey,
-        ),
-      );
+      _publishSnapshot(stored);
       if (kDebugMode) {
         LogManager.instance.info(
           'Session: load_complete',
@@ -361,33 +456,50 @@ class AppSessionNotifier extends AppSessionController {
     _ref.read(appSessionStorageErrorProvider.notifier).state = error;
   }
 
-  Future<List<Account>> _resolveAccountsForKeyWrite({
-    required List<Account> currentAccounts,
-    required String? nextKey,
-    required String operation,
+  Future<void> _switchSessionKey(
+    AppSessionState current,
+    String? nextKey, {
+    required bool optimistic,
   }) async {
-    if (currentAccounts.isNotEmpty) {
-      return currentAccounts;
+    final request = optimistic
+        ? AsyncValue.data(
+            AppSessionState(accounts: current.accounts, currentKey: nextKey),
+          )
+        : const AsyncValue<AppSessionState>.loading().copyWithPrevious(state);
+    state = request;
+    try {
+      // A key-only write must never re-save the account or routing snapshot
+      // from a window that was opened before the latest account validation.
+      final stored = (await _accountsRepository.update(
+        (latest) => AccountsState(
+          accounts: latest?.accounts ?? current.accounts,
+          currentKey: nextKey,
+          apiRoutingRejections: latest?.apiRoutingRejections ?? const {},
+        ),
+      ))!;
+      if (!mounted) return;
+      _primeRejections(stored.apiRoutingRejections);
+      if (!identical(state, request)) return;
+      _publishSnapshot(stored);
+    } catch (error, stack) {
+      if (!mounted || !identical(state, request)) return;
+      if (optimistic) {
+        LogManager.instance.warn(
+          'Session: workspace key was not persisted.',
+          error: error,
+          stackTrace: stack,
+        );
+      } else {
+        // Without a fresh snapshot do not publish the requested remote route.
+        _setStorageError(
+          StorageLoadError(source: 'session', error: error, stackTrace: stack),
+        );
+        state = AsyncValue<AppSessionState>.error(
+          error,
+          stack,
+        ).copyWithPrevious(AsyncValue.data(current));
+      }
     }
-    final stored = await _accountsRepository.readWithStatus();
-    if (!stored.isSuccess) {
-      return currentAccounts;
-    }
-    final persistedAccounts = stored.data?.accounts ?? const <Account>[];
-    if (persistedAccounts.isEmpty) {
-      return currentAccounts;
-    }
-    if (kDebugMode) {
-      LogManager.instance.info(
-        'Session: restored_accounts_for_key_write',
-        context: <String, Object?>{
-          'operation': operation,
-          'restoredAccountCount': persistedAccounts.length,
-          'nextKey': nextKey,
-        },
-      );
-    }
-    return persistedAccounts;
   }
 
   Future<Account> _prepareAccount({
@@ -483,38 +595,106 @@ class AppSessionNotifier extends AppSessionController {
         : current;
   }
 
-  Future<void> _persistVersionConflict({
+  Future<AccountsState> _persistVersionConflict({
     required Uri baseUrl,
     required InstanceProfile profile,
     required MemoApiVersion? selected,
+    required AccountsState? beforeDiscovery,
     required AppSessionState current,
   }) async {
     final raw = profile.version.trim();
     final version = parseMemoApiVersion(raw);
     final endpoint = _routingEndpoint(baseUrl);
-    final conflicts =
+    final fallback = AccountsState(
+      accounts: current.accounts,
+      currentKey: current.currentKey,
+    );
+    final previous = beforeDiscovery?.apiRoutingRejections[endpoint];
+    Iterable<Account> accountsAt(AccountsState snapshot) => snapshot.accounts
+        .where((account) => _accountRoute(account).endpoint == endpoint);
+    bool conflicts(Iterable<Account> accounts) =>
         raw.isNotEmpty &&
         (version == null ||
-            (selected != null && selected != version) ||
-            current.accounts.any((account) {
-              if (_accountRoute(account).endpoint != endpoint) return false;
-              try {
-                return _resolveStoredAccountVersion(account) != version;
-              } on FormatException {
-                return true;
-              }
-            }));
-    if (!conflicts && !_pendingBlocks.contains(endpoint)) return;
-    if (_blockedEndpoints.contains(endpoint) &&
-        !_pendingBlocks.contains(endpoint)) {
-      return;
-    }
-    _pendingBlocks.add(endpoint);
-    _setBlockedEndpoints({..._blockedEndpoints, endpoint});
-    // Persist the rejection without changing any account, credential or key.
-    await _writeSession(
-      AccountsState(accounts: current.accounts, currentKey: current.currentKey),
+            accounts.any(
+              (account) => !_accountMatchesVersion(account, version),
+            ) ||
+            (accounts.isEmpty && selected != null && selected != version));
+    bool keepExisting(ApiRoutingRejection? existing) =>
+        existing != null &&
+        version != null &&
+        (existing.compatibleVersion == version.versionString ||
+            (existing.compatibleVersion.isEmpty &&
+                (selected == null || selected == version)));
+    ApiRoutingRejection newRejection(
+      ApiRoutingRejection? existing,
+      Iterable<Account> accounts,
+    ) => (
+      revision: generateUid(),
+      // Earlier incompatible evidence cannot be weakened by discovery alone.
+      compatibleVersion: existing == null && accounts.isNotEmpty
+          ? version?.versionString ?? ''
+          : '',
     );
+    void rememberPending(ApiRoutingRejection next, AccountsState stored) {
+      _pendingRejections[endpoint] = next;
+      if (mounted) _primeRejections(stored.apiRoutingRejections);
+    }
+
+    var wroteRejection = false;
+    final AccountsState snapshot;
+    try {
+      snapshot =
+          await _accountsRepository.update((latest) {
+            final stored = latest ?? fallback;
+            final existing = stored.apiRoutingRejections[endpoint];
+            if (existing?.revision != previous?.revision ||
+                !_sameAccounts(
+                  accountsAt(beforeDiscovery ?? fallback),
+                  accountsAt(stored),
+                )) {
+              if (mounted) _primeRejections(stored.apiRoutingRejections);
+              throw const FormatException(
+                'Server routing changed during discovery; retry.',
+              );
+            }
+            final accounts = accountsAt(stored);
+            final hasConflict = conflicts(accounts);
+            final pending = _pendingRejections[endpoint];
+            if (pending == null && (!hasConflict || keepExisting(existing))) {
+              return latest;
+            }
+            final next = hasConflict
+                ? newRejection(existing, accounts)
+                : _combineRejections(stored.apiRoutingRejections, {
+                    endpoint: pending!,
+                  })[endpoint]!;
+            rememberPending(next, stored);
+            wroteRejection = true;
+            return stored.withApiRoutingRejections({
+              ...stored.apiRoutingRejections,
+              endpoint: next,
+            });
+          }) ??
+          fallback;
+    } catch (_) {
+      // A failed transaction may not even have reached its transform. Retain
+      // confirmed evidence in this session, without claiming it reached disk.
+      final known = beforeDiscovery ?? fallback;
+      final accounts = accountsAt(known);
+      if (!wroteRejection && conflicts(accounts) && !keepExisting(previous)) {
+        rememberPending(newRejection(previous, accounts), known);
+      }
+      rethrow;
+    }
+    if (_pendingRejections[endpoint] ==
+        snapshot.apiRoutingRejections[endpoint]) {
+      _pendingRejections.remove(endpoint);
+    }
+    if (mounted) {
+      _primeRejections(snapshot.apiRoutingRejections);
+      if (wroteRejection) _markRoutingCommitted();
+    }
+    return snapshot;
   }
 
   @override
@@ -580,6 +760,7 @@ class AppSessionNotifier extends AppSessionController {
     state = const AsyncValue<AppSessionState>.loading().copyWithPrevious(state);
     Future<bool> Function()? revokeIssuedPat;
     var storedCandidate = false;
+    AccountsState? supersedingSnapshot;
     try {
       if ((passwordCredentials == null) == (personalAccessToken == null)) {
         throw ArgumentError('Provide exactly one type of login credentials');
@@ -587,40 +768,20 @@ class AppSessionNotifier extends AppSessionController {
       final selected = parseMemoApiVersion(
         _normalizeVersionOverride(serverVersionOverride),
       );
+      final beforeDiscovery = await _readRoutingSnapshot();
+      if (!mounted) return false;
       final profile = await discoverMemoApiProfile(baseUrl);
       if (!mounted) return false;
-      final storageError = _ref.read(appSessionStorageErrorProvider);
-      if (storageError != null) {
-        Error.throwWithStackTrace(storageError.error, storageError.stackTrace);
-      }
       final current = state.valueOrNull ?? previous;
-      await _persistVersionConflict(
+      final routing = await _persistVersionConflict(
         baseUrl: baseUrl,
         profile: profile,
         selected: selected,
+        beforeDiscovery: beforeDiscovery,
         current: current,
       );
       if (!mounted) return false;
-      var knownAccounts = current.accounts;
-      if (profile.version.trim().isEmpty &&
-          selected != null &&
-          !selected.requiresVerifiedLogin) {
-        // Legacy manual fallback must also honor storage if another window
-        // updated the snapshot after this session loaded it.
-        final stored = await _accountsRepository.readWithStatus();
-        if (!mounted) return false;
-        if (stored.isError) {
-          Error.throwWithStackTrace(
-            stored.error!,
-            stored.stackTrace ?? StackTrace.current,
-          );
-        }
-        _setBlockedEndpoints({
-          ..._blockedEndpoints,
-          ...?stored.data?.blockedApiEndpoints,
-        });
-        knownAccounts = [...?stored.data?.accounts, ...knownAccounts];
-      }
+      final knownAccounts = [...routing.accounts, ...current.accounts];
       final version = _resolveLoginVersion(
         baseUrl,
         profile,
@@ -652,42 +813,72 @@ class AppSessionNotifier extends AppSessionController {
       );
       if (beforePublish == null || await beforePublish(candidate, profile)) {
         if (!mounted) return false;
-        final confirmed = _applyConfirmedLoginProfile(
-          state.valueOrNull ?? previous,
-          baseUrl,
-          profile,
-        );
-        final accounts = [...confirmed.accounts];
-        final index = accounts.indexWhere((a) => a.key == candidate.key);
-        if (index >= 0) {
-          accounts[index] = candidate;
-        } else {
-          accounts.add(candidate);
-        }
         final endpoint = _routingEndpoint(baseUrl);
-        final blocked = _blockedEndpoints;
-        final next = {...blocked}..remove(endpoint);
-        // Commit the validated account and the release of its endpoint together.
-        await _accountsRepository.write(
-          AccountsState(
+        final observedRejection = routing.apiRoutingRejections[endpoint];
+        final committed = await _accountsRepository.update((latest) {
+          final stored = latest ?? routing;
+          final rejections = {...stored.apiRoutingRejections};
+          Iterable<Account> accountsAt(AccountsState snapshot) => snapshot
+              .accounts
+              .where((a) => _accountRoute(a).endpoint == endpoint);
+          // A concurrent verified login can replace the account and clear its
+          // rejection; comparing only the rejection would miss that change.
+          if (rejections[endpoint]?.revision != observedRejection?.revision ||
+              !_sameAccounts(accountsAt(routing), accountsAt(stored))) {
+            supersedingSnapshot = stored;
+            if (mounted) _primeRejections(rejections);
+            throw const FormatException(
+              'Server routing changed during validation; retry.',
+            );
+          }
+          final confirmed = _applyConfirmedLoginProfile(
+            AppSessionState(
+              accounts: stored.accounts,
+              currentKey: stored.currentKey,
+            ),
+            baseUrl,
+            profile,
+          );
+          final accounts = [...confirmed.accounts];
+          final index = accounts.indexWhere((a) => a.key == candidate.key);
+          if (index < 0) {
+            accounts.add(candidate);
+          } else {
+            accounts[index] = candidate;
+          }
+          if (profile.version.trim().isNotEmpty && observedRejection != null) {
+            if (accounts
+                .where((a) => _accountRoute(a).endpoint == endpoint)
+                .every((a) => _accountMatchesVersion(a, version))) {
+              rejections.remove(endpoint);
+            } else {
+              // Keep incompatible saved routes blocked even after this account
+              // validated the replacement API.
+              rejections[endpoint] = (
+                revision: generateUid(),
+                compatibleVersion: version.versionString,
+              );
+            }
+          }
+          return AccountsState(
             accounts: accounts,
             currentKey: candidate.key,
-            blockedApiEndpoints: next,
-          ),
-        );
-        storedCandidate = true;
-        _pendingBlocks.remove(endpoint);
-        _pendingBlocks.removeAll(next);
-        if (mounted) {
-          state = AsyncValue.data(
-            AppSessionState(accounts: accounts, currentKey: candidate.key),
+            apiRoutingRejections: rejections,
           );
-          _setBlockedEndpoints(next);
+        });
+        storedCandidate = true;
+        if (mounted) {
+          _publishSnapshot(committed!);
+          if (observedRejection != committed.apiRoutingRejections[endpoint]) {
+            _markRoutingCommitted();
+          }
         }
         return true;
       }
     } catch (error, stack) {
       if (mounted) {
+        final superseding = supersedingSnapshot;
+        if (superseding != null) _publishSnapshot(superseding);
         state = AsyncValue<AppSessionState>.error(
           error,
           stack,
@@ -717,78 +908,29 @@ class AppSessionNotifier extends AppSessionController {
 
   @override
   Future<void> switchAccount(String accountKey) async {
+    await _initialLoad;
+    if (!mounted) return;
     final current =
         state.valueOrNull ??
         const AppSessionState(accounts: [], currentKey: null);
     if (!current.accounts.any((a) => a.key == accountKey)) return;
 
-    state = const AsyncValue<AppSessionState>.loading().copyWithPrevious(state);
-    state = await AsyncValue.guard(() async {
-      await _writeSession(
-        AccountsState(accounts: current.accounts, currentKey: accountKey),
-      );
-      return AppSessionState(
-        accounts: current.accounts,
-        currentKey: accountKey,
-      );
-    });
+    await _switchSessionKey(current, accountKey, optimistic: false);
   }
 
   @override
   Future<void> switchWorkspace(String workspaceKey) async {
+    await _initialLoad;
+    if (!mounted) return;
+    final key = workspaceKey.trim();
+    if (key.isEmpty) return;
     final current =
         state.valueOrNull ??
         const AppSessionState(accounts: [], currentKey: null);
-    final key = workspaceKey.trim();
-    if (key.isEmpty) return;
-    final next = AppSessionState(accounts: current.accounts, currentKey: key);
-
-    if (kDebugMode) {
-      LogManager.instance.info(
-        'Session: switch_workspace_start',
-        context: <String, Object?>{
-          'previousKey': current.currentKey,
-          'nextKey': key,
-          'accountCount': current.accounts.length,
-        },
-      );
-    }
-
-    // Optimistically switch workspace in memory first so local mode can start
-    // even if secure storage is temporarily unavailable.
-    state = AsyncValue.data(next);
-    if (kDebugMode) {
-      LogManager.instance.info(
-        'Session: switch_workspace_memory_applied',
-        context: <String, Object?>{'currentKey': state.valueOrNull?.currentKey},
-      );
-    }
-    try {
-      final accounts = await _resolveAccountsForKeyWrite(
-        currentAccounts: current.accounts,
-        nextKey: key,
-        operation: 'switch_workspace',
-      );
-      if (mounted && current.accounts.isEmpty && accounts.isNotEmpty) {
-        state = AsyncValue.data(
-          AppSessionState(accounts: accounts, currentKey: key),
-        );
-      }
-      await _writeSession(AccountsState(accounts: accounts, currentKey: key));
-      if (kDebugMode) {
-        LogManager.instance.info(
-          'Session: switch_workspace_persisted',
-          context: <String, Object?>{'currentKey': key},
-        );
-      }
-    } catch (error, stackTrace) {
-      LogManager.instance.warn(
-        'Failed to persist workspace switch. Keeping in-memory session state.',
-        error: error,
-        stackTrace: stackTrace,
-        context: {'workspaceKey': key},
-      );
-    }
+    // Offline/local navigation remains available on storage failure, but it
+    // cannot expose a remote account from an unvalidated account snapshot.
+    final knownRemote = current.accounts.any((account) => account.key == key);
+    await _switchSessionKey(current, key, optimistic: !knownRemote);
   }
 
   @override
@@ -803,13 +945,22 @@ class AppSessionNotifier extends AppSessionController {
         ? (accounts.firstOrNull?.key)
         : current.currentKey;
 
-    state = const AsyncValue<AppSessionState>.loading().copyWithPrevious(state);
-    state = await AsyncValue.guard(() async {
+    final request = const AsyncValue<AppSessionState>.loading()
+        .copyWithPrevious(state);
+    state = request;
+    try {
       await _writeSession(
-        AccountsState(accounts: accounts, currentKey: nextKey),
+        current,
+        AppSessionState(accounts: accounts, currentKey: nextKey),
       );
-      return AppSessionState(accounts: accounts, currentKey: nextKey);
-    });
+    } catch (error, stack) {
+      if (mounted && identical(state, request)) {
+        state = AsyncValue<AppSessionState>.error(
+          error,
+          stack,
+        ).copyWithPrevious(request);
+      }
+    }
   }
 
   @override
@@ -857,17 +1008,18 @@ class AppSessionNotifier extends AppSessionController {
         accounts: accounts,
         currentKey: current.currentKey,
       );
-      state = AsyncValue.data(next);
-      await _writeSession(
-        AccountsState(accounts: accounts, currentKey: current.currentKey),
-      );
+      await _writeSession(current, next);
     } catch (e) {
       if (!ignoreErrors) rethrow;
     }
   }
 
   MemoApiVersion _resolveMemoApiVersionForAccount({required Account account}) {
-    if (_blockedEndpoints.contains(_accountRoute(account).endpoint)) {
+    if (_ref.read(appSessionStorageErrorProvider) != null ||
+        _rejectsAccount(
+          _rejections[_accountRoute(account).endpoint],
+          account,
+        )) {
       throw const FormatException('Account API version requires validation.');
     }
     return _resolveStoredAccountVersion(account);
@@ -889,21 +1041,6 @@ class AppSessionNotifier extends AppSessionController {
     } on FormatException {
       return false;
     }
-  }
-
-  MemoApiVersion _resolveStoredAccountVersion(Account account) {
-    final manual = parseMemoApiVersion(account.serverVersionOverride);
-    if (account.instanceProfile.version.trim().isNotEmpty) {
-      return resolveDiscoveredMemoApiVersion(
-        account.instanceProfile,
-        selectedVersion: manual,
-      );
-    }
-    if (manual != null && !manual.requiresVerifiedLogin) return manual;
-
-    throw const FormatException(
-      'No fixed API version selected. Please select version manually.',
-    );
   }
 
   @override
@@ -972,10 +1109,7 @@ class AppSessionNotifier extends AppSessionController {
       currentKey: current.currentKey,
     );
 
-    state = AsyncValue.data(next);
-    await _writeSession(
-      AccountsState(accounts: accounts, currentKey: current.currentKey),
-    );
+    await _writeSession(current, next);
   }
 
   @override
@@ -1014,10 +1148,7 @@ class AppSessionNotifier extends AppSessionController {
       currentKey: current.currentKey,
     );
 
-    state = AsyncValue.data(next);
-    await _writeSession(
-      AccountsState(accounts: accounts, currentKey: current.currentKey),
-    );
+    await _writeSession(current, next);
   }
 
   @override
@@ -1029,20 +1160,20 @@ class AppSessionNotifier extends AppSessionController {
     }
 
     final startingState = state;
+    final beforeDiscovery = await _readRoutingSnapshot();
     final profile = await discoverMemoApiProfile(account.baseUrl);
-    if (!mounted || !identical(state, startingState) || _connecting) {
-      return profile;
-    }
+    if (!mounted) return profile;
     await _persistVersionConflict(
       baseUrl: account.baseUrl,
       profile: profile,
       selected: parseMemoApiVersion(account.serverVersionOverride),
+      beforeDiscovery: beforeDiscovery,
       current: current,
     );
     if (!mounted || !identical(state, startingState) || _connecting) {
       return profile;
     }
-    if (_blockedEndpoints.contains(_routingEndpoint(account.baseUrl))) {
+    if (_rejections.containsKey(_routingEndpoint(account.baseUrl))) {
       // Discovery alone is not account validation. Keep the old fixed route
       // until a successful account connection proves the replacement.
       return profile;
@@ -1069,10 +1200,7 @@ class AppSessionNotifier extends AppSessionController {
       currentKey: current.currentKey,
     );
 
-    state = AsyncValue.data(next);
-    await _writeSession(
-      AccountsState(accounts: accounts, currentKey: current.currentKey),
-    );
+    await _writeSession(current, next);
     return mergedProfile;
   }
 

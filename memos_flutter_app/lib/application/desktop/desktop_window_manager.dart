@@ -384,7 +384,9 @@ class DesktopWindowManager {
       case desktopMainReloadWorkspaceMethod:
         final args = call.arguments;
         final map = args is Map ? args.cast<Object?, Object?>() : null;
-        final hasKey = map != null && map.containsKey('currentKey');
+        final routingOnly = map?['reason'] == 'session_api_routing';
+        final hasKey =
+            !routingOnly && map != null && map.containsKey('currentKey');
         final rawKey = map == null ? null : map['currentKey'];
         final log = _bootstrapAdapter.readLogManager(_ref);
         String? desiredKey;
@@ -410,7 +412,7 @@ class DesktopWindowManager {
             );
           }
         }
-        if (hasKey && !keyInvalidType) {
+        if (routingOnly || (hasKey && !keyInvalidType)) {
           try {
             await _bootstrapAdapter.reloadSessionFromStorage(_ref);
           } catch (error, stackTrace) {
@@ -428,7 +430,7 @@ class DesktopWindowManager {
           final resolvedActiveKey = (activeKey == null || activeKey.isEmpty)
               ? null
               : activeKey;
-          if (resolvedActiveKey != desiredKey) {
+          if (hasKey && resolvedActiveKey != desiredKey) {
             try {
               await _bootstrapAdapter.setCurrentSessionKey(_ref, desiredKey);
             } catch (error, stackTrace) {
@@ -464,7 +466,8 @@ class DesktopWindowManager {
             'reloadOk': librariesReloadOk,
           },
         );
-        return librariesReloadOk && (!hasKey || (sessionReloadOk && setKeyOk));
+        return librariesReloadOk &&
+            (!(hasKey || routingOnly) || (sessionReloadOk && setKeyOk));
       case desktopMainReloadAiSettingsMethod:
         final log = _bootstrapAdapter.readLogManager(_ref);
         try {

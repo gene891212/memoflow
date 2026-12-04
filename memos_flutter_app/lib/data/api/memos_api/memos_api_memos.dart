@@ -294,14 +294,41 @@ mixin _MemosApiMemos on _MemosApiBase {
     return _getMemoModern(memoUid);
   }
 
-  Future<Memo> _getMemoModern(String memoUid) async {
+  /// Reads the tagged v0.31 fields without the display model's PRIVATE default.
+  /// This check does not make the subsequent PATCH conditional.
+  Future<String> readMemoVisibilityForQueuedUpdate({
+    required String memoUid,
+  }) async {
+    final body = await _readMemoModern(memoUid);
+    final visibility = body['visibility'];
+    final space = body['space'];
+    if (body['name'] != 'memos/$memoUid' ||
+        visibility is! String ||
+        !const {
+          'PRIVATE',
+          'PROTECTED',
+          'PUBLIC',
+          'SPACE',
+        }.contains(visibility) ||
+        (space != null && space is! String)) {
+      throw const FormatException(
+        'Remote memo visibility could not be verified.',
+      );
+    }
+    return space is String && space.isNotEmpty ? 'SPACE' : visibility;
+  }
+
+  Future<Memo> _getMemoModern(String memoUid) async =>
+      _memoFromJson(await _readMemoModern(memoUid));
+
+  Future<Map<String, dynamic>> _readMemoModern(String memoUid) async {
     final response = await _dio.get(
       'api/v1/memos/$memoUid',
       queryParameters: <String, Object?>{
         if (_routeAdapter.requiresMemoFullView) 'view': 'MEMO_VIEW_FULL',
       },
     );
-    return _memoFromJson(_expectJsonMap(response.data));
+    return _expectJsonMap(response.data);
   }
 
   Future<Memo> _getMemoLegacy(String memoUid) async {

@@ -119,6 +119,65 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('pending refresh stops when timeline is unmounted', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final coordinator = _TestSyncCoordinator()..setMemosRunning();
+    await tester.pumpWidget(
+      _buildHarness(
+        memosStream: Stream.value([
+          _buildMemo(uid: 'fixture', content: 'Memo'),
+        ]),
+        overrides: [syncCoordinatorProvider.overrideWith((_) => coordinator)],
+      ),
+    );
+    await _pumpScreenFrames(tester);
+    final refresh = tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    var finished = false;
+    unawaited(refresh.then<void>((_) => finished = true));
+    await tester.pump();
+    expect(finished, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.takeException(), isNull);
+    expect(finished, isTrue);
+    await tester.pump(const Duration(seconds: 4));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('refresh does not announce success for a held queued edit', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final coordinator = _TestSyncCoordinator()..setMemosRunning();
+    await tester.pumpWidget(
+      _buildHarness(
+        memosStream: Stream.value([
+          _buildMemo(uid: 'fixture', content: 'Memo'),
+        ]),
+        overrides: [syncCoordinatorProvider.overrideWith((_) => coordinator)],
+      ),
+    );
+    await _pumpScreenFrames(tester);
+    final refresh = tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    coordinator.finishMemosWithAttention();
+    await tester.pump(const Duration(milliseconds: 200));
+    await refresh;
+    await tester.pump();
+    final announcedSuccess = find.text('Sync completed').evaluate().isNotEmpty;
+    final announcedFailure = find.text('Sync failed').evaluate().isNotEmpty;
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 4));
+    debugDefaultTargetPlatformOverride = null;
+    expect(announcedSuccess, isFalse);
+    expect(announcedFailure, isTrue);
+  });
+
   testWidgets(
     'screen stays stable across memo stream append, mutate, and rebuild updates',
     (tester) async {
@@ -4447,6 +4506,20 @@ class _TestSceneMicroGuideController extends SceneMicroGuideController {
 }
 
 class _TestSyncCoordinator extends SyncCoordinator {
+  void setMemosRunning() =>
+      state = state.copyWith(memos: state.memos.copyWith(running: true));
+
+  void finishMemosWithAttention() => state = state.copyWith(
+    memos: state.memos.copyWith(
+      running: false,
+      attention: SyncAttentionInfo(
+        outboxId: 1,
+        failureCode: 'remote_memo_visibility_conflict',
+        occurredAt: DateTime(2026),
+      ),
+    ),
+  );
+
   _TestSyncCoordinator()
     : super(
         SyncDependencies(

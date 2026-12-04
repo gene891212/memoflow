@@ -224,6 +224,39 @@ void main() {
   });
 
   testWidgets(
+    'routing notification refreshes the session without setting a key',
+    (tester) async {
+      final account = _buildAccount(key: 'http://127.0.0.1:5230|users/1');
+      final stored = AppSessionState(
+        accounts: [account],
+        currentKey: account.key,
+      );
+      final adapter = _FakeBootstrapAdapter(
+        initialSession: stored,
+        reloadedSession: stored,
+      );
+      final completer = Completer<DesktopWindowManager>();
+      await tester.pumpWidget(
+        ProviderScope(
+          child: _ManagerHarness(adapter: adapter, onReady: completer.complete),
+        ),
+      );
+      await tester.pump();
+      final manager = await completer.future;
+      expect(
+        await manager.handleMethodCallForTest(
+          const MethodCall(desktopMainReloadWorkspaceMethod, {
+            'reason': 'session_api_routing',
+          }),
+        ),
+        isTrue,
+      );
+      expect(adapter.reloadSessionCalls, 1);
+      expect(adapter.setCurrentSessionKeyCalls, isEmpty);
+    },
+  );
+
+  testWidgets(
     'workspace reload falls back to key update when reload does not match',
     (tester) async {
       final adapter = _FakeBootstrapAdapter(
