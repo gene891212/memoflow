@@ -6,6 +6,48 @@ import 'package:memos_flutter_app/data/api/memo_api_facade.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 
 void main() {
+  for (final (label, fields) in <(String, Map<String, Object?>)>[
+    ('missing', {}),
+    ('null', {'filter': null}),
+    ('non-string', {'filter': 42}),
+    ('empty', {'filter': ''}),
+    ('whitespace', {'filter': ' \t\n '}),
+  ]) {
+    test('0.31 list rejects a $label View filter explicitly', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final requests = <String>[];
+      server.listen((request) async {
+        requests.add(request.uri.path);
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(
+          jsonEncode({
+            'memoViews': [
+              {'name': 'users/demo/views/sample', 'title': 'Sample', ...fields},
+            ],
+          }),
+        );
+        await request.response.close();
+      });
+      final api = MemoApiFacade.authenticated(
+        baseUrl: Uri.parse('http://127.0.0.1:${server.port}'),
+        personalAccessToken: 'fixture',
+        version: MemoApiVersion.v031,
+      );
+      await expectLater(
+        api.listShortcuts(userName: 'users/demo'),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            contains('filter'),
+          ),
+        ),
+      );
+      expect(requests, ['/api/v1/users/demo/views']);
+    });
+  }
+
   test('0.31 Views use name and preserve exact CEL and icon on rename', () async {
     const user = 'users/demo';
     const path = '/api/v1/$user/views';

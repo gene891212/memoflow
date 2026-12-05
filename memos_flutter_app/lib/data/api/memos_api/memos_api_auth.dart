@@ -1097,6 +1097,14 @@ mixin _MemosApiAuth on _MemosApiBase {
     if (list is List) {
       for (final item in list) {
         if (item is Map) {
+          final filter = item['filter'];
+          // v0.31 requires a non-empty CEL string. Do not let the legacy
+          // Shortcut decoder turn a missing predicate into an unfiltered View.
+          if (usesMemoViews && (filter is! String || filter.trim().isEmpty)) {
+            throw const FormatException(
+              'Memo View requires a non-empty filter',
+            );
+          }
           shortcuts.add(_decodeShortcut(item.cast<String, dynamic>()));
         }
       }

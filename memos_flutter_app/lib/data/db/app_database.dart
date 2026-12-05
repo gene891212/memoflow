@@ -402,6 +402,17 @@ class AppDatabase {
           ),
         );
         return null;
+      case 'updateMemoMetadata':
+        await _runLocalWrite(
+          () => updateMemoMetadata(
+            uid: _requiredString(payload, 'uid'),
+            updateTimeSec: _requiredInt(payload, 'updateTimeSec'),
+            pinned: payload['pinned'] as bool?,
+            state: payload['state'] as String?,
+            createTimeSec: _optionalInt(payload, 'createTimeSec'),
+          ),
+        );
+        return null;
       case 'updateMemoSyncState':
         await _runLocalWrite(
           () => updateMemoSyncState(
@@ -1318,6 +1329,36 @@ class AppDatabase {
       relationCount: relationCount,
       syncState: syncState,
       lastError: lastError,
+    );
+  }
+
+  Future<void> updateMemoMetadata({
+    required String uid,
+    required int updateTimeSec,
+    bool? pinned,
+    String? state,
+    int? createTimeSec,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      await _dispatchWriteCommand<void>(
+        operation: 'updateMemoMetadata',
+        payload: {
+          'uid': uid,
+          'updateTimeSec': updateTimeSec,
+          if (pinned != null) 'pinned': pinned,
+          if (state != null) 'state': state,
+          if (createTimeSec != null) 'createTimeSec': createTimeSec,
+        },
+        decode: (_) {},
+      );
+      return;
+    }
+    await _writeDao.updateMemoMetadata(
+      uid: uid,
+      updateTimeSec: updateTimeSec,
+      pinned: pinned,
+      state: state,
+      createTimeSec: createTimeSec,
     );
   }
 

@@ -418,41 +418,12 @@ class MemoMutationService {
   }
 
   Future<void> updateMemo(LocalMemo memo, {bool? pinned, String? state}) async {
-    await _ensureMemoEditable(memo);
-    final now = DateTime.now();
-    final updateTimeSec = now.toUtc().millisecondsSinceEpoch ~/ 1000;
-    final db = this.db;
-    final syncPolicy = resolveMemoSyncMutationPolicy(
-      currentLastError: memo.lastError,
-    );
-
-    await db.upsertMemo(
+    ensureMemoVisibilityEditable(memo.visibility);
+    await db.updateMemoMetadata(
       uid: memo.uid,
-      content: memo.content,
-      visibility: memo.visibility,
-      pinned: pinned ?? memo.pinned,
-      state: state ?? memo.state,
-      createTimeSec: memo.createTime.toUtc().millisecondsSinceEpoch ~/ 1000,
-      updateTimeSec: updateTimeSec,
-      tags: memo.tags,
-      attachments: memo.attachments
-          .map((attachment) => attachment.toJson())
-          .toList(growable: false),
-      location: memo.location,
-      relationCount: memo.relationCount,
-      syncState: syncPolicy.syncState,
-      lastError: syncPolicy.lastError,
-    );
-
-    if (!syncPolicy.allowRemoteSync) return;
-    await db.enqueueOutbox(
-      type: 'update_memo',
-      payload: {
-        'uid': memo.uid,
-        if (pinned != null) 'pinned': pinned,
-        if (state != null) 'state': state,
-        ...memoUpdateTimePayloadFromSeconds(updateTimeSec),
-      },
+      pinned: pinned,
+      state: state,
+      updateTimeSec: encodeMemoUpdateTimePayload(DateTime.now()),
     );
   }
 
@@ -460,43 +431,11 @@ class MemoMutationService {
     required LocalMemo memo,
     required DateTime selectedTime,
   }) async {
-    await _ensureMemoEditable(memo);
-    final adjustedTime = selectedTime.toLocal();
-    final createTimeSec = adjustedTime.toUtc().millisecondsSinceEpoch ~/ 1000;
-    final nowSec = DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
-    final db = this.db;
-    final syncPolicy = resolveMemoSyncMutationPolicy(
-      currentLastError: memo.lastError,
-    );
-
-    await db.upsertMemo(
+    ensureMemoVisibilityEditable(memo.visibility);
+    await db.updateMemoMetadata(
       uid: memo.uid,
-      content: memo.content,
-      visibility: memo.visibility,
-      pinned: memo.pinned,
-      state: memo.state,
-      createTimeSec: createTimeSec,
-      displayTimeSec: createTimeSec,
-      updateTimeSec: nowSec,
-      tags: memo.tags,
-      attachments: memo.attachments
-          .map((attachment) => attachment.toJson())
-          .toList(growable: false),
-      location: memo.location,
-      relationCount: memo.relationCount,
-      syncState: syncPolicy.syncState,
-      lastError: syncPolicy.lastError,
-    );
-
-    if (!syncPolicy.allowRemoteSync) return;
-    await db.enqueueOutbox(
-      type: 'update_memo',
-      payload: {
-        'uid': memo.uid,
-        'create_time': createTimeSec,
-        'display_time': createTimeSec,
-        ...memoUpdateTimePayloadFromSeconds(nowSec),
-      },
+      createTimeSec: encodeMemoUpdateTimePayload(selectedTime),
+      updateTimeSec: encodeMemoUpdateTimePayload(DateTime.now()),
     );
   }
 

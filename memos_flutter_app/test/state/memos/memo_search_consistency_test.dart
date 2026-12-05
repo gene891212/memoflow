@@ -376,6 +376,8 @@ void main() {
       const date = '  created_ts >= timestamp(1704067200)  ';
       const tags = '"Work" in tags';
       await HttpOverrides.runWithHttpOverrides(() async {
+        await expectLater(runFilter(' \t '), throwsFormatException);
+        expect(server.requests, isEmpty);
         for (final filter in [alternatives, date, tags]) {
           expect(await runFilter(filter), isEmpty);
         }

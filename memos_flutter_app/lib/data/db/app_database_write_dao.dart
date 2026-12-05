@@ -2,10 +2,12 @@ import 'dart:typed_data';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../core/local_only_sync_pause.dart';
 import '../../core/tag_colors.dart';
 import '../../core/tags.dart';
 import '../ai/ai_analysis_models.dart';
 import '../ai/ai_settings_models.dart';
+import '../models/local_memo.dart';
 import '../models/memo_clip_card_metadata.dart';
 import '../models/memo_location.dart';
 import '../models/quick_clip_recovery_job.dart';
@@ -262,6 +264,69 @@ class AppDatabaseWriteDao {
         syncState: syncState,
         lastError: lastError,
       );
+    });
+    _db.notifyDataChanged();
+  }
+
+  Future<void> updateMemoMetadata({
+    required String uid,
+    required int updateTimeSec,
+    bool? pinned,
+    String? state,
+    int? createTimeSec,
+  }) async {
+    if (pinned == null && state == null && createTimeSec == null) return;
+    final sqlite = await _db.db;
+    await sqlite.transaction((txn) async {
+      final current = await MemoWriteDbPersistence.readMemoMetadataWriteState(
+        txn,
+        uid,
+      );
+      ensureMemoVisibilityEditable(current?['visibility'] as String?);
+      final paused = isLocalOnlySyncPausedError(
+        current?['last_error'] as String?,
+      );
+      if (current != null) {
+        final affectsStats = state != null || createTimeSec != null;
+        final before = affectsStats
+            ? await _db.loadMemoSnapshotPayload(txn, uid)
+            : null;
+        await MemoWriteDbPersistence.updateMemoMetadataRow(
+          txn,
+          uid: uid,
+          pinned: pinned,
+          state: state,
+          createTimeSec: createTimeSec,
+          updateTimeSec: updateTimeSec,
+          syncState: !paused && current['sync_state'] == SyncState.synced.index
+              ? SyncState.pending.index
+              : null,
+        );
+        if (affectsStats) {
+          await _db.applyMemoCacheDeltaPayload(
+            txn,
+            before: before,
+            after: await _db.loadMemoSnapshotPayload(txn, uid),
+          );
+        }
+      }
+      // A View can contain uncached memos. Queue their metadata without
+      // creating a local row from a display snapshot.
+      if (!paused) {
+        await OutboxDbPersistence.insertItem(
+          txn,
+          type: 'update_memo',
+          payload: {
+            'uid': uid,
+            if (pinned != null) 'pinned': pinned,
+            if (state != null) 'state': state,
+            if (createTimeSec != null) 'create_time': createTimeSec,
+            if (createTimeSec != null) 'display_time': createTimeSec,
+            'update_time': updateTimeSec,
+          },
+          createdTimeMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+        );
+      }
     });
     _db.notifyDataChanged();
   }

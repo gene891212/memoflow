@@ -435,6 +435,9 @@ class MemoSearchCoordinator {
     bool isMemoView = false,
     bool Function()? isCurrent,
   }) async {
+    if (isMemoView && query.shortcutFilter.trim().isEmpty) {
+      throw const FormatException('Memo View requires a non-empty filter');
+    }
     final account = _ref.read(appSessionProvider).valueOrNull?.currentAccount;
     if (account == null) {
       if (isMemoView) throw StateError('Memo View requires a server account');
