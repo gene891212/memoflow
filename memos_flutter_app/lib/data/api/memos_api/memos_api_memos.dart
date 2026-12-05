@@ -301,7 +301,7 @@ mixin _MemosApiMemos on _MemosApiBase {
 
   /// Reads the tagged v0.31 fields without the display model's PRIVATE default.
   /// This check does not make the subsequent PATCH conditional.
-  Future<String> readMemoVisibilityForQueuedUpdate({
+  Future<({String visibility, bool? pinned})> readMemoFieldsForQueuedUpdate({
     required String memoUid,
   }) async {
     final body = await _readMemoModern(memoUid);
@@ -320,7 +320,11 @@ mixin _MemosApiMemos on _MemosApiBase {
         'Remote memo visibility could not be verified.',
       );
     }
-    return space is String && space.isNotEmpty ? 'SPACE' : visibility;
+    final pinned = body['pinned'];
+    return (
+      visibility: space is String && space.isNotEmpty ? 'SPACE' : visibility,
+      pinned: pinned is bool ? pinned : null,
+    );
   }
 
   Future<Memo> _getMemoModern(String memoUid) async =>

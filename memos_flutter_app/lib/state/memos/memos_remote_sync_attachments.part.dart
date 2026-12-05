@@ -39,12 +39,7 @@ extension _RemoteSyncAttachments on RemoteSyncController {
       final String value => value.trim().toLowerCase() == 'true',
       _ => false,
     };
-    final shareInlineImage = switch (payload['share_inline_image']) {
-      final bool value => value,
-      final num value => value != 0,
-      final String value => value.trim().toLowerCase() == 'true',
-      _ => false,
-    };
+    final shareInlineImage = _isInlineUpload(payload);
     final shareInlineLocalUrl =
         (payload['share_inline_local_url'] as String? ?? '').trim();
     if (uid == null ||

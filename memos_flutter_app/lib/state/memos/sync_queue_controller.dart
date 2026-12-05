@@ -5,11 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/sync/sync_request.dart';
 import '../../application/sync/sync_error.dart';
 import '../../application/sync/sync_types.dart';
-import '../../data/api/memo_api_version.dart';
 import '../../data/db/app_database.dart';
 import '../../data/models/local_memo.dart';
 import '../system/database_provider.dart';
-import '../system/session_provider.dart';
 import '../sync/sync_coordinator_provider.dart';
 import 'memo_mutation_service.dart';
 import 'sync_queue_models.dart';
@@ -117,20 +115,12 @@ class SyncQueueController {
 
   bool _shouldRetryOriginalPayload(SyncQueueItem item) {
     if (item.failureCode == 'remote_memo_visibility_conflict' ||
-        item.failureCode == 'inline_attachment_body_sync_paused') {
+        item.failureCode == 'inline_attachment_body_sync_paused' ||
+        item.failureCode == 'inline_attachment_dependency_pending' ||
+        item.failureCode == 'ambiguous_queued_pin_intent') {
       return true;
     }
-    final account = _ref.read(appSessionProvider).valueOrNull?.currentAccount;
-    if (account == null) return false;
-    try {
-      return _ref
-              .read(appSessionProvider.notifier)
-              .resolveEffectiveServerVersionForAccount(account: account) ==
-          MemoApiVersion.v031.versionString;
-    } on FormatException {
-      // Do not synthesize a new write when the account route is unresolved.
-      return true;
-    }
+    return requiresItemScopedOutboxRetry(_ref);
   }
 
   Future<bool> _rebuildMemoSyncTasks(

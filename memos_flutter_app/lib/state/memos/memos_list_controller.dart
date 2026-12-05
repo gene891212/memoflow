@@ -148,7 +148,7 @@ class MemosListController {
   Future<int> retryOutboxErrors({required String memoUid}) async {
     return _ref
         .read(memoMutationServiceProvider)
-        .retryOutboxErrors(memoUid: memoUid);
+        .retryOutboxErrorsFromCard(memoUid: memoUid);
   }
 
   Future<void> createInlineComposeMemo({

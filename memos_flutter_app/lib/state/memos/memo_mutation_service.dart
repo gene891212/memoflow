@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/memo_relations.dart';
 import '../../core/tags.dart';
 import '../../application/sync/sync_error.dart';
+import '../../data/api/memo_api_version.dart';
 import '../../data/db/app_database.dart';
 import '../../data/models/attachment.dart';
 import '../../data/models/local_memo.dart';
@@ -14,6 +15,7 @@ import '../../features/share/share_clip_models.dart';
 import '../attachments/queued_attachment_stager_provider.dart';
 import '../system/database_provider.dart';
 import '../system/reminder_scheduler.dart';
+import '../system/session_provider.dart';
 import 'create_memo_outbox_enqueue.dart';
 import 'create_memo_outbox_payload.dart';
 import 'memo_composer_state.dart';
@@ -24,6 +26,19 @@ import 'memos_update_time_payload.dart';
 final memoMutationServiceProvider = Provider<MemoMutationService>((ref) {
   return MemoMutationService(ref: ref, db: ref.watch(databaseProvider));
 });
+
+bool requiresItemScopedOutboxRetry(Ref ref) {
+  final account = ref.read(appSessionProvider).valueOrNull?.currentAccount;
+  if (account == null) return false;
+  try {
+    return ref
+            .read(appSessionProvider.notifier)
+            .resolveEffectiveServerVersionForAccount(account: account) ==
+        MemoApiVersion.v031.versionString;
+  } on FormatException {
+    return true; // A missing route is not evidence of legacy behavior.
+  }
+}
 
 class MemoMutationService {
   MemoMutationService({required Ref ref, required this.db}) : _ref = ref;
@@ -87,6 +102,13 @@ class MemoMutationService {
 
   Future<int> retryOutboxErrors({required String memoUid}) async {
     return db.retryOutboxErrors(memoUid: memoUid);
+  }
+
+  Future<int> retryOutboxErrorsFromCard({required String memoUid}) async {
+    // A card has a memo UID, not the ID of the task the user wants to retry.
+    // Zero directs the caller to the existing task picker without requeueing.
+    if (requiresItemScopedOutboxRetry(_ref)) return 0;
+    return retryOutboxErrors(memoUid: memoUid);
   }
 
   Future<void> retryOutboxItem({required int outboxId}) async {
@@ -810,6 +832,8 @@ class MemoMutationService {
             'visibility': visibility,
             'visibility_changed': existing.visibility != visibility,
             'pinned': pinned,
+            'pinned_changed': existing.pinned != pinned,
+            'content_changed': existing.content != content,
             if (locationChanged) 'location': location?.toJson(),
             if (includeRelations) 'relations': relations,
             if (shouldSyncAttachments) 'sync_attachments': true,
@@ -930,6 +954,7 @@ class MemoMutationService {
             'content': updatedContent,
             'visibility': memo.visibility,
             'pinned': memo.pinned,
+            'pinned_changed': false,
             'has_pending_attachments': true,
             ...memoUpdateTimePayload(now),
           },

@@ -18,6 +18,7 @@ import 'package:memos_flutter_app/data/models/local_memo.dart';
 import 'package:memos_flutter_app/data/models/memo_sort_order.dart';
 import 'package:memos_flutter_app/data/repositories/image_bed_settings_repository.dart';
 import 'package:memos_flutter_app/features/share/share_inline_image_content.dart';
+import 'package:memos_flutter_app/state/memos/memo_editor_providers.dart';
 import 'package:memos_flutter_app/state/memos/memo_mutation_service.dart';
 import 'package:memos_flutter_app/state/memos/memo_sync_constraints.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
@@ -1779,6 +1780,311 @@ void main() {
     },
   );
 
+  for (final mode in ['body', 'explicit pin', 'old mixed', 'legacy body']) {
+    test('queued editor field intent: $mode', () async {
+      final legacy = mode == 'legacy body';
+      final server = await _RemoteSyncAttachmentRegressionServer.start();
+      final dbName = uniqueDbName('v031_editor_field_intent');
+      final db = AppDatabase(dbName: dbName);
+      final container = ProviderContainer(
+        overrides: [databaseProvider.overrideWithValue(db)],
+      );
+      final controller = RemoteSyncController(
+        db: db,
+        api: MemoApiFacade.authenticated(
+          baseUrl: server.baseUrl,
+          personalAccessToken: 'test-pat',
+          version: legacy ? MemoApiVersion.v030 : MemoApiVersion.v031,
+        ),
+        currentUserName: 'users/1',
+        syncStatusTracker: SyncStatusTracker(),
+        syncQueueProgressTracker: SyncQueueProgressTracker(),
+        imageBedRepository: _FakeImageBedSettingsRepository(),
+        attachmentPreprocessor: _PassThroughAttachmentPreprocessor(),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        container.dispose();
+        await db.close();
+        await server.close();
+        await deleteTestDatabase(dbName);
+      });
+      Future<MemoSyncResult> sync() => HttpOverrides.runWithHttpOverrides(
+        controller.syncNow,
+        _PassthroughHttpOverrides(),
+      );
+      const uid = 'editor-fixture';
+      server.seedPrivateMemo(uid);
+      expect(await sync(), isA<MemoSyncSuccess>());
+      final memo = LocalMemo.fromDb((await db.getMemoByUid(uid))!);
+      final explicitPin = mode == 'explicit pin';
+      final oldMixed = mode == 'old mixed';
+      const draft = 'ordinary editor draft';
+      if (oldMixed) {
+        await db.enqueueOutbox(
+          type: 'update_memo',
+          payload: {
+            'uid': uid,
+            'content': draft,
+            'visibility': 'PRIVATE',
+            'visibility_changed': false,
+            'pinned': false,
+          },
+        );
+      } else {
+        await container
+            .read(memoEditorControllerProvider)
+            .saveMemo(
+              existing: memo,
+              uid: uid,
+              content: explicitPin ? memo.content : draft,
+              visibility: memo.visibility,
+              pinned: explicitPin,
+              state: memo.state,
+              createTime: memo.createTime,
+              now: memo.updateTime,
+              tags: [],
+              attachments: [],
+              location: null,
+              locationChanged: false,
+              relationCount: 0,
+              hasPrimaryChanges: true,
+              attachmentsToDelete: [],
+              includeRelations: false,
+              relations: [],
+              shouldSyncAttachments: false,
+              hasPendingAttachments: false,
+              pendingAttachments: [],
+            );
+      }
+      final original = (await db.listOutboxByMemoUid(uid)).single;
+      final id = original['id'] as int;
+      if (!explicitPin && !legacy) {
+        await db.markOutboxQuarantined(
+          id,
+          error: 'pending draft fixture',
+          failureCode: 'fixture',
+          failureKind: 'remote_conflict',
+        );
+        await db.enqueueOutbox(
+          type: 'update_memo',
+          payload: {'uid': uid, 'pinned': true},
+        );
+        expect(await sync(), isA<MemoSyncSuccessWithAttention>());
+        expect(server.createdMemo?['pinned'], isTrue);
+        await db.retryOutboxItem(id);
+      }
+      if (oldMixed) {
+        expect(await sync(), isA<MemoSyncSuccessWithAttention>());
+        final held = (await db.listOutboxByMemoUid(uid)).single;
+        expect(held['id'], id);
+        expect(held['payload'], original['payload']);
+        expect(held['state'], AppDatabase.outboxStateQuarantined);
+        expect(server.requests.where((r) => r.method == 'PATCH'), hasLength(1));
+        expect(server.createdMemo?['pinned'], isTrue);
+        await db.enqueueOutbox(
+          type: 'update_memo',
+          payload: {'uid': uid, 'pinned': false},
+        );
+        expect(await sync(), isA<MemoSyncSuccessWithAttention>());
+        expect(server.createdMemo?['pinned'], isFalse);
+        await db.retryOutboxItem(id);
+        expect(await sync(), isA<MemoSyncSuccess>());
+        final patch = server.requests.lastWhere((r) => r.method == 'PATCH');
+        expect(patch.queryParameters['updateMask'], 'content');
+        expect(server.createdMemo?['content'], draft);
+        expect(await db.listOutboxByMemoUid(uid), isEmpty);
+        return;
+      }
+      expect(await sync(), isA<MemoSyncSuccess>());
+      final patch = server.requests.lastWhere((r) => r.method == 'PATCH');
+      final fields = patch.queryParameters['updateMask']!.split(',');
+      if (legacy) {
+        expect(fields, ['content', 'visibility', 'pinned', 'update_time']);
+        expect(patch.jsonBody?['pinned'], isFalse);
+        expect(server.createdMemo?['content'], draft);
+        return;
+      }
+      expect(fields, contains(explicitPin ? 'pinned' : 'content'));
+      expect(fields, isNot(contains(explicitPin ? 'content' : 'pinned')));
+      expect(
+        patch.jsonBody,
+        isNot(contains(explicitPin ? 'content' : 'pinned')),
+      );
+      expect(
+        server.createdMemo?['content'],
+        explicitPin ? memo.content : draft,
+      );
+      expect(server.createdMemo?['pinned'], isTrue);
+      expect(await db.listOutboxByMemoUid(uid), isEmpty);
+    });
+  }
+
+  for (final create in [false, true]) {
+    test(
+      'v0.31 holds ${create ? 'create' : 'body'} before its inline upload and on individual retry',
+      () async {
+        final server = await _RemoteSyncAttachmentRegressionServer.start();
+        final dbName = uniqueDbName('v031_inline_dependency');
+        final db = AppDatabase(dbName: dbName);
+        final container = ProviderContainer(
+          overrides: [databaseProvider.overrideWithValue(db)],
+        );
+        final controller = RemoteSyncController(
+          db: db,
+          api: MemoApiFacade.authenticated(
+            baseUrl: server.baseUrl,
+            personalAccessToken: 'test-pat',
+            version: MemoApiVersion.v031,
+          ),
+          currentUserName: 'users/1',
+          serverBaseUrl: server.baseUrl,
+          syncStatusTracker: SyncStatusTracker(),
+          syncQueueProgressTracker: SyncQueueProgressTracker(),
+          imageBedRepository: _FakeImageBedSettingsRepository(),
+          attachmentPreprocessor: _PassThroughAttachmentPreprocessor(
+            rejectUpload: true,
+          ),
+        );
+        addTearDown(() async {
+          controller.dispose();
+          container.dispose();
+          await db.close();
+          await server.close();
+          await deleteTestDatabase(dbName);
+        });
+        const uid = 'inline-fixture';
+        const intro = 'synthetic draft';
+        const sourceUrl = 'https://example.invalid/sample.png';
+        final temp = await support.createTempDir('inline_dependency');
+        final staged = File('${temp.path}${Platform.pathSeparator}sample.png');
+        await staged.writeAsBytes([1, 2, 3]);
+        final localUrl = shareInlineLocalUrlFromPath(staged.path);
+        final body = '$intro\n<img src="$localUrl">';
+        await db.upsertMemo(
+          uid: uid,
+          content: intro,
+          visibility: 'PRIVATE',
+          pinned: false,
+          state: 'NORMAL',
+          createTimeSec: 1773424800,
+          updateTimeSec: 1773424800,
+          tags: [],
+          attachments: [],
+          location: null,
+          syncState: 1,
+        );
+        if (create) {
+          // The actual create handler reads the newer local body, not just this payload.
+          await db.enqueueOutbox(
+            type: 'create_memo',
+            payload: {
+              'uid': uid,
+              'content': intro,
+              'visibility': 'PRIVATE',
+              'has_attachments': false,
+            },
+          );
+        } else {
+          server.seedPrivateMemo(uid);
+        }
+        await container
+            .read(memoMutationServiceProvider)
+            .appendThirdPartyShareAttachment(
+              memo: LocalMemo.fromDb((await db.getMemoByUid(uid))!),
+              updatedContent: body,
+              updatedAttachments: [
+                {
+                  'name': 'attachments/inline',
+                  'filename': 'sample.png',
+                  'type': 'image/png',
+                  'size': 3,
+                  'externalLink': localUrl,
+                },
+              ],
+              localUrl: localUrl,
+              normalizedSourceUrl: sourceUrl,
+              stagedUploadPayload: {
+                'uid': 'inline',
+                'memo_uid': uid,
+                'file_path': staged.path,
+                'filename': 'sample.png',
+                'share_inline_image': true,
+                'share_inline_local_url': localUrl,
+              },
+            );
+        if (!create) {
+          await db.enqueueOutbox(
+            type: 'update_memo',
+            payload: {'uid': uid, 'pinned': true},
+          );
+        }
+        final original = await db.listOutboxByMemoUid(uid);
+        final originalWork = create ? original : original.take(2).toList();
+        Future<void> expectHeld() async {
+          expect(
+            await HttpOverrides.runWithHttpOverrides(
+              controller.syncNow,
+              _PassthroughHttpOverrides(),
+            ),
+            isA<MemoSyncSuccessWithAttention>(),
+          );
+          final writes = server.requests.where(
+            (request) => request.method != 'GET',
+          );
+          expect(
+            writes.map((request) => request.queryParameters['updateMask']),
+            create ? isEmpty : ['pinned'],
+          );
+          final retained = await db.listOutboxByMemoUid(uid);
+          expect(
+            retained.map((row) => row['id']),
+            originalWork.map((row) => row['id']),
+          );
+          expect(
+            retained.map((row) => row['payload']),
+            originalWork.map((row) => row['payload']),
+          );
+          expect(
+            retained.every(
+              (row) => row['state'] == AppDatabase.outboxStateQuarantined,
+            ),
+            isTrue,
+          );
+          expect(await db.listMemoInlineImageSources(uid), {
+            localUrl: sourceUrl,
+          });
+          expect((await db.getMemoByUid(uid))?['content'], body);
+          expect(await staged.exists(), isTrue);
+        }
+
+        await expectHeld();
+        final first = originalWork.first;
+        await container
+            .read(syncQueueControllerProvider)
+            .retryItem(
+              SyncQueueItem(
+                id: first['id'] as int,
+                type: first['type'] as String,
+                state: SyncQueueOutboxState.quarantined,
+                attempts: 1,
+                createdAt: DateTime.utc(2026),
+                preview: null,
+                filename: null,
+                lastError: null,
+                memoUid: uid,
+                attachmentUid: null,
+                retryAt: null,
+                failureCode:
+                    (await db.listOutboxByMemoUid(uid)).first['failure_code']
+                        as String?,
+              ),
+            );
+        await expectHeld();
+      },
+    );
+  }
+
   for (final version in [MemoApiVersion.v031, MemoApiVersion.v024]) {
     test(
       '${version.versionString} inline upload respects automatic body write policy',
@@ -1919,7 +2225,7 @@ void main() {
           );
           expect(
             retained.last['failure_code'],
-            'blocked_by_quarantined_memo_root',
+            'inline_attachment_dependency_pending',
           );
           expect(retained.any((row) => row['id'] == pinId), isFalse);
           final writes = server.requests.where((r) => r.method != 'GET');
