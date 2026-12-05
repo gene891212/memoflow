@@ -397,6 +397,11 @@ extension _RemoteSyncStateSync on RemoteSyncController {
           },
         );
 
+        // Read after the network response: a draft may have been queued while
+        // the page was in flight, and older ACKs may have left its row clean.
+        final pendingContentStates = memos.isEmpty
+            ? const <String, int>{}
+            : await db.listPendingMemoContentSyncStates();
         for (final memo in memos) {
           if (_isDisposed) {
             _logSyncAbortDisposed(
@@ -422,13 +427,17 @@ extension _RemoteSyncStateSync on RemoteSyncController {
           final local = await db.getMemoByUid(memo.uid);
           final localSync = (local?['sync_state'] as int?) ?? 0;
           final localMemo = local == null ? null : LocalMemo.fromDb(local);
-          var preserveLocalDraft = localMemo != null && localSync != 0;
-          var effectiveLocalSync = localSync;
+          final pendingContentState = pendingContentStates[memoUid];
+          var effectiveLocalSync = localSync == 0 && localMemo != null
+              ? pendingContentState ?? 0
+              : localSync;
+          var preserveLocalDraft = localMemo != null && effectiveLocalSync != 0;
           final hasPendingOutboxForMemo =
               localMemo != null &&
               pendingOutboxMemoUids.contains(localMemo.uid.trim());
           if (localMemo != null &&
-              preserveLocalDraft &&
+              localSync != 0 &&
+              pendingContentState != 2 &&
               hasPendingOutboxForMemo &&
               _shouldDuplicateConflictWithRemote(
                 localMemo: localMemo,

@@ -312,24 +312,14 @@ extension _RemoteSyncOutbox on RemoteSyncController {
             break;
           case 'update_memo':
             await _handleUpdateMemo(payload);
-            final uid = payload['uid'] as String?;
             final hasPendingAttachments =
                 payload['has_pending_attachments'] as bool? ?? false;
-            final hasPendingAttachmentTasks =
-                !hasPendingAttachments &&
-                uid != null &&
-                uid.isNotEmpty &&
-                await db.hasPendingOutboxTaskForMemo(
-                  uid,
-                  types: const {'upload_attachment', 'delete_attachment'},
-                );
-            if (!hasPendingAttachments &&
-                !hasPendingAttachmentTasks &&
-                uid != null &&
-                uid.isNotEmpty) {
-              await _mutations.updateMemoSyncState(uid, syncState: 0);
-            }
-            await _mutations.completeOutboxTask(id);
+            await _mutations.completeOutboxTask(
+              id,
+              memoUpdateUid: hasPendingAttachments
+                  ? null
+                  : payload['uid'] as String?,
+            );
             break;
           case 'delete_memo':
             await _handleDeleteMemo(payload);

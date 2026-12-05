@@ -984,10 +984,31 @@ class AppDatabaseWriteDao {
     _db.notifyDataChanged();
   }
 
-  Future<void> completeOutboxTask(int id) async {
+  Future<void> completeOutboxTask(int id, {String? memoUpdateUid}) async {
     final sqlite = await _db.db;
     await sqlite.transaction((txn) async {
       await OutboxDbPersistence.completeTask(txn, id);
+      final uid = memoUpdateUid?.trim();
+      if (uid == null || uid.isEmpty) return;
+      // The ACK belongs to this task; later queued body edits belong to the
+      // local row. Decide after removing the acknowledged task, atomically
+      // with its removal and with local edits that enqueue a new body update.
+      final hasPendingAttachments =
+          await OutboxDbPersistence.hasPendingTaskForMemo(
+            txn,
+            uid,
+            types: const {'upload_attachment', 'delete_attachment'},
+          );
+      if (hasPendingAttachments) return;
+      final pendingContent =
+          await OutboxDbPersistence.listPendingMemoContentSyncStates(txn);
+      if (!pendingContent.containsKey(uid)) {
+        await MemoWriteDbPersistence.updateMemoSyncState(
+          txn,
+          uid,
+          syncState: 0,
+        );
+      }
     });
     _db.notifyDataChanged();
   }

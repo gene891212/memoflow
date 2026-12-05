@@ -37,8 +37,8 @@ class RemoteSyncMutationService {
     return db.markOutboxDone(outboxId);
   }
 
-  Future<void> completeOutboxTask(int outboxId) {
-    return db.completeOutboxTask(outboxId);
+  Future<void> completeOutboxTask(int outboxId, {String? memoUpdateUid}) {
+    return db.completeOutboxTask(outboxId, memoUpdateUid: memoUpdateUid);
   }
 
   Future<void> deleteOutbox(int outboxId) {

@@ -290,6 +290,33 @@ CREATE TABLE IF NOT EXISTS outbox (
     return false;
   }
 
+  /// Memo sync states implied by unfinished body updates, not metadata or
+  /// attachment tasks. Retry deadlines affect sending, not draft ownership.
+  static Future<Map<String, int>> listPendingMemoContentSyncStates(
+    DatabaseExecutor executor,
+  ) async {
+    final rows = await executor.query(
+      'outbox',
+      columns: const ['payload', 'state'],
+      where: "type = 'update_memo' AND state IN (?, ?, ?, ?, ?)",
+      whereArgs: activeStates,
+    );
+    final states = <String, int>{};
+    for (final row in rows) {
+      final payload = decodePayload(row['payload'] as String);
+      if (payload == null || payload['content'] is! String) continue;
+      final uid = payload['uid'];
+      if (uid is! String || uid.trim().isEmpty) continue;
+      final state = row['state'];
+      if (state == stateError || state == stateQuarantined) {
+        states[uid.trim()] = 2;
+      } else {
+        states.putIfAbsent(uid.trim(), () => 1);
+      }
+    }
+    return states;
+  }
+
   static Future<Set<String>> listPendingMemoUids(
     DatabaseExecutor executor,
   ) async {

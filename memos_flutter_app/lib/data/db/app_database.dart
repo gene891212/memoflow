@@ -630,7 +630,10 @@ class AppDatabase {
         return null;
       case 'completeOutboxTask':
         await _runLocalWrite(
-          () => completeOutboxTask(_requiredInt(payload, 'id')),
+          () => completeOutboxTask(
+            _requiredInt(payload, 'id'),
+            memoUpdateUid: payload['memoUpdateUid'] as String?,
+          ),
         );
         return null;
       case 'markOutboxError':
@@ -2113,16 +2116,19 @@ class AppDatabase {
     await _writeDao.markOutboxDone(id);
   }
 
-  Future<void> completeOutboxTask(int id) async {
+  Future<void> completeOutboxTask(int id, {String? memoUpdateUid}) async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
         operation: 'completeOutboxTask',
-        payload: <String, dynamic>{'id': id},
+        payload: <String, dynamic>{
+          'id': id,
+          if (memoUpdateUid != null) 'memoUpdateUid': memoUpdateUid,
+        },
         decode: (_) {},
       );
       return;
     }
-    await _writeDao.completeOutboxTask(id);
+    await _writeDao.completeOutboxTask(id, memoUpdateUid: memoUpdateUid);
   }
 
   Future<void> markOutboxError(int id, {required String error}) async {
@@ -2878,6 +2884,10 @@ class AppDatabase {
   Future<Set<String>> listPendingOutboxMemoUids() async {
     final db = await this.db;
     return OutboxDbPersistence.listPendingMemoUids(db);
+  }
+
+  Future<Map<String, int>> listPendingMemoContentSyncStates() async {
+    return OutboxDbPersistence.listPendingMemoContentSyncStates(await db);
   }
 
   Future<List<Map<String, dynamic>>> listMemosForExport({
