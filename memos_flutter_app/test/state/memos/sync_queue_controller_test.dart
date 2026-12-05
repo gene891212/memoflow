@@ -15,16 +15,47 @@ import 'package:memos_flutter_app/data/local_library/local_attachment_store.dart
 import 'package:memos_flutter_app/data/local_library/local_library_fs.dart';
 import 'package:memos_flutter_app/data/logs/sync_queue_progress_tracker.dart';
 import 'package:memos_flutter_app/data/logs/sync_status_tracker.dart';
+import 'package:memos_flutter_app/data/models/account.dart';
+import 'package:memos_flutter_app/data/models/instance_profile.dart';
 import 'package:memos_flutter_app/data/models/local_library.dart';
 import 'package:memos_flutter_app/data/models/local_memo.dart';
+import 'package:memos_flutter_app/data/models/user.dart';
 import 'package:memos_flutter_app/data/repositories/memoflow_bridge_settings_repository.dart';
 import 'package:memos_flutter_app/state/memos/sync_queue_controller.dart';
 import 'package:memos_flutter_app/state/memos/sync_queue_models.dart';
 import 'package:memos_flutter_app/state/sync/local_sync_controller.dart';
 import 'package:memos_flutter_app/state/sync/local_sync_mutation_service.dart';
 import 'package:memos_flutter_app/state/system/database_provider.dart';
+import 'package:memos_flutter_app/state/system/session_provider.dart';
 
 import '../../test_support.dart';
+
+class _V031QueueSession extends AppSessionController {
+  _V031QueueSession()
+    : super(
+        AsyncValue.data(
+          AppSessionState(
+            accounts: [
+              Account(
+                key: 'fixture',
+                baseUrl: Uri.parse('https://example.invalid'),
+                personalAccessToken: '',
+                user: const User.empty(),
+                instanceProfile: const InstanceProfile.empty(),
+              ),
+            ],
+            currentKey: 'fixture',
+          ),
+        ),
+      );
+
+  @override
+  String resolveEffectiveServerVersionForAccount({required Account account}) =>
+      '0.31.0';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   late TestSupport support;
@@ -147,6 +178,109 @@ void main() {
       expect(LocalMemo.fromDb(row!).updateTime, now.toLocal());
     },
   );
+
+  for (final (retryBody, pinDeferred) in [
+    (true, false),
+    (false, false),
+    (false, true),
+  ]) {
+    test(
+      '0.31.0 retry preserves ${retryBody ? 'body' : 'metadata'} payload${pinDeferred ? ' while isolating other work' : ''}',
+      () async {
+        final dbName = uniqueDbName('queue_intent');
+        final db = AppDatabase(dbName: dbName);
+        final container = ProviderContainer(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            appSessionProvider.overrideWith((_) => _V031QueueSession()),
+          ],
+        );
+        addTearDown(() async {
+          container.dispose();
+          await db.close();
+          await deleteTestDatabase(dbName);
+        });
+        const uid = 'fixture-memo';
+        await db.upsertMemo(
+          uid: uid,
+          content: 'different local row',
+          visibility: 'PUBLIC',
+          pinned: false,
+          state: 'NORMAL',
+          createTimeSec: 1,
+          updateTimeSec: 1,
+          tags: [],
+          attachments: [],
+          location: null,
+          syncState: 2,
+        );
+        const body = {
+          'uid': uid,
+          'content': 'queued draft',
+          'visibility': 'PRIVATE',
+        };
+        const metadata = {'uid': uid, 'pinned': true};
+        final bodyId = await db.enqueueOutbox(
+          type: 'update_memo',
+          payload: body,
+        );
+        final pinId = await db.enqueueOutbox(
+          type: 'update_memo',
+          payload: metadata,
+        );
+        for (final id in [bodyId, pinId]) {
+          if (id == pinId && pinDeferred) {
+            await db.markOutboxRetryScheduled(
+              id,
+              error: 'synthetic retry',
+              retryAtMs: DateTime.utc(2099).millisecondsSinceEpoch,
+            );
+            continue;
+          }
+          await db.markOutboxQuarantined(
+            id,
+            error: 'synthetic fixture',
+            failureCode: id == bodyId
+                ? 'remote_memo_visibility_conflict'
+                : 'http_client_fatal',
+            failureKind: 'fatal_immediate',
+          );
+        }
+        final selectedId = retryBody ? bodyId : pinId;
+        await container
+            .read(syncQueueControllerProvider)
+            .retryItem(
+              SyncQueueItem(
+                id: selectedId,
+                type: 'update_memo',
+                state: pinDeferred
+                    ? SyncQueueOutboxState.retry
+                    : SyncQueueOutboxState.quarantined,
+                attempts: 1,
+                createdAt: DateTime.utc(2026),
+                preview: null,
+                filename: null,
+                lastError: 'synthetic fixture',
+                memoUid: uid,
+                attachmentUid: null,
+                retryAt: null,
+              ),
+            );
+        final rows = await db.listOutboxByMemoUid(uid);
+        expect(rows, hasLength(2));
+        for (final (id, original) in [(bodyId, body), (pinId, metadata)]) {
+          final row = rows.singleWhere((row) => row['id'] == id);
+          expect(jsonDecode(row['payload'] as String), original);
+          expect(
+            row['state'],
+            id == selectedId
+                ? AppDatabase.outboxStatePending
+                : AppDatabase.outboxStateQuarantined,
+          );
+        }
+      },
+    );
+  }
 
   test('retry rebuilds remote missing memo as create_memo', () async {
     final dbName = uniqueDbName('sync_queue_retry_remote_missing');

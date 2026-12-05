@@ -51,6 +51,14 @@ void main() {
     () => exercise(quarantined: true),
   );
   test(
+    'pull restores false-clean state without rebinding a quarantined body',
+    () => exercise(staleState: true, quarantined: true),
+  );
+  test(
+    'newer pull keeps a deferred v0.31 body bound to its original memo',
+    () => exercise(newerRemote: true),
+  );
+  test(
     'metadata and unrelated attachment do not block normal pull',
     () => exercise(metadataOnly: true),
   );
@@ -65,6 +73,7 @@ Future<void> exercise({
   bool quarantined = false,
   bool metadataOnly = false,
   bool converge = false,
+  bool newerRemote = false,
 }) async {
   final dbName = uniqueDbName('view_pin_pull_qa');
   final db = AppDatabase(dbName: dbName);
@@ -91,6 +100,8 @@ Future<void> exercise({
   var checkFinalPull = false;
   var targetPullResponses = 0;
   var pinResponses = 0;
+  var bodyResponses = 0;
+  var appliedBodyPullResponses = 0;
   var allowBody = false;
   server.listen((request) async {
     final path = request.uri.path;
@@ -136,10 +147,17 @@ Future<void> exercise({
         payload = targetRemote;
       } else if (allowBody &&
           body['content'] == draft &&
-          fields.contains('content')) {
+          fields.difference({'content', 'update_time'}).isEmpty &&
+          fields.contains('content') &&
+          body.keys.toSet().difference({
+            'name',
+            'content',
+            'updateTime',
+          }).isEmpty) {
         targetRemote['content'] = body['content'];
         targetRemote['updateTime'] = body['updateTime'];
         payload = targetRemote;
+        bodyResponses++;
       } else {
         status = HttpStatus.badRequest;
       }
@@ -157,12 +175,16 @@ Future<void> exercise({
       if (checkFinalPull && !isView && !archived) {
         if (staleState) {
           // Model an old persisted false-clean state before applying the page.
-          await db.updateMemoSyncState(target, syncState: 0);
+          await db.updateMemoSyncState(
+            target,
+            syncState: 0,
+            lastError: quarantined ? 'fixture isolation' : null,
+          );
         }
         if (metadataOnly) targetRemote['content'] = 'new server-only body';
         targetAtPull = await db.getMemoByUid(target);
-        if (quarantined) {
-          // A genuinely newer remote revision must not rebind a quarantined task.
+        if (quarantined || newerRemote) {
+          // A genuinely newer remote revision must not rebind a held task.
           final localTime = targetAtPull!['update_time'] as int;
           targetRemote['updateTime'] = DateTime.fromMillisecondsSinceEpoch(
             (localTime + 1) * 1000,
@@ -172,6 +194,14 @@ Future<void> exercise({
         queueAtPull = await queue();
         targetSent = Map.of(targetRemote);
         isTargetPull = true;
+      }
+      if (allowBody &&
+          !isView &&
+          !archived &&
+          bodyResponses == 1 &&
+          targetRemote['content'] == draft &&
+          (await queue()).isEmpty) {
+        appliedBodyPullResponses++;
       }
       payload = {'memos': rows, 'nextPageToken': ''};
     } else {
@@ -412,7 +442,10 @@ Future<void> exercise({
   expect(pinCompletedBeforePull, isTrue);
   expect(gotSameRow, isTrue);
   expect(targetAtPull?['content'], draft);
-  expect(report['remote_timestamp_not_a_newer_conflict'], !quarantined);
+  expect(
+    report['remote_timestamp_not_a_newer_conflict'],
+    !(quarantined || newerRemote),
+  );
   expect(controlAdvanced, isTrue);
   expect(report['body_retry_still_future'], isTrue);
   evidence('gates', {'status': 'passed'});
@@ -441,11 +474,12 @@ Future<void> exercise({
   if (converge) {
     checkFinalPull = false;
     allowBody = true;
-    await db.markOutboxRetryScheduled(
-      bodyId,
-      error: 'fixture now due',
-      retryAtMs: 0,
-    );
+    controlRemote['content'] = 'control revision after body ACK';
+    controlRemote['updateTime'] = '2026-01-01T00:00:03Z';
+    await db.retryOutboxItem(bodyId);
+    final retried = (await queue()).single;
+    expect(retried['id'], bodyId);
+    expect(retried['payload'], body['payload']);
     expect(await http(controller.syncNow), isA<MemoSyncSuccess>());
     expect(patches, hasLength(2));
     expect(patches.last.body['content'], draft);
@@ -455,6 +489,12 @@ Future<void> exercise({
     expect(converged['content'], draft);
     expect(converged['pinned'], 1);
     expect(converged['sync_state'], 0);
+    expect(bodyResponses, 1);
+    expect(appliedBodyPullResponses, 1);
+    expect(
+      (await db.getMemoByUid(control))?['content'],
+      'control revision after body ACK',
+    );
   }
 }
 

@@ -56,6 +56,11 @@ extension _RemoteSyncAttachments on RemoteSyncController {
       throw const FormatException('upload_attachment missing fields');
     }
 
+    // Inline upload tasks have no snapshot of the body and its audience.
+    if (_usesV031QueuedWriteProtection && shareInlineImage) {
+      throw const _InlineAttachmentBodySyncPaused();
+    }
+
     final processed = await attachmentPreprocessor.preprocess(
       AttachmentPreprocessRequest(
         filePath: filePath,

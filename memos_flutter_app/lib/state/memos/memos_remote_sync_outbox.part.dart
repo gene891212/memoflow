@@ -108,6 +108,15 @@ class _QueuedMemoVisibilityConflict implements Exception {
       'The local edit is retained for retry.';
 }
 
+class _InlineAttachmentBodySyncPaused implements Exception {
+  const _InlineAttachmentBodySyncPaused();
+
+  @override
+  String toString() =>
+      'Automatic inline image sync is paused for this server version. '
+      'The local note and upload task are retained.';
+}
+
 class _OutboxFailureClassification {
   const _OutboxFailureClassification._({
     required this.disposition,
@@ -142,6 +151,25 @@ class _OutboxFailureClassification {
 }
 
 extension _RemoteSyncOutbox on RemoteSyncController {
+  bool get _usesV031QueuedWriteProtection =>
+      api.effectiveServerVersion == MemoApiVersion.v031.versionString;
+
+  Future<void> _completeMemoOutboxTask(int id, String? syncedMemoUid) async {
+    if (_usesV031QueuedWriteProtection) {
+      // Pending includes attention/quarantined tasks, not just runnable ones.
+      await _mutations.completeOutboxTask(id);
+      if (syncedMemoUid != null &&
+          !await db.hasPendingOutboxTaskForMemo(syncedMemoUid)) {
+        await _mutations.updateMemoSyncState(syncedMemoUid, syncState: 0);
+      }
+      return;
+    }
+    if (syncedMemoUid != null) {
+      await _mutations.updateMemoSyncState(syncedMemoUid, syncState: 0);
+    }
+    await _mutations.completeOutboxTask(id);
+  }
+
   Future<_OutboxProcessResult> _processOutbox() async {
     var processedCount = 0;
     var successCount = 0;
@@ -297,6 +325,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
           case 'create_memo':
             final uid = await _handleCreateMemo(payload);
             final hasAttachments = payload['has_attachments'] as bool? ?? false;
+            String? syncedMemoUid;
             if (uid != null && uid.isNotEmpty) {
               final hasFollowUpOutbox =
                   hasAttachments &&
@@ -305,10 +334,10 @@ extension _RemoteSyncOutbox on RemoteSyncController {
                     types: const {'upload_attachment', 'update_memo'},
                   );
               if (!hasFollowUpOutbox) {
-                await _mutations.updateMemoSyncState(uid, syncState: 0);
+                syncedMemoUid = uid;
               }
             }
-            await _mutations.completeOutboxTask(id);
+            await _completeMemoOutboxTask(id, syncedMemoUid);
             break;
           case 'update_memo':
             await _handleUpdateMemo(payload);
@@ -335,23 +364,23 @@ extension _RemoteSyncOutbox on RemoteSyncController {
               currentOutboxId: id,
             );
             final memoUid = payload['memo_uid'] as String?;
-            if (isFinalized && memoUid != null && memoUid.isNotEmpty) {
-              await _mutations.updateMemoSyncState(memoUid, syncState: 0);
-            }
-            await _mutations.completeOutboxTask(id);
+            final canMarkSynced =
+                isFinalized && memoUid != null && memoUid.isNotEmpty;
+            await _completeMemoOutboxTask(id, canMarkSynced ? memoUid : null);
             break;
           case 'delete_attachment':
             await _handleDeleteAttachment(payload);
             final memoUid = payload['memo_uid'] as String?;
+            String? syncedMemoUid;
             if (memoUid != null && memoUid.isNotEmpty) {
               final pendingUploads = await _countPendingAttachmentUploads(
                 memoUid,
               );
               if (pendingUploads <= 0) {
-                await _mutations.updateMemoSyncState(memoUid, syncState: 0);
+                syncedMemoUid = memoUid;
               }
             }
-            await _mutations.completeOutboxTask(id);
+            await _completeMemoOutboxTask(id, syncedMemoUid);
             break;
           case 'submit_log_report':
             LogManager.instance.info(
@@ -466,6 +495,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
                 rootOutboxId: id,
                 memoUid: failedMemoUid,
                 failureKind: classification.failureKind,
+                attachmentDependentsOnly: e is _InlineAttachmentBodySyncPaused,
               );
             }
           }
@@ -802,8 +832,10 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     if (uid == null || uid.isEmpty) {
       throw const FormatException('update_memo missing uid');
     }
-    var visibility = payload['visibility'] as String?;
-    if (api.effectiveServerVersion == MemoApiVersion.v031.versionString) {
+    final rawContent = payload['content'] as String?;
+    final expectedVisibility = payload['visibility'];
+    final String? visibility;
+    if (_usesV031QueuedWriteProtection) {
       final String remoteVisibility;
       try {
         remoteVisibility = await api.readMemoVisibilityForQueuedUpdate(
@@ -812,20 +844,19 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       } on FormatException {
         throw const _QueuedMemoVisibilityConflict();
       }
-      // Old tasks cannot prove whether a differing visibility was an explicit
-      // edit. Keep those tasks for retry instead of silently dropping the field.
-      // The tagged PATCH cannot condition on the memo's current placement: never
-      // include visibility in this queued PATCH, even after a successful read.
-      if (remoteVisibility == 'SPACE' ||
-          visibility == 'SPACE' ||
-          (visibility != null &&
-              visibility != remoteVisibility &&
-              payload['visibility_changed'] != false)) {
+      // An unchanged local visibility is not proof of the current audience.
+      if (!allowsV031QueuedMemoUpdate(
+        sendsContent: rawContent != null,
+        expectedVisibility: expectedVisibility,
+        remoteVisibility: remoteVisibility,
+      )) {
         throw const _QueuedMemoVisibilityConflict();
       }
+      // GET/PATCH are not atomic. Never include visibility in the queued PATCH.
       visibility = null;
+    } else {
+      visibility = expectedVisibility as String?;
     }
-    final rawContent = payload['content'] as String?;
     final content = rawContent == null
         ? null
         : await _rewriteThirdPartyShareInlineUrlsForRemote(
@@ -1027,6 +1058,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     required Object error,
     required int attemptsSoFar,
   }) {
+    if (error is _InlineAttachmentBodySyncPaused) {
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: 'inline_attachment_body_sync_paused',
+        failureKind: 'fatal_immediate',
+      );
+    }
     if (error is _QueuedMemoVisibilityConflict) {
       return const _OutboxFailureClassification.quarantine(
         failureCode: 'remote_memo_visibility_conflict',
@@ -1111,17 +1148,20 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     required int rootOutboxId,
     required String memoUid,
     required String failureKind,
+    required bool attachmentDependentsOnly,
   }) async {
     final normalizedUid = memoUid.trim();
     if (normalizedUid.isEmpty) return;
     final rows = await db.listOutboxByMemoUid(
       normalizedUid,
-      types: const {
-        'create_memo',
-        'update_memo',
-        'upload_attachment',
-        'delete_attachment',
-      },
+      types: attachmentDependentsOnly
+          ? const {'update_memo', 'create_memo'}
+          : const {
+              'create_memo',
+              'update_memo',
+              'upload_attachment',
+              'delete_attachment',
+            },
       states: const {
         AppDatabase.outboxStatePending,
         AppDatabase.outboxStateRunning,
@@ -1131,6 +1171,23 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     for (final row in rows) {
       final id = row['id'] as int?;
       if (id == null || id <= rootOutboxId) continue;
+      if (attachmentDependentsOnly) {
+        // The inline preflight pause is not a memo-root failure. Only tasks
+        // that declare attachment dependencies are blocked; a pin can finish.
+        final Object? payload;
+        try {
+          payload = jsonDecode(row['payload'] as String);
+        } on FormatException {
+          continue;
+        }
+        if (payload is! Map) continue;
+        final dependsOnAttachment = row['type'] == 'create_memo'
+            ? api.supportsCreateMemoAttachmentsInCreateBody &&
+                  payload['has_attachments'] == true
+            : payload['has_pending_attachments'] == true ||
+                  payload['sync_attachments'] == true;
+        if (!dependsOnAttachment) continue;
+      }
       await _mutations.markOutboxQuarantined(
         id,
         error: 'Blocked by quarantined memo root task',

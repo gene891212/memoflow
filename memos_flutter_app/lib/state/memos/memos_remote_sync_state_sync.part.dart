@@ -442,7 +442,16 @@ extension _RemoteSyncStateSync on RemoteSyncController {
               _shouldDuplicateConflictWithRemote(
                 localMemo: localMemo,
                 remoteMemo: memo,
-              )) {
+              ) &&
+              // Keep the original write target for guarded v0.31 body and
+              // attachment tasks. Pin/pull's queue-derived state also repairs
+              // persisted false-clean rows without copying or retargeting.
+              !(_usesV031QueuedWriteProtection &&
+                  (pendingContentState != null ||
+                      await db.hasPendingOutboxTaskForMemo(
+                        localMemo.uid,
+                        types: const {'upload_attachment'},
+                      )))) {
             final duplicateUid = await _duplicateConflictLocalMemo(
               localMemo: localMemo,
               localLastError: (local?['last_error'] as String?)?.trim(),

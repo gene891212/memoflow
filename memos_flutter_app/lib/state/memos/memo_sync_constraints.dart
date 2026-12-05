@@ -6,6 +6,20 @@ import '../../data/models/local_memo.dart';
 
 const int remoteMemoMaxCharsDefault = 8192;
 
+/// Queued text may only be sent to the known audience saved in that task.
+/// Metadata-only tasks may omit an audience, but cannot target Space memos.
+bool allowsV031QueuedMemoUpdate({
+  required bool sendsContent,
+  required Object? expectedVisibility,
+  required String? remoteVisibility,
+}) {
+  if (!const {'PRIVATE', 'PROTECTED', 'PUBLIC'}.contains(remoteVisibility)) {
+    return false;
+  }
+  if (!sendsContent && expectedVisibility == null) return true;
+  return expectedVisibility is String && expectedVisibility == remoteVisibility;
+}
+
 typedef MemoSyncMutationPolicy = ({
   bool allowRemoteSync,
   String? lastError,
