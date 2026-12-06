@@ -1,3 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+
 import '../../test_support.dart';
 import 'package:memos_flutter_app/application/sync/webdav_sync_service.dart';
 import 'package:memos_flutter_app/data/models/user.dart';
@@ -25,7 +31,6 @@ import 'package:memos_flutter_app/data/models/instance_profile.dart';
 import 'package:memos_flutter_app/data/models/local_memo.dart';
 import 'package:memos_flutter_app/data/models/location_settings.dart';
 import 'package:memos_flutter_app/data/models/memo_template_settings.dart';
-import 'package:memos_flutter_app/data/models/user_setting.dart';
 import 'package:memos_flutter_app/data/models/webdav_backup_state.dart';
 import 'package:memos_flutter_app/data/models/webdav_settings.dart';
 import 'package:memos_flutter_app/data/models/workspace_preferences.dart';
@@ -41,8 +46,10 @@ import 'package:memos_flutter_app/features/memos/memos_list_screen.dart';
 import 'package:memos_flutter_app/features/memos/widgets/memos_list_memo_card.dart';
 import 'package:memos_flutter_app/features/memos/widgets/memos_list_screen_body.dart';
 import 'package:memos_flutter_app/i18n/strings.g.dart';
+import 'package:memos_flutter_app/state/memos/memo_clip_card_providers.dart';
 import 'package:memos_flutter_app/state/memos/memos_list_providers.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
+import 'package:memos_flutter_app/state/memos/stats_providers.dart';
 
 import 'package:memos_flutter_app/state/memos/sync_queue_provider.dart';
 import 'package:memos_flutter_app/state/settings/device_preferences_provider.dart';
@@ -65,6 +72,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 const _uid = 'offline-first-seed';
 const _content = 'Offline private seed';
+const _user = 'users/synthetic-user';
+const _calendarPath = '/api/$_user/settings/GENERAL';
+const _v1Path = '/api/v1/$_user/settings/GENERAL';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -72,12 +82,15 @@ void main() {
   setUpAll(() async => support = await initializeTestSupport());
   tearDownAll(() async => support.dispose());
 
-  for (final firstLogin in [false, true]) {
+  for (final (label, version, firstLogin, status) in [
+    ('restored workspace', '26.10.0', false, 200),
+    ('Android 26.10.0 Auto first login', '26.10.0', true, 200),
+    ('0.31.0 v1 settings', '0.31.0', false, 200),
+    ('26.10.0 settings service error', '26.10.0', false, 503),
+  ]) {
     testWidgets(
-      firstLogin
-          ? 'Android 26.10.0 Auto first login shows and opens the first SQLite memo'
-          : 'restored workspace shows and opens the first SQLite memo',
-      (tester) async {
+      '$label ${status == 200 ? 'automatically unblocks same-UID details' : 'keeps the existing manual close'}',
+      (tester) => HttpOverrides.runWithHttpOverrides(() async {
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
         const window = MethodChannel('window_manager');
         final messenger =
@@ -90,6 +103,8 @@ void main() {
             _ => null,
           },
         );
+        const localNotifier = MethodChannel('local_notifier');
+        messenger.setMockMethodCallHandler(localNotifier, (_) async => null);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(420, 900);
         addTearDown(() {
@@ -97,6 +112,7 @@ void main() {
           tester.view.resetPhysicalSize();
           debugDefaultTargetPlatformOverride = null;
           messenger.setMockMethodCallHandler(window, null);
+          messenger.setMockMethodCallHandler(localNotifier, null);
         });
         LocaleSettings.setLocale(AppLocale.en);
         PackageInfo.setMockInitialValues(
@@ -108,7 +124,20 @@ void main() {
         );
         final dbName = uniqueDbName('first_uid');
         final db = AppDatabase(dbName: dbName, workspaceKey: 'users/1');
-        final session = _OfflineSession(signedIn: !firstLogin);
+        final wire = (await tester.runAsync(
+          () => _SettingsWire.start(version: version, status: status),
+        ))!;
+        final session = _OfflineSession(
+          signedIn: !firstLogin,
+          version: version,
+          url: wire.url,
+        );
+        final overlay = find.byKey(
+          const ValueKey('home-loading-overlay-visible'),
+        );
+        final hidden = find.byKey(
+          const ValueKey('home-loading-overlay-hidden'),
+        );
         final list = find.byType(MemosListScreen);
         final body = find.byType(MemosListScreenBody);
         final target = find.descendant(
@@ -190,7 +219,13 @@ void main() {
               of: login,
               matching: find.byType(TextFormField),
             );
-            await tester.enterText(fields.at(0), 'offline.invalid');
+            final protocol = ctx.t.strings.login.protocol;
+            await tester.tap(find.text('HTTPS').hitTestable());
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(protocol.httpTitle));
+            await tester.tap(find.text(protocol.useSelected));
+            await tester.pumpAndSettle();
+            await tester.enterText(fields.at(0), wire.url.authority);
             await tester.enterText(fields.at(1), 'synthetic-user');
             await tester.enterText(fields.at(2), 'synthetic-password');
             FocusManager.instance.primaryFocus?.unfocus();
@@ -231,6 +266,71 @@ void main() {
           );
           for (var i = 0; i < 10; i++) {
             await pump();
+          }
+          expect(target, findsOneWidget);
+          expect(overlay, findsOneWidget);
+          expect(target.hitTestable(), findsNothing);
+          expect(root.read(resourcesProvider).hasValue, isTrue);
+          expect(root.read(localStatsProvider).hasValue, isTrue);
+          expect(
+            tester
+                .widget<LinearProgressIndicator>(
+                  find.descendant(
+                    of: overlay,
+                    matching: find.byType(LinearProgressIndicator),
+                  ),
+                )
+                .value,
+            0.75,
+            reason: 'settings is the only pending startup dependency',
+          );
+          wire.release.complete();
+          for (var i = 0; i < 70; i++) {
+            await pump();
+            if (!root.read(userGeneralSettingProvider).isLoading) break;
+          }
+          for (var i = 0; i < 10; i++) {
+            await pump();
+          }
+          final setting = root.read(userGeneralSettingProvider);
+          final wentToRetiredRoute = wire.responses.contains((
+            'GET',
+            _v1Path,
+            410,
+          ));
+          if (wentToRetiredRoute || status != 200) {
+            expect(setting.hasValue, isFalse);
+            expect(
+              (setting.error as DioException).response?.statusCode,
+              wentToRetiredRoute ? 410 : status,
+            );
+            expect(overlay, findsOneWidget);
+            expect(target.hitTestable(), findsNothing);
+          }
+          if (status != 200) {
+            expect(wire.responses, [('GET', _calendarPath, status)]);
+            final close = find.descendant(
+              of: overlay,
+              matching: find.byType(OutlinedButton),
+            );
+            expect(close, findsNothing);
+            await tester.pump(const Duration(seconds: 30));
+            await tester.tap(close.hitTestable());
+            for (var i = 0; i < 10; i++) {
+              await pump();
+            }
+          }
+          expect(
+            overlay,
+            findsNothing,
+            reason:
+                'GENERAL must unblock the overlay (wire: ${wire.responses})',
+          );
+          expect(hidden, findsOneWidget);
+          if (status == 200) {
+            expect(wire.responses, [('GET', wire.expectedPath, 200)]);
+            expect(setting.requireValue.locale, 'en');
+            expect(setting.requireValue.memoVisibility, 'PROTECTED');
           }
           expect(
             target.hitTestable(),
@@ -275,23 +375,41 @@ void main() {
             find.byType(MemoDetailScreen),
           );
           expect(detail.initialMemo.uid, _uid);
+          expect(wire.responses, [('GET', wire.expectedPath, status)]);
           expect(errors, isEmpty);
         } finally {
+          // Drain SQLite work while the provider tree is still mounted.
+          for (var i = 0; i < 5; i++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 20)),
+            );
+            await tester.pump();
+          }
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pump();
           debugDefaultTargetPlatformOverride = null;
           await tester.runAsync(() async {
+            if (!wire.release.isCompleted) wire.release.complete();
+            await wire.server.close(force: true);
             await db.close();
             await deleteTestDatabase(dbName);
           });
+          // The client's pooled connection may have a 3 s idle timer.
+          await tester.pump(const Duration(seconds: 4));
         }
-      },
+      }, _PassthroughHttpOverrides()),
     );
   }
 }
 
 final class _OfflineSession extends AppSessionController {
-  _OfflineSession({required bool signedIn})
+  _OfflineSession({
+    required bool signedIn,
+    required String version,
+    required Uri url,
+  }) : this._(signedIn, _accountFor(version, url));
+
+  _OfflineSession._(bool signedIn, this._account)
     : super(
         AsyncData(
           AppSessionState(
@@ -301,19 +419,21 @@ final class _OfflineSession extends AppSessionController {
         ),
       );
 
-  static final _account = Account(
+  final Account _account;
+
+  static Account _accountFor(String version, Uri url) => Account(
     key: 'users/1',
-    baseUrl: Uri.https('offline.invalid'),
+    baseUrl: url,
     personalAccessToken: 'synthetic',
     user: const User(
-      name: 'users/1',
+      name: _user,
       username: 'synthetic-user',
       displayName: 'Synthetic',
       avatarUrl: '',
       description: '',
     ),
-    instanceProfile: const InstanceProfile(
-      version: '26.10.0',
+    instanceProfile: InstanceProfile(
+      version: version,
       mode: '',
       instanceUrl: '',
       owner: '',
@@ -371,6 +491,68 @@ final class _OfflineSession extends AppSessionController {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _PassthroughHttpOverrides extends HttpOverrides {}
+
+class _SettingsWire {
+  _SettingsWire(this.server, this.expectedPath, this.status);
+
+  final HttpServer server;
+  final String expectedPath;
+  final int status;
+  final release = Completer<void>();
+  final responses = <(String, String, int)>[];
+
+  Uri get url => Uri.http('127.0.0.1:${server.port}');
+
+  static Future<_SettingsWire> start({
+    required String version,
+    required int status,
+  }) async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final wire = _SettingsWire(
+      server,
+      version == '26.10.0' ? _calendarPath : _v1Path,
+      status,
+    );
+    server.listen(wire._respond);
+    return wire;
+  }
+
+  Future<void> _respond(HttpRequest request) async {
+    await release.future;
+    final path = request.uri.path;
+    final code =
+        request.method == 'GET' &&
+            path == expectedPath &&
+            !request.uri.hasQuery &&
+            request.headers.value(HttpHeaders.authorizationHeader) ==
+                'Bearer synthetic'
+        ? status
+        : expectedPath == _calendarPath && path == _v1Path
+        ? 410
+        : 404;
+    responses.add((request.method, path, code));
+    request.response
+      ..statusCode = code
+      ..persistentConnection = false
+      ..headers.contentType = ContentType.json
+      ..write(
+        jsonEncode(
+          code == 200
+              ? {
+                  'name': '$_user/settings/GENERAL',
+                  'generalSetting': {
+                    'locale': 'en',
+                    'memoVisibility': 'PROTECTED',
+                  },
+                }
+              : {'message': 'synthetic settings error'},
+        ),
+      );
+    await request.response.close();
+  }
+}
+
 Widget _buildHarness(AppDatabase db, _OfflineSession session) {
   final prefs = _TestDevicePreferencesRepository(
     DevicePreferences.defaultsForLanguage(AppLanguage.en).copyWith(
@@ -410,6 +592,9 @@ Widget _buildHarness(AppDatabase db, _OfflineSession session) {
         (ref) => _TestSyncCoordinator(db, session),
       ),
       shortcutsProvider.overrideWith((ref, source) async => const []),
+      // Out of scope for the detail navigation assertion.
+      memoRelationsProvider.overrideWith((ref, uid) => Stream.value(const [])),
+      memoClipCardsProvider.overrideWith((ref) => Stream.value(const [])),
       tagStatsProvider.overrideWith((ref) => Stream.value(const <TagStat>[])),
       tagColorLookupProvider.overrideWith((ref) => TagColorLookup(const [])),
       memoReminderMapProvider.overrideWith(
@@ -420,9 +605,6 @@ Widget _buildHarness(AppDatabase db, _OfflineSession session) {
         (ref) => Stream.value(const OutboxMemoStatus.empty()),
       ),
       memosListNormalMemoCountProvider.overrideWith((ref) => Stream.value(1)),
-      userGeneralSettingProvider.overrideWith(
-        (ref) async => const UserGeneralSetting(),
-      ),
       syncQueueProgressTrackerProvider.overrideWith(
         (ref) => SyncQueueProgressTracker(),
       ),

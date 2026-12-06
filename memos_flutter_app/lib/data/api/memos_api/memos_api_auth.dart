@@ -1009,7 +1009,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String settingKey,
   }) async {
     final settingName = '$userName/settings/$settingKey';
-    final response = await _dio.get('api/v1/$settingName');
+    final response = await _dio.get(_restPath(settingName));
     final body = _expectJsonMap(response.data);
     final payload = body['setting'];
     final json = payload is Map ? payload.cast<String, dynamic>() : body;
