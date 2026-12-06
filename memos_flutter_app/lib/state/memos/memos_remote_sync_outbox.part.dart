@@ -211,7 +211,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       api.effectiveServerVersion == MemoApiVersion.v031.versionString;
 
   bool get _pausesLocationWrites =>
-      _pausesV031AndroidLocationWrites(api.effectiveServerVersion);
+      isV031AndroidTextPilot(api.effectiveServerVersion);
 
   Future<void> _completeMemoOutboxTask(int id, String? syncedMemoUid) async {
     if (_usesV031QueuedWriteProtection) {

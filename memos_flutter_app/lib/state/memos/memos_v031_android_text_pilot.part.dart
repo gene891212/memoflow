@@ -1,21 +1,15 @@
 part of 'memos_providers.dart';
 
-bool get _isNativeAndroid =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-
-bool _pausesV031AndroidLocationWrites(String? effectiveVersion) =>
-    _isNativeAndroid && effectiveVersion == MemoApiVersion.v031.versionString;
-
 /// UI affordances only. The remote worker uses the actual routed API version.
 final v031AndroidLocationWritesPausedProvider = Provider<bool>((ref) {
-  if (!_isNativeAndroid) return false;
+  if (!isNativeAndroidMemoClient) return false;
   final account = ref.watch(appSessionProvider).valueOrNull?.currentAccount;
   if (account == null || ref.watch(currentLocalLibraryProvider) != null) {
     return false;
   }
   ref.watch(sessionApiRoutingCommitProvider);
   try {
-    return _pausesV031AndroidLocationWrites(
+    return isV031AndroidTextPilot(
       ref
           .read(appSessionProvider.notifier)
           .resolveEffectiveServerVersionForAccount(account: account),

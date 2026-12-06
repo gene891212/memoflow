@@ -713,11 +713,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
       return;
     }
     var prunedCount = 0;
-    // Exclude missing-ARCHIVED cleanup from the pilot. In particular, an
-    // empty page cannot demonstrate that it came from this account.
-    if (completed &&
-        !(_pausesLocationWrites && state == 'ARCHIVED') &&
-        (!requireArchivedOwner || validHistoryPages)) {
+    if (completed && (!requireArchivedOwner || validHistoryPages)) {
       prunedCount = await _pruneMissingMemos(
         state: state,
         remoteUids: remoteUids,
@@ -753,7 +749,11 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     required bool validHistoryPages,
     required bool allowPrivateVisibilityPrune,
   }) async {
-    if (_isDisposed) return 0;
+    // The Android text pilot keeps local rows absent from either listing,
+    // including clean cache and rows with only reviewable sync history.
+    if (_isDisposed || isV031AndroidTextPilot(api.effectiveServerVersion)) {
+      return 0;
+    }
     final locals = await db.listMemoUidSyncStates(state: state);
     if (_isDisposed) return 0;
     if (_usesV031QueuedWriteProtection) {

@@ -35,7 +35,7 @@ class _MemoVersionPreviewScreenState
   int _charCount(String text) => text.trim().runes.length;
 
   Future<void> _restore() async {
-    if (_restoring) return;
+    if (_restoring || ref.read(memoTimelineRestorePausedProvider)) return;
     final confirmed =
         await showDialog<bool>(
           context: context,
@@ -77,6 +77,7 @@ class _MemoVersionPreviewScreenState
 
   @override
   Widget build(BuildContext context) {
+    final readOnly = ref.watch(memoTimelineRestorePausedProvider);
     final content = _versionContent();
     final formatter = DateFormat('yyyy/M/d HH:mm');
     final title = formatter.format(widget.version.snapshotTime);
@@ -90,19 +91,32 @@ class _MemoVersionPreviewScreenState
         ),
         title: Text(title),
         actions: [
-          TextButton(
-            onPressed: _restoring ? null : _restore,
-            child: _restoring
-                ? const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(context.t.strings.legacy.msg_restore),
-          ),
+          if (!readOnly)
+            TextButton(
+              onPressed: _restoring ? null : _restore,
+              child: _restoring
+                  ? const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(context.t.strings.legacy.msg_restore),
+            ),
         ],
       ),
       body: Column(
         children: [
+          if (readOnly)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                prefersTraditionalFor(context.appLanguage)
+                    ? '此試用版的歷史版本僅供查看，無法還原。'
+                    : context.tr(
+                        zh: '此试用版的历史版本仅供查看，无法还原。',
+                        en: 'History is read-only in this trial. Versions cannot be restored.',
+                      ),
+              ),
+            ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),

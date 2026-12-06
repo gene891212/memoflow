@@ -16,6 +16,7 @@ import 'package:memos_flutter_app/data/models/local_memo.dart';
 import 'package:memos_flutter_app/data/models/memo_location.dart';
 import 'package:memos_flutter_app/data/repositories/image_bed_settings_repository.dart';
 import 'package:memos_flutter_app/state/memos/memo_mutation_service.dart';
+import 'package:memos_flutter_app/state/memos/memo_delete_service.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/system/database_provider.dart';
 
@@ -319,6 +320,81 @@ void main() {
       );
     },
   );
+
+  for (final (platform, version, retain) in [
+    (TargetPlatform.android, MemoApiVersion.v031, true),
+    (TargetPlatform.windows, MemoApiVersion.v031, false),
+    (TargetPlatform.android, MemoApiVersion.v030, false),
+  ]) {
+    for (final state in ['NORMAL', 'ARCHIVED']) {
+      test('missing cache policy: $platform $version $state', () async {
+        debugDefaultTargetPlatformOverride = platform;
+        final f = await _Fixture.start(version: version);
+        for (final uid in ['clean', 'history', 'present']) {
+          f.addRemote(uid, '$uid body');
+          f.remote[uid]!['state'] = state;
+          f.remote[uid]!['visibility'] = 'PUBLIC';
+        }
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        final clean = await f.db.getMemoByUid('clean');
+        final history = await f.db.getMemoByUid('history');
+        expect(clean?['state'], state);
+        expect(history?['state'], state);
+        final id = await f.db.enqueueOutbox(
+          type: 'update_memo',
+          payload: {'uid': 'history', 'content': 'recoverable old body'},
+        );
+        await f.db.markOutboxQuarantined(
+          id,
+          error: 'fixture history',
+          failureCode: 'superseded_memo_body',
+          failureKind: 'superseded_review_only',
+        );
+        final queue = await f.db.listOutboxByMemoUid('history');
+        expect(await f.db.listPendingOutboxMemoUids(), contains('history'));
+        expect(
+          await f.db.listPendingOutboxMemoUids(includeReviewOnly: false),
+          isNot(contains('history')),
+        );
+        f.remote.remove('clean');
+        f.remote.remove('history');
+        f.remote['present']!['content'] = 'fresh body';
+        expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+        expect((await f.db.getMemoByUid('present'))?['content'], 'fresh body');
+        expect(await f.db.listOutboxByMemoUid('history'), queue);
+        expect(
+          {
+            'clean': await f.db.getMemoByUid('clean'),
+            'history': await f.db.getMemoByUid('history'),
+          },
+          {
+            'clean': retain ? clean : null,
+            'history': retain || version == MemoApiVersion.v030
+                ? history
+                : null,
+          },
+        );
+        if (retain) expect(f.absenceReads, isEmpty);
+      });
+    }
+  }
+
+  test(
+    'explicit delete still removes a pilot memo locally and remotely',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start();
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      final memo = LocalMemo.fromDb((await f.db.getMemoByUid('note'))!);
+      await f.container.read(memoDeleteServiceProvider).deleteMemo(memo);
+      expect(await f.db.getMemoByUid('note'), isNull);
+      expect((await f.db.listRecycleBinItems()).single['memo_uid'], 'note');
+      expect(f.remote['note'], isNotNull);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.remote['note'], isNull);
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+    },
+  );
 }
 
 class _Fixture {
@@ -329,6 +405,7 @@ class _Fixture {
   final MemoApiVersion version;
   final remote = <String, Map<String, Object?>>{};
   final writes = <({String mask, Map<String, dynamic> body})>[];
+  final absenceReads = <String>[];
   late AppDatabase db;
   late ProviderContainer container;
   late RemoteSyncController controller;
@@ -485,12 +562,21 @@ class _Fixture {
         final archived =
             query['state'] == 'ARCHIVED' ||
             (query['filter']?.contains('ARCHIVED') ?? false);
-        body = {'memos': archived ? [] : remote.values.toList()};
+        body = {
+          'memos': remote.values
+              .where((memo) => (memo['state'] == 'ARCHIVED') == archived)
+              .toList(),
+        };
       }
+    } else if (path == '/api/v1/auth/me') {
+      body = {
+        'user': {'name': 'users/1'},
+      };
     } else if (path.startsWith('/api/v1/memos/')) {
       final uid = request.uri.pathSegments.last;
       final memo = remote[uid];
       if (memo == null) {
+        if (request.method == 'GET') absenceReads.add(uid);
         status = 404;
         body = {'code': 5, 'message': 'memo not found', 'details': []};
       } else if (request.method == 'DELETE') {

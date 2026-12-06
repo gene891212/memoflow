@@ -1,10 +1,19 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../application/sync/sync_error.dart';
+import '../../data/api/memo_api_version.dart';
 import '../../data/db/app_database.dart';
 import '../../data/models/local_memo.dart';
 
 const int remoteMemoMaxCharsDefault = 8192;
+
+bool get isNativeAndroidMemoClient =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+bool isV031AndroidTextPilot(String? serverVersion) =>
+    isNativeAndroidMemoClient &&
+    serverVersion == MemoApiVersion.v031.versionString;
 
 /// Queued text may only be sent to the known audience saved in that task.
 /// Metadata-only tasks may omit an audience, but cannot target Space memos.

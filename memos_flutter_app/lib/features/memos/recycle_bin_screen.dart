@@ -109,6 +109,7 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
   @override
   Widget build(BuildContext context) {
     final service = ref.read(memoTimelineServiceProvider);
+    final restorePaused = ref.watch(memoTimelineRestorePausedProvider);
     final asyncItems = ref.watch(recycleBinItemsProvider);
     final formatter = DateFormat('yyyy-MM-dd HH:mm');
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -225,7 +226,7 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
       }
     }
 
-    final pageBody = asyncItems.when(
+    final itemsBody = asyncItems.when(
       data: (items) {
         if (items.isEmpty) {
           return Center(
@@ -256,17 +257,19 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
               subtitle: Text('$deletedLabel  |  $expireLabel'),
               trailing: PopupMenuButton<String>(
                 onSelected: (value) {
-                  if (value == 'restore') {
+                  if (value == 'restore' &&
+                      !ref.read(memoTimelineRestorePausedProvider)) {
                     unawaited(handleRestore(item));
                   } else if (value == 'delete') {
                     unawaited(handleDelete(item));
                   }
                 },
                 itemBuilder: (context) => [
-                  PopupMenuItem<String>(
-                    value: 'restore',
-                    child: Text(context.t.strings.legacy.msg_restore),
-                  ),
+                  if (!restorePaused)
+                    PopupMenuItem<String>(
+                      value: 'restore',
+                      child: Text(context.t.strings.legacy.msg_restore),
+                    ),
                   PopupMenuItem<String>(
                     value: 'delete',
                     child: Text(context.t.strings.legacy.msg_delete),
@@ -282,6 +285,24 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
         child: Text(context.t.strings.legacy.msg_failed_load_4(e: error)),
       ),
     );
+    final pageBody = restorePaused
+        ? Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  prefersTraditionalFor(context.appLanguage)
+                      ? '此試用版無法從回收桶還原筆記或附件。'
+                      : context.tr(
+                          zh: '此试用版无法从回收站还原笔记或附件。',
+                          en: 'Notes and attachments in the recycle bin cannot be restored in this trial.',
+                        ),
+                ),
+              ),
+              Expanded(child: itemsBody),
+            ],
+          )
+        : itemsBody;
 
     return PopScope(
       canPop: useEmbeddedBottomNav,

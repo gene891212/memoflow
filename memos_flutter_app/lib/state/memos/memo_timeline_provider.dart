@@ -52,6 +52,18 @@ final memoTimelineServiceProvider = Provider<MemoTimelineService>((ref) {
   );
 });
 
+// This is a local write, so use the workspace's discovered version even if
+// remote routing is temporarily blocked. A manual override cannot select v0.31
+// without that discovered version. Local libraries have no current account.
+bool _isMemoTimelineRestorePaused(Account? account) =>
+    isV031AndroidTextPilot(account?.instanceProfile.version.trim());
+
+final memoTimelineRestorePausedProvider = Provider<bool>((ref) {
+  return _isMemoTimelineRestorePaused(
+    ref.watch(appSessionProvider.select((s) => s.valueOrNull?.currentAccount)),
+  );
+});
+
 final memoVersionsProvider = StreamProvider.family<List<MemoVersion>, String>((
   ref,
   memoUid,
@@ -198,7 +210,16 @@ class MemoTimelineService {
     }
   }
 
+  void _ensureTimelineRestoreAvailable() {
+    if (_isMemoTimelineRestorePaused(account)) {
+      throw UnsupportedError(
+        'Restoring saved snapshots is unavailable in the Android text trial.',
+      );
+    }
+  }
+
   Future<void> restoreMemoVersion(MemoVersion version) async {
+    _ensureTimelineRestoreAvailable();
     final memoUid = version.memoUid.trim();
     if (memoUid.isEmpty) {
       throw const FormatException('version memo uid missing');
@@ -370,6 +391,7 @@ class MemoTimelineService {
   }
 
   Future<void> restoreRecycleBinItem(RecycleBinItem item) async {
+    _ensureTimelineRestoreAvailable();
     if (item.type == RecycleBinItemType.memo) {
       await _restoreMemoFromRecycleItem(item);
     } else {
