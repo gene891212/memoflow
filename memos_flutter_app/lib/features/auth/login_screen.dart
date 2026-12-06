@@ -31,9 +31,13 @@ class _LoginCommitPopEntry extends PopEntry<Object?> {
 }
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.initialError});
+  const LoginScreen({super.key, this.initialError}) : _embeddedInHome = false;
+
+  const LoginScreen.embeddedInHome({super.key, this.initialError})
+    : _embeddedInHome = true;
 
   final String? initialError;
+  final bool _embeddedInHome;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -620,7 +624,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  void _navigateAfterLogin() {
+  void _navigateAfterLogin(LoginApiVersion version) {
+    // The home route observes the committed session and renders the workspace
+    // itself. Pushing another '/' while it is mounted reuses its GlobalKey.
+    if (widget._embeddedInHome && version.isCalendarTextPilot) return;
     if (Navigator.of(context).canPop()) {
       context.safePop();
     } else {
@@ -821,7 +828,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!_isLoginOpActive(opId)) return;
     }
     if (resolved.isV025) _requestHomeLoadingOverlayForNextEntry();
-    _navigateAfterLogin();
+    _navigateAfterLogin(resolved);
   }
 
   Widget _buildField({
