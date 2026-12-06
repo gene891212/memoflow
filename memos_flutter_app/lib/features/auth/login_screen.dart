@@ -28,6 +28,14 @@ import 'login_server_url_input.dart';
 enum _LoginMode { token, password }
 
 class _LoginCommitPopEntry extends PopEntry<Object?> {
+  _LoginCommitPopEntry(this._onRoutePop);
+
+  final void Function(bool) _onRoutePop;
+
+  @override
+  void onPopInvokedWithResult(bool didPop, Object? result) =>
+      _onRoutePop(didPop);
+
   @override
   final ValueNotifier<bool> canPopNotifier = ValueNotifier(true);
 }
@@ -77,14 +85,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   var _submitting = false;
   var _activeLoginOpId = 0;
   Completer<bool>? _savingFrame;
-  final _commitPopEntry = _LoginCommitPopEntry();
+  late final _commitPopEntry = _LoginCommitPopEntry(_onRoutePop);
   ModalRoute<Object?>? _commitRoute;
-  bool get _isCommitting => !_commitPopEntry.canPopNotifier.value;
+  var _isCommitting = false;
+  var _cancelOnRootBack = false;
+
+  void _updatePopEntry() {
+    _commitPopEntry.canPopNotifier.value = !_isCommitting && !_cancelOnRootBack;
+  }
 
   void _setCommitting(bool committing) {
     // Update the route immediately, without waiting for a rebuild before
     // rejecting system Back; storage starts in the same synchronous turn.
-    setState(() => _commitPopEntry.canPopNotifier.value = !committing);
+    setState(() {
+      _isCommitting = committing;
+      _updatePopEntry();
+    });
+  }
+
+  void _onRoutePop(bool didPop) {
+    if (didPop ||
+        _isCommitting ||
+        !_cancelOnRootBack ||
+        _commitRoute?.isCurrent != true) {
+      return;
+    }
+    _activeLoginOpId++;
+    _cancelOnRootBack = false;
+    _updatePopEntry();
+    _clearSavingAccount();
+    // The root route has nothing to pop. Keep the normal Android exit, but
+    // invalidate the attempt before resuming its asynchronous validation.
+    unawaited(SystemNavigator.pop());
   }
 
   Future<bool> _showSavingAccount() {
@@ -503,10 +535,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!mounted || _submitting || _isCommitting) return;
     _submitting = true;
     final opId = _beginLoginOp();
+    if (widget._embeddedInHome &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        _loginMode == _LoginMode.password &&
+        _selectedServerVersion == _automaticVersion &&
+        _commitRoute?.isCurrent == true &&
+        _commitRoute?.popDisposition == RoutePopDisposition.bubble) {
+      // A bubbling root Back does not notify PopEntry. Ask Flutter to handle
+      // Back during this attempt even before Auto has resolved the version.
+      _cancelOnRootBack = true;
+      _updatePopEntry();
+    }
     try {
       await _submitLogin(opId);
     } finally {
       _submitting = false;
+      _cancelOnRootBack = false;
+      if (mounted) _updatePopEntry();
     }
   }
 

@@ -1011,6 +1011,15 @@ mixin _MemosApiAuth on _MemosApiBase {
     final settingName = '$userName/settings/$settingKey';
     final response = await _dio.get(_restPath(settingName));
     final body = _expectJsonMap(response.data);
+    if (_usesCalendarRest) {
+      // The pinned REST route returns a top-level UserSetting, including a
+      // GENERAL object even when the user has never saved their settings.
+      final general = body['generalSetting'];
+      if (body['name'] != settingName || general is! Map<String, dynamic>) {
+        throw const FormatException('Invalid GENERAL user setting response.');
+      }
+      return UserGeneralSetting.fromJson(general);
+    }
     final payload = body['setting'];
     final json = payload is Map ? payload.cast<String, dynamic>() : body;
     final setting = UserSetting.fromJson(json);

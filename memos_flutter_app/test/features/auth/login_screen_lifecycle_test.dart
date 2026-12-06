@@ -1,22 +1,47 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
+import 'package:memos_flutter_app/application/legal/legal_consent_policy.dart';
+import 'package:memos_flutter_app/core/storage_read.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
+import 'package:memos_flutter_app/data/models/app_preferences.dart';
+import 'package:memos_flutter_app/data/models/device_preferences.dart';
 import 'package:memos_flutter_app/data/models/instance_profile.dart';
 import 'package:memos_flutter_app/data/models/user.dart';
 import 'package:memos_flutter_app/data/repositories/accounts_repository.dart';
 import 'package:memos_flutter_app/features/auth/login_screen.dart';
+import 'package:memos_flutter_app/features/home/main_home_page.dart';
 import 'package:memos_flutter_app/i18n/strings.g.dart';
 import 'package:memos_flutter_app/platform/widgets/platform_primary_action.dart';
 import 'package:memos_flutter_app/state/memos/login_provider.dart';
+import 'package:memos_flutter_app/state/settings/device_preferences_provider.dart';
+import 'package:memos_flutter_app/state/settings/preferences_migration_service.dart';
+import 'package:memos_flutter_app/state/system/local_library_provider.dart';
 import 'package:memos_flutter_app/state/system/login_draft_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
+
+class _RootLoginPreferences extends DevicePreferencesRepository {
+  _RootLoginPreferences(this._stored)
+    : super(PreferencesMigrationService(const FlutterSecureStorage()));
+
+  DevicePreferences _stored;
+
+  @override
+  Future<StorageReadResult<DevicePreferences>> readWithStatus() async =>
+      StorageReadResult.success(_stored);
+
+  @override
+  Future<void> write(DevicePreferences prefs) async => _stored = prefs;
+}
 
 class _RecordingNavigatorObserver extends NavigatorObserver {
   int pushCount = 0;
@@ -562,6 +587,161 @@ void main() {
 
   final backButton = find.widgetWithIcon(IconButton, Icons.arrow_back_ios_new);
   final savingText = find.text('Saving your account…');
+  for (final holdValidation in [true, false]) {
+    final phase = holdValidation ? 'during validation' : 'before saving frame';
+    testWidgets(
+      '26.10.0 root Auto system Back $phase cancels only that attempt',
+      (tester) async {
+        prepareViewport(tester);
+        PackageInfo.setMockInitialValues(
+          appName: 'MemoFlow',
+          packageName: 'test.memoflow',
+          version: MemoFlowLegalConsentPolicy.requiredSinceAppVersion,
+          buildNumber: '1',
+          buildSignature: '',
+        );
+        FlutterSecureStorage.setMockInitialValues({});
+        final prefs = _RootLoginPreferences(
+          DevicePreferences.defaultsForLanguage(AppLanguage.en).copyWith(
+            onboardingMode: AppOnboardingMode.server,
+            lastSeenAppVersion:
+                MemoFlowLegalConsentPolicy.requiredSinceAppVersion,
+          ),
+        );
+        final validation = holdValidation ? Completer<void>() : null;
+        final write = Completer<void>();
+        final session = _TestSessionController(
+          detectedVersion: '26.10.0',
+          passwordCompleter: validation,
+          accountWriteCompleter: write,
+        );
+        var platformExits = 0;
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (
+          call,
+        ) async {
+          if (call.method == 'SystemNavigator.pop') platformExits++;
+          return null;
+        });
+        addTearDown(
+          () =>
+              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+        );
+        LocaleSettings.setLocale(AppLocale.en);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appSessionProvider.overrideWith((ref) => session),
+              currentLocalLibraryProvider.overrideWith((ref) => null),
+              devicePreferencesRepositoryProvider.overrideWithValue(prefs),
+            ],
+            child: TranslationProvider(
+              child: MaterialApp(
+                locale: AppLocale.en.flutterLocale,
+                supportedLocales: AppLocaleUtils.supportedLocales,
+                localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                home: const MainHomePage(),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+        final login = tester.element(find.byType(LoginScreen));
+        final container = ProviderScope.containerOf(login, listen: false);
+        final route = ModalRoute.of(login)!;
+        expect(
+          route,
+          same(ModalRoute.of(tester.element(find.byType(MainHomePage)))),
+        );
+        expect(route.isFirst && route.isCurrent, isTrue);
+        expect(route.settings.name, '/');
+        expect(Navigator.of(login).canPop(), isFalse);
+        expect(find.text(login.t.strings.common.auto), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        expect(platformExits, 1, reason: 'ordinary root Back still exits');
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'example.invalid');
+        await tester.enterText(fields.at(1), 'first-synthetic-user');
+        await tester.enterText(fields.at(2), 'synthetic-value');
+        final connect = connectButtonFinder(login);
+        final submit = tester
+            .widget<PlatformPrimaryAction>(
+              find.ancestor(
+                of: connect,
+                matching: find.byType(PlatformPrimaryAction),
+              ),
+            )
+            .onPressed!;
+        submit();
+        submit(); // Same painted callback cannot replace the first attempt.
+        await tester.idle();
+        expect(session.addPasswordCalls, 1);
+        expect(session.lastPasswordVersionOverride, isNull);
+        expect(session.firstPasswordAttemptIsActive!(), isTrue);
+        expect(savingText, findsNothing);
+        expect(session.accountWriteStarts, 0);
+        await tester.binding.handlePopRoute();
+        expect(
+          platformExits,
+          2,
+          reason: 'cancelling does not swallow root exit',
+        );
+        validation?.complete();
+        await tester.pump();
+        expect(
+          route.isCurrent,
+          isTrue,
+          reason: 'device exit is stubbed, not a route pop',
+        );
+        expect(
+          session.accountWriteStarts,
+          0,
+          reason: 'root Back before presentation never starts a write',
+        );
+        expect(session.firstPasswordAttemptIsActive!(), isFalse);
+        expect(savingText, findsNothing);
+        expect(
+          container.read(appSessionProvider).requireValue.accounts,
+          isEmpty,
+        );
+
+        await tester.enterText(fields.at(1), 'second-synthetic-user');
+        await tester.tap(connect);
+        await tester.idle();
+        expect(session.addPasswordCalls, 2);
+        expect(session.accountWriteStarts, 0);
+        await tester.pump();
+        expect(savingText.hitTestable(), findsOneWidget);
+        expect(session.accountWriteStarts, 1);
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        expect(
+          platformExits,
+          2,
+          reason: 'write already started, so Back is blocked',
+        );
+        expect(savingText.hitTestable(), findsOneWidget);
+        expect(
+          container.read(appSessionProvider).requireValue.accounts,
+          isEmpty,
+        );
+        write.complete();
+        await tester.idle();
+        final committed = container.read(appSessionProvider).requireValue;
+        expect(committed.accounts, hasLength(1));
+        expect(
+          committed.currentAccount?.user.username,
+          'second-synthetic-user',
+        );
+        // First-card navigation after successful login is covered by the app fixture.
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+  }
+
   for (final toolbarBack in [true, false]) {
     final backPath = toolbarBack ? 'toolbar Back' : 'system Back';
     testWidgets(
