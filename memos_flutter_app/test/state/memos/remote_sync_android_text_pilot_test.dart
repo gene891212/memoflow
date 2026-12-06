@@ -10,17 +10,29 @@ import 'package:memos_flutter_app/application/sync/sync_types.dart';
 import 'package:memos_flutter_app/data/api/memo_api_facade.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/db/app_database.dart';
+import 'package:memos_flutter_app/data/db/database_registry.dart';
+import 'package:memos_flutter_app/data/db/db_write_protocol.dart';
+import 'package:memos_flutter_app/data/db/desktop_db_write_gateway.dart';
+import 'package:memos_flutter_app/data/db/serialized_workspace_write_runner.dart';
+import 'package:memos_flutter_app/data/db/workspace_write_host.dart';
 import 'package:memos_flutter_app/data/logs/sync_queue_progress_tracker.dart';
 import 'package:memos_flutter_app/data/logs/sync_status_tracker.dart';
+import 'package:memos_flutter_app/data/models/account.dart';
+import 'package:memos_flutter_app/data/models/instance_profile.dart';
 import 'package:memos_flutter_app/data/models/local_memo.dart';
 import 'package:memos_flutter_app/data/models/memo_location.dart';
+import 'package:memos_flutter_app/data/models/user.dart';
+import 'package:memos_flutter_app/data/repositories/accounts_repository.dart';
 import 'package:memos_flutter_app/data/repositories/image_bed_settings_repository.dart';
 import 'package:memos_flutter_app/state/memos/memo_mutation_service.dart';
 import 'package:memos_flutter_app/state/memos/memo_delete_service.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
+import 'package:memos_flutter_app/state/memos/note_input_providers.dart';
 import 'package:memos_flutter_app/state/system/database_provider.dart';
+import 'package:memos_flutter_app/state/system/session_provider.dart';
 import 'package:memos_flutter_app/state/memos/sync_queue_controller.dart';
 import 'package:memos_flutter_app/state/memos/memo_timeline_provider.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../../test_support.dart';
 
@@ -33,6 +45,131 @@ void main() {
   setUpAll(() async => support = await initializeTestSupport());
   tearDownAll(() async => support.dispose());
   tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+  for (final useWriter in [true, false]) {
+    test(
+      '26.10.0 normal editor commits one private create (proxy: $useWriter)',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        final f = await _Fixture.start(
+          version: MemoApiVersion.v2610,
+          useWorkspaceProviders: useWriter,
+        );
+        const uid = 'editor-private';
+        const content = '#work\n\nSynthetic editor text';
+        expect(await f.db.getMemoByUid(uid), isNull);
+        expect(await f.db.listOutboxByMemoUid(uid), isEmpty);
+        expect((await f.submitEditor(uid, content)).memoUid, uid);
+        if (useWriter) {
+          final envelope = f.writer!.commands.single;
+          expect(envelope.commandType, appDatabaseWriteCommandType);
+          expect(envelope.operation, 'insertNewPrivateTextAndQueue');
+          expect(envelope.workspaceKey, f.workspaceKey);
+          expect(envelope.dbName, f.db.dbName);
+        }
+        final local = (await f.db.getMemoByUid(uid))!;
+        expect(local['content'], content);
+        expect(local['visibility'], 'PRIVATE');
+        expect(local['sync_state'], 1);
+        expect(local['tags'], 'work');
+        final task = (await f.db.listOutboxByMemoUid(uid)).single;
+        expect(task['type'], 'create_memo');
+        expect(task['state'], AppDatabase.outboxStatePending);
+        expect(jsonDecode(task['payload'] as String), {
+          'uid': uid,
+          'content': content,
+          'visibility': 'PRIVATE',
+          'pinned': false,
+          'has_attachments': false,
+          'create_time': local['create_time'],
+          'display_time': local['create_time'],
+          'calendar_private_create': true,
+        });
+        expect(f.writes, isEmpty);
+        await f.restart();
+        expect((await f.db.listOutboxByMemoUid(uid)).single, task);
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(f.remote[uid], containsPair('content', content));
+        expect(f.remote[uid], containsPair('visibility', 'PRIVATE'));
+        expect(await f.db.listOutboxByMemoUid(uid), isEmpty);
+        expect((await f.db.getMemoByUid(uid))!['sync_state'], 0);
+        await expectLater(f.edit(uid, 'not allowed'), throwsStateError);
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(f.writes, hasLength(1));
+        expect(f.routes.where((r) => r == 'POST /api/memos'), hasLength(1));
+        expect((await f.db.getMemoByUid(uid))!['content'], content);
+      },
+    );
+  }
+
+  test(
+    '26.10.0 normal editor rolls back when enqueue fails in the writer',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start(
+        version: MemoApiVersion.v2610,
+        useWorkspaceProviders: true,
+      );
+      const uid = 'editor-rollback';
+      const content = 'Synthetic editor text for rollback #work';
+      // Fail only after the new memo is visible inside the enqueue transaction.
+      await (await f.db.db).execute('''
+      CREATE TRIGGER fail_editor_enqueue BEFORE INSERT ON outbox
+      WHEN NEW.type = 'create_memo' AND EXISTS (
+        SELECT 1 FROM memos WHERE uid = 'editor-rollback'
+      )
+      BEGIN SELECT RAISE(ABORT, 'fixture enqueue failure'); END
+    ''');
+      await expectLater(
+        f.submitEditor(uid, content),
+        throwsA(
+          isA<DatabaseException>().having(
+            (error) => error.toString(),
+            'reason',
+            contains('fixture enqueue failure'),
+          ),
+        ),
+      );
+      await f.restart();
+      expect(await f.db.getMemoByUid(uid), isNull);
+      expect(await f.db.listOutboxByMemoUid(uid), isEmpty);
+      expect(await f.db.countOutboxPending(), 0);
+      expect(f.writes, isEmpty);
+      await (await f.db.db).execute('DROP TRIGGER fail_editor_enqueue');
+      await f.submitEditor(uid, content);
+      expect((await f.db.getMemoByUid(uid))!['content'], content);
+      expect(await f.db.listOutboxByMemoUid(uid), hasLength(1));
+    },
+  );
+
+  test(
+    '26.10.0 normal editor retains an unconfirmed create on writer restart',
+    () async => _expectUnconfirmedCreateOnRestart(useWriter: true),
+  );
+
+  test(
+    '0.31.0 normal editor still queues legacy create and edit with the writer',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start(useWorkspaceProviders: true);
+      const uid = 'legacy-editor';
+      const content = 'Synthetic legacy editor text';
+      await f.submitEditor(uid, content);
+      expect((await f.db.getMemoByUid(uid))!['content'], content);
+      final task = (await f.db.listOutboxByMemoUid(uid)).single;
+      expect(task['type'], 'create_memo');
+      expect(
+        jsonDecode(task['payload'] as String),
+        isNot(contains('calendar_private_create')),
+      );
+      await f.edit(uid, 'normal legacy edit');
+      expect((await f.db.getMemoByUid(uid))!['content'], 'normal legacy edit');
+      expect(
+        (await f.db.listOutboxByMemoUid(uid)).map((task) => task['type']),
+        containsAll(['create_memo', 'update_memo']),
+      );
+    },
+  );
 
   test(
     'Android 26.10.0 rejects editing a pulled memo before local write',
@@ -186,32 +323,7 @@ void main() {
 
   test(
     '26.10.0 cold recovery does not send a create already dispatched',
-    () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      final f = await _Fixture.start(version: MemoApiVersion.v2610);
-      final original = await f.createPrivateText();
-      late Map<String, dynamic> atDispatch;
-      f.createAck = (ack) async {
-        atDispatch = (await f.db.listOutboxByMemoUid('pending-create')).single;
-        ack.clear(); // No usable ACK reached the client.
-      };
-      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-      // Restore only the outbox state captured during POST, before the response
-      // handler ran. Reopen the SQLite workspace as on cold recovery.
-      await (await f.db.db).update(
-        'outbox',
-        atDispatch,
-        where: 'id = ?',
-        whereArgs: [original['id']],
-      );
-      await f.db.updateMemoSyncState('pending-create', syncState: 1);
-      await f.restart();
-      f.createAck = null;
-      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-      expect(f.routes.where((r) => r == 'POST /api/memos'), hasLength(1));
-      expect(atDispatch['attempts'], greaterThan(0));
-      await f.expectPrivateTextPending(original);
-    },
+    () async => _expectUnconfirmedCreateOnRestart(useWriter: false),
   );
 
   test(
@@ -674,12 +786,84 @@ void main() {
   );
 }
 
+Future<void> _expectUnconfirmedCreateOnRestart({
+  required bool useWriter,
+}) async {
+  debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  final f = await _Fixture.start(
+    version: MemoApiVersion.v2610,
+    useWorkspaceProviders: useWriter,
+  );
+  const uid = 'pending-create';
+  if (useWriter) await f.submitEditor(uid, 'local draft');
+  final original = useWriter
+      ? (await f.db.listOutboxByMemoUid(uid)).single
+      : await f.createPrivateText();
+  late Map<String, dynamic> atDispatch;
+  f.createAck = (ack) async {
+    atDispatch = (await f.db.listOutboxByMemoUid(uid)).single;
+    ack.clear(); // No usable ACK reached the client.
+  };
+  expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+  await f.expectPrivateTextPending(original);
+  // Restore the durable state captured during POST before the rejected ACK.
+  // Reopen the same SQLite workspace as on cold recovery.
+  await (await f.db.db).update(
+    'outbox',
+    atDispatch,
+    where: 'id = ?',
+    whereArgs: [original['id']],
+  );
+  await f.db.updateMemoSyncState(uid, syncState: 1);
+  await f.restart();
+  f.createAck = null;
+  expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+  expect(f.routes.where((r) => r == 'POST /api/memos'), hasLength(1));
+  expect(f.writes, hasLength(1));
+  expect(atDispatch['attempts'], greaterThan(0));
+  await f.expectPrivateTextPending(original);
+}
+
+class _RecordingWriteHost extends SerializingWorkspaceWriteHost {
+  _RecordingWriteHost()
+    : super(
+        runner: SerializedWorkspaceWriteRunner(),
+        broadcaster: const DesktopDbChangeBroadcaster(),
+      );
+
+  final commands = <DbWriteEnvelope>[];
+
+  @override
+  Future<T> execute<T>({
+    required DbWriteEnvelope envelope,
+    required Future<Object?> Function() localExecute,
+    required T Function(Object? raw) decode,
+  }) {
+    commands.add(envelope);
+    return super.execute(
+      envelope: envelope,
+      localExecute: localExecute,
+      decode: decode,
+    );
+  }
+}
+
 class _Fixture {
-  _Fixture(this.server, this.name, this.version);
+  _Fixture(
+    this.server,
+    this.workspaceKey,
+    this.version,
+    this.useWorkspaceProviders,
+  );
 
   final HttpServer server;
-  final String name;
+  final String workspaceKey;
   final MemoApiVersion version;
+  final bool useWorkspaceProviders;
+  String get name => useWorkspaceProviders
+      ? databaseNameForAccountKey(workspaceKey)
+      : workspaceKey;
+  Uri get baseUrl => Uri.parse('http://127.0.0.1:${server.port}');
   final remote = <String, Map<String, Object?>>{};
   final writes = <({String mask, Map<String, dynamic> body})>[];
   final absenceReads = <String>[];
@@ -690,32 +874,95 @@ class _Fixture {
   late AppDatabase db;
   late ProviderContainer container;
   late RemoteSyncController controller;
+  _RecordingWriteHost? writer;
 
   static Future<_Fixture> start({
     MemoApiVersion version = MemoApiVersion.v031,
+    bool useWorkspaceProviders = false,
   }) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final f = _Fixture(server, uniqueDbName('v031_android_text'), version);
+    final f = _Fixture(
+      server,
+      uniqueDbName('v031_android_text'),
+      version,
+      useWorkspaceProviders,
+    );
     f.addRemote('note', 'seed body');
     f.addRemote('control', 'before pull');
     server.listen(f.handle);
-    f.open();
+    if (useWorkspaceProviders) {
+      FlutterSecureStorage.setMockInitialValues({});
+      addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+      await AccountsRepository(const FlutterSecureStorage()).write(
+        AccountsState(
+          accounts: [
+            Account(
+              key: f.workspaceKey,
+              baseUrl: f.baseUrl,
+              personalAccessToken: 'fixture-only',
+              user: const User.empty(),
+              instanceProfile: InstanceProfile(
+                version: f.calendar ? '26.10.0' : '0.31.0',
+                mode: '',
+                instanceUrl: '',
+                owner: '',
+              ),
+            ),
+          ],
+          currentKey: f.workspaceKey,
+        ),
+      );
+    }
+    await f.open();
     addTearDown(() async {
       f.controller.dispose();
       f.container.dispose();
       await server.close(force: true);
-      await f.db.close();
+      await f.closeDatabase();
       await deleteTestDatabase(f.name);
     });
     return f;
   }
 
-  void open() {
-    db = AppDatabase(dbName: name);
+  Future<void> open() async {
+    if (useWorkspaceProviders) {
+      // Observe envelopes without replacing the production writer or gateway.
+      final host = writer = _RecordingWriteHost();
+      container = ProviderContainer(
+        overrides: [
+          secureStorageProvider.overrideWithValue(const FlutterSecureStorage()),
+          workspaceWriteHostProvider.overrideWithValue(host),
+        ],
+      );
+      await container
+          .read(appSessionProvider.notifier)
+          .setCurrentKey(workspaceKey);
+      expect(
+        container.read(appSessionProvider).requireValue.currentKey,
+        workspaceKey,
+      );
+      expect(container.read(calendarAndroidReadOnlyProvider), calendar);
+      expect(
+        container.read(desktopDbWriteGatewayProvider),
+        isA<LocalDesktopDbWriteGateway>(),
+      );
+      db = container.read(databaseProvider);
+      expect(db.dbName, name);
+    } else {
+      db = AppDatabase(dbName: name);
+      container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          calendarAndroidReadOnlyProvider.overrideWithValue(
+            calendar && defaultTargetPlatform == TargetPlatform.android,
+          ),
+        ],
+      );
+    }
     controller = RemoteSyncController(
       db: db,
       api: MemoApiFacade.authenticated(
-        baseUrl: Uri.parse('http://127.0.0.1:${server.port}'),
+        baseUrl: baseUrl,
         personalAccessToken: 'fixture-only',
         version: version,
       ),
@@ -728,22 +975,33 @@ class _Fixture {
       ),
       attachmentPreprocessor: _NoAttachmentWork(),
     );
-    container = ProviderContainer(
-      overrides: [
-        databaseProvider.overrideWithValue(db),
-        calendarAndroidReadOnlyProvider.overrideWithValue(
-          calendar && defaultTargetPlatform == TargetPlatform.android,
-        ),
-      ],
-    );
   }
+
+  Future<void> closeDatabase() =>
+      useWorkspaceProviders ? DatabaseRegistry.closeAll() : db.close();
 
   Future<void> restart() async {
     controller.dispose();
     container.dispose();
-    await db.close();
-    open();
+    await closeDatabase();
+    await open();
   }
+
+  Future<NoteInputSubmitResult> submitEditor(String uid, String content) =>
+      NoteInputSubmitCoordinator(
+        controller: container.read(noteInputControllerProvider),
+        uidFactory: () => uid,
+        now: () => DateTime.utc(2026, 11, 7),
+      ).submit(
+        NoteInputSubmitDraft(
+          content: content,
+          visibility: 'PRIVATE',
+          location: null,
+          relations: const [],
+          pendingAttachments: const [],
+          deferredInlineImageRequests: const [],
+        ),
+      );
 
   Future<void> editPayload(
     void Function(Map<String, dynamic>) edit, {

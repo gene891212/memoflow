@@ -420,6 +420,15 @@ class AppDatabase {
           ),
         );
         return null;
+      case 'insertNewPrivateTextAndQueue':
+        await _writeDao.insertNewPrivateTextAndQueue(
+          uid: payload['uid'] as String,
+          content: payload['content'] as String,
+          timeSec: _requiredInt(payload, 'timeSec'),
+          tags: List<String>.from(payload['tags'] as List),
+          payload: Map<String, dynamic>.from(payload['outboxPayload'] as Map),
+        );
+        return null;
       case 'updateMemoMetadata':
         await _runLocalWrite(
           () => updateMemoMetadata(
@@ -1399,8 +1408,20 @@ class AppDatabase {
     required List<String> tags,
     required Map<String, dynamic> payload,
   }) {
-    if (_writeProxyEnabled && _localWriteDepth == 0) {
-      throw StateError('New private text requires a local write transaction.');
+    // The command handler owns the whole transaction. Always enter through
+    // the writer when configured, even while another local write is active.
+    if (_writeProxyEnabled) {
+      return _dispatchWriteCommand<void>(
+        operation: 'insertNewPrivateTextAndQueue',
+        payload: <String, dynamic>{
+          'uid': uid,
+          'content': content,
+          'timeSec': timeSec,
+          'tags': tags,
+          'outboxPayload': payload,
+        },
+        decode: (_) {},
+      );
     }
     return _writeDao.insertNewPrivateTextAndQueue(
       uid: uid,
