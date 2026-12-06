@@ -553,6 +553,7 @@ WHERE id = ?
     required String acknowledgedContent,
     required bool? confirmedPinned,
     required bool wrotePin,
+    required bool locationAcknowledged,
   }) async {
     final rows = await executor.query(
       'outbox',
@@ -585,7 +586,9 @@ WHERE id = ?
       return false;
     }
 
-    var locationOrder = 0;
+    // A location in this row sets precedence, not proof of delivery. Also
+    // keep a malformed latest intent for review rather than replaying A.
+    var locationOrder = ack.payload.containsKey('location') ? ack.id : 0;
     for (final row in forMemo) {
       if (isReviewHistoryCode(row.code) ||
           !row.payload.containsKey('location') ||
@@ -598,6 +601,20 @@ WHERE id = ?
     }
     final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
     var superseded = false;
+    if (locationOrder == ack.id &&
+        !locationAcknowledged &&
+        !forMemo.any(
+          (row) => row.payload[recoveredLocationSourceKey] == ack.id,
+        )) {
+      await _retainUnconfirmedLocation(
+        executor,
+        memoUid,
+        ack.id,
+        ack.payload,
+        nowMs,
+      );
+      superseded = true;
+    }
     for (final row in forMemo) {
       final payload = row.payload;
       if (row.id >= acknowledgedId ||
@@ -612,23 +629,13 @@ WHERE id = ?
         pinSuperseded: wrotePin,
       );
       if (payload.containsKey('location') && row.id >= locationOrder) {
-        final visibility = payload['visibility'];
-        if (const {'PRIVATE', 'PROTECTED', 'PUBLIC'}.contains(visibility) &&
-            payload['visibility_changed'] != true &&
-            payload.containsKey(locationBeforeEditKey) &&
-            _hasValidLocation(payload['location']) &&
-            _hasValidLocation(payload[locationBeforeEditKey])) {
-          await insertItem(
+        if (_canRecoverLocation(payload)) {
+          await _retainUnconfirmedLocation(
             executor,
-            type: 'update_memo',
-            createdTimeMs: nowMs,
-            payload: {
-              'uid': memoUid,
-              recoveredLocationSourceKey: row.id,
-              'visibility': visibility,
-              'location': payload['location'],
-              locationBeforeEditKey: payload[locationBeforeEditKey],
-            },
+            memoUid,
+            row.id,
+            payload,
+            nowMs,
           );
         } else {
           needsReview = true;
@@ -648,6 +655,50 @@ WHERE id = ?
       superseded = true;
     }
     return superseded;
+  }
+
+  static bool _canRecoverLocation(Map<String, dynamic> payload) =>
+      const {
+        'PRIVATE',
+        'PROTECTED',
+        'PUBLIC',
+      }.contains(payload['visibility']) &&
+      payload['visibility_changed'] != true &&
+      payload.containsKey(locationBeforeEditKey) &&
+      _hasValidLocation(payload['location']) &&
+      _hasValidLocation(payload[locationBeforeEditKey]);
+
+  static Future<void> _retainUnconfirmedLocation(
+    DatabaseExecutor executor,
+    String memoUid,
+    int source,
+    Map<String, dynamic> payload,
+    int nowMs,
+  ) async {
+    final id = await insertItem(
+      executor,
+      type: 'update_memo',
+      createdTimeMs: nowMs,
+      payload: {
+        'uid': memoUid,
+        recoveredLocationSourceKey: source,
+        'visibility': payload['visibility'],
+        'location': payload['location'],
+        if (payload.containsKey(locationBeforeEditKey))
+          locationBeforeEditKey: payload[locationBeforeEditKey],
+      },
+    );
+    if (!_canRecoverLocation(payload)) {
+      await markQuarantined(
+        executor,
+        id,
+        error: 'The memo location could not be verified and needs review.',
+        failureCode: heldRecoveredLocation,
+        failureKind: 'remote_conflict',
+        quarantinedAtMs: nowMs,
+        incrementAttempts: false,
+      );
+    }
   }
 
   static bool _hasValidLocation(Object? raw) {

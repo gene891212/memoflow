@@ -647,6 +647,10 @@ class AppDatabase {
             acknowledgedContent: payload['acknowledgedContent'] as String,
             confirmedPinned: payload['confirmedPinned'] as bool?,
             wrotePin: _readBoolPayload(payload, 'wrotePin'),
+            locationAcknowledged: _readBoolPayload(
+              payload,
+              'locationAcknowledged',
+            ),
           ),
         );
         return null;
@@ -2159,6 +2163,7 @@ class AppDatabase {
     required String acknowledgedContent,
     required bool? confirmedPinned,
     required bool wrotePin,
+    required bool locationAcknowledged,
   }) async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
@@ -2169,6 +2174,7 @@ class AppDatabase {
           'acknowledgedContent': acknowledgedContent,
           'confirmedPinned': confirmedPinned,
           'wrotePin': wrotePin,
+          'locationAcknowledged': locationAcknowledged,
         },
         decode: (_) {},
       );
@@ -2180,6 +2186,7 @@ class AppDatabase {
       acknowledgedContent: acknowledgedContent,
       confirmedPinned: confirmedPinned,
       wrotePin: wrotePin,
+      locationAcknowledged: locationAcknowledged,
     );
   }
 

@@ -55,6 +55,41 @@ mixin _MemosApiMemos on _MemosApiBase {
     );
   }
 
+  /// Sync can request raw page evidence without changing general list decoding.
+  Future<(List<Memo> memos, String nextPageToken)> listMemoSyncPage({
+    required int pageSize,
+    String? pageToken,
+    required String state,
+    String? filter,
+    String? parent,
+    Duration? receiveTimeout,
+    void Function(bool)? onV031HistoryPrunePage,
+  }) async {
+    if (onV031HistoryPrunePage != null) {
+      await _ensureServerHints();
+      if (effectiveServerVersion == '0.31.0' && !_useLegacyMemos) {
+        return _listMemosModern(
+          pageSize: pageSize,
+          pageToken: pageToken,
+          state: state,
+          filter: filter,
+          parent: parent,
+          receiveTimeout: receiveTimeout,
+          onV031HistoryPrunePage: onV031HistoryPrunePage,
+        );
+      }
+      onV031HistoryPrunePage(false);
+    }
+    return listMemos(
+      pageSize: pageSize,
+      pageToken: pageToken,
+      state: state,
+      filter: filter,
+      parent: parent,
+      receiveTimeout: receiveTimeout,
+    );
+  }
+
   Future<({List<Memo> memos, String nextPageToken, bool usedLegacyAll})>
   listExploreMemos({
     int pageSize = 50,
@@ -181,6 +216,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     Duration? receiveTimeout,
     bool requireMemoObjects = false,
     bool filterIsServerCel = false,
+    void Function(bool)? onV031HistoryPrunePage,
   }) async {
     final normalizedPageToken = (pageToken ?? '').trim();
     final normalizedParent = (parent ?? '').trim();
@@ -221,6 +257,14 @@ mixin _MemosApiMemos on _MemosApiBase {
     );
     final body = _expectJsonMap(response.data);
     final list = body['memos'];
+    if (onV031HistoryPrunePage != null) {
+      onV031HistoryPrunePage(
+        effectiveServerVersion == '0.31.0' &&
+            response.statusCode == 200 &&
+            _isDirectJsonResponse(response) &&
+            _validV031HistoryListPage(body, state, pageSize),
+      );
+    }
     // The pinned v0.30.0 and v0.31.0 REST gateways emit empty repeated fields as [].
     if (requireMemoObjects &&
         (list is! List || list.any((item) => item is! Map))) {
@@ -240,6 +284,136 @@ mixin _MemosApiMemos on _MemosApiBase {
       'next_page_token',
     );
     return (memos, nextToken);
+  }
+
+  static final _v031MemoUid = RegExp(
+    r'^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,34}[a-zA-Z0-9])?$',
+  );
+  static final _v031UserName = RegExp(r'^users/[1-9][0-9]*$');
+
+  static bool _isDirectJsonResponse(Response<dynamic> response) =>
+      response.redirects.isEmpty &&
+      response.headers
+              .value('content-type')
+              ?.split(';')
+              .first
+              .trim()
+              .toLowerCase() ==
+          'application/json';
+
+  // Strict evidence only for dropping a row with review history. Keep the
+  // normal list decoder tolerant, including for previously supported tags.
+  static bool _validV031HistoryListPage(
+    Map<String, dynamic> body,
+    String? state,
+    int pageSize,
+  ) {
+    final list = body['memos'];
+    final token = body['nextPageToken'];
+    if (list is! List ||
+        list.length > pageSize ||
+        body.containsKey('next_page_token') ||
+        (body.containsKey('nextPageToken') && token is! String) ||
+        (token is String &&
+            token.isNotEmpty &&
+            (list.length != pageSize || token.contains(RegExp(r'\s'))))) {
+      return false;
+    }
+    for (final entry in list) {
+      if (entry is! Map<String, dynamic>) return false;
+      final name = entry['name'];
+      final creator = entry['creator'];
+      if (name is! String ||
+          !name.startsWith('memos/') ||
+          !_v031MemoUid.hasMatch(name.substring('memos/'.length)) ||
+          creator is! String ||
+          !_v031UserName.hasMatch(creator) ||
+          entry['state'] != state) {
+        return false;
+      }
+      for (final key in [
+        'content',
+        'snippet',
+        'parent',
+        'space',
+        'visibility',
+        'createTime',
+        'updateTime',
+      ]) {
+        if (entry.containsKey(key) && entry[key] is! String) return false;
+      }
+      if (entry.containsKey('pinned') && entry['pinned'] is! bool) return false;
+      for (final key in ['attachments', 'relations', 'reactions', 'tags']) {
+        if (!entry.containsKey(key)) continue;
+        final values = entry[key];
+        if (values is! List ||
+            values.any((v) => key == 'tags' ? v is! String : v is! Map)) {
+          return false;
+        }
+      }
+      try {
+        _decodeV031Location(entry);
+      } on FormatException {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Require the tagged auth envelope, not a name synthesized by User.fromJson.
+  Future<bool> verifyV031HistoryPruneAccount(String expectedName) async {
+    if (effectiveServerVersion != '0.31.0' ||
+        _useLegacyMemos ||
+        !_v031UserName.hasMatch(expectedName)) {
+      return false;
+    }
+    try {
+      final response = await _dio.get(
+        'api/v1/auth/me',
+        options: Options(followRedirects: false),
+      );
+      final data = response.data;
+      return response.statusCode == 200 &&
+          _isDirectJsonResponse(response) &&
+          data is Map &&
+          data['user'] is Map &&
+          data['user']['name'] == expectedName;
+    } on DioException {
+      return false;
+    }
+  }
+
+  /// The tagged GetMemo reports "memo not found"; grpc-gateway reports
+  /// unmatched routes as "Not Found". This is resource absence for this
+  /// account, not proof of physical deletion (the server can mask resources).
+  Future<bool> confirmsV031MemoMissingForHistoryPrune(String memoUid) async {
+    if (effectiveServerVersion != '0.31.0' ||
+        _useLegacyMemos ||
+        !_v031MemoUid.hasMatch(memoUid)) {
+      return false;
+    }
+    try {
+      await _dio.get(
+        'api/v1/memos/$memoUid',
+        options: Options(followRedirects: false),
+      );
+      return false;
+    } on DioException catch (error) {
+      final response = error.response;
+      if (response == null ||
+          response.statusCode != 404 ||
+          !_isDirectJsonResponse(response)) {
+        return false;
+      }
+      final body = response.data;
+      return body is Map &&
+          body.length == 3 &&
+          body['code'] is int &&
+          body['code'] == 5 &&
+          body['message'] == 'memo not found' &&
+          body['details'] is List &&
+          (body['details'] as List).isEmpty;
+    }
   }
 
   Future<(List<Memo> memos, String nextPageToken)> _listMemosAllLegacy({
@@ -326,9 +500,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     return (
       visibility: space is String && space.isNotEmpty ? 'SPACE' : visibility,
       pinned: pinned is bool ? pinned : null,
-      location: includeLocation
-          ? MemoLocation.decodeQueuedField(body['location'])
-          : null,
+      location: includeLocation ? _decodeV031Location(body) : null,
     );
   }
 
@@ -348,11 +520,27 @@ mixin _MemosApiMemos on _MemosApiBase {
     );
     final body = _expectJsonMap(response.data);
     if (body['name'] != 'memos/$memoUid' ||
-        !MemoLocation.sameValue(
-          MemoLocation.decodeQueuedField(body['location']),
-          location,
-        )) {
+        !_matchesV031LocationAck(body, location)) {
       throw const FormatException('Queued location was not acknowledged');
+    }
+  }
+
+  static MemoLocation? _decodeV031Location(Map<String, dynamic> body) {
+    // The tagged gateway omits an unset optional message, never emits null.
+    if (!body.containsKey('location')) return null;
+    final raw = body['location'];
+    if (raw is! Map) throw const FormatException('Invalid v0.31 location');
+    return MemoLocation.decodeQueuedField(raw);
+  }
+
+  static bool _matchesV031LocationAck(
+    Map<String, dynamic> body,
+    MemoLocation? expected,
+  ) {
+    try {
+      return MemoLocation.sameValue(_decodeV031Location(body), expected);
+    } on FormatException {
+      return false;
     }
   }
 
@@ -519,6 +707,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     DateTime? displayTime,
     DateTime? updateTime,
     Object? location = _unset,
+    void Function(bool)? onV031QueuedLocationAck,
   }) async {
     await _ensureServerHints();
     final canUseLegacyUpdateEndpoint = _legacyMemoUpdateEndpointAllowed();
@@ -552,6 +741,7 @@ mixin _MemosApiMemos on _MemosApiBase {
       displayTime: displayTime,
       updateTime: updateTime,
       location: location,
+      onV031QueuedLocationAck: onV031QueuedLocationAck,
     );
   }
 
@@ -565,6 +755,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     DateTime? displayTime,
     DateTime? updateTime,
     required Object? location,
+    void Function(bool)? onV031QueuedLocationAck,
   }) async {
     final updateMask = <String>[];
     final data = <String, Object?>{'name': 'memos/$memoUid'};
@@ -677,7 +868,19 @@ mixin _MemosApiMemos on _MemosApiBase {
       queryParameters: <String, Object?>{'updateMask': updateMask.join(',')},
       data: data,
     );
-    final memo = _memoFromJson(_expectJsonMap(response.data));
+    final body = _expectJsonMap(response.data);
+    if (onV031QueuedLocationAck != null && effectiveServerVersion == '0.31.0') {
+      final confirmed =
+          locationRequested &&
+          supportsLocation &&
+          body['name'] == 'memos/$memoUid' &&
+          _matchesV031LocationAck(body, location as MemoLocation?);
+      onV031QueuedLocationAck(confirmed);
+      // The caller consumes the raw location verdict separately. A malformed
+      // location must not prevent it from recording a valid body ACK.
+      if (!confirmed) return _memoFromJson({...body}..remove('location'));
+    }
+    final memo = _memoFromJson(body);
     if (!pinnedNeedsLegacyOrganizer) {
       return memo;
     }

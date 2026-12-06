@@ -975,7 +975,20 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     }
     final state = payload['state'] as String?;
     final hasLocation = payload.containsKey('location');
-    final location = _parseLocationPayload(payload['location']);
+    final mixedV031 =
+        _usesV031QueuedWriteProtection && rawContent != null && hasLocation;
+    var sendLocation = hasLocation;
+    MemoLocation? location;
+    if (mixedV031) {
+      try {
+        location = MemoLocation.decodeQueuedField(payload['location']);
+      } on FormatException {
+        // Never turn corrupt queued intent into a wire clear.
+        sendLocation = false;
+      }
+    } else {
+      location = _parseLocationPayload(payload['location']);
+    }
     final createTime = _parsePayloadTime(
       payload['create_time'] ?? payload['createTime'],
     );
@@ -1002,7 +1015,8 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       }
     }
     final Memo updated;
-    if (hasLocation) {
+    var locationAcknowledged = false;
+    if (sendLocation) {
       updated = await api.updateMemo(
         memoUid: uid,
         content: content,
@@ -1012,7 +1026,10 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         createTime: createTime,
         displayTime: displayTime,
         updateTime: updateTime,
-        location: payload['location'] == null ? null : location,
+        location: location,
+        onV031QueuedLocationAck: mixedV031
+            ? (ack) => locationAcknowledged = ack
+            : null,
       );
     } else {
       updated = await api.updateMemo(
@@ -1038,6 +1055,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         acknowledgedContent: rawContent,
         confirmedPinned: pinned == null ? remotePinned : updated.pinned,
         wrotePin: pinned != null && updated.pinned == pinned,
+        locationAcknowledged: locationAcknowledged,
       );
     }
     if (hasRelations) {

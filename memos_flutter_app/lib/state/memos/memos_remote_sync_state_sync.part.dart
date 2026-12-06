@@ -333,6 +333,11 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     var usedServerFilter =
         needsCreatorScopedList && !useParent && creatorFilter != null;
     final remoteUids = <String>{};
+    final trackHistoryPrune =
+        _usesV031QueuedWriteProtection && allowPrivateVisibilityPrune;
+    var validHistoryPages = trackHistoryPrune;
+    final historyPageNames = <String>{};
+    final seenPageTokens = <String>{};
     var completed = false;
     var pageCount = 0;
     var remoteFetchedCount = 0;
@@ -368,13 +373,16 @@ extension _RemoteSyncStateSync on RemoteSyncController {
         return;
       }
       try {
-        final (memos, nextToken) = await api.listMemos(
+        final (memos, nextToken) = await api.listMemoSyncPage(
           pageSize: syncPageSize,
           pageToken: pageToken.isEmpty ? null : pageToken,
           state: state,
           filter: usedServerFilter ? creatorFilter : null,
           parent: useParent ? memoParent : null,
           receiveTimeout: syncListReceiveTimeout,
+          onV031HistoryPrunePage: validHistoryPages
+              ? (valid) => validHistoryPages = valid
+              : null,
         );
         if (_isDisposed) {
           _logSyncAbortDisposed(
@@ -383,6 +391,17 @@ extension _RemoteSyncStateSync on RemoteSyncController {
             syncState: state,
           );
           return;
+        }
+        if (trackHistoryPrune &&
+            nextToken.isNotEmpty &&
+            !seenPageTokens.add(nextToken)) {
+          // Never declare an interrupted or cyclic pagination chain complete.
+          break;
+        }
+        if (validHistoryPages) {
+          for (final memo in memos) {
+            if (!historyPageNames.add(memo.name)) validHistoryPages = false;
+          }
         }
         pageCount++;
         remoteFetchedCount += memos.length;
@@ -601,6 +620,8 @@ extension _RemoteSyncStateSync on RemoteSyncController {
           }
           pageToken = '';
           remoteUids.clear();
+          historyPageNames.clear();
+          seenPageTokens.clear();
           completed = false;
           pageCount = 0;
           remoteFetchedCount = 0;
@@ -625,6 +646,8 @@ extension _RemoteSyncStateSync on RemoteSyncController {
           usedServerFilter = needsCreatorScopedList && creatorFilter != null;
           pageToken = '';
           remoteUids.clear();
+          historyPageNames.clear();
+          seenPageTokens.clear();
           completed = false;
           pageCount = 0;
           remoteFetchedCount = 0;
@@ -647,6 +670,8 @@ extension _RemoteSyncStateSync on RemoteSyncController {
           usedServerFilter = false;
           pageToken = '';
           remoteUids.clear();
+          historyPageNames.clear();
+          seenPageTokens.clear();
           completed = false;
           pageCount = 0;
           remoteFetchedCount = 0;
@@ -678,6 +703,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
       prunedCount = await _pruneMissingMemos(
         state: state,
         remoteUids: remoteUids,
+        validHistoryPages: validHistoryPages,
         allowPrivateVisibilityPrune: allowPrivateVisibilityPrune,
       );
     }
@@ -706,6 +732,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
   Future<int> _pruneMissingMemos({
     required String state,
     required Set<String> remoteUids,
+    required bool validHistoryPages,
     required bool allowPrivateVisibilityPrune,
   }) async {
     if (_isDisposed) return 0;
@@ -720,24 +747,22 @@ extension _RemoteSyncStateSync on RemoteSyncController {
       ];
       if (missing.isEmpty) return 0;
       final confirmedMissingHistory = <String>[];
-      if (allowPrivateVisibilityPrune) {
+      if (validHistoryPages) {
         final pending = await db.listPendingOutboxMemoUids();
         final drafts = await db.listPendingOutboxMemoUids(
           includeReviewOnly: false,
         );
         final historyOnly = pending.difference(drafts);
-        for (final uid in missing.where(historyOnly.contains)) {
-          if (_isDisposed) return 0;
-          // A complete state listing is still scoped (e.g. a memo could have
-          // been archived). Ignore history only after an explicit not-found.
-          try {
-            await api.readMemoFieldsForQueuedUpdate(memoUid: uid);
-          } on DioException catch (error) {
-            if (error.response?.statusCode == 404) {
+        final candidates = missing.where(historyOnly.contains);
+        if (candidates.isNotEmpty &&
+            !_isDisposed &&
+            await api.verifyV031HistoryPruneAccount(currentUserName)) {
+          for (final uid in candidates) {
+            if (_isDisposed) return 0;
+            // Omission from a state listing alone could be a state change.
+            if (await api.confirmsV031MemoMissingForHistoryPrune(uid)) {
               confirmedMissingHistory.add(uid);
             }
-          } on FormatException {
-            // A malformed response is not confirmation of absence.
           }
         }
       }

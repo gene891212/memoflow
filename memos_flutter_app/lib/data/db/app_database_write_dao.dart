@@ -1037,6 +1037,7 @@ class AppDatabaseWriteDao {
     required String acknowledgedContent,
     required bool? confirmedPinned,
     required bool wrotePin,
+    required bool locationAcknowledged,
   }) async {
     final uid = memoUid.trim();
     if (uid.isEmpty) return;
@@ -1049,6 +1050,7 @@ class AppDatabaseWriteDao {
         acknowledgedContent: acknowledgedContent,
         confirmedPinned: confirmedPinned,
         wrotePin: wrotePin,
+        locationAcknowledged: locationAcknowledged,
       ),
     );
     if (changed) _db.notifyDataChanged();
