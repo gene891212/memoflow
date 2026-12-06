@@ -333,8 +333,11 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     var usedServerFilter =
         needsCreatorScopedList && !useParent && creatorFilter != null;
     final remoteUids = <String>{};
+    final requireArchivedOwner =
+        _usesV031QueuedWriteProtection && !legacyCompat && state == 'ARCHIVED';
     final trackHistoryPrune =
-        _usesV031QueuedWriteProtection && allowPrivateVisibilityPrune;
+        requireArchivedOwner ||
+        (_usesV031QueuedWriteProtection && allowPrivateVisibilityPrune);
     var validHistoryPages = trackHistoryPrune;
     final historyPageNames = <String>{};
     final seenPageTokens = <String>{};
@@ -420,7 +423,9 @@ extension _RemoteSyncStateSync on RemoteSyncController {
         // the page was in flight, and older ACKs may have left its row clean.
         final pendingContentStates = memos.isEmpty
             ? const <String, int>{}
-            : await db.listPendingMemoContentSyncStates();
+            : await db.listPendingMemoContentSyncStates(
+                includeLocations: _usesV031QueuedWriteProtection,
+              );
         for (final memo in memos) {
           if (_isDisposed) {
             _logSyncAbortDisposed(
@@ -431,6 +436,15 @@ extension _RemoteSyncStateSync on RemoteSyncController {
             return;
           }
           final creator = memo.creator.trim();
+          if (requireArchivedOwner &&
+              (creator.isEmpty || memo.creator != currentUserName)) {
+            // Tagged ListMemos scopes ARCHIVED to the authenticated creator.
+            // A contradictory row on any page invalidates the whole scan as
+            // deletion evidence. Never ingest the contradictory row either.
+            validHistoryPages = false;
+            creatorFilteredOutCount++;
+            continue;
+          }
           if (creator.isNotEmpty && !creatorMatchesCurrentUser(creator)) {
             creatorFilteredOutCount++;
             continue;
@@ -699,7 +713,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
       return;
     }
     var prunedCount = 0;
-    if (completed) {
+    if (completed && (!requireArchivedOwner || validHistoryPages)) {
       prunedCount = await _pruneMissingMemos(
         state: state,
         remoteUids: remoteUids,

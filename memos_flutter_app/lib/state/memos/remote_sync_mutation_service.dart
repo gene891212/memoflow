@@ -55,8 +55,18 @@ class RemoteSyncMutationService {
     );
   }
 
-  Future<void> completeOutboxTask(int outboxId, {String? memoUpdateUid}) {
-    return db.completeOutboxTask(outboxId, memoUpdateUid: memoUpdateUid);
+  Future<void> completeOutboxTask(
+    int outboxId, {
+    String? memoUpdateUid,
+    String? locationAckUid,
+    bool protectPendingLocations = false,
+  }) {
+    return db.completeOutboxTask(
+      outboxId,
+      memoUpdateUid: memoUpdateUid,
+      locationAckUid: locationAckUid,
+      protectPendingLocations: protectPendingLocations,
+    );
   }
 
   Future<void> deleteOutbox(int outboxId) {

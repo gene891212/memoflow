@@ -149,6 +149,13 @@ class _QueuedMemoBodyRetryUnverified implements Exception {
       'This held edit no longer matches the local memo body. The original task is retained for manual review.';
 }
 
+class _QueuedLocationUnconfirmed implements Exception {
+  const _QueuedLocationUnconfirmed();
+
+  @override
+  String toString() => 'The queued memo location could not be verified.';
+}
+
 class _RecoveredLocationNeedsReview implements Exception {
   const _RecoveredLocationNeedsReview();
 
@@ -392,7 +399,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
             await _completeMemoOutboxTask(id, syncedMemoUid);
             break;
           case 'update_memo':
-            await _handleUpdateMemo(
+            final locationAcknowledged = await _handleUpdateMemo(
               payload,
               outboxId: id,
               wasQuarantined: row['quarantined_at'] != null,
@@ -403,6 +410,8 @@ extension _RemoteSyncOutbox on RemoteSyncController {
             await _mutations.completeOutboxTask(
               id,
               memoUpdateUid: hasPendingAttachments ? null : uid,
+              locationAckUid: locationAcknowledged ? uid : null,
+              protectPendingLocations: _usesV031QueuedWriteProtection,
             );
             break;
           case 'delete_memo':
@@ -550,6 +559,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
               if (e is! _InlineAttachmentBodySyncPaused &&
                   e is! _QueuedMemoPinIntentUnknown &&
                   e is! _QueuedMemoBodyRetryUnverified &&
+                  e is! _QueuedLocationUnconfirmed &&
                   !payload.containsKey(
                     AppDatabase.outboxRecoveredLocationSourceKey,
                   )) {
@@ -896,7 +906,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     return null;
   }
 
-  Future<void> _handleUpdateMemo(
+  Future<bool> _handleUpdateMemo(
     Map<String, dynamic> payload, {
     required int outboxId,
     required bool wasQuarantined,
@@ -907,7 +917,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     }
     if (payload.containsKey(AppDatabase.outboxRecoveredLocationSourceKey)) {
       await _handleRecoveredLocation(uid, payload);
-      return;
+      return false; // A recovery's logical order is its source, not its row ID.
     }
     final snapshotContent = payload['content'] as String?;
     final rawContent =
@@ -975,15 +985,15 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     }
     final state = payload['state'] as String?;
     final hasLocation = payload.containsKey('location');
-    final mixedV031 =
-        _usesV031QueuedWriteProtection && rawContent != null && hasLocation;
+    final verifyLocation = _usesV031QueuedWriteProtection && hasLocation;
     var sendLocation = hasLocation;
     MemoLocation? location;
-    if (mixedV031) {
+    if (verifyLocation) {
       try {
         location = MemoLocation.decodeQueuedField(payload['location']);
       } on FormatException {
         // Never turn corrupt queued intent into a wire clear.
+        if (rawContent == null) throw const _QueuedLocationUnconfirmed();
         sendLocation = false;
       }
     } else {
@@ -1027,10 +1037,14 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         displayTime: displayTime,
         updateTime: updateTime,
         location: location,
-        onV031QueuedLocationAck: mixedV031
+        onV031QueuedLocationAck: verifyLocation
             ? (ack) => locationAcknowledged = ack
             : null,
       );
+      if (verifyLocation && rawContent == null && !locationAcknowledged) {
+        // Keep this task (and its pull protection) without blocking later edits.
+        throw const _QueuedLocationUnconfirmed();
+      }
     } else {
       updated = await api.updateMemo(
         memoUid: uid,
@@ -1064,6 +1078,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     if (syncAttachments && !hasPendingAttachments) {
       await _syncMemoAttachments(uid);
     }
+    return locationAcknowledged;
   }
 
   Future<void> _handleRecoveredLocation(
@@ -1305,6 +1320,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       }
       return const _OutboxFailureClassification.quarantine(
         failureCode: AppDatabase.outboxFailureRecoveredLocationReview,
+        failureKind: 'remote_conflict',
+      );
+    }
+    if (error is _QueuedLocationUnconfirmed) {
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: 'unconfirmed_queued_memo_location',
         failureKind: 'remote_conflict',
       );
     }

@@ -659,6 +659,11 @@ class AppDatabase {
           () => completeOutboxTask(
             _requiredInt(payload, 'id'),
             memoUpdateUid: payload['memoUpdateUid'] as String?,
+            locationAckUid: payload['locationAckUid'] as String?,
+            protectPendingLocations: _readBoolPayload(
+              payload,
+              'protectPendingLocations',
+            ),
           ),
         );
         return null;
@@ -2190,19 +2195,31 @@ class AppDatabase {
     );
   }
 
-  Future<void> completeOutboxTask(int id, {String? memoUpdateUid}) async {
+  Future<void> completeOutboxTask(
+    int id, {
+    String? memoUpdateUid,
+    String? locationAckUid,
+    bool protectPendingLocations = false,
+  }) async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
         operation: 'completeOutboxTask',
         payload: <String, dynamic>{
           'id': id,
           if (memoUpdateUid != null) 'memoUpdateUid': memoUpdateUid,
+          if (locationAckUid != null) 'locationAckUid': locationAckUid,
+          'protectPendingLocations': protectPendingLocations,
         },
         decode: (_) {},
       );
       return;
     }
-    await _writeDao.completeOutboxTask(id, memoUpdateUid: memoUpdateUid);
+    await _writeDao.completeOutboxTask(
+      id,
+      memoUpdateUid: memoUpdateUid,
+      locationAckUid: locationAckUid,
+      protectPendingLocations: protectPendingLocations,
+    );
   }
 
   Future<void> markOutboxError(int id, {required String error}) async {
@@ -2998,8 +3015,13 @@ class AppDatabase {
     );
   }
 
-  Future<Map<String, int>> listPendingMemoContentSyncStates() async {
-    return OutboxDbPersistence.listPendingMemoContentSyncStates(await db);
+  Future<Map<String, int>> listPendingMemoContentSyncStates({
+    bool includeLocations = false,
+  }) async {
+    return OutboxDbPersistence.listPendingMemoContentSyncStates(
+      await db,
+      includeLocations: includeLocations,
+    );
   }
 
   Future<List<Map<String, dynamic>>> listMemosForExport({

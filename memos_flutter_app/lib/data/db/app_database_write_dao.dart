@@ -1056,9 +1056,21 @@ class AppDatabaseWriteDao {
     if (changed) _db.notifyDataChanged();
   }
 
-  Future<void> completeOutboxTask(int id, {String? memoUpdateUid}) async {
+  Future<void> completeOutboxTask(
+    int id, {
+    String? memoUpdateUid,
+    String? locationAckUid,
+    bool protectPendingLocations = false,
+  }) async {
     final sqlite = await _db.db;
     await sqlite.transaction((txn) async {
+      if (locationAckUid != null) {
+        await OutboxDbPersistence.retireOlderLocationOnlyTasks(
+          txn,
+          acknowledgedId: id,
+          memoUid: locationAckUid,
+        );
+      }
       await OutboxDbPersistence.completeTask(txn, id);
       final uid = memoUpdateUid?.trim();
       if (uid == null || uid.isEmpty) return;
@@ -1073,7 +1085,10 @@ class AppDatabaseWriteDao {
           );
       if (hasPendingAttachments) return;
       final pendingContent =
-          await OutboxDbPersistence.listPendingMemoContentSyncStates(txn);
+          await OutboxDbPersistence.listPendingMemoContentSyncStates(
+            txn,
+            includeLocations: protectPendingLocations,
+          );
       if (!pendingContent.containsKey(uid)) {
         await MemoWriteDbPersistence.updateMemoSyncState(
           txn,

@@ -277,6 +277,248 @@ void main() {
   );
 
   for (final mode in [
+    'missing set location',
+    'wrong set location',
+    'wrong uid',
+    'malformed set location',
+    'null clear ACK',
+    'confirmed set',
+    'confirmed clear',
+  ]) {
+    test('fresh location-only edit needs a tagged ACK: $mode', () async {
+      final f = await _Fixture.start();
+      f.remote['note']!['location'] = first.toJson();
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      await f.edit('note', 'older body');
+      final oldId = await f.hold('note');
+      await f.edit(
+        'note',
+        'latest body',
+        locationChanged: true,
+        location: second,
+      );
+      final wanted = mode.contains('clear') ? null : newer;
+      int? freshId;
+      f.ignoreMixedLocation = true;
+      f.afterMixedPatch = () async {
+        await f.edit(
+          'note',
+          'latest body',
+          locationChanged: true,
+          location: wanted,
+        );
+        final row = (await f.db.listOutboxByMemoUid('note')).firstWhere(
+          (row) =>
+              (jsonDecode(row['payload'] as String)
+                  as Map)['content_changed'] ==
+              false,
+        );
+        freshId = row['id'] as int;
+      };
+      final confirmed = mode.startsWith('confirmed');
+      f.ignoreLocationPatch = !confirmed;
+      f.locationOnlyAck = (memo) => switch (mode) {
+        'missing set location' => {...memo}..remove('location'),
+        'wrong uid' => {
+          ...memo,
+          'name': 'memos/control',
+          'location': wanted!.toJson(),
+        },
+        'malformed set location' => {
+          ...memo,
+          'location': {'placeholder': 1},
+        },
+        'null clear ACK' => {...memo, 'location': null},
+        _ => memo,
+      };
+      f.remote['control']!['content'] = 'first pull applied';
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      expect(f.patches.map((p) => p.body['content']), ['latest body', null]);
+      expect(
+        f.patches.last.mask.split(','),
+        unorderedEquals(['update_time', 'location']),
+      );
+      expect(f.patches.last.body['name'], 'memos/note');
+      expect(f.patches.last.body, containsPair('location', wanted?.toJson()));
+      final rows = await f.db.listOutboxByMemoUid('note');
+      expect(freshId, isNotNull);
+      expect(
+        rows.map((row) => row['id']),
+        unorderedEquals([oldId, if (!confirmed) freshId]),
+      );
+      final local = (await f.db.getMemoByUid('note'))!;
+      expect(local['content'], 'latest body');
+      expect(local['location_lat'], wanted?.latitude);
+      expect(local['sync_state'], confirmed ? 0 : 2);
+      expect(
+        (await f.db.getMemoByUid('control'))!['content'],
+        'first pull applied',
+      );
+
+      if (!confirmed) {
+        await f.db.retryOutboxItem(freshId!);
+        f.ignoreLocationPatch = false;
+        f.locationOnlyAck = null;
+        f.remote['control']!['content'] = 'retry pull applied';
+        expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+        expect(f.patches.map((p) => p.body['content']), [
+          'latest body',
+          null,
+          null,
+        ]);
+        expect((await f.db.listOutboxByMemoUid('note')).single['id'], oldId);
+        expect(
+          (await f.db.getMemoByUid('note'))!['location_lat'],
+          wanted?.latitude,
+        );
+        expect((await f.db.getMemoByUid('note'))!['sync_state'], 0);
+        expect(
+          (await f.db.getMemoByUid('control'))!['content'],
+          'retry pull applied',
+        );
+      }
+    });
+  }
+
+  test('fresh location ACK retires older held location recovery', () async {
+    final f = await _Fixture.start();
+    f.remote['note']!['location'] = first.toJson();
+    expect(await f.sync(), isA<MemoSyncSuccess>());
+    await f.edit(
+      'note',
+      'latest body',
+      locationChanged: true,
+      location: second,
+    );
+    f.ignoreMixedLocation = true;
+    f.ignoreLocationPatch = true;
+    expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+    final held = (await f.db.listOutboxByMemoUid('note')).single;
+    expect(
+      jsonDecode(held['payload'] as String),
+      contains('superseded_location_source'),
+    );
+
+    await f.edit('note', 'latest body', locationChanged: true, location: newer);
+    f.ignoreLocationPatch = false;
+    f.remote['control']!['content'] = 'pull after newer ACK';
+    await f.sync();
+    expect(f.patches.map((p) => p.body['content']), [
+      'latest body',
+      null,
+      null,
+    ]);
+    expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+    expect((await f.db.getMemoByUid('note'))!['location_lat'], newer.latitude);
+    expect((await f.db.getMemoByUid('note'))!['sync_state'], 0);
+    expect(
+      (await f.db.getMemoByUid('control'))!['content'],
+      'pull after newer ACK',
+    );
+  });
+
+  test(
+    'unconfirmed location without a body snapshot protects the next pull',
+    () async {
+      final f = await _Fixture.start();
+      f.remote['note']!['location'] = first.toJson();
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      await f.edit('note', 'seed body', locationChanged: true, location: newer);
+      final row = (await f.db.listOutboxByMemoUid('note')).single;
+      final id = row['id'] as int;
+      await (await f.db.db).update(
+        'outbox',
+        {
+          'payload': jsonEncode({'uid': 'note', 'location': newer.toJson()}),
+        },
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      f.ignoreLocationPatch = true;
+      f.remote['control']!['content'] =
+          'pull applied despite unconfirmed location';
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      // A persisted false-clean row must still get location protection from
+      // the unfinished outbox work, not from its old sync_state flag.
+      await f.db.updateMemoSyncState('note', syncState: 0);
+      f.remote['control']!['content'] = 'next pull applied';
+      await f.sync();
+      expect(f.patches.single.mask, 'location');
+      expect((await f.db.listOutboxByMemoUid('note')).single['id'], id);
+      expect(
+        (await f.db.getMemoByUid('note'))!['location_lat'],
+        newer.latitude,
+      );
+      expect(
+        (await f.db.getMemoByUid('control'))!['content'],
+        'next pull applied',
+      );
+    },
+  );
+
+  for (final mode in ['first page', 'last page', 'confirmed owner']) {
+    test('tagged ARCHIVED cleanup requires owner on every page: $mode', () async {
+      final f = await _Fixture.start();
+      final note = f.remote['note']!..['state'] = 'ARCHIVED';
+      f.addRemote('clean-archive', 'also missing later');
+      final clean = f.remote['clean-archive']!
+        ..['state'] = 'ARCHIVED'
+        ..['visibility'] = 'PUBLIC';
+      final control = f.remote['control']!..['state'] = 'ARCHIVED';
+      f.normalPage = (_) => {'memos': []};
+      f.archivedPage = (_) => {
+        'memos': [note, control, clean],
+      };
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      await f.edit('note', 'older body');
+      final oldId = await f.hold('note');
+      await f.edit('note', 'latest body');
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      f.remote.remove('note');
+      f.remote.remove('clean-archive');
+      f.reads.clear();
+      f.authReads = 0;
+      control['content'] = 'archive pull applied';
+      final pageTokens = <String?>[];
+      final firstPage = [
+        for (var i = 0; i < 300; i++)
+          {
+            ...control,
+            'name': 'memos/page-$i',
+            if (i == 0 && mode == 'first page') 'creator': 'users/2',
+          },
+      ];
+      final other = {...control, 'name': 'memos/foreign', 'creator': 'users/2'};
+      f.archivedPage = (token) {
+        pageTokens.add(token);
+        return token == null
+            ? {'memos': firstPage, 'nextPageToken': 'next'}
+            : {
+                'memos': [control, if (mode == 'last page') other],
+              };
+      };
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      expect(pageTokens, [null, 'next']);
+      expect(
+        (await f.db.getMemoByUid('control'))!['content'],
+        'archive pull applied',
+      );
+      expect(await f.db.getMemoByUid('foreign'), isNull);
+      final confirmed = mode == 'confirmed owner';
+      expect(await f.db.getMemoByUid('note'), confirmed ? isNull : isNotNull);
+      expect(
+        await f.db.getMemoByUid('clean-archive'),
+        confirmed ? isNull : isNotNull,
+      );
+      expect(f.reads, confirmed ? ['note'] : isEmpty);
+      // One auth request verifies the session for the normal visibility policy;
+      // archive history must not ask for cleanup evidence on a rejected scan.
+      expect(f.authReads, confirmed ? 2 : 1);
+      expect((await f.db.listOutboxByMemoUid('note')).single['id'], oldId);
+    });
+  }
+
+  for (final mode in [
     'HTML proxy',
     'route 404',
     'wrong detail',
@@ -291,6 +533,7 @@ void main() {
     'auth identity without tagged name',
     'official empty list',
     'official final page with omitted token',
+    'official normal page with another creator',
     'draft enqueued during GetMemo',
     'location enqueued during GetMemo',
   ]) {
@@ -334,6 +577,17 @@ void main() {
         'official empty list' => {'memos': [], 'nextPageToken': ''},
         'official final page with omitted token' => {
           'memos': [control],
+        },
+        'official normal page with another creator' => {
+          'memos': [
+            control,
+            {
+              ...control,
+              'name': 'memos/foreign-normal',
+              'creator': 'users/2',
+              'visibility': 'PUBLIC',
+            },
+          ],
         },
         _ => {
           'memos': [control],
@@ -469,14 +723,17 @@ class _Fixture {
   bool ignoreLocationPatch = false;
   bool ignoreMixedLocation = false;
   bool nullMixedLocationAck = false;
+  Map<String, Object?> Function(Map<String, Object?>)? locationOnlyAck;
   bool ignoreBodyPatch = false;
   bool changeAudienceAfterBody = false;
   int interruptedRequests = 0;
   void Function()? onNormalList;
   Object Function(String? token)? normalPage;
+  Object Function(String? token)? archivedPage;
   Future<void> Function()? onMissingMemo;
   String missingMemoMode = '';
   String? authUser = 'users/1';
+  int authReads = 0;
   Future<void> Function()? afterMixedPatch;
 
   static Future<_Fixture> start() async {
@@ -584,6 +841,7 @@ class _Fixture {
     var status = 200;
     var contentType = ContentType.json;
     if (path == '/api/v1/auth/me') {
+      authReads++;
       body = {
         'user': {
           if (authUser == null) 'id': 1 else 'name': authUser,
@@ -596,7 +854,7 @@ class _Fixture {
           (query['filter']?.contains('ARCHIVED') ?? false);
       if (!archived) onNormalList?.call();
       if (archived) {
-        body = {'memos': []};
+        body = archivedPage?.call(query['pageToken']) ?? {'memos': []};
       } else if (normalPage case final page?) {
         body = page(query['pageToken']);
       } else if (query['pageToken'] == 'not-complete') {
@@ -640,7 +898,8 @@ class _Fixture {
           patches.add((mask: mask, body: patch));
           final mixed =
               patch.containsKey('content') && patch.containsKey('location');
-          if (!(ignoreLocationPatch && mask == 'location') &&
+          final locationOnly = !mixed && patch.containsKey('location');
+          if (!(ignoreLocationPatch && locationOnly) &&
               !(ignoreBodyPatch && patch.containsKey('content'))) {
             memo.addAll({...patch}..remove('location'));
             if (patch.containsKey('location') &&
@@ -658,6 +917,8 @@ class _Fixture {
           if (mixed) await afterMixedPatch?.call();
           body = mixed && nullMixedLocationAck
               ? {...memo, 'location': null}
+              : locationOnly && locationOnlyAck != null
+              ? locationOnlyAck!(memo)
               : memo;
         } else {
           body = memo;

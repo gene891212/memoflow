@@ -360,8 +360,9 @@ CREATE TABLE IF NOT EXISTS outbox (
   /// Draft ownership from unfinished body writes or protected recovery fields.
   /// A review-only body snapshot never owns the local memo.
   static Future<Map<String, int>> listPendingMemoContentSyncStates(
-    DatabaseExecutor executor,
-  ) async {
+    DatabaseExecutor executor, {
+    bool includeLocations = false,
+  }) async {
     final rows = await executor.query(
       'outbox',
       columns: const ['payload', 'state', 'failure_code', 'failure_kind'],
@@ -373,7 +374,8 @@ CREATE TABLE IF NOT EXISTS outbox (
       final payload = decodePayload(row['payload'] as String);
       if (payload == null || _isReviewOnly(row, payload)) continue;
       if (payload['content'] is! String &&
-          !payload.containsKey(recoveredLocationSourceKey)) {
+          !payload.containsKey(recoveredLocationSourceKey) &&
+          !(includeLocations && payload.containsKey('location'))) {
         continue;
       }
       final uid = payload['uid'];
@@ -541,6 +543,48 @@ WHERE id = ?
   static Future<void> completeTask(DatabaseExecutor executor, int id) async {
     await markDone(executor, id);
     await executor.delete('outbox', where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// A confirmed newer location replaces older location-only work. Preserve
+  /// mixed payloads: their independent fields may still need attention.
+  static Future<void> retireOlderLocationOnlyTasks(
+    DatabaseExecutor executor, {
+    required int acknowledgedId,
+    required String memoUid,
+  }) async {
+    final rows = await executor.query(
+      'outbox',
+      columns: const ['id', 'payload', 'failure_code'],
+      where: "type = 'update_memo' AND state IN (?, ?, ?, ?, ?)",
+      whereArgs: activeStates,
+    );
+    for (final row in rows) {
+      final payload = decodePayload(row['payload'] as String);
+      if (payload == null ||
+          payload['uid'] != memoUid ||
+          !payload.containsKey('location') ||
+          isReviewHistoryCode(row['failure_code']) ||
+          (payload['content'] is String &&
+              payload['content_changed'] != false)) {
+        continue;
+      }
+      final id = row['id'] as int;
+      final source = payload[recoveredLocationSourceKey];
+      final locationOnly = source is int
+          ? payload.keys.every(
+              const {
+                'uid',
+                'visibility',
+                'location',
+                recoveredLocationSourceKey,
+                locationBeforeEditKey,
+              }.contains,
+            )
+          : !_hasOtherFieldIntent(payload);
+      if (locationOnly && (source is int ? source : id) < acknowledgedId) {
+        await completeTask(executor, id);
+      }
+    }
   }
 
   /// Called in a write transaction after the newer body's PATCH. Validate
