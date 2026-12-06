@@ -421,13 +421,23 @@ class AppDatabase {
         );
         return null;
       case 'insertNewPrivateTextAndQueue':
-        await _writeDao.insertNewPrivateTextAndQueue(
-          uid: payload['uid'] as String,
-          content: payload['content'] as String,
-          timeSec: _requiredInt(payload, 'timeSec'),
-          tags: List<String>.from(payload['tags'] as List),
-          payload: Map<String, dynamic>.from(payload['outboxPayload'] as Map),
-        );
+        try {
+          await _writeDao.insertNewPrivateTextAndQueue(
+            uid: payload['uid'] as String,
+            content: payload['content'] as String,
+            timeSec: _requiredInt(payload, 'timeSec'),
+            tags: List<String>.from(payload['tags'] as List),
+            payload: Map<String, dynamic>.from(payload['outboxPayload'] as Map),
+          );
+        } catch (_) {
+          // The DAO transaction has unwound. Do not let SQL or bound values
+          // reach the writer's diagnostics or the remote error response.
+          throw const DbWriteException(
+            code: 'private_note_create_failed',
+            message: 'Could not save the private note. Please try again.',
+            retryable: true,
+          );
+        }
         return null;
       case 'updateMemoMetadata':
         await _runLocalWrite(

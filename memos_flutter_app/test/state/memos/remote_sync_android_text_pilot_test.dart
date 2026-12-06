@@ -32,7 +32,6 @@ import 'package:memos_flutter_app/state/system/database_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
 import 'package:memos_flutter_app/state/memos/sync_queue_controller.dart';
 import 'package:memos_flutter_app/state/memos/memo_timeline_provider.dart';
-import 'package:sqflite/sqflite.dart';
 
 import '../../test_support.dart';
 
@@ -103,7 +102,7 @@ void main() {
   }
 
   test(
-    '26.10.0 normal editor rolls back when enqueue fails in the writer',
+    '26.10.0 normal editor rolls back and reports a safe writer failure',
     () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final f = await _Fixture.start(
@@ -112,24 +111,29 @@ void main() {
       );
       const uid = 'editor-rollback';
       const content = 'Synthetic editor text for rollback #work';
+      const errorMarker = 'synthetic_enqueue_error_marker';
       // Fail only after the new memo is visible inside the enqueue transaction.
       await (await f.db.db).execute('''
       CREATE TRIGGER fail_editor_enqueue BEFORE INSERT ON outbox
       WHEN NEW.type = 'create_memo' AND EXISTS (
         SELECT 1 FROM memos WHERE uid = 'editor-rollback'
       )
-      BEGIN SELECT RAISE(ABORT, 'fixture enqueue failure'); END
+      BEGIN SELECT RAISE(ABORT, '$errorMarker'); END
     ''');
-      await expectLater(
-        f.submitEditor(uid, content),
-        throwsA(
-          isA<DatabaseException>().having(
-            (error) => error.toString(),
-            'reason',
-            contains('fixture enqueue failure'),
-          ),
-        ),
-      );
+      final diagnostics = <String>[];
+      final originalDebugPrint = debugPrint;
+      Object? failure;
+      // Capture the real LogManager sink in memory; never echo raw diagnostics.
+      debugPrint = (message, {wrapWidth}) {
+        if (message != null) diagnostics.add(message);
+      };
+      try {
+        await f.submitEditor(uid, content);
+      } catch (error) {
+        failure = error;
+      } finally {
+        debugPrint = originalDebugPrint;
+      }
       await f.restart();
       expect(await f.db.getMemoByUid(uid), isNull);
       expect(await f.db.listOutboxByMemoUid(uid), isEmpty);
@@ -139,6 +143,34 @@ void main() {
       await f.submitEditor(uid, content);
       expect((await f.db.getMemoByUid(uid))!['content'], content);
       expect(await f.db.listOutboxByMemoUid(uid), hasLength(1));
+
+      expect(
+        diagnostics.any(
+          (line) => [
+            errorMarker,
+            content,
+            uid,
+            'INSERT INTO outbox',
+          ].any(line.contains),
+        ),
+        isFalse,
+        reason: 'Writer diagnostics must not contain exception or note data.',
+      );
+      expect(failure is DbWriteException, isTrue);
+      final error = failure as DbWriteException;
+      expect(error.code, 'private_note_create_failed');
+      expect(
+        error.message,
+        'Could not save the private note. Please try again.',
+      );
+      expect(error.retryable, isTrue);
+      expect(
+        diagnostics
+            .where((line) => line.contains('Desktop DB write: failed'))
+            .where((line) => line.contains(error.message))
+            .length,
+        1,
+      );
     },
   );
 
