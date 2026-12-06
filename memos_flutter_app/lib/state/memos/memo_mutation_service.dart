@@ -21,6 +21,7 @@ import 'create_memo_outbox_payload.dart';
 import 'memo_composer_state.dart';
 import 'memo_sync_constraints.dart';
 import 'memo_timeline_provider.dart';
+import 'memos_providers.dart';
 import 'memos_update_time_payload.dart';
 
 final memoMutationServiceProvider = Provider<MemoMutationService>((ref) {
@@ -46,7 +47,41 @@ class MemoMutationService {
   final Ref _ref;
   final AppDatabase db;
 
+  Future<void> _createCalendarText({
+    required String uid,
+    required String content,
+    required String visibility,
+    required int timeSec,
+    required List<String> tags,
+    bool hasExtras = false,
+  }) {
+    if (uid.trim().isEmpty ||
+        visibility != 'PRIVATE' ||
+        hasExtras ||
+        !isCalendarPrivateText(content)) {
+      throw StateError('26.10.0 Android only syncs new private text notes.');
+    }
+    return db.insertNewPrivateTextAndQueue(
+      uid: uid,
+      content: content,
+      timeSec: timeSec,
+      tags: tags,
+      payload: {
+        ...buildCreateMemoOutboxPayload(
+          uid: uid,
+          content: content,
+          visibility: visibility,
+          pinned: false,
+          createTimeSec: timeSec,
+          hasAttachments: false,
+        ),
+        calendarPrivateCreateKey: true,
+      },
+    );
+  }
+
   Future<void> _ensureMemoEditable(LocalMemo memo) async {
+    ensureCalendarMemoMutationAllowed(_ref);
     ensureMemoVisibilityEditable(memo.visibility);
     // The memo's visibility may have changed on sync since the UI opened it.
     final current = await db.getMemoByUid(memo.uid);
@@ -60,6 +95,15 @@ class MemoMutationService {
     required int nowSec,
     required List<String> tags,
   }) async {
+    if (_ref.read(calendarAndroidReadOnlyProvider)) {
+      return _createCalendarText(
+        uid: uid,
+        content: content,
+        visibility: visibility,
+        timeSec: nowSec,
+        tags: tags,
+      );
+    }
     final db = this.db;
     await db.upsertMemo(
       uid: uid,
@@ -101,6 +145,7 @@ class MemoMutationService {
   }
 
   Future<int> retryOutboxErrors({required String memoUid}) async {
+    ensureCalendarMemoMutationAllowed(_ref);
     return db.retryOutboxErrors(memoUid: memoUid);
   }
 
@@ -112,6 +157,7 @@ class MemoMutationService {
   }
 
   Future<void> retryOutboxItem({required int outboxId}) async {
+    ensureCalendarMemoMutationAllowed(_ref);
     await db.retryOutboxItem(outboxId);
   }
 
@@ -141,6 +187,7 @@ class MemoMutationService {
     required String memoUid,
     Map<String, dynamic>? existingRow,
   }) async {
+    ensureCalendarMemoMutationAllowed(_ref);
     final db = this.db;
     final normalizedUid = memoUid.trim();
     if (normalizedUid.isEmpty) return;
@@ -154,6 +201,7 @@ class MemoMutationService {
     String? attachmentUid,
     bool keepDeleteTombstoneLocalOnly = false,
   }) async {
+    ensureCalendarMemoMutationAllowed(_ref);
     final db = this.db;
     final normalizedUid = memoUid?.trim();
     if (normalizedUid != null &&
@@ -193,6 +241,7 @@ class MemoMutationService {
     required List<Map<String, dynamic>> relations,
     required bool shouldSyncAttachments,
   }) async {
+    ensureCalendarMemoMutationAllowed(_ref);
     final db = this.db;
 
     if (hasActiveItems) {
@@ -281,6 +330,20 @@ class MemoMutationService {
     required List<Map<String, dynamic>> relations,
     required List<MemoComposerPendingAttachment> pendingAttachments,
   }) async {
+    if (_ref.read(calendarAndroidReadOnlyProvider)) {
+      return _createCalendarText(
+        uid: uid,
+        content: content,
+        visibility: visibility,
+        timeSec: nowSec,
+        tags: tags,
+        hasExtras:
+            attachments.isNotEmpty ||
+            pendingAttachments.isNotEmpty ||
+            location != null ||
+            relations.isNotEmpty,
+      );
+    }
     final db = this.db;
     final attachmentPayloads = pendingAttachments
         .map(
@@ -366,6 +429,24 @@ class MemoMutationService {
         const <Map<String, String>>[],
     ShareClipMetadataDraft? clipMetadataDraft,
   }) async {
+    if (_ref.read(calendarAndroidReadOnlyProvider)) {
+      return _createCalendarText(
+        uid: uid,
+        content: content,
+        visibility: visibility,
+        timeSec: now.toUtc().millisecondsSinceEpoch ~/ 1000,
+        tags: tags,
+        hasExtras:
+            attachments.isNotEmpty ||
+            hasAttachments ||
+            location != null ||
+            relations.isNotEmpty ||
+            attachmentPayloads.isNotEmpty ||
+            inlineImageSourceMappings.isNotEmpty ||
+            clipMetadataDraft != null ||
+            (syncContent != null && syncContent != content),
+      );
+    }
     final db = this.db;
     final localAttachments = mergePendingAttachmentPlaceholders(
       attachments: attachments,
@@ -440,6 +521,7 @@ class MemoMutationService {
   }
 
   Future<void> updateMemo(LocalMemo memo, {bool? pinned, String? state}) async {
+    ensureCalendarMemoMutationAllowed(_ref);
     ensureMemoVisibilityEditable(memo.visibility);
     await db.updateMemoMetadata(
       uid: memo.uid,
@@ -453,6 +535,7 @@ class MemoMutationService {
     required LocalMemo memo,
     required DateTime selectedTime,
   }) async {
+    ensureCalendarMemoMutationAllowed(_ref);
     ensureMemoVisibilityEditable(memo.visibility);
     await db.updateMemoMetadata(
       uid: memo.uid,
@@ -704,6 +787,27 @@ class MemoMutationService {
     required bool hasPendingAttachments,
     required List<MemoComposerPendingAttachment> pendingAttachments,
   }) async {
+    if (_ref.read(calendarAndroidReadOnlyProvider)) {
+      if (existing != null) ensureCalendarMemoMutationAllowed(_ref);
+      return _createCalendarText(
+        uid: uid,
+        content: content,
+        visibility: visibility,
+        timeSec: createTime.toUtc().millisecondsSinceEpoch ~/ 1000,
+        tags: tags,
+        hasExtras:
+            pinned ||
+            state != 'NORMAL' ||
+            attachments.isNotEmpty ||
+            location != null ||
+            relationCount != 0 ||
+            relations.isNotEmpty ||
+            attachmentsToDelete.isNotEmpty ||
+            shouldSyncAttachments ||
+            hasPendingAttachments ||
+            pendingAttachments.isNotEmpty,
+      );
+    }
     ensureMemoVisibilityEditable(visibility);
     if (existing != null) await _ensureMemoEditable(existing);
     final db = this.db;
@@ -976,6 +1080,10 @@ class MemoMutationService {
   }) async {
     final remoteUid = remoteMemo.uid.isNotEmpty ? remoteMemo.uid : fallbackUid;
     final db = this.db;
+    if (_ref.read(calendarAndroidReadOnlyProvider) &&
+        await hasCalendarDraft(db, remoteUid)) {
+      return;
+    }
     await db.upsertMemo(
       uid: remoteUid,
       content: remoteMemo.content,

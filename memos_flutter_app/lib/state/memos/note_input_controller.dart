@@ -12,6 +12,8 @@ import '../../features/share/share_clip_models.dart';
 import '../attachments/queued_attachment_stager_provider.dart';
 import 'memo_composer_state.dart';
 import 'memo_mutation_service.dart';
+import 'memo_sync_constraints.dart';
+import 'memos_providers.dart';
 import 'third_party_share_attachment_appender.dart';
 
 class NoteInputPendingAttachment {
@@ -378,6 +380,18 @@ class NoteInputController {
     required List<NoteInputPendingAttachment> pendingAttachments,
     ShareClipMetadataDraft? clipMetadataDraft,
   }) async {
+    if (_ref.read(calendarAndroidReadOnlyProvider) &&
+        (visibility != 'PRIVATE' ||
+            !isCalendarPrivateText(content) ||
+            attachments.isNotEmpty ||
+            pendingAttachments.isNotEmpty ||
+            hasAttachments ||
+            relations.isNotEmpty ||
+            location != null ||
+            clipMetadataDraft != null ||
+            (syncContent != null && syncContent != content))) {
+      throw calendarReadOnlyError();
+    }
     final queuedAttachmentStager = _ref.read(queuedAttachmentStagerProvider);
 
     final attachmentPayloads = await queuedAttachmentStager.stageUploadPayloads(

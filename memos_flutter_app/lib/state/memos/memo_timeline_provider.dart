@@ -28,6 +28,7 @@ import 'memo_sync_constraints.dart';
 import 'create_memo_outbox_payload.dart';
 import 'memo_timeline_mutation_service.dart';
 import 'memos_update_time_payload.dart';
+import 'memos_providers.dart';
 import '../attachments/queued_attachment_stager_provider.dart';
 import '../system/database_provider.dart';
 import '../system/session_provider.dart';
@@ -37,6 +38,7 @@ final memoTimelineServiceProvider = Provider<MemoTimelineService>((ref) {
   return MemoTimelineService(
     db: ref.watch(databaseProvider),
     account: account,
+    calendarReadOnly: ref.watch(calendarAndroidReadOnlyProvider),
     triggerSync: () async {
       await ref
           .read(syncCoordinatorProvider.notifier)
@@ -59,9 +61,12 @@ bool _isMemoTimelineRestorePaused(Account? account) =>
     isV031AndroidTextPilot(account?.instanceProfile.version.trim());
 
 final memoTimelineRestorePausedProvider = Provider<bool>((ref) {
-  return _isMemoTimelineRestorePaused(
-    ref.watch(appSessionProvider.select((s) => s.valueOrNull?.currentAccount)),
-  );
+  return ref.watch(calendarAndroidReadOnlyProvider) ||
+      _isMemoTimelineRestorePaused(
+        ref.watch(
+          appSessionProvider.select((s) => s.valueOrNull?.currentAccount),
+        ),
+      );
 });
 
 final memoVersionsProvider = StreamProvider.family<List<MemoVersion>, String>((
@@ -109,16 +114,26 @@ class MemoTimelineService {
     required this.db,
     required this.account,
     required this.triggerSync,
+    bool calendarReadOnly = false,
     MemoTimelineMutationService? mutations,
     QueuedAttachmentStager? queuedAttachmentStager,
     Future<void> Function(Duration delay)? waitForRetry,
-  }) : _mutations = mutations ?? MemoTimelineMutationService(db: db),
+  }) : _calendarReadOnly =
+           calendarReadOnly ||
+           isCalendarAndroidPilot(account?.instanceProfile.version.trim()),
+       _mutations = mutations ?? MemoTimelineMutationService(db: db),
        _queuedAttachmentStager =
            queuedAttachmentStager ?? QueuedAttachmentStager(),
        _waitForRetry = waitForRetry ?? Future<void>.delayed;
 
   final AppDatabase db;
   final Account? account;
+  final bool _calendarReadOnly;
+
+  void _ensureTimelineWritable() {
+    if (_calendarReadOnly) throw calendarReadOnlyError();
+  }
+
   final Future<void> Function() triggerSync;
   final MemoTimelineMutationService _mutations;
   final QueuedAttachmentStager _queuedAttachmentStager;
@@ -165,6 +180,7 @@ class MemoTimelineService {
   }
 
   Future<void> captureMemoVersion(LocalMemo memo) async {
+    if (_calendarReadOnly) return;
     final memoUid = memo.uid.trim();
     if (memoUid.isEmpty) return;
 
@@ -219,6 +235,7 @@ class MemoTimelineService {
   }
 
   Future<void> restoreMemoVersion(MemoVersion version) async {
+    _ensureTimelineWritable();
     _ensureTimelineRestoreAvailable();
     final memoUid = version.memoUid.trim();
     if (memoUid.isEmpty) {
@@ -320,6 +337,7 @@ class MemoTimelineService {
   }
 
   Future<void> moveMemoToRecycleBin(LocalMemo memo) async {
+    _ensureTimelineWritable();
     ensureMemoVisibilityEditable(memo.visibility);
     final memoUid = memo.uid.trim();
     if (memoUid.isEmpty) return;
@@ -356,6 +374,7 @@ class MemoTimelineService {
     required Attachment attachment,
     required int index,
   }) async {
+    _ensureTimelineWritable();
     final memoUid = memo.uid.trim();
     if (memoUid.isEmpty) return;
     await purgeExpiredRecycleBin();
@@ -391,6 +410,7 @@ class MemoTimelineService {
   }
 
   Future<void> restoreRecycleBinItem(RecycleBinItem item) async {
+    _ensureTimelineWritable();
     _ensureTimelineRestoreAvailable();
     if (item.type == RecycleBinItemType.memo) {
       await _restoreMemoFromRecycleItem(item);
@@ -403,11 +423,13 @@ class MemoTimelineService {
   }
 
   Future<void> deleteRecycleBinItem(RecycleBinItem item) async {
+    _ensureTimelineWritable();
     await _deleteRecycleItemStorage(item.payload);
     await _mutations.deleteRecycleBinItemById(item.id);
   }
 
   Future<void> purgeExpiredRecycleBin() async {
+    if (_calendarReadOnly) return;
     final rows = await db.listRecycleBinItems();
     if (rows.isEmpty) return;
     final now = DateTime.now();
@@ -420,6 +442,7 @@ class MemoTimelineService {
   }
 
   Future<void> clearRecycleBin() async {
+    _ensureTimelineWritable();
     final rows = await db.listRecycleBinItems();
     for (final row in rows) {
       final item = RecycleBinItem.fromDb(row);

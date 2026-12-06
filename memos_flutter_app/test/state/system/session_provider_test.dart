@@ -108,6 +108,10 @@ void main() {
     'rejects an invalid memo page',
     'rejects an entered PAT',
     'rejects non-Android login',
+    'stops after sign-in when workspace changes',
+    'cancels after PAT issue and only cleans up its own PAT',
+    'cancels after current user before memo verification',
+    'rejects manual version selection',
   ]) {
     test('26.10.0 $scenario', () async {
       debugDefaultTargetPlatformOverride =
@@ -125,6 +129,8 @@ void main() {
       const patPath = '/subpath/api/users/demo/personalAccessTokens';
       final routes = <String>[];
       var revoked = false;
+      var active = true;
+      Future<void> Function()? changeWorkspace;
       server.listen((request) async {
         final route = '${request.method} ${request.uri.path}';
         routes.add(route);
@@ -156,8 +162,15 @@ void main() {
                     ? '2000-01-01T00:00:00Z'
                     : '2099-01-01T00:00:00Z',
             };
+            if (scenario == 'stops after sign-in when workspace changes') {
+              await changeWorkspace!();
+            }
           case 'POST $patPath':
             expect(auth, 'Bearer fixture-short-lived');
+            if (scenario ==
+                'cancels after PAT issue and only cleans up its own PAT') {
+              active = false;
+            }
             expect(jsonDecode(body)['parent'], 'users/demo');
             data = {
               'token': 'fixture-persistent',
@@ -167,6 +180,10 @@ void main() {
             };
           case 'GET /subpath/api/auth/me':
             expect(auth, 'Bearer fixture-persistent');
+            if (scenario ==
+                'cancels after current user before memo verification') {
+              active = false;
+            }
             if (revoked) {
               response.statusCode = HttpStatus.unauthorized;
             } else {
@@ -207,11 +224,15 @@ void main() {
 
       final session = await open();
       final controller = session.read(appSessionProvider.notifier);
+      changeWorkspace = () => controller.switchWorkspace('local-fixture');
       final enteredPat = scenario == 'rejects an entered PAT';
       final added = await controller.connectAccount(
         baseUrl: url,
-        serverVersionOverride: null,
+        serverVersionOverride: scenario == 'rejects manual version selection'
+            ? '26.10.0'
+            : null,
         beforePublish: (_, _) async => true,
+        isLoginActive: () => active,
         personalAccessToken: enteredPat ? 'fixture-entered' : null,
         passwordCredentials: enteredPat
             ? null
@@ -229,6 +250,7 @@ void main() {
         );
         final reopened = await open();
         final restored = reopened.read(appSessionProvider.notifier);
+        expect(reopened.read(calendarAndroidReadOnlyProvider), isTrue);
         expect(
           reopened.read(memosApiProvider).effectiveServerVersion,
           '26.10.0',
@@ -257,15 +279,22 @@ void main() {
       } else {
         expect(added, isFalse);
         expect(repository.persisted.accounts, isEmpty);
-        expect(repository.writeAttempts, 0);
+        if (scenario != 'stops after sign-in when workspace changes') {
+          expect(repository.writeAttempts, 0);
+        }
         expect(routes, [
           'GET /subpath/api/instance/profile',
-          if (!enteredPat && scenario != 'rejects non-Android login')
+          if (!enteredPat &&
+              scenario != 'rejects non-Android login' &&
+              scenario != 'rejects manual version selection')
             'POST /subpath/api/auth/signin',
           if (scenario == 'rejects a different PAT owner' ||
-              scenario == 'rejects an invalid memo page') ...[
+              scenario == 'rejects an invalid memo page' ||
+              scenario.startsWith('cancels after')) ...[
             'POST $patPath',
-            'GET /subpath/api/auth/me',
+            if (scenario !=
+                'cancels after PAT issue and only cleans up its own PAT')
+              'GET /subpath/api/auth/me',
             if (scenario == 'rejects an invalid memo page')
               'GET /subpath/api/memos',
             'DELETE $patPath/$patId',

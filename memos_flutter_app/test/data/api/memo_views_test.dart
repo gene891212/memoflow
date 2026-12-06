@@ -61,6 +61,27 @@ void main() {
         version: MemoApiVersion.v2610,
       );
       final view = (await api.listShortcuts(userName: 'users/demo')).single;
+      await expectLater(
+        api.createShortcut(
+          userName: 'users/demo',
+          title: 'New',
+          filter: filter,
+        ),
+        throwsUnsupportedError,
+      );
+      await expectLater(
+        api.updateShortcut(
+          userName: 'users/demo',
+          shortcut: view,
+          title: 'Renamed',
+          filter: filter,
+        ),
+        throwsUnsupportedError,
+      );
+      await expectLater(
+        api.deleteShortcut(userName: 'users/demo', shortcut: view),
+        throwsUnsupportedError,
+      );
       expect(view.filter, filter);
       expect(
         (await api.listMemos(

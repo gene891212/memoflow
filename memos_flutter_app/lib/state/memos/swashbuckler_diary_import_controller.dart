@@ -37,6 +37,9 @@ class SwashbucklerDiaryImportController {
     required ImportProgressCallback onProgress,
     required ImportCancelCheck isCancelled,
   }) async {
+    if (isCalendarAndroidPilot(account?.instanceProfile.version.trim())) {
+      throw calendarReadOnlyError();
+    }
     final engine = _SwashbucklerDiaryImportEngine(
       db: db,
       language: language,

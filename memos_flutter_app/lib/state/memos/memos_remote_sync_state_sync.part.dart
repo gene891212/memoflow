@@ -464,6 +464,13 @@ extension _RemoteSyncStateSync on RemoteSyncController {
 
           final local = await db.getMemoByUid(memo.uid);
           final localSync = (local?['sync_state'] as int?) ?? 0;
+          if (_usesCalendarTextOnly &&
+              (localSync != 0 ||
+                  pendingOutboxMemoUids.contains(memoUid) ||
+                  await db.hasPendingOutboxTaskForMemo(memo.uid))) {
+            preservedDraftCount++;
+            continue;
+          }
           final localMemo = local == null ? null : LocalMemo.fromDb(local);
           final pendingContentState = pendingContentStates[memoUid];
           var effectiveLocalSync = localSync == 0 && localMemo != null

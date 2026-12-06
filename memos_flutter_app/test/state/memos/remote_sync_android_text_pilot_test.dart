@@ -19,6 +19,8 @@ import 'package:memos_flutter_app/state/memos/memo_mutation_service.dart';
 import 'package:memos_flutter_app/state/memos/memo_delete_service.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/system/database_provider.dart';
+import 'package:memos_flutter_app/state/memos/sync_queue_controller.dart';
+import 'package:memos_flutter_app/state/memos/memo_timeline_provider.dart';
 
 import '../../test_support.dart';
 
@@ -33,7 +35,90 @@ void main() {
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
   test(
-    '26.10.0 pulls, creates, reads, edits and explicitly deletes private text',
+    'Android 26.10.0 rejects editing a pulled memo before local write',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start(version: MemoApiVersion.v2610);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      await expectLater(f.edit('note', 'not a new memo'), throwsStateError);
+      expect((await f.db.getMemoByUid('note'))!['content'], 'seed body');
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+    },
+  );
+
+  test(
+    'Android 26.10.0 retains a queued old edit across restart and pull',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start(version: MemoApiVersion.v2610);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      await f.seedOldEdit('pending text');
+      final old = (await f.db.listOutboxByMemoUid('note')).single;
+      f.remote['control']!['content'] = 'new control';
+      await f.restart();
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      expect(f.writes, isEmpty);
+      expect(
+        (await f.db.listOutboxByMemoUid('note')).single['payload'],
+        old['payload'],
+      );
+      expect((await f.db.getMemoByUid('note'))!['content'], 'pending text');
+      expect((await f.db.getMemoByUid('control'))!['content'], 'new control');
+      final id = old['id'] as int;
+      expect(
+        await f.container
+            .read(syncQueueControllerProvider)
+            .readPausedLocationDraft('note', id),
+        'pending text',
+      );
+      final mutations = f.container.read(memoMutationServiceProvider);
+      await expectLater(
+        mutations.retryOutboxItem(outboxId: id),
+        throwsStateError,
+      );
+      await expectLater(
+        mutations.deleteSyncQueueItem(outboxId: id, memoUid: 'note'),
+        throwsStateError,
+      );
+      expect(
+        (await f.db.listOutboxByMemoUid('note')).single['payload'],
+        old['payload'],
+      );
+    },
+  );
+
+  test(
+    '26.10.0 rejects public or duplicate local creation before queue changes',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start(version: MemoApiVersion.v2610);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      final mutations = f.container.read(memoMutationServiceProvider);
+      Future<void> create(String uid, String visibility) =>
+          mutations.createQuickInputMemo(
+            uid: uid,
+            visibility: visibility,
+            content: 'no mutation',
+            nowSec: 1794000000,
+            tags: [],
+          );
+      await expectLater(create('new-public', 'PUBLIC'), throwsStateError);
+      await expectLater(create('note', 'PRIVATE'), throwsStateError);
+      expect(await f.db.getMemoByUid('new-public'), isNull);
+      expect((await f.db.getMemoByUid('note'))!['content'], 'seed body');
+      expect(await f.db.countOutboxPending(), 0);
+      final memo = LocalMemo.fromDb((await f.db.getMemoByUid('note'))!);
+      await expectLater(
+        f.container
+            .read(memoTimelineServiceProvider)
+            .moveMemoToRecycleBin(memo),
+        throwsStateError,
+      );
+    },
+  );
+
+  test(
+    '26.10.0 pulls and creates private text without subsequent edits or deletes',
     () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
@@ -57,26 +142,63 @@ void main() {
       expect(f.remote['new-text']?['visibility'], 'PRIVATE');
       f.remote['new-text']!['location'] = first.toJson();
       expect(await f.sync(), isA<MemoSyncSuccess>());
-      await f.edit('new-text', 'changed private text');
-      expect(await f.sync(), isA<MemoSyncSuccess>());
-      expect(f.remote['new-text']?['content'], 'changed private text');
-      expect(f.remote['new-text']?['location'], first.toJson());
-      expect(f.writes.last.mask, 'content,update_time');
-      final memo = LocalMemo.fromDb((await f.db.getMemoByUid('new-text'))!);
-      await f.container.read(memoDeleteServiceProvider).deleteMemo(memo);
-      expect(await f.sync(), isA<MemoSyncSuccess>());
-      expect(f.remote['new-text'], isNull);
-      expect(await f.db.getMemoByUid('new-text'), isNull);
-      expect(
-        f.routes,
-        containsAllInOrder([
-          'POST /api/memos',
-          'GET /api/memos/new-text',
-          'PATCH /api/memos/new-text',
-          'DELETE /api/memos/new-text',
-        ]),
+      await expectLater(
+        f.edit('new-text', 'changed private text'),
+        throwsStateError,
       );
+      expect(f.remote['new-text']?['content'], 'private text');
+      expect(f.remote['new-text']?['location'], first.toJson());
+      final memo = LocalMemo.fromDb((await f.db.getMemoByUid('new-text'))!);
+      await expectLater(
+        f.container.read(memoDeleteServiceProvider).deleteMemo(memo),
+        throwsStateError,
+      );
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.remote['new-text'], isNotNull);
+      expect(await f.db.getMemoByUid('new-text'), isNotNull);
+      expect(f.routes, containsAllInOrder(['POST /api/memos']));
       expect(f.routes.where((route) => route.contains('/api/v1/')), isEmpty);
+      expect(
+        f.routes.where(
+          (r) => r.startsWith('PATCH ') || r.startsWith('DELETE '),
+        ),
+        isEmpty,
+      );
+    },
+  );
+
+  test(
+    '26.10.0 duplicate create remains recoverable without follow-up write',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start(version: MemoApiVersion.v2610);
+      await f.container
+          .read(memoMutationServiceProvider)
+          .createQuickInputMemo(
+            uid: 'already-created',
+            content: 'pending',
+            visibility: 'PRIVATE',
+            nowSec: 1794000000,
+            tags: [],
+          );
+      final old = (await f.db.listOutboxByMemoUid('already-created')).single;
+      f.addRemote('already-created', 'server body');
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      expect(f.routes, contains('POST /api/memos'));
+      expect(
+        f.routes.where(
+          (r) => r.startsWith('PATCH ') || r.startsWith('DELETE '),
+        ),
+        isEmpty,
+      );
+      expect(
+        (await f.db.listOutboxByMemoUid('already-created')).single['payload'],
+        old['payload'],
+      );
+      expect(
+        (await f.db.getMemoByUid('already-created'))!['content'],
+        'pending',
+      );
     },
   );
 
@@ -88,8 +210,7 @@ void main() {
       f.addRemote('absent', 'cached');
       f.remote['note']!['location'] = first.toJson();
       expect(await f.sync(), isA<MemoSyncSuccess>());
-      await f.edit(
-        'note',
+      await f.seedOldEdit(
         'saved location draft',
         locationChanged: true,
         location: second,
@@ -103,7 +224,7 @@ void main() {
       expect(f.absenceReads, isEmpty);
       expect(f.remote['note']!['location'], first.toJson());
       final kept = (await f.db.listOutboxByMemoUid('note')).single;
-      expect(kept['failure_code'], heldCode);
+      expect(kept['failure_code'], 'calendar_text_only_write_paused');
       expect(kept['payload'], old['payload']);
       expect(
         (await f.db.getMemoByUid('note'))!['content'],
@@ -120,7 +241,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
       expect(await f.sync(), isA<MemoSyncSuccess>());
-      await f.edit('note', 'text depending on attachment');
+      await f.seedOldEdit('text depending on attachment');
       await f.editPayload((payload) => payload['sync_attachments'] = true);
       final old = (await f.db.listOutboxByMemoUid('note')).single;
       expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
@@ -544,9 +665,6 @@ class _Fixture {
 
   void open() {
     db = AppDatabase(dbName: name);
-    container = ProviderContainer(
-      overrides: [databaseProvider.overrideWithValue(db)],
-    );
     controller = RemoteSyncController(
       db: db,
       api: MemoApiFacade.authenticated(
@@ -562,6 +680,14 @@ class _Fixture {
         accountKey: 'fixture',
       ),
       attachmentPreprocessor: _NoAttachmentWork(),
+    );
+    container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        calendarAndroidReadOnlyProvider.overrideWithValue(
+          calendar && defaultTargetPlatform == TargetPlatform.android,
+        ),
+      ],
     );
   }
 
@@ -604,14 +730,36 @@ class _Fixture {
   Future<MemoSyncResult> sync() =>
       HttpOverrides.runWithHttpOverrides(controller.syncNow, _RealHttp());
 
+  Future<void> seedOldEdit(
+    String content, {
+    bool locationChanged = false,
+    MemoLocation? location,
+  }) async {
+    final prior = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
+    try {
+      await edit(
+        'note',
+        content,
+        locationChanged: locationChanged,
+        location: location,
+        owner: prior,
+      );
+    } finally {
+      prior.dispose();
+    }
+  }
+
   Future<void> edit(
     String uid,
     String content, {
     bool locationChanged = false,
     MemoLocation? location,
+    ProviderContainer? owner,
   }) async {
     final draft = LocalMemo.fromDb((await db.getMemoByUid(uid))!);
-    await container
+    await (owner ?? container)
         .read(memoMutationServiceProvider)
         .saveEditedMemo(
           existing: draft,
@@ -669,9 +817,13 @@ class _Fixture {
                 as Map<String, dynamic>;
         writes.add((mask: '', body: payload));
         final uid = query['memoId'] ?? 'new-note';
-        addRemote(uid, payload['content'] as String);
-        remote[uid]!.addAll(payload);
-        body = remote[uid]!;
+        if (calendar && remote.containsKey(uid)) {
+          status = 409;
+        } else {
+          addRemote(uid, payload['content'] as String);
+          remote[uid]!.addAll(payload);
+          body = remote[uid]!;
+        }
       } else {
         final archived =
             query['state'] == 'ARCHIVED' ||

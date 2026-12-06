@@ -161,7 +161,8 @@ class ShortcutActions {
   }
 
   bool _usesLocal(MemosApi api, Shortcut? shortcut) => api.usesMemoViews
-      ? shortcut?.isLocal == true
+      ? shortcut?.isLocal == true ||
+            (shortcut == null && _ref.read(calendarAndroidReadOnlyProvider))
       : api.usesLegacySearchFilterDialect ||
             api.shortcutsSupportedHint == false;
 

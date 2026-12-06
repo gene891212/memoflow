@@ -490,6 +490,7 @@ mixin _MemosApiResources on _MemosApiBase {
     String? memoUid,
     void Function(int sentBytes, int totalBytes)? onSendProgress,
   }) async {
+    _ensureCalendarMemoWriteAllowed();
     await _ensureServerHints();
     if (_useLegacyMemos || _attachmentMode == _AttachmentApiMode.legacy) {
       return _createAttachmentLegacy(
@@ -599,6 +600,7 @@ mixin _MemosApiResources on _MemosApiBase {
   }
 
   Future<void> deleteAttachment({required String attachmentName}) async {
+    _ensureCalendarMemoWriteAllowed();
     await _ensureServerHints();
     final attachmentUid = _normalizeAttachmentUid(attachmentName);
     if (_useLegacyMemos || _attachmentMode == _AttachmentApiMode.legacy) {
@@ -689,6 +691,7 @@ mixin _MemosApiResources on _MemosApiBase {
     required String memoUid,
     required List<String> attachmentNames,
   }) async {
+    _ensureCalendarMemoWriteAllowed();
     await _ensureServerHints();
     if (_attachmentMode == _AttachmentApiMode.legacy) {
       await _setMemoAttachmentsLegacy(memoUid, attachmentNames);

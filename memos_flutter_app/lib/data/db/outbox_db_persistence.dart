@@ -286,6 +286,18 @@ CREATE TABLE IF NOT EXISTS outbox (
     );
   }
 
+  static Future<String?> readPayload(DatabaseExecutor executor, int id) async {
+    final rows = await executor.query(
+      'outbox',
+      columns: const ['payload'],
+      where: 'id = ? AND state IN (?, ?, ?, ?, ?)',
+      whereArgs: [id, ...activeStates],
+      limit: 1,
+    );
+    final raw = rows.firstOrNull?['payload'];
+    return raw is String ? raw : null;
+  }
+
   static Future<List<Map<String, dynamic>>> listByMemoUid(
     DatabaseExecutor executor,
     String memoUid, {

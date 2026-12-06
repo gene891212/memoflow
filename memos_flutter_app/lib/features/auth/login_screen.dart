@@ -680,6 +680,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     ({String username, String password})? passwordCredentials,
     String? token,
   }) async {
+    final openingRoute = ModalRoute.of(context);
     final loginController = ref.read(loginControllerProvider);
     final sessionController = ref.read(appSessionProvider.notifier);
     Account? candidate;
@@ -724,6 +725,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         serverVersionOverride: requestedVersion?.versionString,
         passwordCredentials: passwordCredentials,
         personalAccessToken: token,
+        isLoginActive: () =>
+            _isLoginOpActive(opId) && (openingRoute?.isCurrent ?? true),
         beforePublish: (account, profile) async {
           if (!_isLoginOpActive(opId)) return false;
           candidate = account;

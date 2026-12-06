@@ -43,6 +43,9 @@ class FlomoImportController {
     required ImportProgressCallback onProgress,
     required ImportCancelCheck isCancelled,
   }) async {
+    if (isCalendarAndroidPilot(account?.instanceProfile.version.trim())) {
+      throw calendarReadOnlyError();
+    }
     final engine = _FlomoImportEngine(
       db: db,
       language: language,

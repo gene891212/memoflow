@@ -26,7 +26,7 @@ class DraftBoxMemoCard extends StatefulWidget {
   final ComposeDraftRecord draft;
   final bool selected;
   final VoidCallback onTap;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   @override
   State<DraftBoxMemoCard> createState() => _DraftBoxMemoCardState();

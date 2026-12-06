@@ -59,11 +59,18 @@ Future<void> _refreshMemoRelationsCache(Ref ref, String memoUid) async {
   try {
     final account = ref.read(appSessionProvider).valueOrNull?.currentAccount;
     if (account == null) return;
+    final db = ref.read(databaseProvider);
     final api = ref.read(memosApiProvider);
     final (relations, _) = await api.listMemoRelations(
       memoUid: normalized,
       pageSize: 200,
     );
+    if (!identical(db, ref.read(databaseProvider))) return;
+    if (ref.read(calendarAndroidReadOnlyProvider) &&
+        await hasCalendarDraft(db, normalized)) {
+      return;
+    }
+    if (!identical(db, ref.read(databaseProvider))) return;
     final mutations = ref.read(memoRelationsCacheMutationServiceProvider);
     await _storeMemoRelationsCache(mutations, normalized, relations);
   } catch (_) {}

@@ -1566,6 +1566,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     );
     _memoActionDelegate = MemosListMemoActionDelegate(
       contextResolver: () => context,
+      memoWritesBlocked: () => ref.read(calendarAndroidReadOnlyProvider),
       mutationCoordinator: _mutationCoordinator,
       onRetryOpenSyncQueue: (_) async => _routeDelegate.openSyncQueue(),
       confirmDelete: _confirmDeleteMemo,
@@ -3079,6 +3080,16 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     LocalMemo memo, {
     ComposeDraftRecord? initialEditDraft,
   }) async {
+    if (ref.read(calendarAndroidReadOnlyProvider)) {
+      showTopToast(
+        context,
+        context.tr(
+          zh: '26.10.0 的现有笔记为只读。',
+          en: 'Existing notes are read-only on 26.10.0.',
+        ),
+      );
+      return;
+    }
     if (_openDesktopMemoEditor(
       DesktopMemoEditorIntent.edit(
         existing: memo,

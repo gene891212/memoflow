@@ -26,6 +26,7 @@ class MemosListMemoActionDelegate {
     required Future<void> Function(String toastMessage) handleRestoreSuccess,
     required void Function(String message) showTopToast,
     required void Function(String message) showSnackBar,
+    bool Function()? memoWritesBlocked,
   }) : _contextResolver = contextResolver,
        _mutationCoordinator = mutationCoordinator,
        _onRetryOpenSyncQueue = onRetryOpenSyncQueue,
@@ -41,7 +42,8 @@ class MemosListMemoActionDelegate {
        _pickTimeAdjustment = pickTimeAdjustment,
        _handleRestoreSuccess = handleRestoreSuccess,
        _showTopToast = showTopToast,
-       _showSnackBar = showSnackBar;
+       _showSnackBar = showSnackBar,
+       _memoWritesBlocked = memoWritesBlocked;
 
   final BuildContext Function() _contextResolver;
   final MemosListMutationCoordinator _mutationCoordinator;
@@ -59,6 +61,13 @@ class MemosListMemoActionDelegate {
   final Future<void> Function(String toastMessage) _handleRestoreSuccess;
   final void Function(String message) _showTopToast;
   final void Function(String message) _showSnackBar;
+  final bool Function()? _memoWritesBlocked;
+
+  bool _rejectMemoWrite() {
+    if (_memoWritesBlocked?.call() != true) return false;
+    _showTopToast('Existing notes are read-only on 26.10.0.');
+    return true;
+  }
 
   Future<void> retryFailedMemoSync(String memoUid) async {
     final result = await _mutationCoordinator.retryFailedMemoSync(memoUid);
@@ -123,6 +132,7 @@ class MemosListMemoActionDelegate {
     int index, {
     required bool skipQuotedLines,
   }) async {
+    if (_rejectMemoWrite()) return;
     if (memo.isSpaceMemo) {
       final context = _contextResolver();
       if (context.mounted) _showTopToast(spaceMemoEditNotice(context));
@@ -145,6 +155,7 @@ class MemosListMemoActionDelegate {
   }
 
   Future<void> deleteMemo(LocalMemo memo) async {
+    if (_rejectMemoWrite()) return;
     final confirmed = await _confirmDelete(memo);
     if (!confirmed) return;
 
@@ -166,6 +177,7 @@ class MemosListMemoActionDelegate {
   }
 
   Future<void> restoreMemo(LocalMemo memo) async {
+    if (_rejectMemoWrite()) return;
     final result = await updateMemo(memo, state: 'NORMAL');
     final context = _contextResolver();
     if (!context.mounted) return;
@@ -183,6 +195,7 @@ class MemosListMemoActionDelegate {
   }
 
   Future<void> archiveMemo(LocalMemo memo) async {
+    if (_rejectMemoWrite()) return;
     final result = await updateMemo(memo, state: 'ARCHIVED');
     final context = _contextResolver();
     if (!context.mounted) return;
@@ -206,6 +219,7 @@ class MemosListMemoActionDelegate {
         await _copyMemoContent(memo);
         return;
       case MemoCardAction.togglePinned:
+        if (_rejectMemoWrite()) return;
         await updateMemo(memo, pinned: !memo.pinned);
         return;
       case MemoCardAction.edit:
@@ -236,6 +250,7 @@ class MemosListMemoActionDelegate {
   }
 
   Future<void> adjustMemoTime(LocalMemo memo) async {
+    if (_rejectMemoWrite()) return;
     final selectedTime = await _pickTimeAdjustment(memo);
     if (selectedTime == null) return;
     final result = await _mutationCoordinator.adjustMemoTime(

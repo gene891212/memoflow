@@ -1,5 +1,22 @@
 part of 'memos_providers.dart';
 
+final calendarAndroidReadOnlyProvider = Provider<bool>((ref) {
+  final version = ref.watch(
+    appSessionProvider.select(
+      (session) =>
+          session.valueOrNull?.currentAccount?.instanceProfile.version.trim(),
+    ),
+  );
+  // Use discovered workspace metadata even if API routing is currently blocked.
+  return isCalendarAndroidPilot(version);
+});
+
+void ensureCalendarMemoMutationAllowed(Ref ref) {
+  if (ref.read(calendarAndroidReadOnlyProvider)) {
+    throw calendarReadOnlyError();
+  }
+}
+
 final memosApiProvider = Provider<MemosApi>((ref) {
   final authContext = ref.watch(
     appSessionProvider.select(_currentAccountAuthContext),

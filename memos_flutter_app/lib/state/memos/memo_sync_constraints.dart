@@ -11,6 +11,28 @@ const int remoteMemoMaxCharsDefault = 8192;
 bool get isNativeAndroidMemoClient =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+bool isCalendarAndroidPilot(String? serverVersion) =>
+    isNativeAndroidMemoClient && serverVersion == '26.10.0';
+
+StateError calendarReadOnlyError() => StateError(
+  '26.10.0 Android only syncs new private text notes. Existing drafts are retained.',
+);
+
+Future<bool> hasCalendarDraft(AppDatabase db, String uid) async {
+  final row = await db.getMemoByUid(uid);
+  return (row != null && row['sync_state'] != 0) ||
+      await db.hasPendingOutboxTaskForMemo(uid);
+}
+
+const calendarPrivateCreateKey = 'calendar_private_create';
+
+bool isCalendarPrivateText(String content) =>
+    content.trim().isNotEmpty &&
+    !RegExp(
+      r'!\[|<\s*(img|video|audio|object|iframe)\b|(?:file|content|data):',
+      caseSensitive: false,
+    ).hasMatch(content);
+
 bool isV031AndroidTextPilot(String? serverVersion) =>
     isNativeAndroidMemoClient &&
     parseMemoApiVersion(serverVersion)?.usesGuardedTextWrites == true;

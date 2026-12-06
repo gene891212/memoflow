@@ -268,6 +268,56 @@ class AppDatabaseWriteDao {
     _db.notifyDataChanged();
   }
 
+  Future<void> insertNewPrivateTextAndQueue({
+    required String uid,
+    required String content,
+    required int timeSec,
+    required List<String> tags,
+    required Map<String, dynamic> payload,
+  }) async {
+    final sqlite = await _db.db;
+    await sqlite.transaction((txn) async {
+      if (await MemoWriteDbPersistence.readMemoMetadataWriteState(txn, uid) !=
+              null ||
+          await OutboxDbPersistence.hasPendingTaskForMemo(txn, uid) ||
+          await MemoLifecycleDbPersistence.getMemoDeleteTombstoneState(
+                txn,
+                uid,
+              ) !=
+              null ||
+          await MemoLifecycleDbPersistence.hasRecycleBinMemoItem(txn, uid)) {
+        throw StateError(
+          'This note already exists. Its contents were not changed.',
+        );
+      }
+      await _upsertMemo(
+        txn,
+        uid: uid,
+        content: content,
+        visibility: 'PRIVATE',
+        pinned: false,
+        state: 'NORMAL',
+        createTimeSec: timeSec,
+        displayTimeSec: null,
+        preserveDisplayTime: false,
+        updateTimeSec: timeSec,
+        tags: tags,
+        attachments: const [],
+        location: null,
+        relationCount: 0,
+        syncState: SyncState.pending.index,
+        lastError: null,
+      );
+      await OutboxDbPersistence.insertItem(
+        txn,
+        type: 'create_memo',
+        payload: payload,
+        createdTimeMs: DateTime.now().millisecondsSinceEpoch,
+      );
+    });
+    _db.notifyDataChanged();
+  }
+
   Future<void> updateMemoMetadata({
     required String uid,
     required int updateTimeSec,

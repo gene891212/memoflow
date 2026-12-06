@@ -540,6 +540,47 @@ void main() {
     expect(selected, isNull);
   });
 
+  testWidgets(
+    '26.10.0 Draft Box opens a selectable copy without restoring or deleting',
+    (tester) async {
+      final draft = _buildDraft(uid: 'held-draft', content: 'Exact held text');
+      final repository = _FakeComposeDraftRepository([draft]);
+      addTearDown(repository.dispose);
+      final container = _buildNavigationContainer(
+        repository,
+        calendarReadOnly: true,
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: TranslationProvider(
+            child: MaterialApp(
+              locale: AppLocale.en.flutterLocale,
+              supportedLocales: AppLocaleUtils.supportedLocales,
+              localizationsDelegates: GlobalMaterialLocalizations.delegates,
+              home: const DraftBoxScreen(),
+            ),
+          ),
+        ),
+      );
+      await _pumpRouteFrames(tester);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('draft-box-card-held-draft')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(SelectableText, 'Exact held text'),
+        findsOneWidget,
+      );
+      expect(find.byType(MemoEditorScreen), findsNothing);
+      expect(
+        (await repository.getByUid(draft.uid))?.snapshot.content,
+        'Exact held text',
+      );
+    },
+  );
+
   testWidgets('mobile Draft Box keeps existing AppBar chrome', (tester) async {
     final repository = _FakeComposeDraftRepository([
       _buildDraft(uid: 'draft-mobile', content: 'Mobile draft content'),
@@ -986,9 +1027,12 @@ Future<void> _pumpRouteFrames(WidgetTester tester) async {
 ProviderContainer _buildNavigationContainer(
   _FakeComposeDraftRepository repository, {
   Map<String, LocalMemo> resolvedMemos = const <String, LocalMemo>{},
+  bool calendarReadOnly = false,
 }) {
   return ProviderContainer(
     overrides: [
+      if (calendarReadOnly)
+        calendarAndroidReadOnlyProvider.overrideWithValue(true),
       composeDraftRepositoryProvider.overrideWith((ref) => repository),
       memosListControllerProvider.overrideWith(
         (ref) => _FakeMemosListController(resolvedMemos),

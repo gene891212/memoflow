@@ -12,6 +12,7 @@ import '../../core/drawer_navigation.dart';
 import '../../core/platform_layout.dart';
 import '../../data/models/recycle_bin_item.dart';
 import '../../state/memos/memo_timeline_provider.dart';
+import '../../state/memos/memos_providers.dart';
 import '../../i18n/strings.g.dart';
 import '../home/app_drawer.dart';
 import '../home/app_drawer_destination_builder.dart';
@@ -110,6 +111,7 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
   Widget build(BuildContext context) {
     final service = ref.read(memoTimelineServiceProvider);
     final restorePaused = ref.watch(memoTimelineRestorePausedProvider);
+    final preserveRecycleBin = ref.watch(calendarAndroidReadOnlyProvider);
     final asyncItems = ref.watch(recycleBinItemsProvider);
     final formatter = DateFormat('yyyy-MM-dd HH:mm');
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -261,7 +263,7 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
                       !ref.read(memoTimelineRestorePausedProvider)) {
                     unawaited(handleRestore(item));
                   } else if (value == 'delete') {
-                    unawaited(handleDelete(item));
+                    if (!preserveRecycleBin) unawaited(handleDelete(item));
                   }
                 },
                 itemBuilder: (context) => [
@@ -270,10 +272,11 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
                       value: 'restore',
                       child: Text(context.t.strings.legacy.msg_restore),
                     ),
-                  PopupMenuItem<String>(
-                    value: 'delete',
-                    child: Text(context.t.strings.legacy.msg_delete),
-                  ),
+                  if (!preserveRecycleBin)
+                    PopupMenuItem<String>(
+                      value: 'delete',
+                      child: Text(context.t.strings.legacy.msg_delete),
+                    ),
                 ],
               ),
             );
@@ -322,7 +325,7 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
           if ((asyncItems.valueOrNull ?? const <RecycleBinItem>[]).isNotEmpty)
             IconButton(
               tooltip: context.t.strings.legacy.msg_clear,
-              onPressed: handleClearAll,
+              onPressed: preserveRecycleBin ? null : handleClearAll,
               icon: const Icon(Icons.delete_sweep_outlined),
             ),
         ],
@@ -363,7 +366,7 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
                   .isNotEmpty)
                 IconButton(
                   tooltip: context.t.strings.legacy.msg_clear,
-                  onPressed: handleClearAll,
+                  onPressed: preserveRecycleBin ? null : handleClearAll,
                   icon: const Icon(Icons.delete_sweep_outlined),
                 ),
             ],

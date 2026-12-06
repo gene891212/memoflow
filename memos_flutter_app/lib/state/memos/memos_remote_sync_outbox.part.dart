@@ -169,19 +169,30 @@ class _CalendarTextOnlyWritePaused implements Exception {
 
   @override
   String toString() =>
-      'This change is saved locally: 26.10.0 sync supports private text only.';
+      'This draft is retained: 26.10.0 only syncs new private text notes.';
 }
 
 bool _isExcludedCalendarWrite(String type, Map<String, dynamic> payload) {
-  if (type == 'upload_attachment' || type == 'delete_attachment') return true;
-  if (type != 'create_memo' && type != 'update_memo') return false;
+  if (type != 'create_memo') return true;
   final content = payload['content'];
-  return payload['sync_attachments'] == true ||
-      payload['has_pending_attachments'] == true ||
-      payload['has_attachments'] == true ||
-      payload.containsKey('relations') ||
-      (content is String &&
-          extractShareInlineLocalImageUrls(content).isNotEmpty);
+  return payload[calendarPrivateCreateKey] != true ||
+      payload['visibility'] != 'PRIVATE' ||
+      payload['pinned'] != false ||
+      payload['has_attachments'] != false ||
+      content is! String ||
+      !isCalendarPrivateText(content) ||
+      payload.keys.any(
+        (key) => !const {
+          calendarPrivateCreateKey,
+          'uid',
+          'content',
+          'visibility',
+          'pinned',
+          'has_attachments',
+          'create_time',
+          'display_time',
+        }.contains(key),
+      );
 }
 
 class _InlineAttachmentBodySyncPaused implements Exception {
@@ -301,6 +312,17 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       if (headState == AppDatabase.outboxStateRetry &&
           retryAtMs != null &&
           retryAtMs > nowMs) {
+        if (_usesCalendarTextOnly) {
+          // Earlier versions may already have attempted this request. Never
+          // infer write authority from a waiting retry or let it block pull.
+          await _mutations.markOutboxQuarantined(
+            headId,
+            error: const _CalendarTextOnlyWritePaused().toString(),
+            failureCode: AppDatabase.outboxFailureCalendarTextOnly,
+            failureKind: 'remote_conflict',
+          );
+          continue;
+        }
         if (_pausesLocationWrites &&
             await _pauseLocationTaskWaitingForRetry(headId, headType, head)) {
           continue;
@@ -376,6 +398,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       final taskStartAt = DateTime.now();
       syncQueueProgressTracker.markTaskStarted(id);
       final suppressDeletedMemoTask =
+          !_usesCalendarTextOnly &&
           memoUid != null &&
           memoUid.isNotEmpty &&
           type != 'delete_memo' &&
@@ -411,7 +434,8 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         continue;
       }
       try {
-        if (_usesCalendarTextOnly && _isExcludedCalendarWrite(type, payload)) {
+        if (_usesCalendarTextOnly &&
+            (_isExcludedCalendarWrite(type, payload) || attemptsSoFar != 0)) {
           throw const _CalendarTextOnlyWritePaused();
         }
         switch (type) {
@@ -514,6 +538,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         failedCount++;
         final elapsedMs = DateTime.now().difference(taskStartAt).inMilliseconds;
         final discardedMissingSourceUpload =
+            !_usesCalendarTextOnly &&
             type == 'upload_attachment' &&
             await _discardMissingSourceUploadTaskIfNeeded(
               outboxId: id,
@@ -566,13 +591,15 @@ extension _RemoteSyncOutbox on RemoteSyncController {
                   e is! _QueuedMemoBodyRetryUnverified &&
                   e is! _V031AndroidLocationWritePaused,
             );
-            final failedMemoUid = switch (type) {
-              'create_memo' => payload['uid'] as String?,
-              'update_memo' => payload['uid'] as String?,
-              'upload_attachment' => payload['memo_uid'] as String?,
-              'delete_attachment' => payload['memo_uid'] as String?,
-              _ => null,
-            };
+            final failedMemoUid = _usesCalendarTextOnly
+                ? memoUid
+                : switch (type) {
+                    'create_memo' => payload['uid'] as String?,
+                    'update_memo' => payload['uid'] as String?,
+                    'upload_attachment' => payload['memo_uid'] as String?,
+                    'delete_attachment' => payload['memo_uid'] as String?,
+                    _ => null,
+                  };
             if (failedMemoUid != null && failedMemoUid.isNotEmpty) {
               final memoErrorMessage = _memoSyncErrorMessageForFailure(
                 failureCode: classification.failureCode,
@@ -867,6 +894,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     if (uid == null || uid.isEmpty || rawContent == null) {
       throw const FormatException('create_memo missing fields');
     }
+    if (_usesCalendarTextOnly) {
+      return _createCalendarPrivateText(uid, rawContent);
+    }
     final localRow = await db.getMemoByUid(uid);
     if (_pausesLocationWrites &&
         await _createHasPausedLocation(uid, payload, localRow)) {
@@ -882,9 +912,6 @@ extension _RemoteSyncOutbox on RemoteSyncController {
           payload['has_attachments'] == true,
     );
     final effectiveVisibility = localMemo?.visibility ?? payloadVisibility;
-    if (_usesCalendarTextOnly && effectiveVisibility != 'PRIVATE') {
-      throw const _CalendarTextOnlyWritePaused();
-    }
     final effectivePinned = localMemo?.pinned ?? payloadPinned;
     final effectiveLocation = _pausesLocationWrites
         ? null
@@ -1001,6 +1028,46 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     }
   }
 
+  Future<String> _createCalendarPrivateText(String uid, String content) async {
+    if (await db.hasMemoDeleteMarker(uid)) {
+      throw const _CalendarTextOnlyWritePaused();
+    }
+    final row = await db.getMemoByUid(uid);
+    final local = row == null ? null : LocalMemo.fromDb(row);
+    if (local == null ||
+        row!['sync_state'] != 1 ||
+        local.content != content ||
+        local.visibility != 'PRIVATE' ||
+        local.state != 'NORMAL' ||
+        local.pinned ||
+        local.location != null ||
+        local.attachments.isNotEmpty ||
+        local.relationCount != 0) {
+      throw const _CalendarTextOnlyWritePaused();
+    }
+    // No legacy reconciliation (timestamps, relations or attachments) on
+    // success or conflict. An uncertain result stays recoverable.
+    try {
+      final created = await api.createMemo(
+        memoId: uid,
+        content: content,
+        visibility: 'PRIVATE',
+        pinned: false,
+      );
+      if (created.uid != uid ||
+          created.visibility != 'PRIVATE' ||
+          created.creator != currentUserName ||
+          created.content != content) {
+        throw const _CalendarTextOnlyWritePaused();
+      }
+      return uid;
+    } on DioException {
+      throw const _CalendarTextOnlyWritePaused();
+    } on FormatException {
+      throw const _CalendarTextOnlyWritePaused();
+    }
+  }
+
   DateTime? _parsePayloadTime(dynamic raw) {
     return parseMemoPayloadTime(raw);
   }
@@ -1080,9 +1147,6 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       } on FormatException {
         if (pausedLocationField) throw const _V031AndroidLocationWritePaused();
         throw const _QueuedMemoVisibilityConflict();
-      }
-      if (_usesCalendarTextOnly && remote.visibility != 'PRIVATE') {
-        throw const _CalendarTextOnlyWritePaused();
       }
       // An unchanged local visibility is not proof of the current audience.
       if (!allowsV031QueuedMemoUpdate(
@@ -1435,7 +1499,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
   }) {
     if (error is _CalendarTextOnlyWritePaused) {
       return const _OutboxFailureClassification.quarantine(
-        failureCode: 'calendar_text_only_write_paused',
+        failureCode: AppDatabase.outboxFailureCalendarTextOnly,
         failureKind: 'remote_conflict',
       );
     }
@@ -1605,14 +1669,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
   }
 
   String? _outboxMemoUid(String type, Map<String, dynamic> payload) {
-    return switch (type) {
-      'create_memo' ||
-      'update_memo' ||
-      'delete_memo' => payload['uid'] as String?,
-      'upload_attachment' ||
-      'delete_attachment' => payload['memo_uid'] as String?,
+    final uid = switch (type) {
+      'create_memo' || 'update_memo' || 'delete_memo' => payload['uid'],
+      'upload_attachment' || 'delete_attachment' => payload['memo_uid'],
       _ => null,
     };
+    return uid is String ? uid : null;
   }
 
   Future<void> _handleDeleteMemo(Map<String, dynamic> payload) async {

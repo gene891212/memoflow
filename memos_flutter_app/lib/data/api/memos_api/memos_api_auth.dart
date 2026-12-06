@@ -395,11 +395,11 @@ mixin _MemosApiAuth on _MemosApiBase {
     ).hasMatch(id)) {
       return false;
     }
-    await _dio.delete<void>(
+    final response = await _dio.delete<void>(
       _restPath(issuedName),
       options: Options(followRedirects: false),
     );
-    return true;
+    return response.statusCode == 200 || response.statusCode == 204;
   }
 
   Future<String> createUserAccessToken({
@@ -822,6 +822,9 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String title,
     required String filter,
   }) async {
+    if (_usesCalendarRest) {
+      throw UnsupportedError('Server Views are read-only on 26.10.0.');
+    }
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
       throw UnsupportedError('Shortcuts are not supported on this server');
@@ -854,6 +857,9 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String title,
     required String filter,
   }) async {
+    if (_usesCalendarRest) {
+      throw UnsupportedError('Server Views are read-only on 26.10.0.');
+    }
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
       throw UnsupportedError('Shortcuts are not supported on this server');
@@ -891,6 +897,9 @@ mixin _MemosApiAuth on _MemosApiBase {
     String? userName,
     required Shortcut shortcut,
   }) async {
+    if (_usesCalendarRest) {
+      throw UnsupportedError('Server Views are read-only on 26.10.0.');
+    }
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
       throw UnsupportedError('Shortcuts are not supported on this server');

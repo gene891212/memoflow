@@ -77,6 +77,14 @@ abstract class _MemosApiBase {
   bool get usesMemoViews => _routeAdapter.usesMemoViews;
   bool get isStrictRouteLocked => strictRouteLock;
   bool get _usesCalendarRest => _routeAdapter.apiPrefix == 'api';
+  void _ensureCalendarMemoWriteAllowed() {
+    if (_usesCalendarRest) {
+      throw UnsupportedError(
+        '26.10.0 only supports creating new private text memos.',
+      );
+    }
+  }
+
   String _restPath(String resource) => '${_routeAdapter.apiPrefix}/$resource';
   String get effectiveServerVersion {
     if (_serverVersionRaw.trim().isNotEmpty) return _serverVersionRaw.trim();

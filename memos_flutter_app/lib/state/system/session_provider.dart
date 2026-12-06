@@ -144,6 +144,7 @@ abstract class AppSessionController
     ({String username, String password})? passwordCredentials,
     String? personalAccessToken,
     required Future<bool> Function(Account, InstanceProfile) beforePublish,
+    bool Function()? isLoginActive,
   }) => throw UnsupportedError('Interactive account connection is unavailable');
 
   Future<void> addAccountWithPat({
@@ -317,8 +318,11 @@ class AppSessionNotifier extends AppSessionController {
     if (identical(state, request)) _publishSnapshot(stored);
   }
 
-  Future<AccountsState?> _readRoutingSnapshot() async {
+  Future<AccountsState?> _readRoutingSnapshot({
+    void Function()? checkCurrent,
+  }) async {
     final result = await _accountsRepository.readWithStatus();
+    checkCurrent?.call();
     if (mounted) {
       if (result.isError) {
         _setStorageError(
@@ -503,6 +507,7 @@ class AppSessionNotifier extends AppSessionController {
   }
 
   Future<Account> _prepareAccount({
+    required Future<void> Function() checkCurrent,
     String? expectedUserName,
     required Uri baseUrl,
     required String personalAccessToken,
@@ -525,6 +530,7 @@ class AppSessionNotifier extends AppSessionController {
       version: resolvedVersion,
       logManager: LogManager.instance,
     );
+    await checkCurrent();
     final user = await api.getCurrentUser();
     if (expectedUserName != null && user.name != expectedUserName) {
       throw const FormatException(
@@ -537,6 +543,7 @@ class AppSessionNotifier extends AppSessionController {
       }
       // Validate the authenticated read route before publication in every
       // build, even when the interactive write diagnostics are disabled.
+      await checkCurrent();
       await api.verifyLoginMemoPage();
     }
 
@@ -602,6 +609,7 @@ class AppSessionNotifier extends AppSessionController {
   }
 
   Future<AccountsState> _persistVersionConflict({
+    void Function()? checkCurrent,
     required Uri baseUrl,
     required InstanceProfile profile,
     required MemoApiVersion? selected,
@@ -651,17 +659,19 @@ class AppSessionNotifier extends AppSessionController {
     try {
       snapshot =
           await _accountsRepository.update((latest) {
+            checkCurrent?.call();
             final stored = latest ?? fallback;
             final existing = stored.apiRoutingRejections[endpoint];
-            if (existing?.revision != previous?.revision ||
+            if ((checkCurrent != null &&
+                    stored.currentKey !=
+                        (beforeDiscovery ?? fallback).currentKey) ||
+                existing?.revision != previous?.revision ||
                 !_sameAccounts(
                   accountsAt(beforeDiscovery ?? fallback),
                   accountsAt(stored),
                 )) {
               if (mounted) _primeRejections(stored.apiRoutingRejections);
-              throw const FormatException(
-                'Server routing changed during discovery; retry.',
-              );
+              throw const _DiscoverySuperseded();
             }
             final accounts = accountsAt(stored);
             final hasConflict = conflicts(accounts);
@@ -682,7 +692,14 @@ class AppSessionNotifier extends AppSessionController {
             });
           }) ??
           fallback;
+    } on _DiscoverySuperseded {
+      throw const FormatException(
+        'Server routing changed during discovery; retry.',
+      );
+    } on _LoginSuperseded {
+      rethrow;
     } catch (_) {
+      checkCurrent?.call();
       // A failed transaction may not even have reached its transform. Retain
       // confirmed evidence in this session, without claiming it reached disk.
       final known = beforeDiscovery ?? fallback;
@@ -740,12 +757,14 @@ class AppSessionNotifier extends AppSessionController {
     ({String username, String password})? passwordCredentials,
     String? personalAccessToken,
     required Future<bool> Function(Account, InstanceProfile) beforePublish,
+    bool Function()? isLoginActive,
   }) => _connectAccount(
     baseUrl: baseUrl,
     serverVersionOverride: serverVersionOverride,
     passwordCredentials: passwordCredentials,
     personalAccessToken: personalAccessToken,
     beforePublish: beforePublish,
+    isLoginActive: isLoginActive,
   );
 
   Future<bool> _connectAccount({
@@ -755,15 +774,27 @@ class AppSessionNotifier extends AppSessionController {
     String? personalAccessToken,
     bool? useLegacyApiOverride,
     Future<bool> Function(Account, InstanceProfile)? beforePublish,
+    bool Function()? isLoginActive,
   }) async {
     if (_connecting) return false;
     _connecting = true;
     await _initialLoad;
-    if (!mounted) return false;
+    if (!mounted || isLoginActive?.call() == false) {
+      _connecting = false;
+      return false;
+    }
     final previous =
         state.valueOrNull ??
         const AppSessionState(accounts: [], currentKey: null);
-    state = const AsyncValue<AppSessionState>.loading().copyWithPrevious(state);
+    final request = const AsyncValue<AppSessionState>.loading()
+        .copyWithPrevious(state);
+    state = request;
+    bool isCurrent() =>
+        mounted && identical(state, request) && isLoginActive?.call() != false;
+    void requireCurrent() {
+      if (!isCurrent()) throw const _LoginSuperseded();
+    }
+
     Future<bool> Function()? revokeIssuedPat;
     var storedCandidate = false;
     AccountsState? supersedingSnapshot;
@@ -774,19 +805,48 @@ class AppSessionNotifier extends AppSessionController {
       final selected = parseMemoApiVersion(
         _normalizeVersionOverride(serverVersionOverride),
       );
-      final beforeDiscovery = await _readRoutingSnapshot();
-      if (!mounted) return false;
+      final beforeDiscovery = await _readRoutingSnapshot(
+        checkCurrent: requireCurrent,
+      );
+      requireCurrent();
       final profile = await discoverMemoApiProfile(baseUrl);
-      if (!mounted) return false;
+      requireCurrent();
       final current = state.valueOrNull ?? previous;
       final routing = await _persistVersionConflict(
+        checkCurrent: requireCurrent,
         baseUrl: baseUrl,
         profile: profile,
         selected: selected,
         beforeDiscovery: beforeDiscovery,
         current: current,
       );
-      if (!mounted) return false;
+      requireCurrent();
+      final endpoint = _routingEndpoint(baseUrl);
+      Iterable<Account> accountsAt(AccountsState snapshot) =>
+          snapshot.accounts.where((a) => _accountRoute(a).endpoint == endpoint);
+      Future<void> checkCurrent() async {
+        requireCurrent();
+        final latest = await _accountsRepository.readWithStatus();
+        requireCurrent();
+        if (latest.isError) {
+          Error.throwWithStackTrace(
+            latest.error!,
+            latest.stackTrace ?? StackTrace.current,
+          );
+        }
+        final stored =
+            latest.data ?? const AccountsState(accounts: [], currentKey: null);
+        if (stored.currentKey != routing.currentKey ||
+            stored.apiRoutingRejections[endpoint] !=
+                routing.apiRoutingRejections[endpoint] ||
+            !_sameAccounts(accountsAt(stored), accountsAt(routing))) {
+          supersedingSnapshot = stored;
+          throw const FormatException(
+            'Server routing changed during validation; retry.',
+          );
+        }
+      }
+
       final knownAccounts = [...routing.accounts, ...current.accounts];
       final version = _resolveLoginVersion(
         baseUrl,
@@ -797,13 +857,18 @@ class AppSessionNotifier extends AppSessionController {
       if (version == MemoApiVersion.v2610 &&
           (kIsWeb ||
               defaultTargetPlatform != TargetPlatform.android ||
+              selected != null ||
+              profile.version.trim() != version.versionString ||
               passwordCredentials == null)) {
-        throw const FormatException('26.10.0 requires Android password login.');
+        throw const FormatException(
+          '26.10.0 requires Android Auto password login.',
+        );
       }
       var token = personalAccessToken;
       String? expectedUserName;
       if (passwordCredentials != null) {
         final signIn = await _signInWithPassword(
+          checkCurrent: checkCurrent,
           baseUrl: baseUrl,
           username: passwordCredentials.username,
           password: passwordCredentials.password,
@@ -813,14 +878,15 @@ class AppSessionNotifier extends AppSessionController {
           expectedUserName = signIn.user.name;
         }
         token = await _createTokenFromPasswordSignIn(
+          checkCurrent: checkCurrent,
           baseUrl: baseUrl,
           signIn: signIn,
           version: version,
           onV031PatIssued: (revoke) => revokeIssuedPat = revoke,
         );
       }
-      if (!mounted) return false;
       final candidate = await _prepareAccount(
+        checkCurrent: checkCurrent,
         expectedUserName: expectedUserName,
         baseUrl: baseUrl,
         personalAccessToken: token!,
@@ -828,19 +894,18 @@ class AppSessionNotifier extends AppSessionController {
         resolvedVersion: version,
         detectedProfile: profile,
       );
+      await checkCurrent();
       if (beforePublish == null || await beforePublish(candidate, profile)) {
-        if (!mounted) return false;
-        final endpoint = _routingEndpoint(baseUrl);
+        requireCurrent();
         final observedRejection = routing.apiRoutingRejections[endpoint];
         final committed = await _accountsRepository.update((latest) {
+          requireCurrent();
           final stored = latest ?? routing;
           final rejections = {...stored.apiRoutingRejections};
-          Iterable<Account> accountsAt(AccountsState snapshot) => snapshot
-              .accounts
-              .where((a) => _accountRoute(a).endpoint == endpoint);
           // A concurrent verified login can replace the account and clear its
           // rejection; comparing only the rejection would miss that change.
-          if (rejections[endpoint]?.revision != observedRejection?.revision ||
+          if (stored.currentKey != routing.currentKey ||
+              rejections[endpoint]?.revision != observedRejection?.revision ||
               !_sameAccounts(accountsAt(routing), accountsAt(stored))) {
             supersedingSnapshot = stored;
             if (mounted) _primeRejections(rejections);
@@ -884,7 +949,7 @@ class AppSessionNotifier extends AppSessionController {
           );
         });
         storedCandidate = true;
-        if (mounted) {
+        if (isCurrent()) {
           _publishSnapshot(committed!);
           if (observedRejection != committed.apiRoutingRejections[endpoint]) {
             _markRoutingCommitted();
@@ -892,14 +957,21 @@ class AppSessionNotifier extends AppSessionController {
         }
         return true;
       }
+    } on _LoginSuperseded {
+      if (mounted && identical(state, request)) {
+        state = AsyncValue.data(previous);
+      }
+      return false;
     } catch (error, stack) {
-      if (mounted) {
+      if (isCurrent()) {
         final superseding = supersedingSnapshot;
         if (superseding != null) _publishSnapshot(superseding);
         state = AsyncValue<AppSessionState>.error(
           error,
           stack,
         ).copyWithPrevious(AsyncValue.data(state.valueOrNull ?? previous));
+      } else if (mounted && identical(state, request)) {
+        state = AsyncValue.data(previous);
       }
       return false;
     } finally {
@@ -908,7 +980,7 @@ class AppSessionNotifier extends AppSessionController {
         try {
           if (!await revoke()) {
             LogManager.instance.warn(
-              'Could not identify the PAT issued for this sign-in.',
+              'Revocation of the PAT issued for this sign-in was not confirmed.',
             );
           }
         } catch (_) {
@@ -919,7 +991,7 @@ class AppSessionNotifier extends AppSessionController {
       }
       _connecting = false;
     }
-    if (mounted) state = AsyncValue.data(state.valueOrNull ?? previous);
+    if (mounted && identical(state, request)) state = AsyncValue.data(previous);
     return false;
   }
 
@@ -1259,6 +1331,7 @@ class AppSessionNotifier extends AppSessionController {
   }
 
   Future<MemoPasswordSignInResult> _signInWithPassword({
+    required Future<void> Function() checkCurrent,
     required Uri baseUrl,
     required String username,
     required String password,
@@ -1282,6 +1355,7 @@ class AppSessionNotifier extends AppSessionController {
       final signInUsername = usernameCandidates[candidateIndex];
       final hasNextCandidate = candidateIndex < usernameCandidates.length - 1;
 
+      await checkCurrent();
       try {
         final result = await MemoApiFacade.passwordSignIn(
           baseUrl: baseUrl,
@@ -1333,6 +1407,7 @@ class AppSessionNotifier extends AppSessionController {
   }
 
   Future<String> _createTokenFromPasswordSignIn({
+    required Future<void> Function() checkCurrent,
     required Uri baseUrl,
     required MemoPasswordSignInResult signIn,
     required MemoApiVersion version,
@@ -1357,7 +1432,8 @@ class AppSessionNotifier extends AppSessionController {
     final description = _kPasswordLoginTokenDescription;
     final userName = signIn.user.name;
 
-    Future<String> createViaApi(MemosApi api) {
+    Future<String> createViaApi(MemosApi api) async {
+      await checkCurrent();
       return api.createUserAccessToken(
         userName: userName,
         description: description,
@@ -1428,6 +1504,7 @@ class AppSessionNotifier extends AppSessionController {
           signIn.accessTokenExpiresAt?.isAfter(DateTime.now()) != true) {
         throw const FormatException('Sign-in access token expired.');
       }
+      await checkCurrent();
       final issued = await api.createPersonalAccessToken(
         userName: userName,
         description: description,
@@ -1443,6 +1520,14 @@ class AppSessionNotifier extends AppSessionController {
     }
     return createViaApi(api);
   }
+}
+
+class _LoginSuperseded implements Exception {
+  const _LoginSuperseded();
+}
+
+class _DiscoverySuperseded implements Exception {
+  const _DiscoverySuperseded();
 }
 
 extension _FirstOrNullAccountExt<T> on List<T> {

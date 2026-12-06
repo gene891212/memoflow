@@ -527,6 +527,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     required String memoUid,
     required MemoLocation? location,
   }) async {
+    _ensureCalendarMemoWriteAllowed();
     if (effectiveServerVersion != '0.31.0' || _useLegacyMemos) {
       throw const FormatException('Queued location update is unsupported');
     }
@@ -680,6 +681,7 @@ mixin _MemosApiMemos on _MemosApiBase {
         .toList(growable: false);
     if (_usesCalendarRest &&
         (visibility != 'PRIVATE' ||
+            pinned ||
             location != null ||
             normalizedAttachmentNames.isNotEmpty ||
             relations.isNotEmpty)) {
@@ -733,6 +735,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     Object? location = _unset,
     void Function(bool)? onV031QueuedLocationAck,
   }) async {
+    _ensureCalendarMemoWriteAllowed();
     await _ensureServerHints();
     final canUseLegacyUpdateEndpoint = _legacyMemoUpdateEndpointAllowed();
     if (_useLegacyMemos) {
@@ -1358,6 +1361,7 @@ mixin _MemosApiMemos on _MemosApiBase {
   }
 
   Future<void> deleteMemo({required String memoUid, bool force = false}) async {
+    _ensureCalendarMemoWriteAllowed();
     await _ensureServerHints();
     final normalized = _normalizeMemoUid(memoUid);
     if (_useLegacyMemos) {
@@ -1405,6 +1409,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     required String memoUid,
     required List<Map<String, dynamic>> relations,
   }) async {
+    _ensureCalendarMemoWriteAllowed();
     if (_useLegacyMemos) {
       return;
     }
@@ -1635,6 +1640,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     required String memoUid,
     required String reactionType,
   }) async {
+    _ensureCalendarMemoWriteAllowed();
     if (_useLegacyMemos) {
       return _upsertMemoReactionLegacyV2(
         memoUid: memoUid,
@@ -1686,6 +1692,7 @@ mixin _MemosApiMemos on _MemosApiBase {
   }
 
   Future<void> deleteMemoReaction({required Reaction reaction}) async {
+    _ensureCalendarMemoWriteAllowed();
     final rawName = reaction.name.trim();
     final contentId = reaction.contentId.trim();
     final parsedId = _parseReactionIdFromName(rawName);
@@ -1773,6 +1780,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     required String content,
     String visibility = 'PUBLIC',
   }) async {
+    _ensureCalendarMemoWriteAllowed();
     if (_useLegacyMemos) {
       return _createMemoCommentLegacyV2(
         memoUid: memoUid,

@@ -485,8 +485,11 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
     return (_memo?.state ?? widget.initialMemo.state) == 'ARCHIVED';
   }
 
+  bool get _writesBlocked =>
+      widget.readOnly || ref.read(calendarAndroidReadOnlyProvider);
+
   Future<void> _togglePinned() async {
-    if (widget.readOnly || _isArchivedMemo()) return;
+    if (_writesBlocked || _isArchivedMemo()) return;
     final memo = _memo;
     if (memo == null) return;
     await _updateLocalAndEnqueue(memo: memo, pinned: !memo.pinned);
@@ -506,7 +509,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
   }
 
   Future<void> _openMemoReminder() async {
-    if (widget.readOnly || _isArchivedMemo()) return;
+    if (_writesBlocked || _isArchivedMemo()) return;
     final memo = _memo;
     if (memo == null) return;
     await Navigator.of(context).push(
@@ -518,7 +521,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
   }
 
   Future<void> _openAddToCollection() async {
-    if (widget.readOnly || _isArchivedMemo()) return;
+    if (_writesBlocked || _isArchivedMemo()) return;
     final memo = _memo;
     if (memo == null) return;
     await showAddMemoToCollectionSheet(context: context, ref: ref, memo: memo);
@@ -640,7 +643,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
   }
 
   Future<void> _edit() async {
-    if (widget.readOnly || _isArchivedMemo()) return;
+    if (_writesBlocked || _isArchivedMemo()) return;
     final memo = _memo;
     if (memo == null) return;
     final onRequestEditExisting = widget.onRequestEditExisting;
@@ -661,7 +664,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
   }
 
   Future<void> _adjustMemoTime() async {
-    if (widget.readOnly || _isArchivedMemo()) return;
+    if (_writesBlocked || _isArchivedMemo()) return;
     final memo = _memo;
     if (memo == null) return;
     final selectedTime = await showMemoTimeAdjustmentSheet(
@@ -709,7 +712,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
   }
 
   Future<void> _delete() async {
-    if (widget.readOnly) return;
+    if (_writesBlocked) return;
     final memo = _memo;
     if (memo == null) return;
 
@@ -999,8 +1002,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
     }
 
     final isArchived = memo.state == 'ARCHIVED';
-    final canEditAttachments = !widget.readOnly && !isArchived;
-    final onDoubleTapEdit = widget.readOnly || isArchived
+    final calendarReadOnly = ref.watch(calendarAndroidReadOnlyProvider);
+    final readOnly = widget.readOnly || calendarReadOnly;
+    final canEditAttachments = !readOnly && !isArchived;
+    final onDoubleTapEdit = readOnly || isArchived
         ? null
         : () {
             maybeHaptic();
@@ -1039,7 +1044,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       richContentEnabled: richContentEnabled && _routeSettled,
     );
     final resolvedData = deferredContent ?? immediateResolvedData;
-    final canToggleTasks = !widget.readOnly && !isArchived;
+    final canToggleTasks = !readOnly && !isArchived;
     final header = MemoDocumentPrimaryContent(
       resolvedData: resolvedData,
       readOnly: widget.readOnly,
@@ -1048,7 +1053,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       markdownSelectable: _routeSettled,
       showMetadata: widget.showDocumentMetadata,
       onDoubleTapEdit: onDoubleTapEdit,
-      onTimeTap: widget.readOnly || isArchived ? null : _adjustMemoTime,
+      onTimeTap: readOnly || isArchived ? null : _adjustMemoTime,
       onReplaceAttachment: canEditAttachments ? _replaceMemoAttachment : null,
       onToggleTask: canToggleTasks
           ? (request) {
@@ -1068,13 +1073,13 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
           widget.showSupplementarySections && _routeSettled,
       shouldShowEngagement: shouldShowEngagement,
       boundDesktopReadWidth: !widget.embedded,
-      onLongPressStart: widget.readOnly
+      onLongPressStart: readOnly
           ? null
           : (details) {
               maybeHaptic();
               unawaited(_showDetailActionMenu(details));
             },
-      onSecondaryTapDown: widget.readOnly
+      onSecondaryTapDown: readOnly
           ? null
           : (details) {
               maybeHaptic();
@@ -1096,6 +1101,14 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
         target == PlatformTarget.macOS;
     final detailActions = widget.readOnly
         ? null
+        : calendarReadOnly
+        ? [
+            IconButton(
+              tooltip: context.t.strings.settings.preferences.history,
+              onPressed: _openVersionHistory,
+              icon: const Icon(Icons.history),
+            ),
+          ]
         : usePlatformActionMenu
         ? [
             Builder(

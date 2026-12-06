@@ -10,6 +10,7 @@ import '../../i18n/strings.g.dart';
 import '../../platform/widgets/platform_list_section.dart';
 
 import '../../state/settings/device_preferences_provider.dart';
+import '../../state/memos/memos_providers.dart';
 import '../../state/settings/user_settings_provider.dart';
 
 import 'shortcut_editor_screen.dart';
@@ -161,19 +162,24 @@ class _ShortcutsSettingsScreenState
     final visible = ref.watch(visibleShortcutsProvider);
     final deviceShortcuts =
         ref.watch(localViewShortcutsProvider(source)).valueOrNull ?? [];
+    final viewsReadOnly = ref.watch(calendarAndroidReadOnlyProvider);
     final rows = [
       for (final shortcut in visible)
         _ShortcutRow(
           shortcut: shortcut,
           showLocalLabel: shortcut.isLocal && deviceShortcuts.isNotEmpty,
-          onEdit: () {
-            maybeHaptic();
-            _openEditor(scope, shortcut: shortcut);
-          },
-          onDelete: () {
-            maybeHaptic();
-            _deleteShortcut(scope, shortcut);
-          },
+          onEdit: viewsReadOnly && !shortcut.isLocal
+              ? null
+              : () {
+                  maybeHaptic();
+                  _openEditor(scope, shortcut: shortcut);
+                },
+          onDelete: viewsReadOnly && !shortcut.isLocal
+              ? null
+              : () {
+                  maybeHaptic();
+                  _deleteShortcut(scope, shortcut);
+                },
         ),
     ];
 
@@ -243,9 +249,9 @@ class _ShortcutRow extends StatelessWidget {
   });
 
   final Shortcut shortcut;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
   final bool showLocalLabel;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {

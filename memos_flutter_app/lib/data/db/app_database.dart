@@ -56,6 +56,8 @@ class AppDatabase {
       OutboxDbPersistence.supersededMemoBody;
   static const String outboxFailureRecoveredLocationReview =
       OutboxDbPersistence.heldRecoveredLocation;
+  static const String outboxFailureCalendarTextOnly =
+      'calendar_text_only_write_paused';
   static const String outboxFailureAndroidLocationWritePaused =
       OutboxDbPersistence.androidLocationWritePaused;
   static const String outboxRecoveredLocationSourceKey =
@@ -1390,6 +1392,25 @@ class AppDatabase {
     );
   }
 
+  Future<void> insertNewPrivateTextAndQueue({
+    required String uid,
+    required String content,
+    required int timeSec,
+    required List<String> tags,
+    required Map<String, dynamic> payload,
+  }) {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      throw StateError('New private text requires a local write transaction.');
+    }
+    return _writeDao.insertNewPrivateTextAndQueue(
+      uid: uid,
+      content: content,
+      timeSec: timeSec,
+      tags: tags,
+      payload: payload,
+    );
+  }
+
   Future<void> updateMemoMetadata({
     required String uid,
     required int updateTimeSec,
@@ -2107,6 +2128,11 @@ class AppDatabase {
   ) async {
     final db = await this.db;
     return OutboxDbPersistence.listPendingByType(db, type);
+  }
+
+  Future<String?> readOutboxPayload(int id) async {
+    final sqlite = await db;
+    return OutboxDbPersistence.readPayload(sqlite, id);
   }
 
   Future<List<Map<String, dynamic>>> listOutboxByMemoUid(

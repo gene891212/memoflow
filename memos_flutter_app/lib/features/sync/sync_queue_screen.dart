@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../state/memos/memos_providers.dart';
 import 'package:intl/intl.dart';
 
 import '../../state/sync/sync_coordinator_provider.dart';
@@ -174,10 +176,13 @@ class SyncQueueScreen extends ConsumerWidget {
     SyncQueueItem item,
   ) async {
     final uid = item.memoUid;
-    if (uid == null || uid.isEmpty) return;
-    final body = await ref
-        .read(syncQueueControllerProvider)
-        .readPausedLocationDraft(uid, item.id);
+    final controller = ref.read(syncQueueControllerProvider);
+    final calendar = ref.read(calendarAndroidReadOnlyProvider);
+    final body = calendar
+        ? await controller.readCalendarDraftPayload(item.id)
+        : (uid == null || uid.isEmpty)
+        ? null
+        : await controller.readPausedLocationDraft(uid, item.id);
     if (!context.mounted) return;
     if (body == null || body.isEmpty) {
       showTopToast(
@@ -192,7 +197,11 @@ class SyncQueueScreen extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(context.tr(zh: '已保存的正文', en: 'Saved draft text')),
+        title: Text(
+          calendar
+              ? context.tr(zh: '已保留的原始草稿', en: 'Original saved draft')
+              : context.tr(zh: '已保存的正文', en: 'Saved draft text'),
+        ),
         content: SingleChildScrollView(child: SelectableText(body)),
         actions: [
           TextButton(
@@ -303,6 +312,7 @@ class SyncQueueScreen extends ConsumerWidget {
 
     final activeQueueAsync = ref.watch(syncQueueItemsProvider);
     final attentionQueueAsync = ref.watch(syncQueueAttentionItemsProvider);
+    final preserveQueue = ref.watch(calendarAndroidReadOnlyProvider);
     final activeItems = activeQueueAsync.valueOrNull ?? const <SyncQueueItem>[];
     final attentionItems =
         attentionQueueAsync.valueOrNull ?? const <SyncQueueItem>[];
@@ -421,9 +431,15 @@ class SyncQueueScreen extends ConsumerWidget {
                       textMuted: textMuted,
                       activeOutboxId: activeOutboxId,
                       activeProgress: queueProgress.currentProgress,
-                      actionLabel: context.t.strings.legacy.msg_sync,
-                      onDelete: () => _confirmDelete(context, ref, item),
-                      onSync: (syncing || bridgeBulkPushing)
+                      actionLabel: preserveQueue
+                          ? context.tr(zh: '查看已保存的草稿', en: 'View saved draft')
+                          : context.t.strings.legacy.msg_sync,
+                      onDelete: preserveQueue
+                          ? null
+                          : () => _confirmDelete(context, ref, item),
+                      onSync: preserveQueue
+                          ? () => _viewPausedLocationDraft(context, ref, item)
+                          : (syncing || bridgeBulkPushing)
                           ? null
                           : () => _syncAll(context, ref),
                     ),
@@ -455,14 +471,18 @@ class SyncQueueScreen extends ConsumerWidget {
                       textMuted: textMuted,
                       activeOutboxId: null,
                       activeProgress: null,
-                      actionLabel: item.isAndroidLocationWritePaused
+                      actionLabel:
+                          (preserveQueue || item.isAndroidLocationWritePaused)
                           ? context.tr(zh: '查看已保存的正文', en: 'View saved draft')
                           : context.tr(zh: '重试', en: 'Retry'),
-                      onDelete: () => _confirmDelete(context, ref, item),
+                      onDelete: preserveQueue
+                          ? null
+                          : () => _confirmDelete(context, ref, item),
                       onOpenMemo: item.memoUid?.trim().isNotEmpty == true
                           ? () => _openMemo(context, ref, item)
                           : null,
-                      onSync: item.isAndroidLocationWritePaused
+                      onSync:
+                          (preserveQueue || item.isAndroidLocationWritePaused)
                           ? () => _viewPausedLocationDraft(context, ref, item)
                           : (syncing || bridgeBulkPushing)
                           ? null
@@ -623,6 +643,12 @@ String _contentTooLongFailureText(BuildContext context, SyncQueueItem item) {
 }
 
 String? _friendlyFailureText(BuildContext context, SyncQueueItem item) {
+  if (item.failureCode == 'calendar_text_only_write_paused') {
+    return context.tr(
+      zh: '此草稿已保留，未确认同步。26.10.0 仅同步新建的私密纯文字笔记。',
+      en: 'This draft is retained; sync was not confirmed. 26.10.0 only syncs new private text notes.',
+    );
+  }
   if (item.isAndroidLocationWritePaused) {
     return context.tr(
       zh: 'Android 文字试用版暂停同步位置变更。这项任务和正文已保留，尚未同步。',
@@ -907,7 +933,7 @@ class _SyncQueueItemCard extends StatelessWidget {
   final int? activeOutboxId;
   final double? activeProgress;
   final String actionLabel;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
   final VoidCallback? onOpenMemo;
   final VoidCallback? onSync;
 

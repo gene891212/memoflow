@@ -114,6 +114,7 @@ class _TestSessionController extends AppSessionController {
     ({String username, String password})? passwordCredentials,
     String? personalAccessToken,
     required Future<bool> Function(Account, InstanceProfile) beforePublish,
+    bool Function()? isLoginActive,
   }) async {
     final previous = state;
     if (passwordCredentials != null) {
