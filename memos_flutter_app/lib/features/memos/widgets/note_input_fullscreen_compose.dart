@@ -100,8 +100,8 @@ class NoteInputFullscreenCompose extends StatelessWidget {
   final VoidCallback onVisibilityPressed;
   final VoidCallback onSubmitOrVoice;
   final ValueChanged<String> onRemoveLinkedMemo;
-  final VoidCallback onRequestLocation;
-  final VoidCallback onClearLocation;
+  final VoidCallback? onRequestLocation;
+  final VoidCallback? onClearLocation;
   final ValueChanged<int> onTagHighlight;
   final void Function(ActiveTagQuery query, TagStat tag) onTagSelect;
   final FocusOnKeyEventCallback onEditorKeyEvent;
@@ -322,8 +322,8 @@ class NoteInputLocationState extends StatelessWidget {
   final Color chipText;
   final Color chipDelete;
   final bool busy;
-  final VoidCallback onRequestLocation;
-  final VoidCallback onClearLocation;
+  final VoidCallback? onRequestLocation;
+  final VoidCallback? onClearLocation;
   final EdgeInsetsGeometry padding;
 
   @override

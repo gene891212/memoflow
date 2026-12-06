@@ -713,7 +713,11 @@ extension _RemoteSyncStateSync on RemoteSyncController {
       return;
     }
     var prunedCount = 0;
-    if (completed && (!requireArchivedOwner || validHistoryPages)) {
+    // Exclude missing-ARCHIVED cleanup from the pilot. In particular, an
+    // empty page cannot demonstrate that it came from this account.
+    if (completed &&
+        !(_pausesLocationWrites && state == 'ARCHIVED') &&
+        (!requireArchivedOwner || validHistoryPages)) {
       prunedCount = await _pruneMissingMemos(
         state: state,
         remoteUids: remoteUids,

@@ -1462,7 +1462,11 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
   }
 
   Future<void> _requestLocation() async {
-    if (_busy || _locating) return;
+    if (_busy ||
+        _locating ||
+        ref.read(v031AndroidLocationWritesPausedProvider)) {
+      return;
+    }
     final next = await showLocationPickerSheetOrDialog(
       context: context,
       ref: ref,
@@ -1470,6 +1474,7 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
       initialLocation: _location,
     );
     if (!mounted || next == null) return;
+    if (ref.read(v031AndroidLocationWritesPausedProvider)) return;
     setState(() => _location = next);
     _scheduleDraftSave();
     showTopToast(
@@ -1482,6 +1487,7 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
   }
 
   void _clearLocation() {
+    if (ref.read(v031AndroidLocationWritesPausedProvider)) return;
     if (_location == null) return;
     setState(() => _location = null);
     _scheduleDraftSave();
@@ -1673,12 +1679,13 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
         enabled: !_busy,
         onPressed: () => unawaited(_capturePhoto()),
       ),
-      MemoComposeToolbarActionSpec.builtin(
-        id: MemoToolbarActionId.location,
-        icon: _locating ? Icons.my_location : null,
-        enabled: !_busy && !_locating,
-        onPressed: () => unawaited(_requestLocation()),
-      ),
+      if (!ref.watch(v031AndroidLocationWritesPausedProvider))
+        MemoComposeToolbarActionSpec.builtin(
+          id: MemoToolbarActionId.location,
+          icon: _locating ? Icons.my_location : null,
+          enabled: !_busy && !_locating,
+          onPressed: () => unawaited(_requestLocation()),
+        ),
       MemoComposeToolbarActionSpec.builtin(
         id: MemoToolbarActionId.draftBox,
         enabled: !_busy,
@@ -2606,8 +2613,12 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
           unawaited(_openVisibilityMenuFromKey(_visibilityMenuKey)),
       onSubmitOrVoice: _submitOrVoice,
       onRemoveLinkedMemo: _removeLinkedMemo,
-      onRequestLocation: () => unawaited(_requestLocation()),
-      onClearLocation: _clearLocation,
+      onRequestLocation: ref.watch(v031AndroidLocationWritesPausedProvider)
+          ? null
+          : () => unawaited(_requestLocation()),
+      onClearLocation: ref.watch(v031AndroidLocationWritesPausedProvider)
+          ? null
+          : _clearLocation,
       onTagHighlight: (index) {
         if (_tagAutocompleteIndex == index) return;
         setState(() {
@@ -2889,9 +2900,18 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
                                   20,
                                   8,
                                 ),
-                                onRequestLocation: () =>
-                                    unawaited(_requestLocation()),
-                                onClearLocation: _clearLocation,
+                                onRequestLocation:
+                                    ref.watch(
+                                      v031AndroidLocationWritesPausedProvider,
+                                    )
+                                    ? null
+                                    : () => unawaited(_requestLocation()),
+                                onClearLocation:
+                                    ref.watch(
+                                      v031AndroidLocationWritesPausedProvider,
+                                    )
+                                    ? null
+                                    : _clearLocation,
                               ),
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(

@@ -4209,9 +4209,14 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
             _inlineComposeCoordinator.openAttachmentViewer(context, attachment),
           ),
           onRemoveLinkedMemo: _inlineComposeCoordinator.removeLinkedMemo,
-          onRequestLocation: () =>
-              unawaited(_inlineComposeCoordinator.requestLocation(context)),
-          onClearLocation: _inlineComposeCoordinator.clearLocation,
+          onRequestLocation: ref.watch(v031AndroidLocationWritesPausedProvider)
+              ? null
+              : () => unawaited(
+                  _inlineComposeCoordinator.requestLocation(context),
+                ),
+          onClearLocation: ref.watch(v031AndroidLocationWritesPausedProvider)
+              ? null
+              : _inlineComposeCoordinator.clearLocation,
           onOpenTemplateMenu: () => unawaited(
             _inlineComposeCoordinator.openTemplateMenuFromKey(
               context,

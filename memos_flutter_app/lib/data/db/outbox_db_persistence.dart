@@ -17,6 +17,8 @@ final class OutboxDbPersistence {
   static const String supersededMemoMetadata =
       'superseded_memo_metadata_review';
   static const String heldRecoveredLocation = 'recovered_memo_location_review';
+  static const String androidLocationWritePaused =
+      'v031_android_location_write_paused';
   static const String recoveredLocationSourceKey = 'superseded_location_source';
   static const String locationBeforeEditKey = 'location_before_edit';
   static const String _reviewOnlyKind = 'superseded_review_only';
@@ -25,7 +27,15 @@ final class OutboxDbPersistence {
       code == supersededMemoBody || code == supersededMemoMetadata;
 
   static bool isNonRetryableReviewCode(Object? code) =>
-      isReviewHistoryCode(code) || code == heldRecoveredLocation;
+      isReviewHistoryCode(code) ||
+      code == heldRecoveredLocation ||
+      code == androidLocationWritePaused;
+
+  static bool hasQueuedLocationField(Map<String, dynamic> payload) =>
+      payload.containsKey('location') ||
+      payload.containsKey('location_changed') ||
+      payload.containsKey(locationBeforeEditKey) ||
+      payload.containsKey(recoveredLocationSourceKey);
 
   static bool _hasOtherFieldIntent(
     Map<String, dynamic> payload, {
@@ -366,8 +376,14 @@ CREATE TABLE IF NOT EXISTS outbox (
     final rows = await executor.query(
       'outbox',
       columns: const ['payload', 'state', 'failure_code', 'failure_kind'],
-      where: "type = 'update_memo' AND state IN (?, ?, ?, ?, ?)",
-      whereArgs: activeStates,
+      where:
+          "state IN (?, ?, ?, ?, ?) AND (type = 'update_memo'"
+          " OR (? = 1 AND type = 'create_memo' AND failure_code = ?))",
+      whereArgs: [
+        ...activeStates,
+        includeLocations ? 1 : 0,
+        androidLocationWritePaused,
+      ],
     );
     final states = <String, int>{};
     for (final row in rows) {
@@ -375,7 +391,9 @@ CREATE TABLE IF NOT EXISTS outbox (
       if (payload == null || _isReviewOnly(row, payload)) continue;
       if (payload['content'] is! String &&
           !payload.containsKey(recoveredLocationSourceKey) &&
-          !(includeLocations && payload.containsKey('location'))) {
+          !(includeLocations &&
+              (row['failure_code'] == androidLocationWritePaused ||
+                  payload.containsKey('location')))) {
         continue;
       }
       final uid = payload['uid'];
@@ -598,6 +616,7 @@ WHERE id = ?
     required bool? confirmedPinned,
     required bool wrotePin,
     required bool locationAcknowledged,
+    bool pauseLocationRecovery = false,
   }) async {
     final rows = await executor.query(
       'outbox',
@@ -645,7 +664,8 @@ WHERE id = ?
     }
     final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
     var superseded = false;
-    if (locationOrder == ack.id &&
+    if (!pauseLocationRecovery &&
+        locationOrder == ack.id &&
         !locationAcknowledged &&
         !forMemo.any(
           (row) => row.payload[recoveredLocationSourceKey] == ack.id,
@@ -663,6 +683,9 @@ WHERE id = ?
       final payload = row.payload;
       if (row.id >= acknowledgedId ||
           isReviewHistoryCode(row.code) ||
+          (pauseLocationRecovery &&
+              (row.code == androidLocationWritePaused ||
+                  hasQueuedLocationField(payload))) ||
           payload['content'] is! String ||
           payload['content_changed'] == false) {
         continue;
@@ -817,7 +840,7 @@ SET state = ?, retry_at = NULL, last_error = NULL, failure_code = NULL,
       WHEN type <> 'update_memo' THEN NULL
       WHEN state IN (?, ?) THEN COALESCE(quarantined_at, created_time)
       ELSE quarantined_at END
-WHERE id = ? AND COALESCE(failure_code, '') NOT IN (?, ?, ?)
+WHERE id = ? AND COALESCE(failure_code, '') NOT IN (?, ?, ?, ?)
 ''',
       [
         statePending,
@@ -827,6 +850,7 @@ WHERE id = ? AND COALESCE(failure_code, '') NOT IN (?, ?, ?)
         supersededMemoBody,
         supersededMemoMetadata,
         heldRecoveredLocation,
+        androidLocationWritePaused,
       ],
     );
   }

@@ -52,10 +52,36 @@ import 'package:memos_flutter_app/state/settings/workspace_preferences_provider.
 import 'package:memos_flutter_app/state/sync/sync_coordinator_provider.dart';
 import 'package:memos_flutter_app/state/system/scene_micro_guide_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
+import 'package:memos_flutter_app/state/system/local_library_provider.dart';
 import 'package:memos_flutter_app/state/tags/tag_color_lookup.dart';
 
 void main() {
   setUp(() => LocaleSettings.setLocale(AppLocale.en));
+
+  for (final version in ['0.31.0', '0.30.0']) {
+    testWidgets('Android location chip uses the account route: $version', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      await _pumpEditor(
+        tester,
+        serverVersion: version,
+        existing: _buildLocalMemo(
+          location: const MemoLocation(
+            placeholder: 'Existing place',
+            latitude: 1,
+            longitude: 2,
+          ),
+        ),
+      );
+      final chip = tester.widget<InputChip>(
+        find.widgetWithText(InputChip, 'Existing place'),
+      );
+      expect(chip.onPressed, version == '0.31.0' ? isNull : isNotNull);
+      expect(chip.onDeleted, version == '0.31.0' ? isNull : isNotNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
 
   testWidgets('SPACE memo is explained without opening a writable editor', (
     tester,
@@ -497,6 +523,7 @@ Future<_EditorTestContext> _pumpEditor(
   bool useExisting = true,
   String? initialText,
   DevicePreferences? devicePreferences,
+  String? serverVersion,
 }) async {
   final testContext = _EditorTestContext();
   await tester.pumpWidget(
@@ -522,7 +549,11 @@ Future<_EditorTestContext> _pumpEditor(
         tagColorLookupProvider.overrideWith(
           (ref) => TagColorLookup(const <TagStat>[]),
         ),
-        appSessionProvider.overrideWith((ref) => _TestSessionController()),
+        appSessionProvider.overrideWith(
+          (ref) => _TestSessionController(serverVersion),
+        ),
+        if (serverVersion != null)
+          currentLocalLibraryProvider.overrideWithValue(null),
         devicePreferencesProvider.overrideWith(
           (ref) => _TestDevicePreferencesController(
             ref,
@@ -937,7 +968,7 @@ class _TestWorkspacePreferencesController
 }
 
 class _TestSessionController extends AppSessionController {
-  _TestSessionController()
+  _TestSessionController([this.serverVersion])
     : super(
         AsyncValue.data(
           AppSessionState(
@@ -993,9 +1024,13 @@ class _TestSessionController extends AppSessionController {
     return account.instanceProfile;
   }
 
+  final String? serverVersion;
+
   @override
   String resolveEffectiveServerVersionForAccount({required Account account}) {
-    return account.serverVersionOverride ?? account.instanceProfile.version;
+    return serverVersion ??
+        account.serverVersionOverride ??
+        account.instanceProfile.version;
   }
 
   @override
@@ -1183,7 +1218,10 @@ ComposeDraftRecord _buildCreateDraft({required String content}) {
   );
 }
 
-LocalMemo _buildLocalMemo({String visibility = 'PRIVATE'}) {
+LocalMemo _buildLocalMemo({
+  String visibility = 'PRIVATE',
+  MemoLocation? location,
+}) {
   final now = DateTime.utc(2025, 1, 2, 3, 4, 5);
   return LocalMemo(
     uid: 'memo-1',
@@ -1197,7 +1235,7 @@ LocalMemo _buildLocalMemo({String visibility = 'PRIVATE'}) {
     tags: const <String>[],
     attachments: const <Attachment>[],
     relationCount: 0,
-    location: null,
+    location: location,
     syncState: SyncState.synced,
     lastError: null,
   );

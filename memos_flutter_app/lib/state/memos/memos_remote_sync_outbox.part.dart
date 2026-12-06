@@ -210,6 +210,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
   bool get _usesV031QueuedWriteProtection =>
       api.effectiveServerVersion == MemoApiVersion.v031.versionString;
 
+  bool get _pausesLocationWrites =>
+      _pausesV031AndroidLocationWrites(api.effectiveServerVersion);
+
   Future<void> _completeMemoOutboxTask(int id, String? syncedMemoUid) async {
     if (_usesV031QueuedWriteProtection) {
       // Pending includes attention/quarantined tasks, not just runnable ones.
@@ -274,6 +277,10 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       if (headState == AppDatabase.outboxStateRetry &&
           retryAtMs != null &&
           retryAtMs > nowMs) {
+        if (_pausesLocationWrites &&
+            await _pauseLocationTaskWaitingForRetry(headId, headType, head)) {
+          continue;
+        }
         blockedType = headType;
         blockedReason = 'retry_waiting';
         break;
@@ -528,7 +535,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
               error: outboxError,
               failureCode: classification.failureCode,
               failureKind: classification.failureKind,
-              incrementAttempts: e is! _QueuedMemoBodyRetryUnverified,
+              incrementAttempts:
+                  e is! _QueuedMemoBodyRetryUnverified &&
+                  e is! _V031AndroidLocationWritePaused,
             );
             final failedMemoUid = switch (type) {
               'create_memo' => payload['uid'] as String?,
@@ -560,6 +569,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
                   e is! _QueuedMemoPinIntentUnknown &&
                   e is! _QueuedMemoBodyRetryUnverified &&
                   e is! _QueuedLocationUnconfirmed &&
+                  e is! _V031AndroidLocationWritePaused &&
                   !payload.containsKey(
                     AppDatabase.outboxRecoveredLocationSourceKey,
                   )) {
@@ -742,12 +752,71 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     return true;
   }
 
+  Future<bool> _pauseLocationTaskWaitingForRetry(
+    int id,
+    String type,
+    Map<String, dynamic> row,
+  ) async {
+    if (type != 'create_memo' && type != 'update_memo') return false;
+    Map<String, dynamic> payload;
+    try {
+      payload = (jsonDecode(row['payload'] as String) as Map)
+          .cast<String, dynamic>();
+    } on FormatException {
+      return false;
+    } on TypeError {
+      return false;
+    }
+    final uid = payload['uid'];
+    if (uid is! String || uid.isEmpty) return false;
+    final shouldPause = type == 'create_memo'
+        ? await _createHasPausedLocation(
+            uid,
+            payload,
+            await db.getMemoByUid(uid),
+          )
+        : AppDatabase.hasQueuedOutboxLocationField(payload) &&
+              !_couldBeLegacyLocationSnapshot(payload);
+    if (!shouldPause) return false;
+    await _mutations.markOutboxQuarantined(
+      id,
+      error: const _V031AndroidLocationWritePaused().toString(),
+      failureCode: AppDatabase.outboxFailureAndroidLocationWritePaused,
+      failureKind: 'remote_conflict',
+      incrementAttempts: false,
+    );
+    return true;
+  }
+
+  Future<bool> _createHasPausedLocation(
+    String uid,
+    Map<String, dynamic> payload,
+    Map<String, Object?>? localRow,
+  ) async {
+    // A create uses both the queued payload and the current local draft.
+    // A later clear can leave the row empty but still own that draft body.
+    if (AppDatabase.hasQueuedOutboxLocationField(payload) ||
+        localRow?['location_placeholder'] != null ||
+        localRow?['location_lat'] != null ||
+        localRow?['location_lng'] != null) {
+      return true;
+    }
+    final edits = await db.listOutboxByMemoUid(
+      uid,
+      types: const {'update_memo'},
+    );
+    return edits.any((edit) {
+      final queued = (jsonDecode(edit['payload'] as String) as Map)
+          .cast<String, dynamic>();
+      return AppDatabase.hasQueuedOutboxLocationField(queued);
+    });
+  }
+
   Future<String?> _handleCreateMemo(Map<String, dynamic> payload) async {
     final uid = payload['uid'] as String?;
     final rawContent = payload['content'] as String?;
     final payloadVisibility = payload['visibility'] as String? ?? 'PRIVATE';
     final payloadPinned = payload['pinned'] as bool? ?? false;
-    final payloadLocation = _parseLocationPayload(payload['location']);
     final payloadCreateTime = _parsePayloadTime(
       payload['create_time'] ??
           payload['createTime'] ??
@@ -771,6 +840,10 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       throw const FormatException('create_memo missing fields');
     }
     final localRow = await db.getMemoByUid(uid);
+    if (_pausesLocationWrites &&
+        await _createHasPausedLocation(uid, payload, localRow)) {
+      throw const _V031AndroidLocationWritePaused();
+    }
     final localMemo = localRow == null ? null : LocalMemo.fromDb(localRow);
     final effectiveRawContent = localMemo?.content ?? rawContent;
     await _checkPausedInlineDependency(
@@ -782,7 +855,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     );
     final effectiveVisibility = localMemo?.visibility ?? payloadVisibility;
     final effectivePinned = localMemo?.pinned ?? payloadPinned;
-    final effectiveLocation = localMemo?.location ?? payloadLocation;
+    final effectiveLocation = _pausesLocationWrites
+        ? null
+        : localMemo?.location ?? _parseLocationPayload(payload['location']);
     final effectiveCreateTime =
         localMemo?.createTime.toUtc() ?? payloadCreateTime;
     final effectiveDisplayTime =
@@ -915,6 +990,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     if (uid == null || uid.isEmpty) {
       throw const FormatException('update_memo missing uid');
     }
+    final pausedLocationField =
+        _pausesLocationWrites &&
+        AppDatabase.hasQueuedOutboxLocationField(payload);
+    if (pausedLocationField && !_couldBeLegacyLocationSnapshot(payload)) {
+      throw const _V031AndroidLocationWritePaused();
+    }
     if (payload.containsKey(AppDatabase.outboxRecoveredLocationSourceKey)) {
       await _handleRecoveredLocation(uid, payload);
       return false; // A recovery's logical order is its source, not its row ID.
@@ -955,8 +1036,18 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     if (_usesV031QueuedWriteProtection) {
       final ({String visibility, bool? pinned, MemoLocation? location}) remote;
       try {
-        remote = await api.readMemoFieldsForQueuedUpdate(memoUid: uid);
+        remote = await api.readMemoFieldsForQueuedUpdate(
+          memoUid: uid,
+          includeLocation: pausedLocationField,
+        );
+        if (pausedLocationField) {
+          final snapshot = MemoLocation.decodeQueuedField(payload['location']);
+          if (!MemoLocation.sameValue(snapshot, remote.location)) {
+            throw const _V031AndroidLocationWritePaused();
+          }
+        }
       } on FormatException {
+        if (pausedLocationField) throw const _V031AndroidLocationWritePaused();
         throw const _QueuedMemoVisibilityConflict();
       }
       // An unchanged local visibility is not proof of the current audience.
@@ -984,7 +1075,8 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       visibility = expectedVisibility as String?;
     }
     final state = payload['state'] as String?;
-    final hasLocation = payload.containsKey('location');
+    final hasLocation =
+        !_pausesLocationWrites && payload.containsKey('location');
     final verifyLocation = _usesV031QueuedWriteProtection && hasLocation;
     var sendLocation = hasLocation;
     MemoLocation? location;
@@ -996,7 +1088,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         if (rawContent == null) throw const _QueuedLocationUnconfirmed();
         sendLocation = false;
       }
-    } else {
+    } else if (hasLocation) {
       location = _parseLocationPayload(payload['location']);
     }
     final createTime = _parsePayloadTime(
@@ -1070,6 +1162,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         confirmedPinned: pinned == null ? remotePinned : updated.pinned,
         wrotePin: pinned != null && updated.pinned == pinned,
         locationAcknowledged: locationAcknowledged,
+        pauseLocationRecovery: _pausesLocationWrites,
       );
     }
     if (hasRelations) {
@@ -1306,6 +1399,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     required Object error,
     required int attemptsSoFar,
   }) {
+    if (error is _V031AndroidLocationWritePaused) {
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: AppDatabase.outboxFailureAndroidLocationWritePaused,
+        failureKind: 'remote_conflict',
+      );
+    }
     if (payload.containsKey(AppDatabase.outboxRecoveredLocationSourceKey)) {
       if (error is DioException) {
         final status = error.response?.statusCode;

@@ -73,6 +73,7 @@ part 'memos_resources_provider.part.dart';
 part 'memos_remote_sync_errors.part.dart';
 part 'memos_remote_sync_state_sync.part.dart';
 part 'memos_remote_sync_outbox.part.dart';
+part 'memos_v031_android_text_pilot.part.dart';
 part 'memos_remote_sync_attachments.part.dart';
 part 'memos_remote_sync_controller.part.dart';
 

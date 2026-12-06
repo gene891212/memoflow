@@ -1038,6 +1038,7 @@ class AppDatabaseWriteDao {
     required bool? confirmedPinned,
     required bool wrotePin,
     required bool locationAcknowledged,
+    bool pauseLocationRecovery = false,
   }) async {
     final uid = memoUid.trim();
     if (uid.isEmpty) return;
@@ -1051,6 +1052,7 @@ class AppDatabaseWriteDao {
         confirmedPinned: confirmedPinned,
         wrotePin: wrotePin,
         locationAcknowledged: locationAcknowledged,
+        pauseLocationRecovery: pauseLocationRecovery,
       ),
     );
     if (changed) _db.notifyDataChanged();

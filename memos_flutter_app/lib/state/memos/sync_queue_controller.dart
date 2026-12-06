@@ -21,6 +21,21 @@ class SyncQueueController {
 
   final Ref _ref;
 
+  /// Read the exact saved body, not the current version of the local memo.
+  Future<String?> readPausedLocationDraft(String memoUid, int outboxId) async {
+    final db = _ref.read(databaseProvider);
+    final rows = await db.listOutboxByMemoUid(memoUid);
+    if (!identical(db, _ref.read(databaseProvider))) return null;
+    final row = rows.where((item) => item['id'] == outboxId).firstOrNull;
+    if (row?['failure_code'] !=
+        AppDatabase.outboxFailureAndroidLocationWritePaused) {
+      return null;
+    }
+    final payload = jsonDecode(row!['payload'] as String) as Map;
+    final content = payload['content'];
+    return content is String ? content : null;
+  }
+
   Future<void> deleteItem(SyncQueueItem item) async {
     final db = _ref.read(databaseProvider);
     final memoUid = item.memoUid?.trim();

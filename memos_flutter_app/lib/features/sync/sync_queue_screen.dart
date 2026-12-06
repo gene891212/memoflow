@@ -168,6 +168,42 @@ class SyncQueueScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _viewPausedLocationDraft(
+    BuildContext context,
+    WidgetRef ref,
+    SyncQueueItem item,
+  ) async {
+    final uid = item.memoUid;
+    if (uid == null || uid.isEmpty) return;
+    final body = await ref
+        .read(syncQueueControllerProvider)
+        .readPausedLocationDraft(uid, item.id);
+    if (!context.mounted) return;
+    if (body == null || body.isEmpty) {
+      showTopToast(
+        context,
+        context.tr(
+          zh: '这项任务没有保存的正文。可打开本地笔记查看。',
+          en: 'This task has no saved text. Open the local memo to view it.',
+        ),
+      );
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.tr(zh: '已保存的正文', en: 'Saved draft text')),
+        content: SingleChildScrollView(child: SelectableText(body)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.tr(zh: '关闭', en: 'Close')),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _retryItem(
     BuildContext context,
     WidgetRef ref,
@@ -419,12 +455,16 @@ class SyncQueueScreen extends ConsumerWidget {
                       textMuted: textMuted,
                       activeOutboxId: null,
                       activeProgress: null,
-                      actionLabel: context.tr(zh: '重试', en: 'Retry'),
+                      actionLabel: item.isAndroidLocationWritePaused
+                          ? context.tr(zh: '查看已保存的正文', en: 'View saved draft')
+                          : context.tr(zh: '重试', en: 'Retry'),
                       onDelete: () => _confirmDelete(context, ref, item),
                       onOpenMemo: item.memoUid?.trim().isNotEmpty == true
                           ? () => _openMemo(context, ref, item)
                           : null,
-                      onSync: (syncing || bridgeBulkPushing)
+                      onSync: item.isAndroidLocationWritePaused
+                          ? () => _viewPausedLocationDraft(context, ref, item)
+                          : (syncing || bridgeBulkPushing)
                           ? null
                           : () => _retryItem(context, ref, item),
                     ),
@@ -583,6 +623,12 @@ String _contentTooLongFailureText(BuildContext context, SyncQueueItem item) {
 }
 
 String? _friendlyFailureText(BuildContext context, SyncQueueItem item) {
+  if (item.isAndroidLocationWritePaused) {
+    return context.tr(
+      zh: 'Android 文字试用版暂停同步位置变更。这项任务和正文已保留，尚未同步。',
+      en: 'Location changes are paused in the Android text trial. This task and its draft have not been synced.',
+    );
+  }
   final failureCode = item.failureCode?.trim();
   if (failureCode != null && failureCode.isNotEmpty) {
     switch (failureCode) {

@@ -80,6 +80,44 @@ void main() {
     await support.dispose();
   });
 
+  test('reads only the exact paused draft selected in the queue', () async {
+    final name = uniqueDbName('paused_location_draft');
+    final db = AppDatabase(dbName: name);
+    final container = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(() async {
+      container.dispose();
+      await db.close();
+      await deleteTestDatabase(name);
+    });
+    final oldId = await db.enqueueOutbox(
+      type: 'update_memo',
+      payload: {
+        'uid': 'draft',
+        'content': 'older\nmultiline text',
+        'location': null,
+      },
+    );
+    final currentId = await db.enqueueOutbox(
+      type: 'update_memo',
+      payload: {'uid': 'draft', 'content': 'newer text'},
+    );
+    await db.markOutboxQuarantined(
+      oldId,
+      error: 'paused for fixture',
+      failureCode: 'v031_android_location_write_paused',
+      failureKind: 'remote_conflict',
+    );
+    final queue = container.read(syncQueueControllerProvider);
+    expect(
+      await queue.readPausedLocationDraft('draft', oldId),
+      'older\nmultiline text',
+    );
+    expect(await queue.readPausedLocationDraft('draft', currentId), isNull);
+    expect(await queue.readPausedLocationDraft('different', oldId), isNull);
+  });
+
   test(
     'local sync upload rewrites share-inline queued urls to private attachment file',
     () async {

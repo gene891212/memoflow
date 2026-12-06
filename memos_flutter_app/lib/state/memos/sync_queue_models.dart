@@ -43,4 +43,6 @@ class SyncQueueItem {
   bool get isQuarantined => state == SyncQueueOutboxState.quarantined;
   bool get needsAttention => isFailed || isQuarantined;
   bool get isRetrying => state == SyncQueueOutboxState.retry;
+  bool get isAndroidLocationWritePaused =>
+      failureCode == AppDatabase.outboxFailureAndroidLocationWritePaused;
 }

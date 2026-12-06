@@ -56,10 +56,15 @@ class AppDatabase {
       OutboxDbPersistence.supersededMemoBody;
   static const String outboxFailureRecoveredLocationReview =
       OutboxDbPersistence.heldRecoveredLocation;
+  static const String outboxFailureAndroidLocationWritePaused =
+      OutboxDbPersistence.androidLocationWritePaused;
   static const String outboxRecoveredLocationSourceKey =
       OutboxDbPersistence.recoveredLocationSourceKey;
   static const String outboxLocationBeforeEditKey =
       OutboxDbPersistence.locationBeforeEditKey;
+
+  static bool hasQueuedOutboxLocationField(Map<String, dynamic> payload) =>
+      OutboxDbPersistence.hasQueuedLocationField(payload);
 
   static bool isOutboxNonRetryableReview(Object? code) =>
       OutboxDbPersistence.isNonRetryableReviewCode(code);
@@ -650,6 +655,10 @@ class AppDatabase {
             locationAcknowledged: _readBoolPayload(
               payload,
               'locationAcknowledged',
+            ),
+            pauseLocationRecovery: _readBoolPayload(
+              payload,
+              'pauseLocationRecovery',
             ),
           ),
         );
@@ -2169,6 +2178,7 @@ class AppDatabase {
     required bool? confirmedPinned,
     required bool wrotePin,
     required bool locationAcknowledged,
+    bool pauseLocationRecovery = false,
   }) async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
@@ -2180,6 +2190,7 @@ class AppDatabase {
           'confirmedPinned': confirmedPinned,
           'wrotePin': wrotePin,
           'locationAcknowledged': locationAcknowledged,
+          'pauseLocationRecovery': pauseLocationRecovery,
         },
         decode: (_) {},
       );
@@ -2192,6 +2203,7 @@ class AppDatabase {
       confirmedPinned: confirmedPinned,
       wrotePin: wrotePin,
       locationAcknowledged: locationAcknowledged,
+      pauseLocationRecovery: pauseLocationRecovery,
     );
   }
 

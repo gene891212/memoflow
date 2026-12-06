@@ -44,6 +44,7 @@ class RemoteSyncMutationService {
     required bool? confirmedPinned,
     required bool wrotePin,
     required bool locationAcknowledged,
+    bool pauseLocationRecovery = false,
   }) {
     return db.acknowledgeOutboxMemoBody(
       outboxId,
@@ -52,6 +53,7 @@ class RemoteSyncMutationService {
       confirmedPinned: confirmedPinned,
       wrotePin: wrotePin,
       locationAcknowledged: locationAcknowledged,
+      pauseLocationRecovery: pauseLocationRecovery,
     );
   }
 

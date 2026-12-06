@@ -1549,7 +1549,11 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   }
 
   Future<void> _requestLocation() async {
-    if (_saving || _locating) return;
+    if (_saving ||
+        _locating ||
+        ref.read(v031AndroidLocationWritesPausedProvider)) {
+      return;
+    }
     final next = await showLocationPickerSheetOrDialog(
       context: context,
       ref: ref,
@@ -1557,6 +1561,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
       initialLocation: _location,
     );
     if (!mounted || next == null) return;
+    if (ref.read(v031AndroidLocationWritesPausedProvider)) return;
     setState(() => _location = next);
     _scheduleDraftSave();
     showTopToast(
@@ -1727,12 +1732,13 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
         enabled: !_saving,
         onPressed: () => unawaited(_capturePhoto()),
       ),
-      MemoComposeToolbarActionSpec.builtin(
-        id: MemoToolbarActionId.location,
-        icon: _locating ? Icons.my_location : null,
-        enabled: !_saving && !_locating,
-        onPressed: () => unawaited(_requestLocation()),
-      ),
+      if (!ref.watch(v031AndroidLocationWritesPausedProvider))
+        MemoComposeToolbarActionSpec.builtin(
+          id: MemoToolbarActionId.location,
+          icon: _locating ? Icons.my_location : null,
+          enabled: !_saving && !_locating,
+          onPressed: () => unawaited(_requestLocation()),
+        ),
       ...preferences.customButtons.map(
         (button) => MemoComposeToolbarActionSpec.custom(
           button: button,
@@ -2774,6 +2780,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   Set<String> get _linkedMemoNames => _linkedMemos.map((m) => m.name).toSet();
 
   void _clearLocation() {
+    if (ref.read(v031AndroidLocationWritesPausedProvider)) return;
     if (_saving) return;
     if (_location == null) return;
     setState(() => _location = null);
@@ -3020,8 +3027,14 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
               ),
               backgroundColor: chipBg,
               deleteIconColor: chipDelete,
-              onPressed: _saving ? null : _requestLocation,
-              onDeleted: _saving ? null : _clearLocation,
+              onPressed:
+                  _saving || ref.watch(v031AndroidLocationWritesPausedProvider)
+                  ? null
+                  : _requestLocation,
+              onDeleted:
+                  _saving || ref.watch(v031AndroidLocationWritesPausedProvider)
+                  ? null
+                  : _clearLocation,
             ),
           ),
         ),
@@ -3510,8 +3523,16 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
                 ),
                 backgroundColor: chipBg,
                 deleteIconColor: chipDelete,
-                onPressed: _saving ? null : _requestLocation,
-                onDeleted: _saving ? null : _clearLocation,
+                onPressed:
+                    _saving ||
+                        ref.watch(v031AndroidLocationWritesPausedProvider)
+                    ? null
+                    : _requestLocation,
+                onDeleted:
+                    _saving ||
+                        ref.watch(v031AndroidLocationWritesPausedProvider)
+                    ? null
+                    : _clearLocation,
               ),
             ),
           ),

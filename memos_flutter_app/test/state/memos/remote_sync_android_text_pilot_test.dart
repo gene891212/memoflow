@@ -1,0 +1,529 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:memos_flutter_app/application/attachments/attachment_preprocessor.dart';
+import 'package:memos_flutter_app/application/sync/sync_types.dart';
+import 'package:memos_flutter_app/data/api/memo_api_facade.dart';
+import 'package:memos_flutter_app/data/api/memo_api_version.dart';
+import 'package:memos_flutter_app/data/db/app_database.dart';
+import 'package:memos_flutter_app/data/logs/sync_queue_progress_tracker.dart';
+import 'package:memos_flutter_app/data/logs/sync_status_tracker.dart';
+import 'package:memos_flutter_app/data/models/local_memo.dart';
+import 'package:memos_flutter_app/data/models/memo_location.dart';
+import 'package:memos_flutter_app/data/repositories/image_bed_settings_repository.dart';
+import 'package:memos_flutter_app/state/memos/memo_mutation_service.dart';
+import 'package:memos_flutter_app/state/memos/memos_providers.dart';
+import 'package:memos_flutter_app/state/system/database_provider.dart';
+
+import '../../test_support.dart';
+
+const first = MemoLocation(placeholder: 'existing', latitude: 1, longitude: 2);
+const second = MemoLocation(placeholder: 'edited', latitude: 3, longitude: 4);
+const heldCode = 'v031_android_location_write_paused';
+
+void main() {
+  late TestSupport support;
+  setUpAll(() async => support = await initializeTestSupport());
+  tearDownAll(() async => support.dispose());
+  tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+  for (final mode in [
+    'set',
+    'clear',
+    'old ambiguous',
+    'malformed',
+    'location only',
+    'recovered',
+  ]) {
+    test('cold retry retains $mode and still pulls and pins', () async {
+      final f = await _Fixture.start();
+      f.remote['note']!['location'] = first.toJson();
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      final metadataOnly = mode == 'location only' || mode == 'recovered';
+      final localDraft = metadataOnly ? 'seed body' : 'saved local draft';
+      await f.edit(
+        'note',
+        localDraft,
+        locationChanged: true,
+        location: mode == 'clear' ? null : second,
+      );
+      if (mode == 'old ambiguous' || mode == 'malformed' || metadataOnly) {
+        await f.editPayload((payload) {
+          if (mode == 'old ambiguous') {
+            payload.remove('location_before_edit');
+            payload.remove('content_changed');
+            payload.remove('visibility_changed');
+          }
+          if (mode == 'malformed') payload['location'] = {};
+          if (metadataOnly) payload.remove('content');
+          if (mode == 'recovered') {
+            payload.removeWhere(
+              (k, _) => !{
+                'uid',
+                'visibility',
+                'location',
+                'location_before_edit',
+              }.contains(k),
+            );
+            payload['superseded_location_source'] = 1;
+          }
+        });
+      }
+      final oldId = await f.hold('note');
+      final old = (await f.db.listOutboxByMemoUid('note')).single;
+      await f.restart();
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      await f.db.retryOutboxItem(oldId);
+      final memo = LocalMemo.fromDb((await f.db.getMemoByUid('note'))!);
+      await f.container
+          .read(memoMutationServiceProvider)
+          .updateMemo(memo, pinned: true);
+      f.remote['control']!['content'] = 'pull applied';
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      expect(f.writes.map((p) => p.mask), ['pinned,update_time']);
+      expect(f.writes.single.body, isNot(contains('location')));
+      expect(f.remote['note']!['location'], first.toJson());
+      final retained = (await f.db.listOutboxByMemoUid('note')).single;
+      expect(retained['id'], oldId);
+      expect(retained['payload'], old['payload']);
+      expect(retained['failure_code'], heldCode);
+      expect((await f.db.getMemoByUid('note'))!['content'], localDraft);
+      expect((await f.db.getMemoByUid('control'))!['content'], 'pull applied');
+      expect(await f.db.retryOutboxErrors(memoUid: 'note'), 0);
+      await f.db.retryOutboxItem(oldId);
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      expect(f.writes, hasLength(1));
+    });
+  }
+
+  for (final state in [
+    AppDatabase.outboxStateRunning,
+    AppDatabase.outboxStateRetry,
+  ]) {
+    test(
+      'cold recovery does not let paused work block a later pin: $state',
+      () async {
+        final f = await _Fixture.start();
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        await f.edit(
+          'note',
+          'old draft',
+          locationChanged: true,
+          location: second,
+        );
+        final old = (await f.db.listOutboxByMemoUid('note')).single;
+        expect(await f.db.claimOutboxTaskById(old['id'] as int), isNotNull);
+        if (state == AppDatabase.outboxStateRetry) {
+          await f.db.markOutboxRetryScheduled(
+            old['id'] as int,
+            error: 'offline',
+            retryAtMs: DateTime.now()
+                .add(const Duration(hours: 1))
+                .millisecondsSinceEpoch,
+          );
+        }
+        await f.restart();
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        await f.pin();
+        f.remote['control']!['content'] = 'pull applied';
+        expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+        expect(f.writes.single.mask, 'pinned,update_time');
+        expect(
+          (await f.db.listOutboxByMemoUid('note')).single['payload'],
+          old['payload'],
+        );
+        expect((await f.db.getMemoByUid('note'))!['content'], 'old draft');
+        expect(
+          (await f.db.getMemoByUid('control'))!['content'],
+          'pull applied',
+        );
+      },
+    );
+  }
+
+  test('new text ACK cannot replace the frozen location job', () async {
+    final f = await _Fixture.start();
+    expect(await f.sync(), isA<MemoSyncSuccess>());
+    await f.edit(
+      'note',
+      'retrievable original draft',
+      locationChanged: true,
+      location: second,
+    );
+    final old = (await f.db.listOutboxByMemoUid('note')).single;
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+    await f.edit('note', 'next independent text');
+    f.remote['control']!['content'] = 'pull applied';
+    expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+    expect(f.writes.single.body['content'], 'next independent text');
+    expect(f.writes.single.body, isNot(contains('location')));
+    final kept = (await f.db.listOutboxByMemoUid('note')).single;
+    expect(kept['id'], old['id']);
+    expect(kept['failure_code'], heldCode);
+    expect(kept['payload'], old['payload']);
+    expect(
+      jsonDecode(kept['payload'] as String)['content'],
+      'retrievable original draft',
+    );
+    expect(
+      (await f.db.getMemoByUid('note'))!['content'],
+      'next independent text',
+    );
+    expect((await f.db.getMemoByUid('control'))!['content'], 'pull applied');
+  });
+
+  for (final shape in ['ordinary editor', 'legacy snapshot']) {
+    test('Android text edit omits $shape location without clearing', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start();
+      f.remote['note']!['location'] = first.toJson();
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      await f.edit('note', 'private change');
+      if (shape == 'legacy snapshot') {
+        await f.editPayload(
+          (payload) => payload
+            ..remove('content_changed')
+            ..remove('visibility_changed')
+            ..['location'] = first.toJson(),
+        );
+      }
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.writes.single.mask.split(','), isNot(contains('location')));
+      expect(f.writes.single.body, isNot(contains('location')));
+      expect(f.remote['note']!['location'], first.toJson());
+      expect(f.remote['note']!['content'], 'private change');
+      expect(
+        (await f.db.getMemoByUid('note'))!['location_lat'],
+        first.latitude,
+      );
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+    });
+  }
+
+  for (final shape in [
+    'queue location',
+    'local location',
+    'queue null',
+    'later clear',
+    'plain',
+  ]) {
+    test('Android create reads both sources: $shape', () async {
+      final f = await _Fixture.start();
+      await f.container
+          .read(memoMutationServiceProvider)
+          .createInlineComposeMemo(
+            uid: 'new-note',
+            content: 'private draft',
+            visibility: 'PRIVATE',
+            nowSec: 1793500000,
+            tags: const [],
+            attachments: const [],
+            location: shape == 'local location' ? first : null,
+            relations: const [],
+            pendingAttachments: const [],
+          );
+      if (shape != 'plain' && shape != 'later clear') {
+        await f.editPayload((p) {
+          if (shape == 'local location') {
+            p.remove('location');
+          } else {
+            p['location'] = shape == 'queue location' ? first.toJson() : null;
+          }
+        }, uid: 'new-note');
+      }
+      if (shape == 'later clear') {
+        await f.edit('new-note', 'new local draft', locationChanged: true);
+      }
+      final prior = (await f.db.listOutboxByMemoUid('new-note')).first;
+      await f.restart();
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      if (shape == 'plain') {
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(f.writes.single.body, isNot(contains('location')));
+        expect(f.remote['new-note']!['visibility'], 'PRIVATE');
+        expect(f.remote['new-note']!['content'], 'private draft');
+        expect(await f.db.listOutboxByMemoUid('new-note'), isEmpty);
+        await f.edit('new-note', 'private revision');
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(f.remote['new-note']!['content'], 'private revision');
+        expect(f.writes.last.body, isNot(contains('location')));
+        await f.db.deleteMemoAfterRecycleBinMove(
+          memoUid: 'new-note',
+          draftAttachmentNames: const [],
+        );
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(f.remote['new-note'], isNull);
+        expect(await f.db.getMemoByUid('new-note'), isNull);
+        expect(await f.db.listOutboxByMemoUid('new-note'), isEmpty);
+      } else {
+        expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+        expect(f.writes, isEmpty);
+        final row = (await f.db.listOutboxByMemoUid('new-note')).first;
+        expect(row['id'], prior['id']);
+        expect(row['payload'], prior['payload']);
+        expect(row['failure_code'], heldCode);
+        expect(
+          (await f.db.getMemoByUid('new-note'))!['content'],
+          shape == 'later clear' ? 'new local draft' : 'private draft',
+        );
+      }
+    });
+  }
+
+  for (final version in [MemoApiVersion.v030, MemoApiVersion.v031]) {
+    test('location writes unchanged outside pilot: $version', () async {
+      debugDefaultTargetPlatformOverride = version == MemoApiVersion.v030
+          ? TargetPlatform.android
+          : TargetPlatform.windows;
+      final f = await _Fixture.start(version: version);
+      f.remote['note']!['location'] = first.toJson();
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      await f.edit(
+        'note',
+        'seed body',
+        locationChanged: true,
+        location: second,
+      );
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.writes.single.body['location'], second.toJson());
+    });
+  }
+
+  test(
+    'empty archived page does not prune public archived cache in pilot',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start();
+      await f.db.upsertMemo(
+        uid: 'archived',
+        content: 'cached archive',
+        visibility: 'PUBLIC',
+        pinned: false,
+        state: 'ARCHIVED',
+        createTimeSec: 1793500000,
+        updateTimeSec: 1793500000,
+        tags: const [],
+        attachments: const [],
+        location: null,
+        syncState: 0,
+      );
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(
+        (await f.db.getMemoByUid('archived'))?['content'],
+        'cached archive',
+      );
+    },
+  );
+}
+
+class _Fixture {
+  _Fixture(this.server, this.name, this.version);
+
+  final HttpServer server;
+  final String name;
+  final MemoApiVersion version;
+  final remote = <String, Map<String, Object?>>{};
+  final writes = <({String mask, Map<String, dynamic> body})>[];
+  late AppDatabase db;
+  late ProviderContainer container;
+  late RemoteSyncController controller;
+
+  static Future<_Fixture> start({
+    MemoApiVersion version = MemoApiVersion.v031,
+  }) async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final f = _Fixture(server, uniqueDbName('v031_android_text'), version);
+    f.addRemote('note', 'seed body');
+    f.addRemote('control', 'before pull');
+    server.listen(f.handle);
+    f.open();
+    addTearDown(() async {
+      f.controller.dispose();
+      f.container.dispose();
+      await server.close(force: true);
+      await f.db.close();
+      await deleteTestDatabase(f.name);
+    });
+    return f;
+  }
+
+  void open() {
+    db = AppDatabase(dbName: name);
+    container = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
+    controller = RemoteSyncController(
+      db: db,
+      api: MemoApiFacade.authenticated(
+        baseUrl: Uri.parse('http://127.0.0.1:${server.port}'),
+        personalAccessToken: 'fixture-only',
+        version: version,
+      ),
+      currentUserName: 'users/1',
+      syncStatusTracker: SyncStatusTracker(),
+      syncQueueProgressTracker: SyncQueueProgressTracker(),
+      imageBedRepository: ImageBedSettingsRepository(
+        const FlutterSecureStorage(),
+        accountKey: 'fixture',
+      ),
+      attachmentPreprocessor: _NoAttachmentWork(),
+    );
+  }
+
+  Future<void> restart() async {
+    controller.dispose();
+    container.dispose();
+    await db.close();
+    open();
+  }
+
+  Future<void> editPayload(
+    void Function(Map<String, dynamic>) edit, {
+    String uid = 'note',
+  }) async {
+    final row = (await db.listOutboxByMemoUid(uid)).single;
+    final payload =
+        jsonDecode(row['payload'] as String) as Map<String, dynamic>;
+    edit(payload);
+    await (await db.db).update(
+      'outbox',
+      {'payload': jsonEncode(payload)},
+      where: 'id = ?',
+      whereArgs: [row['id']],
+    );
+  }
+
+  void addRemote(String uid, String content) {
+    remote[uid] = {
+      'name': 'memos/$uid',
+      'content': content,
+      'creator': 'users/1',
+      'visibility': 'PRIVATE',
+      'pinned': false,
+      'state': 'NORMAL',
+      'createTime': '2026-03-13T18:00:00Z',
+      'updateTime': '2026-03-13T18:00:00Z',
+    };
+  }
+
+  Future<MemoSyncResult> sync() =>
+      HttpOverrides.runWithHttpOverrides(controller.syncNow, _RealHttp());
+
+  Future<void> edit(
+    String uid,
+    String content, {
+    bool locationChanged = false,
+    MemoLocation? location,
+  }) async {
+    final draft = LocalMemo.fromDb((await db.getMemoByUid(uid))!);
+    await container
+        .read(memoMutationServiceProvider)
+        .saveEditedMemo(
+          existing: draft,
+          uid: uid,
+          content: content,
+          visibility: draft.visibility,
+          pinned: draft.pinned,
+          state: draft.state,
+          createTime: draft.createTime,
+          now: DateTime.utc(2026, 11),
+          tags: const [],
+          attachments: const [],
+          location: locationChanged ? location : draft.location,
+          locationChanged: locationChanged,
+          relationCount: 0,
+          hasPrimaryChanges: false,
+          attachmentsToDelete: const [],
+          includeRelations: false,
+          relations: const [],
+          shouldSyncAttachments: false,
+          hasPendingAttachments: false,
+          pendingAttachments: const [],
+        );
+  }
+
+  Future<void> pin() async {
+    final memo = LocalMemo.fromDb((await db.getMemoByUid('note'))!);
+    await container
+        .read(memoMutationServiceProvider)
+        .updateMemo(memo, pinned: true);
+  }
+
+  Future<int> hold(String uid) async {
+    final row = (await db.listOutboxByMemoUid(uid)).single;
+    final id = row['id'] as int;
+    await db.markOutboxQuarantined(
+      id,
+      error: 'fixture hold',
+      failureCode: 'remote_memo_visibility_conflict',
+      failureKind: 'remote_conflict',
+    );
+    return id;
+  }
+
+  Future<void> handle(HttpRequest request) async {
+    final path = request.uri.path;
+    final query = request.uri.queryParameters;
+    Object body = <String, Object?>{};
+    var status = 200;
+    if (path == '/api/v1/memos') {
+      if (request.method == 'POST') {
+        final payload =
+            jsonDecode(await utf8.decoder.bind(request).join())
+                as Map<String, dynamic>;
+        writes.add((mask: '', body: payload));
+        final uid = query['memoId'] ?? 'new-note';
+        addRemote(uid, payload['content'] as String);
+        remote[uid]!.addAll(payload);
+        body = remote[uid]!;
+      } else {
+        final archived =
+            query['state'] == 'ARCHIVED' ||
+            (query['filter']?.contains('ARCHIVED') ?? false);
+        body = {'memos': archived ? [] : remote.values.toList()};
+      }
+    } else if (path.startsWith('/api/v1/memos/')) {
+      final uid = request.uri.pathSegments.last;
+      final memo = remote[uid];
+      if (memo == null) {
+        status = 404;
+        body = {'code': 5, 'message': 'memo not found', 'details': []};
+      } else if (request.method == 'DELETE') {
+        remote.remove(uid);
+      } else {
+        if (request.method == 'PATCH') {
+          final patch =
+              jsonDecode(await utf8.decoder.bind(request).join())
+                  as Map<String, dynamic>;
+          writes.add((mask: query['updateMask']!, body: patch));
+          memo.addAll(patch);
+          if (patch.containsKey('location') && patch['location'] == null) {
+            memo.remove('location');
+          }
+        }
+        body = memo;
+      }
+    } else {
+      status = 404;
+    }
+    request.response
+      ..statusCode = status
+      ..headers.contentType = ContentType.json
+      ..write(jsonEncode(body));
+    await request.response.close();
+  }
+}
+
+class _RealHttp extends HttpOverrides {}
+
+class _NoAttachmentWork implements AttachmentPreprocessor {
+  @override
+  Future<AttachmentPreprocessResult> preprocess(
+    AttachmentPreprocessRequest request,
+  ) async => fail('No attachment work is expected');
+}
