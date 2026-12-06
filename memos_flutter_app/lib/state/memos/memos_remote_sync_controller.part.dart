@@ -124,7 +124,9 @@ class RemoteSyncController extends SyncControllerBase {
       },
     );
     syncStatusTracker.markSyncStarted();
-    await _mutations.recoverOutboxRunningTasks();
+    // The calendar route cannot tell whether an older running create sent
+    // its POST before shutdown. Let the outbox hold it instead of replaying it.
+    if (!_usesCalendarTextOnly) await _mutations.recoverOutboxRunningTasks();
     final totalPendingAtStart = await db.countOutboxPending();
     syncQueueProgressTracker.markSyncStarted(totalTasks: totalPendingAtStart);
     if (!_setStateSafely(

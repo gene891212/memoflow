@@ -138,6 +138,9 @@ abstract class AppSessionController
 
   /// Verify the candidate with the discovery from this attempt before it is
   /// written to storage or exposed to session consumers.
+  /// For 26.10.0, [onCommitStarted] runs synchronously under the storage lease
+  /// after the last cancellation check. The caller must no longer offer cancel
+  /// until this future completes; that attempt now owns the write.
   Future<bool> connectAccount({
     required Uri baseUrl,
     required String? serverVersionOverride,
@@ -145,6 +148,7 @@ abstract class AppSessionController
     String? personalAccessToken,
     required Future<bool> Function(Account, InstanceProfile) beforePublish,
     bool Function()? isLoginActive,
+    void Function()? onCommitStarted,
   }) => throw UnsupportedError('Interactive account connection is unavailable');
 
   Future<void> addAccountWithPat({
@@ -758,6 +762,7 @@ class AppSessionNotifier extends AppSessionController {
     String? personalAccessToken,
     required Future<bool> Function(Account, InstanceProfile) beforePublish,
     bool Function()? isLoginActive,
+    void Function()? onCommitStarted,
   }) => _connectAccount(
     baseUrl: baseUrl,
     serverVersionOverride: serverVersionOverride,
@@ -765,6 +770,7 @@ class AppSessionNotifier extends AppSessionController {
     personalAccessToken: personalAccessToken,
     beforePublish: beforePublish,
     isLoginActive: isLoginActive,
+    onCommitStarted: onCommitStarted,
   );
 
   Future<bool> _connectAccount({
@@ -775,6 +781,7 @@ class AppSessionNotifier extends AppSessionController {
     bool? useLegacyApiOverride,
     Future<bool> Function(Account, InstanceProfile)? beforePublish,
     bool Function()? isLoginActive,
+    void Function()? onCommitStarted,
   }) async {
     if (_connecting) return false;
     _connecting = true;
@@ -789,8 +796,11 @@ class AppSessionNotifier extends AppSessionController {
     final request = const AsyncValue<AppSessionState>.loading()
         .copyWithPrevious(state);
     state = request;
+    var commitStarted = false;
     bool isCurrent() =>
-        mounted && identical(state, request) && isLoginActive?.call() != false;
+        mounted &&
+        identical(state, request) &&
+        (commitStarted || isLoginActive?.call() != false);
     void requireCurrent() {
       if (!isCurrent()) throw const _LoginSuperseded();
     }
@@ -942,11 +952,17 @@ class AppSessionNotifier extends AppSessionController {
               );
             }
           }
-          return AccountsState(
+          final next = AccountsState(
             accounts: accounts,
             currentKey: candidate.key,
             apiRoutingRejections: rejections,
           );
+          if (version == MemoApiVersion.v2610) {
+            requireCurrent();
+            onCommitStarted?.call();
+            commitStarted = true;
+          }
+          return next;
         });
         storedCandidate = true;
         if (isCurrent()) {

@@ -75,6 +75,7 @@ class _LoginTestHostState extends State<_LoginTestHost> {
 class _TestSessionController extends AppSessionController {
   _TestSessionController({
     this.passwordCompleter,
+    this.accountWriteCompleter,
     this.passwordError,
     this.detectedVersion = '0.29.0',
     this.afterRejectedProbeError,
@@ -95,6 +96,7 @@ class _TestSessionController extends AppSessionController {
        );
 
   final Completer<void>? passwordCompleter;
+  final Completer<void>? accountWriteCompleter;
   final Object? passwordError;
   final Object? afterRejectedProbeError;
   final String detectedVersion;
@@ -115,6 +117,7 @@ class _TestSessionController extends AppSessionController {
     String? personalAccessToken,
     required Future<bool> Function(Account, InstanceProfile) beforePublish,
     bool Function()? isLoginActive,
+    void Function()? onCommitStarted,
   }) async {
     final previous = state;
     if (passwordCredentials != null) {
@@ -148,6 +151,8 @@ class _TestSessionController extends AppSessionController {
             ).copyWithPrevious(previous);
       return false;
     }
+    if (detectedVersion == '26.10.0') onCommitStarted?.call();
+    if (accountWriteCompleter != null) await accountWriteCompleter!.future;
     if (passwordCredentials == null) {
       addPatCalls += 1;
       lastPatBaseUrl = baseUrl;
@@ -457,6 +462,43 @@ void main() {
       container.read(appSessionProvider).valueOrNull?.currentAccount,
       same(existing),
     );
+  });
+
+  testWidgets('26.10.0 account write blocks both login back paths', (
+    tester,
+  ) async {
+    prepareViewport(tester);
+    final write = Completer<void>();
+    final session = _TestSessionController(
+      detectedVersion: '26.10.0',
+      accountWriteCompleter: write,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appSessionProvider.overrideWith((ref) => session)],
+        child: _LoginTestHost(observer: _RecordingNavigatorObserver()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(LoginScreen));
+    final route = ModalRoute.of(context)!;
+    expect(route.popDisposition, isNot(RoutePopDisposition.doNotPop));
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'example.com');
+    await tester.enterText(fields.at(1), 'fixture-user');
+    await tester.enterText(fields.at(2), 'fixture-password');
+    await tester.tap(connectButtonFinder(context));
+    await tester.pump();
+    expect(session.addPasswordCalls, 1);
+    expect(route.popDisposition, RoutePopDisposition.doNotPop);
+    final back = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.arrow_back_ios_new),
+    );
+    expect(back.onPressed, isNull);
+    expect(find.text('Saving your account…'), findsOneWidget);
+    write.complete();
+    await tester.pumpAndSettle();
+    expect(route.isCurrent, isFalse);
   });
 
   for (final version in ['0.30.0', '0.23.0', '26.10.0']) {

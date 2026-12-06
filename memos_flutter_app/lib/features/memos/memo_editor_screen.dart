@@ -191,8 +191,11 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   int get _tagAutocompleteIndex => _composer.tagAutocompleteIndex;
 
   late final bool _openedAsSpaceMemo;
+  late final bool _openedAsCalendarReadOnly;
+  Future<String>? _readOnlyBackup;
   bool get _isSpaceMemo =>
       _openedAsSpaceMemo || (widget.existing?.isSpaceMemo ?? false);
+  bool get _isReadOnlyMemo => _openedAsCalendarReadOnly || _isSpaceMemo;
 
   bool get _isDesktopModalPresentation =>
       widget.presentation == MemoEditorPresentation.desktopModal;
@@ -218,6 +221,8 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
     super.initState();
     final existing = widget.existing;
     _openedAsSpaceMemo = existing?.isSpaceMemo ?? false;
+    _openedAsCalendarReadOnly =
+        existing != null && ref.read(calendarAndroidReadOnlyProvider);
     _draftRepository = ref.read(memoEditorDraftRepositoryProvider);
     _composer = MemoComposerController(
       initialText: existing?.content ?? (widget.initialText ?? ''),
@@ -230,7 +235,10 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
       isRouteCurrent: _isKeyboardResumeRouteCurrent,
       isKeyboardVisible: _isKeyboardVisibleForResume,
     );
-    if (_isSpaceMemo) return;
+    if (_openedAsCalendarReadOnly && existing != null) {
+      _readOnlyBackup = _draftRepository.read(memoUid: existing.uid);
+    }
+    if (_isReadOnlyMemo) return;
     _contentController.addListener(_handleContentChanged);
     _contentController.addListener(_scheduleDraftSave);
     _loadTagStats();
@@ -266,7 +274,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_isSpaceMemo) unawaited(_seedInitialAttachmentPathsIfNeeded());
+    if (!_isReadOnlyMemo) unawaited(_seedInitialAttachmentPathsIfNeeded());
   }
 
   @override
@@ -274,7 +282,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
     _draftTimer?.cancel();
     _contentController.removeListener(_handleContentChanged);
     _contentController.removeListener(_scheduleDraftSave);
-    if (!_isSpaceMemo && !_skipDraftPersistOnDispose) {
+    if (!_isReadOnlyMemo && !_skipDraftPersistOnDispose) {
       unawaited(_persistEditorDraftNow());
     }
     _keyboardResumeController.dispose();
@@ -934,7 +942,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   }
 
   Future<void> _persistEditorDraftNow() async {
-    if (_isSpaceMemo) return;
+    if (_isReadOnlyMemo) return;
     final existing = widget.existing;
     final memoUid = _draftMemoUid;
     if (memoUid == null) return;
@@ -976,7 +984,9 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   Future<void> _requestCloseEditor() async {
     if (_saving) return;
     final existing = widget.existing;
-    if (existing == null || _isSpaceMemo || !_hasUnsavedEditorState(existing)) {
+    if (existing == null ||
+        _isReadOnlyMemo ||
+        !_hasUnsavedEditorState(existing)) {
       _performCloseEditor();
       return;
     }
@@ -1192,7 +1202,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   }
 
   Future<void> _save() async {
-    if (_saving || _isSpaceMemo) return;
+    if (_saving || _isReadOnlyMemo) return;
     final content = _contentController.text.trimRight();
     final existing = widget.existing;
     final location = _location;
@@ -3225,7 +3235,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
     );
   }
 
-  Widget _buildSpaceMemoNotice(BuildContext context) {
+  Widget _buildReadOnlyMemo(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -3235,21 +3245,58 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
           onPressed: _performCloseEditor,
         ),
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            spaceMemoEditNotice(context),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ),
+      body: _openedAsCalendarReadOnly
+          ? ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                Text(
+                  context.tr(
+                    zh: '26.10.0 的現有筆記為唯讀。',
+                    en: 'Existing notes are read-only on 26.10.0.',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SelectableText(
+                  widget.initialEditDraft?.snapshot.content ??
+                      widget.existing!.content,
+                ),
+                FutureBuilder<String>(
+                  future: _readOnlyBackup,
+                  builder: (context, snapshot) {
+                    final raw = snapshot.data;
+                    if (raw == null || raw.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+                    final content = _decodeEditorDraftPayload(raw)?['content'];
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(context.tr(zh: '編輯備份', en: 'Editor backup')),
+                          SelectableText(content is String ? content : raw),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            )
+          : Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  spaceMemoEditNotice(context),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isSpaceMemo) return _buildSpaceMemoNotice(context);
+    if (_isReadOnlyMemo) return _buildReadOnlyMemo(context);
     _keyboardResumeController.updateKeyboardVisibility();
     final existing = widget.existing;
     final isDark = Theme.of(context).brightness == Brightness.dark;

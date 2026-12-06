@@ -711,7 +711,15 @@ mixin _MemosApiMemos on _MemosApiBase {
           'relations': relations,
       },
     );
-    final memo = _memoFromJson(_expectJsonMap(response.data));
+    final body = _expectJsonMap(response.data);
+    if (_usesCalendarRest &&
+        (!_isDirectJsonResponse(response) ||
+            body['name'] != 'memos/$memoId' ||
+            body['visibility'] != 'PRIVATE' ||
+            body['content'] != content)) {
+      throw const FormatException('Unconfirmed 26.10.0 private text create.');
+    }
+    final memo = _memoFromJson(body);
     if (!pinned || supportsPinned) {
       return memo;
     }

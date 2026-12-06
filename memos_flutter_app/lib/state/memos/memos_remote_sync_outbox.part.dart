@@ -332,7 +332,11 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         break;
       }
       if (headState == AppDatabase.outboxStateRunning) {
-        await _mutations.recoverOutboxRunningTasks();
+        if (_usesCalendarTextOnly) {
+          await _holdCalendarOutboxTask(headId);
+        } else {
+          await _mutations.recoverOutboxRunningTasks();
+        }
         continue;
       }
 
@@ -440,6 +444,15 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         }
         switch (type) {
           case 'create_memo':
+            if (_usesCalendarTextOnly) {
+              final uid = await _createCalendarPrivateText(
+                id,
+                payload['uid'] as String,
+                payload['content'] as String,
+              );
+              await _mutations.completeOutboxTask(id, memoUpdateUid: uid);
+              break;
+            }
             final uid = await _handleCreateMemo(payload);
             final hasAttachments = payload['has_attachments'] as bool? ?? false;
             String? syncedMemoUid;
@@ -588,6 +601,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
               failureCode: classification.failureCode,
               failureKind: classification.failureKind,
               incrementAttempts:
+                  !_usesCalendarTextOnly &&
                   e is! _QueuedMemoBodyRetryUnverified &&
                   e is! _V031AndroidLocationWritePaused,
             );
@@ -894,9 +908,6 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     if (uid == null || uid.isEmpty || rawContent == null) {
       throw const FormatException('create_memo missing fields');
     }
-    if (_usesCalendarTextOnly) {
-      return _createCalendarPrivateText(uid, rawContent);
-    }
     final localRow = await db.getMemoByUid(uid);
     if (_pausesLocationWrites &&
         await _createHasPausedLocation(uid, payload, localRow)) {
@@ -1028,7 +1039,19 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     }
   }
 
-  Future<String> _createCalendarPrivateText(String uid, String content) async {
+  Future<void> _holdCalendarOutboxTask(int id) =>
+      _mutations.markOutboxQuarantined(
+        id,
+        error: const _CalendarTextOnlyWritePaused().toString(),
+        failureCode: AppDatabase.outboxFailureCalendarTextOnly,
+        failureKind: 'remote_conflict',
+      );
+
+  Future<String> _createCalendarPrivateText(
+    int outboxId,
+    String uid,
+    String content,
+  ) async {
     if (await db.hasMemoDeleteMarker(uid)) {
       throw const _CalendarTextOnlyWritePaused();
     }
@@ -1045,8 +1068,10 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         local.relationCount != 0) {
       throw const _CalendarTextOnlyWritePaused();
     }
-    // No legacy reconciliation (timestamps, relations or attachments) on
-    // success or conflict. An uncertain result stays recoverable.
+    // Store the attempted state before the one POST. A process exit before
+    // ACK leaves the original payload held, not eligible for automatic replay.
+    await _holdCalendarOutboxTask(outboxId);
+    if (_isDisposed) throw const _CalendarTextOnlyWritePaused();
     try {
       final created = await api.createMemo(
         memoId: uid,

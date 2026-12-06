@@ -58,6 +58,35 @@ import 'package:memos_flutter_app/state/tags/tag_color_lookup.dart';
 void main() {
   setUp(() => LocaleSettings.setLocale(AppLocale.en));
 
+  for (final fromDraft in [false, true]) {
+    testWidgets(
+      'Android 26.10.0 opens existing memo read-only (draft: $fromDraft)',
+      (tester) async {
+        final draft = _buildEditDraft(content: 'Retained edit draft');
+        const backup = '{"schema":1,"content":"Earlier editor backup"}';
+        final context = await _pumpEditor(
+          tester,
+          serverVersion: '26.10.0',
+          initialEditDraft: fromDraft ? draft : null,
+          initialHiddenBackup: backup,
+        );
+        expect(find.byType(TextField), findsNothing);
+        expect(find.text('Earlier editor backup'), findsOneWidget);
+        if (fromDraft) {
+          expect(find.text('Retained edit draft'), findsOneWidget);
+        }
+        await _requestEditorPop(tester);
+        expect(find.byType(MemoEditorScreen), findsNothing);
+        expect(context.composeDrafts.savedEditDrafts, isEmpty);
+        expect(context.composeDrafts.deletedDraftUids, isEmpty);
+        expect(context.hiddenDrafts.clearedMemoUids, isEmpty);
+        expect(await context.hiddenDrafts.read(memoUid: 'memo-1'), backup);
+        expect(context.editorController.savedContents, isEmpty);
+      },
+      variant: TargetPlatformVariant({TargetPlatform.android}),
+    );
+  }
+
   for (final version in ['0.31.0', '0.30.0']) {
     testWidgets('Android location chip uses the account route: $version', (
       tester,
@@ -524,8 +553,15 @@ Future<_EditorTestContext> _pumpEditor(
   String? initialText,
   DevicePreferences? devicePreferences,
   String? serverVersion,
+  String? initialHiddenBackup,
 }) async {
   final testContext = _EditorTestContext();
+  if (initialHiddenBackup != null) {
+    await testContext.hiddenDrafts.write(
+      memoUid: 'memo-1',
+      text: initialHiddenBackup,
+    );
+  }
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -972,7 +1008,20 @@ class _TestSessionController extends AppSessionController {
     : super(
         AsyncValue.data(
           AppSessionState(
-            accounts: [_testAccount],
+            accounts: [
+              if (serverVersion == null)
+                _testAccount
+              else
+                Account(
+                  key: _testAccountKey,
+                  baseUrl: _testAccount.baseUrl,
+                  personalAccessToken: _testAccount.personalAccessToken,
+                  user: _testAccount.user,
+                  instanceProfile: InstanceProfile.fromJson({
+                    'version': serverVersion,
+                  }),
+                ),
+            ],
             currentKey: _testAccountKey,
           ),
         ),

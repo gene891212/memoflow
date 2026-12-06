@@ -167,6 +167,53 @@ void main() {
     },
   );
 
+  for (final missingField in ['visibility', 'name']) {
+    test(
+      '26.10.0 keeps the draft when create ACK omits $missingField',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        final f = await _Fixture.start(version: MemoApiVersion.v2610);
+        final original = await f.createPrivateText();
+        f.createAck = (ack) async {
+          ack.remove(missingField);
+          if (missingField == 'name') ack['name'] = 'pending-create';
+        };
+        expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+        await f.expectPrivateTextPending(original);
+      },
+    );
+  }
+
+  test(
+    '26.10.0 cold recovery does not send a create already dispatched',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start(version: MemoApiVersion.v2610);
+      final original = await f.createPrivateText();
+      late Map<String, dynamic> atDispatch;
+      f.createAck = (ack) async {
+        atDispatch = (await f.db.listOutboxByMemoUid('pending-create')).single;
+        ack.clear(); // No usable ACK reached the client.
+      };
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      // Restore only the outbox state captured during POST, before the response
+      // handler ran. Reopen the SQLite workspace as on cold recovery.
+      await (await f.db.db).update(
+        'outbox',
+        atDispatch,
+        where: 'id = ?',
+        whereArgs: [original['id']],
+      );
+      await f.db.updateMemoSyncState('pending-create', syncState: 1);
+      await f.restart();
+      f.createAck = null;
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      expect(f.routes.where((r) => r == 'POST /api/memos'), hasLength(1));
+      expect(atDispatch['attempts'], greaterThan(0));
+      await f.expectPrivateTextPending(original);
+    },
+  );
+
   test(
     '26.10.0 duplicate create remains recoverable without follow-up write',
     () async {
@@ -804,6 +851,35 @@ class _Fixture {
     return id;
   }
 
+  Future<void> Function(Map<String, dynamic>)? createAck;
+
+  Future<Map<String, dynamic>> createPrivateText() async {
+    await container
+        .read(memoMutationServiceProvider)
+        .createQuickInputMemo(
+          uid: 'pending-create',
+          visibility: 'PRIVATE',
+          content: 'local draft',
+          nowSec: 1794000000,
+          tags: [],
+        );
+    return (await db.listOutboxByMemoUid('pending-create')).single;
+  }
+
+  Future<void> expectPrivateTextPending(Map<String, dynamic> original) async {
+    final retained = (await db.listOutboxByMemoUid('pending-create')).single;
+    expect(retained['payload'], original['payload']);
+    final local = (await db.getMemoByUid('pending-create'))!;
+    expect(local['content'], 'local draft');
+    expect(local['sync_state'], isNot(0));
+    expect(
+      await container
+          .read(syncQueueControllerProvider)
+          .readPausedLocationDraft('pending-create', original['id'] as int),
+      'local draft',
+    );
+  }
+
   Future<void> handle(HttpRequest request) async {
     final path = request.uri.path;
     final query = request.uri.queryParameters;
@@ -822,7 +898,9 @@ class _Fixture {
         } else {
           addRemote(uid, payload['content'] as String);
           remote[uid]!.addAll(payload);
-          body = remote[uid]!;
+          final ack = Map<String, dynamic>.of(remote[uid]!);
+          await createAck?.call(ack);
+          body = ack;
         }
       } else {
         final archived =

@@ -72,6 +72,27 @@ Future<void> _settleProviderLoads() async {
   await Future<void>.delayed(Duration.zero);
 }
 
+class _GatedAccountStorage extends FlutterSecureStorage {
+  final entered = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    IOSOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    entered.complete();
+    await release.future;
+    await super.write(key: key, value: value);
+  }
+}
+
 Account _buildAccount({
   required String key,
   InstanceProfile instanceProfile = const InstanceProfile.empty(),
@@ -112,6 +133,7 @@ void main() {
     'cancels after PAT issue and only cleans up its own PAT',
     'cancels after current user before memo verification',
     'rejects manual version selection',
+    'finishes the already-started account commit exactly once',
   ]) {
     test('26.10.0 $scenario', () async {
       debugDefaultTargetPlatformOverride =
@@ -210,10 +232,18 @@ void main() {
       final repository = _FakeAccountsRepository(
         initialState: const AccountsState(accounts: [], currentKey: null),
       );
+      final commitCase =
+          scenario ==
+          'finishes the already-started account commit exactly once';
+      if (commitCase) FlutterSecureStorage.setMockInitialValues({});
+      final gatedStorage = _GatedAccountStorage();
+      final realRepository = AccountsRepository(gatedStorage);
       Future<ProviderContainer> open() async {
         final container = ProviderContainer(
           overrides: [
-            accountsRepositoryProvider.overrideWith((ref) => repository),
+            accountsRepositoryProvider.overrideWith(
+              (ref) => commitCase ? realRepository : repository,
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -226,7 +256,7 @@ void main() {
       final controller = session.read(appSessionProvider.notifier);
       changeWorkspace = () => controller.switchWorkspace('local-fixture');
       final enteredPat = scenario == 'rejects an entered PAT';
-      final added = await controller.connectAccount(
+      final attempt = controller.connectAccount(
         baseUrl: url,
         serverVersionOverride: scenario == 'rejects manual version selection'
             ? '26.10.0'
@@ -238,6 +268,56 @@ void main() {
             ? null
             : (username: 'demo', password: 'synthetic-password'),
       );
+      if (commitCase) {
+        try {
+          await gatedStorage.entered.future.timeout(const Duration(seconds: 5));
+          expect((await realRepository.read()).accounts, isEmpty);
+          expect(
+            await controller.connectAccount(
+              baseUrl: url,
+              serverVersionOverride: null,
+              passwordCredentials: (
+                username: 'another-user',
+                password: 'another-fixture',
+              ),
+              beforePublish: (_, _) async => true,
+            ),
+            isFalse,
+          );
+          // The UI callback can cease to be active (e.g. widget teardown) after
+          // the irreversible boundary, but must not turn this into cancellation.
+          active = false;
+        } finally {
+          gatedStorage.release.complete();
+        }
+        expect(await attempt, isTrue);
+        expect(
+          session
+              .read(appSessionProvider)
+              .valueOrNull
+              ?.currentAccount
+              ?.user
+              .name,
+          'users/demo',
+        );
+        final reopened = await open();
+        expect(
+          reopened
+              .read(appSessionProvider)
+              .valueOrNull
+              ?.currentAccount
+              ?.user
+              .name,
+          'users/demo',
+        );
+        expect(
+          routes.where((r) => r == 'POST /subpath/api/auth/signin'),
+          hasLength(1),
+        );
+        expect(routes.where((r) => r.startsWith('DELETE')), isEmpty);
+        return;
+      }
+      final added = await attempt;
       if (scenario == 'restores and handles PAT revocation') {
         expect(
           added,

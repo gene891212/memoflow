@@ -25,6 +25,11 @@ import 'login_server_url_input.dart';
 
 enum _LoginMode { token, password }
 
+class _LoginCommitPopEntry extends PopEntry<Object?> {
+  @override
+  final ValueNotifier<bool> canPopNotifier = ValueNotifier(true);
+}
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key, this.initialError});
 
@@ -64,6 +69,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   var _shownInitialError = false;
   var _shownHttpsHandshakeHelp = false;
   var _activeLoginOpId = 0;
+  final _commitPopEntry = _LoginCommitPopEntry();
+  ModalRoute<Object?>? _commitRoute;
+  bool get _isCommitting => !_commitPopEntry.canPopNotifier.value;
+
+  void _setCommitting(bool committing) {
+    // Update the route immediately, without waiting for a rebuild before
+    // rejecting system Back; storage starts in the same synchronous turn.
+    setState(() => _commitPopEntry.canPopNotifier.value = !committing);
+  }
 
   @override
   void initState() {
@@ -73,8 +87,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (identical(route, _commitRoute)) return;
+    _commitRoute?.unregisterPopEntry(_commitPopEntry);
+    _commitRoute = route;
+    route?.registerPopEntry(_commitPopEntry);
+  }
+
+  @override
   void dispose() {
     _activeLoginOpId++;
+    _commitRoute?.unregisterPopEntry(_commitPopEntry);
+    _commitPopEntry.canPopNotifier.dispose();
     _baseUrlController.dispose();
     _tokenController.dispose();
     _usernameController.dispose();
@@ -450,6 +476,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _connect() async {
+    if (_isCommitting) return;
     final opId = _beginLoginOp();
     if (_loginMode == _LoginMode.password) {
       return _connectWithPassword(opId);
@@ -609,6 +636,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleBackPressed() async {
+    if (_isCommitting) return;
+    _activeLoginOpId++;
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.pop();
@@ -727,6 +756,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         personalAccessToken: token,
         isLoginActive: () =>
             _isLoginOpActive(opId) && (openingRoute?.isCurrent ?? true),
+        onCommitStarted: () => _setCommitting(true),
         beforePublish: (account, profile) async {
           if (!_isLoginOpActive(opId)) return false;
           candidate = account;
@@ -763,6 +793,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } catch (error) {
       if (!await showRejectedProbe(error)) await showConnectError(error);
       return;
+    } finally {
+      if (_isLoginOpActive(opId) && _isCommitting) _setCommitting(false);
     }
     if (!_isLoginOpActive(opId)) return;
     final session = ref.read(appSessionProvider);
@@ -1235,7 +1267,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final sessionAsync = ref.watch(appSessionProvider);
-    final isBusy = sessionAsync.isLoading || _probing;
+    final isBusy = sessionAsync.isLoading || _probing || _isCommitting;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark
         ? MemoFlowPalette.backgroundDark
@@ -1274,9 +1306,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: IconButton(
             tooltip: context.t.strings.common.back,
             icon: const Icon(Icons.arrow_back_ios_new),
-            onPressed: () async {
-              await _handleBackPressed();
-            },
+            onPressed: _isCommitting ? null : _handleBackPressed,
           ),
         ),
         title: Text(context.t.strings.login.title),
@@ -1490,7 +1520,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         textStyle: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       child: Text(
-                        isBusy
+                        _isCommitting
+                            ? context.tr(
+                                zh: '正在儲存帳號…',
+                                en: 'Saving your account…',
+                              )
+                            : isBusy
                             ? context.t.strings.login.connect.connecting
                             : context.t.strings.login.connect.action,
                       ),
