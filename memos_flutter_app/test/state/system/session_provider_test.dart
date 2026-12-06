@@ -133,6 +133,7 @@ void main() {
     'cancels after PAT issue and only cleans up its own PAT',
     'cancels after current user before memo verification',
     'rejects manual version selection',
+    'does not commit a cancelled attempt after the presentation wait',
     'finishes the already-started account commit exactly once',
   ]) {
     test('26.10.0 $scenario', () async {
@@ -235,14 +236,21 @@ void main() {
       final commitCase =
           scenario ==
           'finishes the already-started account commit exactly once';
-      if (commitCase) FlutterSecureStorage.setMockInitialValues({});
+      final cancelAtPresentation =
+          scenario ==
+          'does not commit a cancelled attempt after the presentation wait';
+      final usesRealStorage = commitCase || cancelAtPresentation;
+      if (usesRealStorage) FlutterSecureStorage.setMockInitialValues({});
       final gatedStorage = _GatedAccountStorage();
       final realRepository = AccountsRepository(gatedStorage);
+      final presentationRequested = Completer<void>();
+      final presentationFinished = Completer<void>();
+      var commitStarts = 0;
       Future<ProviderContainer> open() async {
         final container = ProviderContainer(
           overrides: [
             accountsRepositoryProvider.overrideWith(
-              (ref) => commitCase ? realRepository : repository,
+              (ref) => usesRealStorage ? realRepository : repository,
             ),
           ],
         );
@@ -261,16 +269,45 @@ void main() {
         serverVersionOverride: scenario == 'rejects manual version selection'
             ? '26.10.0'
             : null,
-        beforePublish: (_, _) async => true,
+        beforePublish: (_, _) async {
+          if (usesRealStorage) {
+            presentationRequested.complete();
+            await presentationFinished.future;
+          }
+          return true;
+        },
         isLoginActive: () => active,
+        onCommitStarted: () => commitStarts += 1,
         personalAccessToken: enteredPat ? 'fixture-entered' : null,
         passwordCredentials: enteredPat
             ? null
             : (username: 'demo', password: 'synthetic-password'),
       );
+      if (usesRealStorage) {
+        await presentationRequested.future.timeout(const Duration(seconds: 5));
+        expect(gatedStorage.entered.isCompleted, isFalse);
+        expect(commitStarts, 0);
+        expect((await realRepository.read()).accounts, isEmpty);
+        if (cancelAtPresentation) active = false;
+        presentationFinished.complete();
+      }
+      if (cancelAtPresentation) {
+        gatedStorage.release.complete();
+        expect(await attempt, isFalse);
+        expect(commitStarts, 0);
+        expect(gatedStorage.entered.isCompleted, isFalse);
+        expect((await realRepository.read()).accounts, isEmpty);
+        final reopened = await open();
+        expect(
+          reopened.read(appSessionProvider).valueOrNull?.accounts,
+          isEmpty,
+        );
+        return;
+      }
       if (commitCase) {
         try {
           await gatedStorage.entered.future.timeout(const Duration(seconds: 5));
+          expect(commitStarts, 1);
           expect((await realRepository.read()).accounts, isEmpty);
           expect(
             await controller.connectAccount(
@@ -291,6 +328,7 @@ void main() {
           gatedStorage.release.complete();
         }
         expect(await attempt, isTrue);
+        expect(commitStarts, 1);
         expect(
           session
               .read(appSessionProvider)

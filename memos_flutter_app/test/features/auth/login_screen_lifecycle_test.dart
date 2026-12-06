@@ -4,13 +4,16 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/instance_profile.dart';
 import 'package:memos_flutter_app/data/models/user.dart';
+import 'package:memos_flutter_app/data/repositories/accounts_repository.dart';
 import 'package:memos_flutter_app/features/auth/login_screen.dart';
 import 'package:memos_flutter_app/i18n/strings.g.dart';
+import 'package:memos_flutter_app/platform/widgets/platform_primary_action.dart';
 import 'package:memos_flutter_app/state/memos/login_provider.dart';
 import 'package:memos_flutter_app/state/system/login_draft_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
@@ -38,16 +41,21 @@ class _RecordingNavigatorObserver extends NavigatorObserver {
 }
 
 class _LoginTestHost extends StatefulWidget {
-  const _LoginTestHost({super.key, required this.observer});
+  const _LoginTestHost({
+    super.key,
+    required this.observer,
+    this.showLogin = true,
+  });
 
   final NavigatorObserver observer;
+  final bool showLogin;
 
   @override
   State<_LoginTestHost> createState() => _LoginTestHostState();
 }
 
 class _LoginTestHostState extends State<_LoginTestHost> {
-  bool _showLogin = true;
+  late bool _showLogin = widget.showLogin;
 
   void hideLogin() {
     setState(() => _showLogin = false);
@@ -76,6 +84,7 @@ class _TestSessionController extends AppSessionController {
   _TestSessionController({
     this.passwordCompleter,
     this.accountWriteCompleter,
+    this.accountsRepository,
     this.passwordError,
     this.detectedVersion = '0.29.0',
     this.afterRejectedProbeError,
@@ -97,12 +106,15 @@ class _TestSessionController extends AppSessionController {
 
   final Completer<void>? passwordCompleter;
   final Completer<void>? accountWriteCompleter;
+  final AccountsRepository? accountsRepository;
   final Object? passwordError;
   final Object? afterRejectedProbeError;
   final String detectedVersion;
   final List<Object> _passwordErrors;
   final List<Object> _passwordStateErrors;
   int addPasswordCalls = 0;
+  int accountWriteStarts = 0;
+  bool Function()? firstPasswordAttemptIsActive;
   int addPatCalls = 0;
   Uri? lastPasswordBaseUrl;
   String? lastPasswordVersionOverride;
@@ -122,6 +134,7 @@ class _TestSessionController extends AppSessionController {
     final previous = state;
     if (passwordCredentials != null) {
       addPasswordCalls += 1;
+      if (addPasswordCalls == 1) firstPasswordAttemptIsActive = isLoginActive;
       lastPasswordBaseUrl = baseUrl;
       lastPasswordVersionOverride = serverVersionOverride;
       if (passwordCompleter != null) await passwordCompleter!.future;
@@ -151,8 +164,15 @@ class _TestSessionController extends AppSessionController {
             ).copyWithPrevious(previous);
       return false;
     }
-    if (detectedVersion == '26.10.0') onCommitStarted?.call();
+    if (detectedVersion == '26.10.0') {
+      if (isLoginActive?.call() == false) return false;
+      onCommitStarted?.call();
+    }
+    accountWriteStarts += 1;
     if (accountWriteCompleter != null) await accountWriteCompleter!.future;
+    await accountsRepository?.write(
+      AccountsState(accounts: [account], currentKey: account.key),
+    );
     if (passwordCredentials == null) {
       addPatCalls += 1;
       lastPatBaseUrl = baseUrl;
@@ -464,42 +484,164 @@ void main() {
     );
   });
 
-  testWidgets('26.10.0 account write blocks both login back paths', (
-    tester,
+  for (final version in ['26.10.0', '0.23.0']) {
+    testWidgets('$version ignores a second submit callback in the same frame', (
+      tester,
+    ) async {
+      prepareViewport(tester);
+      final response = Completer<void>();
+      final session = _TestSessionController(
+        detectedVersion: version,
+        passwordCompleter: response,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appSessionProvider.overrideWith((ref) => session)],
+          child: _LoginTestHost(observer: _RecordingNavigatorObserver()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(LoginScreen));
+      final container = ProviderScope.containerOf(context);
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'example.com');
+      await tester.enterText(fields.at(1), 'fixture-user');
+      await tester.enterText(fields.at(2), 'fixture-password');
+      final submit = tester
+          .widget<PlatformPrimaryAction>(
+            find.ancestor(
+              of: connectButtonFinder(context),
+              matching: find.byType(PlatformPrimaryAction),
+            ),
+          )
+          .onPressed!;
+      submit();
+      submit();
+      final firstRemainedActive = session.firstPasswordAttemptIsActive!();
+      response.complete();
+      await tester.pumpAndSettle();
+      expect(firstRemainedActive, isTrue, reason: 'first submit stays active');
+      expect(session.addPasswordCalls, 1);
+      expect(
+        container
+            .read(appSessionProvider)
+            .valueOrNull
+            ?.currentAccount
+            ?.user
+            .username,
+        'fixture-user',
+      );
+    });
+  }
+
+  Future<NavigatorState> openCommitLogin(
+    WidgetTester tester,
+    _TestSessionController session,
   ) async {
     prepareViewport(tester);
-    final write = Completer<void>();
-    final session = _TestSessionController(
-      detectedVersion: '26.10.0',
-      accountWriteCompleter: write,
-    );
+    final observer = _RecordingNavigatorObserver();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [appSessionProvider.overrideWith((ref) => session)],
-        child: _LoginTestHost(observer: _RecordingNavigatorObserver()),
+        child: _LoginTestHost(observer: observer, showLogin: false),
+      ),
+    );
+    final navigator = observer.navigator!;
+    unawaited(
+      navigator.push<void>(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
       ),
     );
     await tester.pumpAndSettle();
-    final context = tester.element(find.byType(LoginScreen));
-    final route = ModalRoute.of(context)!;
-    expect(route.popDisposition, isNot(RoutePopDisposition.doNotPop));
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'example.com');
     await tester.enterText(fields.at(1), 'fixture-user');
     await tester.enterText(fields.at(2), 'fixture-password');
-    await tester.tap(connectButtonFinder(context));
-    await tester.pump();
-    expect(session.addPasswordCalls, 1);
-    expect(route.popDisposition, RoutePopDisposition.doNotPop);
-    final back = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.arrow_back_ios_new),
+    return navigator;
+  }
+
+  final backButton = find.widgetWithIcon(IconButton, Icons.arrow_back_ios_new);
+  final savingText = find.text('Saving your account…');
+  for (final toolbarBack in [true, false]) {
+    final backPath = toolbarBack ? 'toolbar Back' : 'system Back';
+    testWidgets(
+      '26.10.0 $backPath before the saving frame leaves without writing',
+      (tester) async {
+        FlutterSecureStorage.setMockInitialValues({});
+        final repository = AccountsRepository(const FlutterSecureStorage());
+        final session = _TestSessionController(
+          detectedVersion: '26.10.0',
+          accountsRepository: repository,
+        );
+        final navigator = await openCommitLogin(tester, session);
+        final context = tester.element(find.byType(LoginScreen));
+        final route = ModalRoute.of(context)!;
+        await tester.tap(connectButtonFinder(context));
+        await tester.idle(); // Complete validation without drawing a new frame.
+        expect(session.addPasswordCalls, 1);
+        expect(savingText, findsNothing);
+        if (toolbarBack) {
+          await tester.tap(backButton);
+        } else {
+          await navigator.maybePop();
+        }
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(route.isCurrent, isFalse, reason: 'Back works before render');
+        expect(
+          session.accountWriteStarts,
+          0,
+          reason: 'Back before render never starts a write',
+        );
+        expect((await repository.read()).accounts, isEmpty);
+      },
     );
-    expect(back.onPressed, isNull);
-    expect(find.text('Saving your account…'), findsOneWidget);
-    write.complete();
-    await tester.pumpAndSettle();
-    expect(route.isCurrent, isFalse);
-  });
+  }
+
+  testWidgets(
+    '26.10.0 rendered saving status precedes the uncancellable write',
+    (tester) async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final repository = AccountsRepository(const FlutterSecureStorage());
+      final write = Completer<void>();
+      final session = _TestSessionController(
+        detectedVersion: '26.10.0',
+        accountWriteCompleter: write,
+        accountsRepository: repository,
+      );
+      final navigator = await openCommitLogin(tester, session);
+      final context = tester.element(find.byType(LoginScreen));
+      final route = ModalRoute.of(context)!;
+      final oldToolbarBack = tester.widget<IconButton>(backButton).onPressed!;
+      await tester.tap(connectButtonFinder(context));
+      await tester.idle();
+      expect(
+        session.accountWriteStarts,
+        0,
+        reason: 'no write before saving frame',
+      );
+      expect(savingText, findsNothing);
+      await tester.pump();
+      expect(savingText.hitTestable(), findsOneWidget);
+      expect(session.accountWriteStarts, 1);
+      expect(route.popDisposition, RoutePopDisposition.doNotPop);
+      await navigator.maybePop();
+      oldToolbarBack(); // A still-painted pre-lock callback is also harmless.
+      await tester.pump();
+      expect(route.isCurrent, isTrue);
+      expect(tester.widget<IconButton>(backButton).onPressed, isNull);
+      expect(savingText.hitTestable(), findsOneWidget);
+      expect((await repository.read()).accounts, isEmpty);
+      write.complete();
+      await tester.pumpAndSettle();
+      expect(route.isCurrent, isFalse);
+      final reopened = await AccountsRepository(
+        const FlutterSecureStorage(),
+      ).read();
+      expect(reopened.accounts, hasLength(1));
+      expect(reopened.currentAccount?.user.username, 'fixture-user');
+    },
+  );
 
   for (final version in ['0.30.0', '0.23.0', '26.10.0']) {
     testWidgets('Auto password login preserves the $version diagnostic gate', (

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -72,7 +74,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   var _versionMenuExpanded = false;
   var _shownInitialError = false;
   var _shownHttpsHandshakeHelp = false;
+  var _submitting = false;
   var _activeLoginOpId = 0;
+  Completer<bool>? _savingFrame;
   final _commitPopEntry = _LoginCommitPopEntry();
   ModalRoute<Object?>? _commitRoute;
   bool get _isCommitting => !_commitPopEntry.canPopNotifier.value;
@@ -81,6 +85,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     // Update the route immediately, without waiting for a rebuild before
     // rejecting system Back; storage starts in the same synchronous turn.
     setState(() => _commitPopEntry.canPopNotifier.value = !committing);
+  }
+
+  Future<bool> _showSavingAccount() {
+    final frame = Completer<bool>();
+    setState(() => _savingFrame = frame);
+    return frame.future;
+  }
+
+  void _clearSavingAccount() {
+    final frame = _savingFrame;
+    if (frame == null) return;
+    setState(() => _savingFrame = null);
+    if (!frame.isCompleted) frame.complete(false);
   }
 
   @override
@@ -103,6 +120,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   void dispose() {
     _activeLoginOpId++;
+    final frame = _savingFrame;
+    if (frame != null && !frame.isCompleted) frame.complete(false);
     _commitRoute?.unregisterPopEntry(_commitPopEntry);
     _commitPopEntry.canPopNotifier.dispose();
     _baseUrlController.dispose();
@@ -288,7 +307,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (switchToHttp) {
       setState(() => _useHttps = false);
       _syncBaseUrlDraft();
-      await _connect();
+      await _submitLogin(opId);
     }
     return true;
   }
@@ -480,8 +499,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _connect() async {
-    if (_isCommitting) return;
+    // A second callback can arrive before the busy button is rebuilt.
+    if (!mounted || _submitting || _isCommitting) return;
+    _submitting = true;
     final opId = _beginLoginOp();
+    try {
+      await _submitLogin(opId);
+    } finally {
+      _submitting = false;
+    }
+  }
+
+  Future<void> _submitLogin(int opId) {
     if (_loginMode == _LoginMode.password) {
       return _connectWithPassword(opId);
     }
@@ -645,6 +674,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _handleBackPressed() async {
     if (_isCommitting) return;
     _activeLoginOpId++;
+    _clearSavingAccount();
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.pop();
@@ -717,6 +747,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     String? token,
   }) async {
     final openingRoute = ModalRoute.of(context);
+    bool isLoginActive() =>
+        _isLoginOpActive(opId) && (openingRoute?.isCurrent ?? true);
     final loginController = ref.read(loginControllerProvider);
     final sessionController = ref.read(appSessionProvider.notifier);
     Account? candidate;
@@ -761,8 +793,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         serverVersionOverride: requestedVersion?.versionString,
         passwordCredentials: passwordCredentials,
         personalAccessToken: token,
-        isLoginActive: () =>
-            _isLoginOpActive(opId) && (openingRoute?.isCurrent ?? true),
+        isLoginActive: isLoginActive,
         onCommitStarted: () => _setCommitting(true),
         beforePublish: (account, profile) async {
           if (!_isLoginOpActive(opId)) return false;
@@ -778,10 +809,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             return false;
           }
           version = resolved;
+          if (resolved.isCalendarTextPilot) {
+            // Stay cancellable until the status has been drawn. The session
+            // rechecks this attempt again under the lease before locking Back.
+            return await _showSavingAccount() && isLoginActive();
+          }
           // The session already performed the required text memo reads. Only debug
           // diagnostics are optional; retain the 0.23 password bypass.
-          if (resolved.isCalendarTextPilot ||
-              !isVersionProbeEnabled ||
+          if (!isVersionProbeEnabled ||
               (passwordCredentials != null && resolved.isV023)) {
             return true;
           }
@@ -801,7 +836,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!await showRejectedProbe(error)) await showConnectError(error);
       return;
     } finally {
-      if (_isLoginOpActive(opId) && _isCommitting) _setCommitting(false);
+      if (mounted) {
+        if (_isCommitting) _setCommitting(false);
+        _clearSavingAccount();
+      }
     }
     if (!_isLoginOpActive(opId)) return;
     final session = ref.read(appSessionProvider);
@@ -1274,7 +1312,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final sessionAsync = ref.watch(appSessionProvider);
-    final isBusy = sessionAsync.isLoading || _probing || _isCommitting;
+    final savingFrame = _savingFrame;
+    final showSaving = savingFrame != null && (_commitRoute?.isCurrent ?? true);
+    final isBusy =
+        sessionAsync.isLoading || _probing || showSaving || _isCommitting;
+    if (savingFrame != null && !savingFrame.isCompleted) {
+      // Register from the build that supplies the status, not from the async
+      // request that merely scheduled the rebuild.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!savingFrame.isCompleted) savingFrame.complete(showSaving);
+      });
+    }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark
         ? MemoFlowPalette.backgroundDark
@@ -1316,7 +1364,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             onPressed: _isCommitting ? null : _handleBackPressed,
           ),
         ),
-        title: Text(context.t.strings.login.title),
+        title: showSaving
+            ? Semantics(
+                liveRegion: true,
+                child: Text(
+                  context.tr(zh: '正在儲存帳號…', en: 'Saving your account…'),
+                ),
+              )
+            : Text(context.t.strings.login.title),
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -1527,12 +1582,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         textStyle: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       child: Text(
-                        _isCommitting
-                            ? context.tr(
-                                zh: '正在儲存帳號…',
-                                en: 'Saving your account…',
-                              )
-                            : isBusy
+                        isBusy
                             ? context.t.strings.login.connect.connecting
                             : context.t.strings.login.connect.action,
                       ),
