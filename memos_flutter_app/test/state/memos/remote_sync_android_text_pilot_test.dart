@@ -32,6 +32,115 @@ void main() {
   tearDownAll(() async => support.dispose());
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
+  test(
+    '26.10.0 pulls, creates, reads, edits and explicitly deletes private text',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start(version: MemoApiVersion.v2610);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect((await f.db.getMemoByUid('note'))!['visibility'], 'PRIVATE');
+      await f.container
+          .read(memoMutationServiceProvider)
+          .createInlineComposeMemo(
+            uid: 'new-text',
+            content: 'private text',
+            visibility: 'PRIVATE',
+            nowSec: 1794000000,
+            tags: [],
+            attachments: [],
+            location: null,
+            relations: [],
+            pendingAttachments: [],
+          );
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.remote['new-text']?['content'], 'private text');
+      expect(f.remote['new-text']?['visibility'], 'PRIVATE');
+      f.remote['new-text']!['location'] = first.toJson();
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      await f.edit('new-text', 'changed private text');
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.remote['new-text']?['content'], 'changed private text');
+      expect(f.remote['new-text']?['location'], first.toJson());
+      expect(f.writes.last.mask, 'content,update_time');
+      final memo = LocalMemo.fromDb((await f.db.getMemoByUid('new-text'))!);
+      await f.container.read(memoDeleteServiceProvider).deleteMemo(memo);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.remote['new-text'], isNull);
+      expect(await f.db.getMemoByUid('new-text'), isNull);
+      expect(
+        f.routes,
+        containsAllInOrder([
+          'POST /api/memos',
+          'GET /api/memos/new-text',
+          'PATCH /api/memos/new-text',
+          'DELETE /api/memos/new-text',
+        ]),
+      );
+      expect(f.routes.where((route) => route.contains('/api/v1/')), isEmpty);
+    },
+  );
+
+  test(
+    '26.10.0 keeps queued location draft and absent cache while pulling other notes',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start(version: MemoApiVersion.v2610);
+      f.addRemote('absent', 'cached');
+      f.remote['note']!['location'] = first.toJson();
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      await f.edit(
+        'note',
+        'saved location draft',
+        locationChanged: true,
+        location: second,
+      );
+      final old = (await f.db.listOutboxByMemoUid('note')).single;
+      await f.restart();
+      f.remote.remove('absent');
+      f.remote['control']!['content'] = 'pulled';
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      expect(f.writes, isEmpty);
+      expect(f.absenceReads, isEmpty);
+      expect(f.remote['note']!['location'], first.toJson());
+      final kept = (await f.db.listOutboxByMemoUid('note')).single;
+      expect(kept['failure_code'], heldCode);
+      expect(kept['payload'], old['payload']);
+      expect(
+        (await f.db.getMemoByUid('note'))!['content'],
+        'saved location draft',
+      );
+      expect((await f.db.getMemoByUid('absent'))!['content'], 'cached');
+      expect((await f.db.getMemoByUid('control'))!['content'], 'pulled');
+    },
+  );
+
+  test(
+    '26.10.0 leaves an attachment-dependent edit pending without sending text',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start(version: MemoApiVersion.v2610);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      await f.edit('note', 'text depending on attachment');
+      await f.editPayload((payload) => payload['sync_attachments'] = true);
+      final old = (await f.db.listOutboxByMemoUid('note')).single;
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      expect(f.writes, isEmpty);
+      expect(f.remote['note']!['content'], 'seed body');
+      expect(
+        (await f.db.listOutboxByMemoUid('note')).single['failure_code'],
+        'calendar_text_only_write_paused',
+      );
+      expect(
+        (await f.db.listOutboxByMemoUid('note')).single['payload'],
+        old['payload'],
+      );
+      expect(
+        (await f.db.getMemoByUid('note'))!['content'],
+        'text depending on attachment',
+      );
+    },
+  );
+
   for (final mode in [
     'set',
     'clear',
@@ -406,6 +515,10 @@ class _Fixture {
   final remote = <String, Map<String, Object?>>{};
   final writes = <({String mask, Map<String, dynamic> body})>[];
   final absenceReads = <String>[];
+  final routes = <String>[];
+  bool get calendar => version == MemoApiVersion.v2610;
+  String get userName => calendar ? 'users/demo' : 'users/1';
+  String get prefix => calendar ? '/api' : '/api/v1';
   late AppDatabase db;
   late ProviderContainer container;
   late RemoteSyncController controller;
@@ -441,7 +554,7 @@ class _Fixture {
         personalAccessToken: 'fixture-only',
         version: version,
       ),
-      currentUserName: 'users/1',
+      currentUserName: userName,
       syncStatusTracker: SyncStatusTracker(),
       syncQueueProgressTracker: SyncQueueProgressTracker(),
       imageBedRepository: ImageBedSettingsRepository(
@@ -479,7 +592,7 @@ class _Fixture {
     remote[uid] = {
       'name': 'memos/$uid',
       'content': content,
-      'creator': 'users/1',
+      'creator': userName,
       'visibility': 'PRIVATE',
       'pinned': false,
       'state': 'NORMAL',
@@ -546,9 +659,10 @@ class _Fixture {
   Future<void> handle(HttpRequest request) async {
     final path = request.uri.path;
     final query = request.uri.queryParameters;
+    routes.add('${request.method} $path');
     Object body = <String, Object?>{};
     var status = 200;
-    if (path == '/api/v1/memos') {
+    if (path == '$prefix/memos') {
       if (request.method == 'POST') {
         final payload =
             jsonDecode(await utf8.decoder.bind(request).join())
@@ -568,11 +682,11 @@ class _Fixture {
               .toList(),
         };
       }
-    } else if (path == '/api/v1/auth/me') {
+    } else if (path == '$prefix/auth/me') {
       body = {
-        'user': {'name': 'users/1'},
+        'user': {'name': userName, if (calendar) 'username': 'demo'},
       };
-    } else if (path.startsWith('/api/v1/memos/')) {
+    } else if (path.startsWith('$prefix/memos/')) {
       final uid = request.uri.pathSegments.last;
       final memo = remote[uid];
       if (memo == null) {

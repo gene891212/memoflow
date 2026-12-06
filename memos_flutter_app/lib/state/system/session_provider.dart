@@ -503,6 +503,7 @@ class AppSessionNotifier extends AppSessionController {
   }
 
   Future<Account> _prepareAccount({
+    String? expectedUserName,
     required Uri baseUrl,
     required String personalAccessToken,
     required MemoApiVersion resolvedVersion,
@@ -525,6 +526,11 @@ class AppSessionNotifier extends AppSessionController {
       logManager: LogManager.instance,
     );
     final user = await api.getCurrentUser();
+    if (expectedUserName != null && user.name != expectedUserName) {
+      throw const FormatException(
+        'Sign-in and persistent session users differ.',
+      );
+    }
     if (resolvedVersion.requiresVerifiedLogin) {
       if (user.name.trim().isEmpty) {
         throw const FormatException('Server did not return a current user.');
@@ -788,7 +794,14 @@ class AppSessionNotifier extends AppSessionController {
         selected,
         knownAccounts,
       );
+      if (version == MemoApiVersion.v2610 &&
+          (kIsWeb ||
+              defaultTargetPlatform != TargetPlatform.android ||
+              passwordCredentials == null)) {
+        throw const FormatException('26.10.0 requires Android password login.');
+      }
       var token = personalAccessToken;
+      String? expectedUserName;
       if (passwordCredentials != null) {
         final signIn = await _signInWithPassword(
           baseUrl: baseUrl,
@@ -796,6 +809,9 @@ class AppSessionNotifier extends AppSessionController {
           password: passwordCredentials.password,
           version: version,
         );
+        if (version == MemoApiVersion.v2610) {
+          expectedUserName = signIn.user.name;
+        }
         token = await _createTokenFromPasswordSignIn(
           baseUrl: baseUrl,
           signIn: signIn,
@@ -805,6 +821,7 @@ class AppSessionNotifier extends AppSessionController {
       }
       if (!mounted) return false;
       final candidate = await _prepareAccount(
+        expectedUserName: expectedUserName,
         baseUrl: baseUrl,
         personalAccessToken: token!,
         useLegacyApiOverride: useLegacyApiOverride,
@@ -1022,7 +1039,12 @@ class AppSessionNotifier extends AppSessionController {
         )) {
       throw const FormatException('Account API version requires validation.');
     }
-    return _resolveStoredAccountVersion(account);
+    final version = _resolveStoredAccountVersion(account);
+    if (version == MemoApiVersion.v2610 &&
+        (kIsWeb || defaultTargetPlatform != TargetPlatform.android)) {
+      throw const FormatException('26.10.0 requires Android password login.');
+    }
+    return version;
   }
 
   @override
@@ -1229,7 +1251,9 @@ class AppSessionNotifier extends AppSessionController {
     if (trimmed.isEmpty) return null;
     final normalized = normalizeMemoApiVersion(trimmed);
     if (normalized.isEmpty) {
-      throw const FormatException('Only API 0.21.0 ~ 0.31.0 are supported');
+      throw const FormatException(
+        'Supported API versions: 0.21.0–0.31.0, 26.10.0',
+      );
     }
     return normalized;
   }
@@ -1399,7 +1423,11 @@ class AppSessionNotifier extends AppSessionController {
         'version': version.versionString,
       },
     );
-    if (version == MemoApiVersion.v031) {
+    if (version == MemoApiVersion.v031 || version == MemoApiVersion.v2610) {
+      if (version == MemoApiVersion.v2610 &&
+          signIn.accessTokenExpiresAt?.isAfter(DateTime.now()) != true) {
+        throw const FormatException('Sign-in access token expired.');
+      }
       final issued = await api.createPersonalAccessToken(
         userName: userName,
         description: description,

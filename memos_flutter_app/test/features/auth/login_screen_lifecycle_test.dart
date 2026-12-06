@@ -458,7 +458,7 @@ void main() {
     );
   });
 
-  for (final version in ['0.30.0', '0.23.0']) {
+  for (final version in ['0.30.0', '0.23.0', '26.10.0']) {
     testWidgets('Auto password login preserves the $version diagnostic gate', (
       tester,
     ) async {

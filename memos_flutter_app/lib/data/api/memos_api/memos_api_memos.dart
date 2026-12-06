@@ -228,14 +228,15 @@ mixin _MemosApiMemos on _MemosApiBase {
     final timeout =
         receiveTimeout ?? (pageSize >= 500 ? _largeListReceiveTimeout : null);
     final response = await _dio.get(
-      'api/v1/memos',
+      _restPath('memos'),
       options: timeout == null ? null : Options(receiveTimeout: timeout),
       queryParameters: <String, Object?>{
         'pageSize': pageSize,
-        'page_size': pageSize,
+        if (!_usesCalendarRest) 'page_size': pageSize,
         if (_routeAdapter.requiresMemoFullView) 'view': 'MEMO_VIEW_FULL',
         if (normalizedPageToken.isNotEmpty) 'pageToken': normalizedPageToken,
-        if (normalizedPageToken.isNotEmpty) 'page_token': normalizedPageToken,
+        if (!_usesCalendarRest && normalizedPageToken.isNotEmpty)
+          'page_token': normalizedPageToken,
         if (_routeAdapter.supportsMemoParentQuery &&
             normalizedParent.isNotEmpty)
           'parent': normalizedParent,
@@ -249,10 +250,14 @@ mixin _MemosApiMemos on _MemosApiBase {
               : _memoFilterForServer(effectiveFilter),
         if (effectiveOrderBy != null && effectiveOrderBy.isNotEmpty)
           'orderBy': effectiveOrderBy,
-        if (effectiveOrderBy != null && effectiveOrderBy.isNotEmpty)
+        if (!_usesCalendarRest &&
+            effectiveOrderBy != null &&
+            effectiveOrderBy.isNotEmpty)
           'order_by': effectiveOrderBy,
-        if (normalizedOldFilter.isNotEmpty) 'oldFilter': normalizedOldFilter,
-        if (normalizedOldFilter.isNotEmpty) 'old_filter': normalizedOldFilter,
+        if (!_usesCalendarRest && normalizedOldFilter.isNotEmpty)
+          'oldFilter': normalizedOldFilter,
+        if (!_usesCalendarRest && normalizedOldFilter.isNotEmpty)
+          'old_filter': normalizedOldFilter,
       },
     );
     final body = _expectJsonMap(response.data);
@@ -269,6 +274,17 @@ mixin _MemosApiMemos on _MemosApiBase {
     if (requireMemoObjects &&
         (list is! List || list.any((item) => item is! Map))) {
       throw const FormatException('Expected a memos array of JSON objects.');
+    }
+    if (_usesCalendarRest &&
+        requireMemoObjects &&
+        (!_isDirectJsonResponse(response) ||
+            !_validV031HistoryListPage(
+              body,
+              state,
+              pageSize,
+              creatorPattern: User.usernameResource,
+            ))) {
+      throw const FormatException('Invalid authenticated memo page.');
     }
     final memos = <Memo>[];
     if (list is List) {
@@ -306,8 +322,9 @@ mixin _MemosApiMemos on _MemosApiBase {
   static bool _validV031HistoryListPage(
     Map<String, dynamic> body,
     String? state,
-    int pageSize,
-  ) {
+    int pageSize, {
+    RegExp? creatorPattern,
+  }) {
     final list = body['memos'];
     final token = body['nextPageToken'];
     if (list is! List ||
@@ -327,7 +344,7 @@ mixin _MemosApiMemos on _MemosApiBase {
           !name.startsWith('memos/') ||
           !_v031MemoUid.hasMatch(name.substring('memos/'.length)) ||
           creator is! String ||
-          !_v031UserName.hasMatch(creator) ||
+          !(creatorPattern ?? _v031UserName).hasMatch(creator) ||
           entry['state'] != state) {
         return false;
       }
@@ -549,7 +566,7 @@ mixin _MemosApiMemos on _MemosApiBase {
 
   Future<Map<String, dynamic>> _readMemoModern(String memoUid) async {
     final response = await _dio.get(
-      'api/v1/memos/$memoUid',
+      _restPath('memos/$memoUid'),
       queryParameters: <String, Object?>{
         if (_routeAdapter.requiresMemoFullView) 'view': 'MEMO_VIEW_FULL',
       },
@@ -661,8 +678,15 @@ mixin _MemosApiMemos on _MemosApiBase {
         .map((name) => name.trim())
         .where((name) => name.isNotEmpty)
         .toList(growable: false);
+    if (_usesCalendarRest &&
+        (visibility != 'PRIVATE' ||
+            location != null ||
+            normalizedAttachmentNames.isNotEmpty ||
+            relations.isNotEmpty)) {
+      throw const FormatException('26.10.0 creates private text memos only.');
+    }
     final response = await _dio.post(
-      'api/v1/memos',
+      _restPath('memos'),
       queryParameters: <String, Object?>{'memoId': memoId},
       data: <String, Object?>{
         'content': content,
@@ -798,6 +822,13 @@ mixin _MemosApiMemos on _MemosApiBase {
     }
     final supportsLocation = _supportsMemoLocationField();
     final locationRequested = !identical(location, _unset);
+    if (_usesCalendarRest &&
+        (locationRequested ||
+            (visibility != null && visibility != 'PRIVATE'))) {
+      throw const FormatException(
+        '26.10.0 does not support changing location or audience.',
+      );
+    }
     if (locationRequested && supportsLocation) {
       updateMask.add('location');
       data['location'] = location == null
@@ -864,7 +895,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     }
 
     final response = await _dio.patch(
-      'api/v1/memos/$memoUid',
+      _restPath('memos/$memoUid'),
       queryParameters: <String, Object?>{'updateMask': updateMask.join(',')},
       data: data,
     );
@@ -1349,7 +1380,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     required bool force,
   }) async {
     await _dio.delete(
-      'api/v1/memos/$memoUid',
+      _restPath('memos/$memoUid'),
       queryParameters: <String, Object?>{if (force) 'force': true},
     );
   }

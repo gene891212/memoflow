@@ -131,6 +131,21 @@ class MemoApiProbeService {
     bool deferCleanup = false,
     bool v030LoginReadsValidated = false,
   }) async {
+    if (version == MemoApiVersion.v2610) {
+      return MemoApiVersionProbeReport(
+        version: version,
+        passed: false,
+        failures: [
+          MemoApiProbeFailure(
+            version: version,
+            step: 'unsupported_probe',
+            endpoint: '',
+            statusCode: null,
+            reason: '26.10.0 supports Android password login only.',
+          ),
+        ],
+      );
+    }
     final api = MemoApiFacade.authenticated(
       baseUrl: baseUrl,
       personalAccessToken: personalAccessToken,
@@ -524,6 +539,7 @@ class MemoApiProbeService {
           MemoApiVersion.v029 ||
           MemoApiVersion.v030 ||
           MemoApiVersion.v031 => 'api/v1/auth/me',
+          MemoApiVersion.v2610 => '',
         };
       case 'list_memos_normal':
       case 'list_memos_archived':
@@ -548,6 +564,7 @@ class MemoApiProbeService {
           MemoApiVersion.v029 ||
           MemoApiVersion.v030 ||
           MemoApiVersion.v031 => 'api/v1/attachments',
+          MemoApiVersion.v2610 => '',
         };
       case 'attachment_bind':
       case 'attachment_list':
@@ -563,6 +580,7 @@ class MemoApiProbeService {
           MemoApiVersion.v029 ||
           MemoApiVersion.v030 ||
           MemoApiVersion.v031 => 'api/v1/memos/{uid}/attachments',
+          MemoApiVersion.v2610 => '',
         };
       case 'attachment_get':
       case 'attachment_delete':
@@ -578,6 +596,7 @@ class MemoApiProbeService {
           MemoApiVersion.v029 ||
           MemoApiVersion.v030 ||
           MemoApiVersion.v031 => 'api/v1/attachments/{uid}',
+          MemoApiVersion.v2610 => '',
         };
       case 'explore':
         return version == MemoApiVersion.v021
@@ -597,6 +616,7 @@ class MemoApiProbeService {
       MemoApiVersion.v029 ||
       MemoApiVersion.v030 ||
       MemoApiVersion.v031 => true,
+      MemoApiVersion.v2610 => false,
       MemoApiVersion.v021 ||
       MemoApiVersion.v022 ||
       MemoApiVersion.v023 ||

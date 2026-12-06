@@ -76,6 +76,8 @@ abstract class _MemosApiBase {
   bool? get shortcutsSupportedHint => _shortcutsSupported;
   bool get usesMemoViews => _routeAdapter.usesMemoViews;
   bool get isStrictRouteLocked => strictRouteLock;
+  bool get _usesCalendarRest => _routeAdapter.apiPrefix == 'api';
+  String _restPath(String resource) => '${_routeAdapter.apiPrefix}/$resource';
   String get effectiveServerVersion {
     if (_serverVersionRaw.trim().isNotEmpty) return _serverVersionRaw.trim();
     final strict = (strictServerVersion ?? '').trim();
@@ -193,7 +195,16 @@ abstract class _MemosApiBase {
 
   void _applyServerHints(_ServerApiFlavor flavor) {
     _serverFlavor = flavor;
-    _routeAdapter = _buildRouteAdapter(flavor: flavor, version: _serverVersion);
+    final parsed = _serverVersion;
+    _routeAdapter = _buildRouteAdapter(
+      flavor: flavor,
+      version:
+          parsed?.major == 26 &&
+              (!strictRouteLock || effectiveServerVersion != '26.10.0')
+          ? null
+          : parsed,
+    );
+    if (_usesCalendarRest) _dio.options.followRedirects = false;
     _capabilities = _ApiCapabilities.resolve(
       flavor: flavor,
       useLegacyApi: useLegacyApi,
@@ -255,9 +266,23 @@ abstract class _MemosApiBase {
             (profile.mode.trim().isNotEmpty ||
                 profile.instanceUrl.trim().isNotEmpty ||
                 profile.owner.trim().isNotEmpty));
+    if (requireVersion && !strictRouteLock) {
+      try {
+        final response = await _dio.get(
+          'api/instance/profile',
+          options: options,
+        );
+        final profile = InstanceProfile.fromJson(_expectJsonMap(response.data));
+        if (hasProfile(profile)) return profile;
+      } on DioException catch (error) {
+        if (error.response == null || !_shouldFallbackProfile(error)) rethrow;
+      } on FormatException {
+        // Older instances can serve their SPA at this unknown route.
+      }
+    }
     try {
       final response = await _dio.get(
-        'api/v1/instance/profile',
+        _restPath('instance/profile'),
         options: options,
       );
       final profile = InstanceProfile.fromJson(_expectJsonMap(response.data));

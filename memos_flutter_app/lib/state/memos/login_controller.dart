@@ -113,7 +113,8 @@ class LoginController {
       MemoApiVersion.v028 ||
       MemoApiVersion.v029 ||
       MemoApiVersion.v030 ||
-      MemoApiVersion.v031 => true,
+      MemoApiVersion.v031 ||
+      MemoApiVersion.v2610 => true,
       MemoApiVersion.v021 ||
       MemoApiVersion.v022 ||
       MemoApiVersion.v023 ||

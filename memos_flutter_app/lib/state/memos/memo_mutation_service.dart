@@ -31,10 +31,10 @@ bool requiresItemScopedOutboxRetry(Ref ref) {
   final account = ref.read(appSessionProvider).valueOrNull?.currentAccount;
   if (account == null) return false;
   try {
-    return ref
-            .read(appSessionProvider.notifier)
-            .resolveEffectiveServerVersionForAccount(account: account) ==
-        MemoApiVersion.v031.versionString;
+    final version = ref
+        .read(appSessionProvider.notifier)
+        .resolveEffectiveServerVersionForAccount(account: account);
+    return parseMemoApiVersion(version)?.usesGuardedTextWrites == true;
   } on FormatException {
     return true; // A missing route is not evidence of legacy behavior.
   }

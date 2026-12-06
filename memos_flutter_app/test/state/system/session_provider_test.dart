@@ -100,6 +100,181 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  for (final scenario in [
+    'restores and handles PAT revocation',
+    'rejects an expired sign-in bearer',
+    'rejects a missing bearer expiry',
+    'rejects a different PAT owner',
+    'rejects an invalid memo page',
+    'rejects an entered PAT',
+    'rejects non-Android login',
+  ]) {
+    test('26.10.0 $scenario', () async {
+      debugDefaultTargetPlatformOverride =
+          scenario == 'rejects non-Android login'
+          ? TargetPlatform.windows
+          : TargetPlatform.android;
+      final previousOverrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previousOverrides);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final url = Uri.parse('http://127.0.0.1:${server.port}/subpath/');
+      const user = {'name': 'users/demo', 'username': 'demo'};
+      const patId = '13b4ef8d-204d-4aa9-a01a-2081d1d3a654';
+      const patPath = '/subpath/api/users/demo/personalAccessTokens';
+      final routes = <String>[];
+      var revoked = false;
+      server.listen((request) async {
+        final route = '${request.method} ${request.uri.path}';
+        routes.add(route);
+        final response = request.response;
+        final auth = request.headers.value('authorization');
+        final body = await utf8.decoder.bind(request).join();
+        response.headers.contentType = ContentType.json;
+        Object data = {};
+        switch (route) {
+          case 'GET /subpath/api/instance/profile':
+            expect(auth, isNull);
+            expect(request.headers.value('cookie'), isNull);
+            data = {'version': '26.10.0'};
+          case 'POST /subpath/api/auth/signin':
+            expect(auth, isNull);
+            expect(request.uri.query, isEmpty);
+            expect(jsonDecode(body), {
+              'passwordCredentials': {
+                'username': 'demo',
+                'password': 'synthetic-password',
+              },
+            });
+            data = {
+              'user': user,
+              'accessToken': 'fixture-short-lived',
+              if (scenario != 'rejects a missing bearer expiry')
+                'accessTokenExpireTime':
+                    scenario == 'rejects an expired sign-in bearer'
+                    ? '2000-01-01T00:00:00Z'
+                    : '2099-01-01T00:00:00Z',
+            };
+          case 'POST $patPath':
+            expect(auth, 'Bearer fixture-short-lived');
+            expect(jsonDecode(body)['parent'], 'users/demo');
+            data = {
+              'token': 'fixture-persistent',
+              'personalAccessToken': {
+                'name': 'users/demo/personalAccessTokens/$patId',
+              },
+            };
+          case 'GET /subpath/api/auth/me':
+            expect(auth, 'Bearer fixture-persistent');
+            if (revoked) {
+              response.statusCode = HttpStatus.unauthorized;
+            } else {
+              data = {
+                'user': scenario == 'rejects a different PAT owner'
+                    ? {'name': 'users/other', 'username': 'other'}
+                    : user,
+              };
+            }
+          case 'GET /subpath/api/memos':
+            expect(auth, 'Bearer fixture-persistent');
+            expect(request.uri.queryParameters['pageSize'], '1');
+            data = {
+              'memos': scenario == 'rejects an invalid memo page' ? [{}] : [],
+            };
+          case 'DELETE $patPath/$patId':
+            expect(auth, 'Bearer fixture-short-lived');
+          default:
+            response.statusCode = HttpStatus.gone;
+        }
+        response.write(jsonEncode(data));
+        await response.close();
+      });
+      final repository = _FakeAccountsRepository(
+        initialState: const AccountsState(accounts: [], currentKey: null),
+      );
+      Future<ProviderContainer> open() async {
+        final container = ProviderContainer(
+          overrides: [
+            accountsRepositoryProvider.overrideWith((ref) => repository),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.read(appSessionProvider);
+        await _settleProviderLoads();
+        return container;
+      }
+
+      final session = await open();
+      final controller = session.read(appSessionProvider.notifier);
+      final enteredPat = scenario == 'rejects an entered PAT';
+      final added = await controller.connectAccount(
+        baseUrl: url,
+        serverVersionOverride: null,
+        beforePublish: (_, _) async => true,
+        personalAccessToken: enteredPat ? 'fixture-entered' : null,
+        passwordCredentials: enteredPat
+            ? null
+            : (username: 'demo', password: 'synthetic-password'),
+      );
+      if (scenario == 'restores and handles PAT revocation') {
+        expect(
+          added,
+          isTrue,
+          reason: '${session.read(appSessionProvider).error}',
+        );
+        expect(
+          repository.persisted.currentAccount?.personalAccessToken,
+          'fixture-persistent',
+        );
+        final reopened = await open();
+        final restored = reopened.read(appSessionProvider.notifier);
+        expect(
+          reopened.read(memosApiProvider).effectiveServerVersion,
+          '26.10.0',
+        );
+        await restored.refreshCurrentUser(ignoreErrors: false);
+        revoked = true;
+        await expectLater(
+          restored.refreshCurrentUser(ignoreErrors: false),
+          throwsA(
+            isA<DioException>().having(
+              (e) => e.response?.statusCode,
+              'status',
+              401,
+            ),
+          ),
+        );
+        expect(routes, [
+          'GET /subpath/api/instance/profile',
+          'POST /subpath/api/auth/signin',
+          'POST $patPath',
+          'GET /subpath/api/auth/me',
+          'GET /subpath/api/memos',
+          'GET /subpath/api/auth/me',
+          'GET /subpath/api/auth/me',
+        ]);
+      } else {
+        expect(added, isFalse);
+        expect(repository.persisted.accounts, isEmpty);
+        expect(repository.writeAttempts, 0);
+        expect(routes, [
+          'GET /subpath/api/instance/profile',
+          if (!enteredPat && scenario != 'rejects non-Android login')
+            'POST /subpath/api/auth/signin',
+          if (scenario == 'rejects a different PAT owner' ||
+              scenario == 'rejects an invalid memo page') ...[
+            'POST $patPath',
+            'GET /subpath/api/auth/me',
+            if (scenario == 'rejects an invalid memo page')
+              'GET /subpath/api/memos',
+            'DELETE $patPath/$patId',
+          ],
+        ]);
+      }
+    });
+  }
+
   test(
     'a stored manual override cannot route a confirmed unsupported account',
     () async {
@@ -223,6 +398,7 @@ void main() {
         final session = container.read(appSessionProvider);
         if (disconnectPath != null || selectedVersion != '0.23.0') {
           final metadataRequests = [
+            ('GET /api/instance/profile', null),
             ('GET /api/v1/instance/profile', null),
             if (disconnectPath != '/api/v1/instance/profile')
               ('GET /api/v1/status', null),
@@ -247,6 +423,7 @@ void main() {
         }
         expect(session.error, isNull, reason: '$requests');
         expect(requests, [
+          ('GET /api/instance/profile', null),
           ('GET /api/v1/instance/profile', null),
           ('GET /api/v1/status', null),
           ('POST /api/v1/auth/signin', null),
@@ -318,6 +495,7 @@ void main() {
                   : '0.29.0',
             );
         expect(requests, [
+          'GET /api/instance/profile',
           'GET /api/v1/instance/profile',
           if (!profileHasVersion) 'GET /api/v1/status',
         ]);
@@ -799,6 +977,7 @@ void main() {
           );
         }
         expect(requests, [
+          ('GET /memos/api/instance/profile', null),
           ('GET /memos/api/v1/instance/profile', null),
           ('GET /memos/api/v1/status', null),
         ]);
@@ -826,6 +1005,7 @@ void main() {
             serverVersionOverride: '0.23.0',
           );
           expect(requests, [
+            ('GET /other/api/instance/profile', null),
             ('GET /other/api/v1/instance/profile', null),
             ('GET /other/api/v1/status', null),
             ('POST /other/api/v1/auth/status', 'Bearer fixture-pat'),
@@ -840,6 +1020,7 @@ void main() {
           serverVersionOverride: selectedVersion,
         );
         expect(requests, [
+          ('GET /memos/api/instance/profile', null),
           ('GET /memos/api/v1/instance/profile', null),
           (legacyIdentity, 'Bearer fixture-pat'),
         ]);
@@ -917,7 +1098,7 @@ void main() {
       );
       finishRefresh.complete();
       await refreshing;
-      expect(requests, ['GET /api/v1/auth/me', 'GET /api/v1/instance/profile']);
+      expect(requests, ['GET /api/v1/auth/me', 'GET /api/instance/profile']);
       final saved = repository.persisted.accounts.single;
       expect(saved.personalAccessToken, existing.personalAccessToken);
       expect(saved.instanceProfile.version, '0.30.0');
@@ -1166,6 +1347,7 @@ void main() {
       final session = container.read(appSessionProvider);
       expect(connected, failRead == null);
       expect(requests, [
+        ('GET /api/instance/profile', null),
         ('GET /api/v1/instance/profile', null),
         (identityRoute, 'Bearer fixture-pat'),
         if (reachesList) ('GET /api/v1/memos', 'Bearer fixture-pat'),
@@ -1280,7 +1462,9 @@ void main() {
         _ => null,
       };
       request.response.headers.contentType = ContentType.json;
-      request.response.statusCode = response == null ? 400 : 200;
+      request.response.statusCode = route == 'GET /api/instance/profile'
+          ? HttpStatus.notFound
+          : (response == null ? 400 : 200);
       request.response.write(
         jsonEncode(response ?? {'message': 'Unexpected request'}),
       );
@@ -1337,6 +1521,7 @@ void main() {
         .read(appSessionProvider.notifier)
         .refreshCurrentUser(ignoreErrors: false);
     expect(requests, [
+      ('GET /api/instance/profile', null),
       ('GET /api/v1/instance/profile', null),
       ('POST /api/v1/auth/signin', null),
       ('POST /api/v1/users/demo/personalAccessTokens', 'Bearer fixture-access'),

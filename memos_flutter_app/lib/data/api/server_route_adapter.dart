@@ -20,6 +20,7 @@ class MemosRouteAdapter {
     required this.sendsStateInListMemos,
     this.usesTimestampMemoFilters = false,
     this.usesMemoViews = false,
+    this.apiPrefix = 'api/v1',
     bool? supportsMemoParentQuery,
   }) : _supportsMemoParentQuery = supportsMemoParentQuery;
 
@@ -30,6 +31,7 @@ class MemosRouteAdapter {
   final bool sendsStateInListMemos;
   final bool usesTimestampMemoFilters;
   final bool usesMemoViews;
+  final String apiPrefix;
   final bool? _supportsMemoParentQuery;
 
   bool get usesRowStatusMemoStateField =>
@@ -132,9 +134,14 @@ class MemosRouteAdapters {
     required MemosServerApiProfile profile,
     required MemosVersionNumber? parsedVersion,
   }) {
-    if (parsedVersion?.major == 0 &&
-        (parsedVersion?.minor == 30 || parsedVersion?.minor == 31) &&
-        parsedVersion?.patch == 0) {
+    final unversioned =
+        parsedVersion?.major == 26 &&
+        parsedVersion?.minor == 10 &&
+        parsedVersion?.patch == 0;
+    if (unversioned ||
+        (parsedVersion?.major == 0 &&
+            (parsedVersion?.minor == 30 || parsedVersion?.minor == 31) &&
+            parsedVersion?.patch == 0)) {
       return MemosRouteAdapter(
         profile: profile,
         currentUserRoutes: const [MemosCurrentUserRoute.authMe],
@@ -143,7 +150,8 @@ class MemosRouteAdapters {
         sendsStateInListMemos: true,
         supportsMemoParentQuery: false,
         usesTimestampMemoFilters: true,
-        usesMemoViews: parsedVersion?.minor == 31,
+        usesMemoViews: unversioned || parsedVersion?.minor == 31,
+        apiPrefix: unversioned ? 'api' : 'api/v1',
       );
     }
     final isV025Series =

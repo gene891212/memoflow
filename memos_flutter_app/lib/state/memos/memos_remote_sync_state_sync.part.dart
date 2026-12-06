@@ -334,10 +334,15 @@ extension _RemoteSyncStateSync on RemoteSyncController {
         needsCreatorScopedList && !useParent && creatorFilter != null;
     final remoteUids = <String>{};
     final requireArchivedOwner =
-        _usesV031QueuedWriteProtection && !legacyCompat && state == 'ARCHIVED';
+        _usesV031QueuedWriteProtection &&
+        !_usesCalendarTextOnly &&
+        !legacyCompat &&
+        state == 'ARCHIVED';
     final trackHistoryPrune =
         requireArchivedOwner ||
-        (_usesV031QueuedWriteProtection && allowPrivateVisibilityPrune);
+        (_usesV031QueuedWriteProtection &&
+            !_usesCalendarTextOnly &&
+            allowPrivateVisibilityPrune);
     var validHistoryPages = trackHistoryPrune;
     final historyPageNames = <String>{};
     final seenPageTokens = <String>{};

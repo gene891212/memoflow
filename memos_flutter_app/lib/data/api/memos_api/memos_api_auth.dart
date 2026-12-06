@@ -53,9 +53,16 @@ mixin _MemosApiAuth on _MemosApiBase {
   }
 
   Future<User> _getCurrentUserByAuthMe() async {
-    final response = await _dio.get('api/v1/auth/me');
+    final response = await _dio.get(_restPath('auth/me'));
     final body = _expectJsonMap(response.data);
     final userJson = body['user'];
+    if (_usesCalendarRest &&
+        (userJson is! Map<String, dynamic> ||
+            !User.hasCanonicalResourceName(userJson))) {
+      throw const FormatException(
+        'Server did not return a current user resource.',
+      );
+    }
     if (userJson is Map) {
       return User.fromJson(userJson.cast<String, dynamic>());
     }
@@ -361,18 +368,24 @@ mixin _MemosApiAuth on _MemosApiBase {
   }
 
   bool _usesUsernameUserResourceNames() {
+    if (_usesCalendarRest) return true;
     final version = _serverVersion;
     return version != null && version.major == 0 && version.minor >= 27;
   }
 
-  /// Revokes only the resource returned by a v0.31.0 password-login issuance.
+  /// Revokes only the resource returned by the password-login issuance.
   /// A missing or unrelated resource name is not a license to list or guess.
   Future<bool> revokeV031IssuedPat({
     required String issuedName,
     required String signedInUser,
   }) async {
-    if (!strictRouteLock || effectiveServerVersion != '0.31.0') return false;
-    final owner = RegExp(r'^users/[a-zA-Z0-9-]+$');
+    if (!strictRouteLock ||
+        (effectiveServerVersion != '0.31.0' && !_usesCalendarRest)) {
+      return false;
+    }
+    final owner = _usesCalendarRest
+        ? User.usernameResource
+        : RegExp(r'^users/[a-zA-Z0-9-]+$');
     if (!owner.hasMatch(signedInUser)) return false;
     final prefix = '$signedInUser/personalAccessTokens/';
     if (!issuedName.startsWith(prefix)) return false;
@@ -383,7 +396,7 @@ mixin _MemosApiAuth on _MemosApiBase {
       return false;
     }
     await _dio.delete<void>(
-      'api/v1/$issuedName',
+      _restPath(issuedName),
       options: Options(followRedirects: false),
     );
     return true;
@@ -470,7 +483,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     }
 
     final response = await _dio.post(
-      'api/v1/$parent/personalAccessTokens',
+      _restPath('$parent/personalAccessTokens'),
       data: <String, Object?>{
         'parent': parent,
         'description': trimmedDescription,
@@ -1090,7 +1103,7 @@ mixin _MemosApiAuth on _MemosApiBase {
   }
 
   Future<List<Shortcut>> _listShortcutsModern({required String parent}) async {
-    final response = await _dio.get('api/v1/$parent/$_shortcutCollection');
+    final response = await _dio.get(_restPath('$parent/$_shortcutCollection'));
     final body = _expectJsonMap(response.data);
     final list = body[usesMemoViews ? 'memoViews' : 'shortcuts'];
     final shortcuts = <Shortcut>[];

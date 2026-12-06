@@ -14,6 +14,7 @@ void main() {
       addTearDown(fixture.close);
       final profile = await discoverMemoApiProfile(fixture.url);
       expect(fixture.requests, [
+        'GET /api/instance/profile',
         'GET /api/v1/instance/profile',
         'GET /api/v1/status',
       ]);
@@ -45,7 +46,10 @@ void main() {
         version: MemoApiVersion.v028,
         probeMemoNotice: 'Fixture note',
       );
-      expect(fixture.requests, ['GET /api/v1/instance/profile']);
+      expect(fixture.requests, [
+        'GET /api/instance/profile',
+        'GET /api/v1/instance/profile',
+      ]);
       expect(report.failures.single.reason, contains('Server reports 0.29'));
     },
   );
@@ -66,6 +70,7 @@ void main() {
       expect(report.passed, isTrue);
       expect(report.deferredCleanup.hasPending, isFalse);
       expect(fixture.requests, [
+        'GET /api/instance/profile',
         'GET /api/v1/instance/profile',
         'GET /api/v1/auth/me',
         'GET /api/v1/memos',
@@ -130,7 +135,10 @@ void main() {
         summary.reports.map((report) => report.failures.single.reason),
         everyElement(contains('Unsupported server version "0.31.1"')),
       );
-      expect(fixture.requests, ['GET /api/v1/instance/profile']);
+      expect(fixture.requests, [
+        'GET /api/instance/profile',
+        'GET /api/v1/instance/profile',
+      ]);
     },
   );
 }

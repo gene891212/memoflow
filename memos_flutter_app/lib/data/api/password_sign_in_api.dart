@@ -8,6 +8,7 @@ import '../models/user.dart';
 
 enum MemoPasswordSignInEndpoint {
   signinV1,
+  signinCalendarRest,
   createSessionV1GrpcWeb,
   signinV1GrpcWeb,
   signinV2GrpcWeb,
@@ -16,6 +17,7 @@ enum MemoPasswordSignInEndpoint {
 extension MemoPasswordSignInEndpointLabel on MemoPasswordSignInEndpoint {
   String get label => switch (this) {
     MemoPasswordSignInEndpoint.signinV1 => 'v1/auth/signin',
+    MemoPasswordSignInEndpoint.signinCalendarRest => 'api/auth/signin',
     MemoPasswordSignInEndpoint.createSessionV1GrpcWeb =>
       'grpc-web/v1/AuthService/CreateSession',
     MemoPasswordSignInEndpoint.signinV1GrpcWeb =>
@@ -30,12 +32,14 @@ class MemoPasswordSignInResult {
     required this.user,
     required this.endpoint,
     this.accessToken,
+    this.accessTokenExpiresAt,
     this.sessionCookie,
   });
 
   final User user;
   final MemoPasswordSignInEndpoint endpoint;
   final String? accessToken;
+  final DateTime? accessTokenExpiresAt;
   final String? sessionCookie;
 }
 
@@ -105,6 +109,42 @@ class MemoPasswordSignInApi {
       user: user,
       endpoint: MemoPasswordSignInEndpoint.signinV1,
       accessToken: token,
+    );
+  }
+
+  static Future<MemoPasswordSignInResult> signInCalendarRest({
+    required Uri baseUrl,
+    required String username,
+    required String password,
+  }) async {
+    final response = await _newDio(baseUrl).post(
+      'api/auth/signin',
+      options: Options(followRedirects: false),
+      data: {
+        'passwordCredentials': {'username': username, 'password': password},
+      },
+    );
+    final body = _expectJsonMap(response.data);
+    final userJson = body['user'];
+    final token = body['accessToken'];
+    final rawExpiry = body['accessTokenExpireTime'];
+    final expiry = rawExpiry is String ? DateTime.tryParse(rawExpiry) : null;
+    if (userJson is! Map<String, dynamic> ||
+        !User.hasCanonicalResourceName(userJson)) {
+      throw const FormatException('Missing signed-in user resource.');
+    }
+    if (token is! String ||
+        token.trim().isEmpty ||
+        expiry == null ||
+        !expiry.isUtc ||
+        !expiry.isAfter(DateTime.now())) {
+      throw const FormatException('Missing or expired sign-in access token.');
+    }
+    return MemoPasswordSignInResult(
+      user: User.fromJson(userJson),
+      endpoint: MemoPasswordSignInEndpoint.signinCalendarRest,
+      accessToken: token,
+      accessTokenExpiresAt: expiry,
     );
   }
 

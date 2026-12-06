@@ -147,7 +147,7 @@ void main() {
       expect(MemoApiVersion.v029.label, 'v0.29.0');
     });
 
-    test('includes 0.31.0 in probe order as the newest version', () {
+    test('keeps 0.31.0 last in the legacy user-PAT probe order', () {
       expect(kMemoApiVersionsProbeOrder.last.versionString, '0.31.0');
       expect(
         kMemoApiVersionsProbeOrder.map((version) => version.versionString),
@@ -295,6 +295,8 @@ void main() {
           }
 
           switch (version) {
+            case MemoApiVersion.v2610:
+              throw StateError('Calendar API is not in the PAT probe order');
             case MemoApiVersion.v022:
               expect(
                 capturedListRequest.queryParameters['filter'],
@@ -504,6 +506,7 @@ _ExpectedRoutes _expectedRoutes(MemoApiVersion version) {
       listMemosPath: '/api/v1/memos',
       usesLegacyMemoListRoute: false,
     ),
+    MemoApiVersion.v2610 => throw StateError('Not a legacy PAT fixture'),
     MemoApiVersion.v029 ||
     MemoApiVersion.v030 ||
     MemoApiVersion.v031 => const _ExpectedRoutes(

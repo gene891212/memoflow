@@ -740,7 +740,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           version = resolved;
           // The session already performed the required text memo reads. Only debug
           // diagnostics are optional; retain the 0.23 password bypass.
-          if (!isVersionProbeEnabled ||
+          if (resolved.isCalendarTextPilot ||
+              !isVersionProbeEnabled ||
               (passwordCredentials != null && resolved.isV023)) {
             return true;
           }

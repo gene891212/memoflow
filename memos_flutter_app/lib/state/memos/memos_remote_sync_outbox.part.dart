@@ -164,6 +164,26 @@ class _RecoveredLocationNeedsReview implements Exception {
       'This location edit could not be safely applied. It is retained for manual review.';
 }
 
+class _CalendarTextOnlyWritePaused implements Exception {
+  const _CalendarTextOnlyWritePaused();
+
+  @override
+  String toString() =>
+      'This change is saved locally: 26.10.0 sync supports private text only.';
+}
+
+bool _isExcludedCalendarWrite(String type, Map<String, dynamic> payload) {
+  if (type == 'upload_attachment' || type == 'delete_attachment') return true;
+  if (type != 'create_memo' && type != 'update_memo') return false;
+  final content = payload['content'];
+  return payload['sync_attachments'] == true ||
+      payload['has_pending_attachments'] == true ||
+      payload['has_attachments'] == true ||
+      payload.containsKey('relations') ||
+      (content is String &&
+          extractShareInlineLocalImageUrls(content).isNotEmpty);
+}
+
 class _InlineAttachmentBodySyncPaused implements Exception {
   const _InlineAttachmentBodySyncPaused();
 
@@ -208,7 +228,11 @@ class _OutboxFailureClassification {
 
 extension _RemoteSyncOutbox on RemoteSyncController {
   bool get _usesV031QueuedWriteProtection =>
-      api.effectiveServerVersion == MemoApiVersion.v031.versionString;
+      parseMemoApiVersion(api.effectiveServerVersion)?.usesGuardedTextWrites ==
+      true;
+
+  bool get _usesCalendarTextOnly =>
+      api.effectiveServerVersion == MemoApiVersion.v2610.versionString;
 
   bool get _pausesLocationWrites =>
       isV031AndroidTextPilot(api.effectiveServerVersion);
@@ -387,6 +411,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         continue;
       }
       try {
+        if (_usesCalendarTextOnly && _isExcludedCalendarWrite(type, payload)) {
+          throw const _CalendarTextOnlyWritePaused();
+        }
         switch (type) {
           case 'create_memo':
             final uid = await _handleCreateMemo(payload);
@@ -565,7 +592,8 @@ extension _RemoteSyncOutbox on RemoteSyncController {
                 syncState: 2,
                 lastError: encodeSyncError(syncError),
               );
-              if (e is! _InlineAttachmentBodySyncPaused &&
+              if (e is! _CalendarTextOnlyWritePaused &&
+                  e is! _InlineAttachmentBodySyncPaused &&
                   e is! _QueuedMemoPinIntentUnknown &&
                   e is! _QueuedMemoBodyRetryUnverified &&
                   e is! _QueuedLocationUnconfirmed &&
@@ -854,6 +882,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
           payload['has_attachments'] == true,
     );
     final effectiveVisibility = localMemo?.visibility ?? payloadVisibility;
+    if (_usesCalendarTextOnly && effectiveVisibility != 'PRIVATE') {
+      throw const _CalendarTextOnlyWritePaused();
+    }
     final effectivePinned = localMemo?.pinned ?? payloadPinned;
     final effectiveLocation = _pausesLocationWrites
         ? null
@@ -1049,6 +1080,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       } on FormatException {
         if (pausedLocationField) throw const _V031AndroidLocationWritePaused();
         throw const _QueuedMemoVisibilityConflict();
+      }
+      if (_usesCalendarTextOnly && remote.visibility != 'PRIVATE') {
+        throw const _CalendarTextOnlyWritePaused();
       }
       // An unchanged local visibility is not proof of the current audience.
       if (!allowsV031QueuedMemoUpdate(
@@ -1399,6 +1433,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     required Object error,
     required int attemptsSoFar,
   }) {
+    if (error is _CalendarTextOnlyWritePaused) {
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: 'calendar_text_only_write_paused',
+        failureKind: 'remote_conflict',
+      );
+    }
     if (error is _V031AndroidLocationWritePaused) {
       return const _OutboxFailureClassification.quarantine(
         failureCode: AppDatabase.outboxFailureAndroidLocationWritePaused,

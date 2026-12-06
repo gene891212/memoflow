@@ -13,7 +13,7 @@ bool get isNativeAndroidMemoClient =>
 
 bool isV031AndroidTextPilot(String? serverVersion) =>
     isNativeAndroidMemoClient &&
-    serverVersion == MemoApiVersion.v031.versionString;
+    parseMemoApiVersion(serverVersion)?.usesGuardedTextWrites == true;
 
 /// Queued text may only be sent to the known audience saved in that task.
 /// Metadata-only tasks may omit an audience, but cannot target Space memos.

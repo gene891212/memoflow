@@ -6,6 +6,91 @@ import 'package:memos_flutter_app/data/api/memo_api_facade.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 
 void main() {
+  test(
+    '26.10.0 lists an existing date View and applies its exact CEL on the server',
+    () async {
+      const filter = '  created_ts >= timestamp("2026-10-01T00:00:00Z")  ';
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final paths = <String>[];
+      server.listen((request) async {
+        paths.add(request.uri.path);
+        final response = request.response;
+        final query = request.uri.queryParameters;
+        response.headers.contentType = ContentType.json;
+        Object result = {};
+        switch (request.uri.path) {
+          case '/api/users/demo/views':
+            result = {
+              'memoViews': [
+                {
+                  'name': 'users/demo/views/october',
+                  'title': 'October',
+                  'filter': filter,
+                },
+              ],
+            };
+          case '/api/memos':
+            expect(query.containsKey('page_size'), isFalse);
+            expect(query.containsKey('parent'), isFalse);
+            result = {
+              'memos': [
+                if (query['filter'] == null || query['filter'] == filter)
+                  {
+                    'name': 'memos/october',
+                    'content': 'October',
+                    'state': 'NORMAL',
+                  },
+                if (query['filter'] == null)
+                  {
+                    'name': 'memos/september',
+                    'content': 'September',
+                    'state': 'NORMAL',
+                  },
+              ],
+            };
+          default:
+            response.statusCode = 410;
+        }
+        response.write(jsonEncode(result));
+        await response.close();
+      });
+      final api = MemoApiFacade.authenticated(
+        baseUrl: Uri.parse('http://127.0.0.1:${server.port}'),
+        personalAccessToken: 'fixture',
+        version: MemoApiVersion.v2610,
+      );
+      final view = (await api.listShortcuts(userName: 'users/demo')).single;
+      expect(view.filter, filter);
+      expect(
+        (await api.listMemos(
+          pageSize: 10,
+          filter: view.filter,
+          filterIsServerCel: true,
+        )).$1.map((memo) => memo.uid),
+        ['october'],
+      );
+      expect(
+        (await api.listMemos(
+          pageSize: 10,
+          filter: 'created_ts > timestamp("2026-11-01T00:00:00Z")',
+          filterIsServerCel: true,
+        )).$1,
+        isEmpty,
+      );
+      expect((await api.listMemos(pageSize: 10)).$1.map((memo) => memo.uid), [
+        'october',
+        'september',
+      ]);
+      expect(paths, [
+        '/api/users/demo/views',
+        '/api/memos',
+        '/api/memos',
+        '/api/memos',
+      ]);
+    },
+  );
+
   for (final (label, fields) in <(String, Map<String, Object?>)>[
     ('missing', {}),
     ('null', {'filter': null}),
