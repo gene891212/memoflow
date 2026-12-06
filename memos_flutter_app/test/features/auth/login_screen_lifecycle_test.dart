@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 
@@ -12,6 +13,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:memos_flutter_app/application/legal/legal_consent_policy.dart';
 import 'package:memos_flutter_app/core/storage_read.dart';
+import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/app_preferences.dart';
 import 'package:memos_flutter_app/data/models/device_preferences.dart';
@@ -28,6 +30,25 @@ import 'package:memos_flutter_app/state/settings/preferences_migration_service.d
 import 'package:memos_flutter_app/state/system/local_library_provider.dart';
 import 'package:memos_flutter_app/state/system/login_draft_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
+
+class _RootLoginHttpOverrides extends HttpOverrides {}
+
+class _EmptyRootLoginAccounts extends AccountsRepository {
+  _EmptyRootLoginAccounts() : super(const FlutterSecureStorage());
+
+  @override
+  Future<StorageReadResult<AccountsState>> readWithStatus() async =>
+      StorageReadResult.empty();
+
+  @override
+  Future<AccountsState?> update(
+    AccountsState? Function(AccountsState?) transform,
+  ) async {
+    final result = transform(null);
+    expect(result, isNull, reason: 'this fixture only compares routing state');
+    return result;
+  }
+}
 
 class _RootLoginPreferences extends DevicePreferencesRepository {
   _RootLoginPreferences(this._stored)
@@ -154,6 +175,7 @@ class _TestSessionController extends AppSessionController {
     String? personalAccessToken,
     required Future<bool> Function(Account, InstanceProfile) beforePublish,
     bool Function()? isLoginActive,
+    void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
   }) async {
     final previous = state;
@@ -173,6 +195,8 @@ class _TestSessionController extends AppSessionController {
       }
       if (passwordError != null) throw passwordError!;
     }
+    final version = parseMemoApiVersion(detectedVersion);
+    if (version != null) onVersionResolved?.call(version);
     final account = _buildAccount(
       baseUrl: baseUrl,
       username: passwordCredentials?.username ?? 'token-user',
@@ -587,27 +611,176 @@ void main() {
 
   final backButton = find.widgetWithIcon(IconButton, Icons.arrow_back_ios_new);
   final savingText = find.text('Saving your account…');
+  Future<
+    ({BuildContext login, ModalRoute<Object?> route, int Function() exits})
+  >
+  openRootLogin(
+    WidgetTester tester, {
+    AppSessionController? session,
+    String? baseUrl,
+  }) async {
+    prepareViewport(tester);
+    PackageInfo.setMockInitialValues(
+      appName: 'MemoFlow',
+      packageName: 'test.memoflow',
+      version: MemoFlowLegalConsentPolicy.requiredSinceAppVersion,
+      buildNumber: '1',
+      buildSignature: '',
+    );
+    FlutterSecureStorage.setMockInitialValues({});
+    final prefs = _RootLoginPreferences(
+      DevicePreferences.defaultsForLanguage(AppLanguage.en).copyWith(
+        onboardingMode: AppOnboardingMode.server,
+        lastSeenAppVersion: MemoFlowLegalConsentPolicy.requiredSinceAppVersion,
+      ),
+    );
+    var platformExits = 0;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemNavigator.pop') platformExits++;
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    LocaleSettings.setLocale(AppLocale.en);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          if (session != null)
+            appSessionProvider.overrideWith((ref) => session),
+          if (baseUrl != null)
+            loginBaseUrlDraftProvider.overrideWith((ref) => baseUrl),
+          if (session == null)
+            accountsRepositoryProvider.overrideWith(
+              (ref) => _EmptyRootLoginAccounts(),
+            ),
+          currentLocalLibraryProvider.overrideWith((ref) => null),
+          devicePreferencesRepositoryProvider.overrideWithValue(prefs),
+        ],
+        child: TranslationProvider(
+          child: MaterialApp(
+            locale: AppLocale.en.flutterLocale,
+            supportedLocales: AppLocaleUtils.supportedLocales,
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: const MainHomePage(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    final login = tester.element(find.byType(LoginScreen));
+    final route = ModalRoute.of(login)!;
+    expect(
+      route,
+      same(ModalRoute.of(tester.element(find.byType(MainHomePage)))),
+    );
+    expect(route.isFirst && route.isCurrent, isTrue);
+    expect(route.settings.name, '/');
+    expect(Navigator.of(login).canPop(), isFalse);
+    expect(find.text(login.t.strings.common.auto), findsOneWidget);
+    return (login: login, route: route, exits: () => platformExits);
+  }
+
+  testWidgets(
+    'resolved 0.31.0 root Auto system Back exits without cancelling sign-in',
+    (tester) => HttpOverrides.runWithHttpOverrides(() async {
+      final signIn = Completer<void>.sync();
+      final respond = Completer<void>.sync();
+      final server = (await tester.runAsync(() async {
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        server.listen((request) async {
+          final response = request.response;
+          switch ((request.method, request.uri.path)) {
+            case ('GET', '/api/instance/profile'):
+            case ('GET', '/api/v1/instance/profile'):
+              response.headers.contentType = ContentType.json;
+              response.write('{"version":"0.31.0"}');
+            case ('POST', '/api/v1/auth/signin'):
+              await request.drain<void>();
+              signIn.complete();
+              await respond.future;
+              response.statusCode = HttpStatus.unauthorized;
+            default:
+              response.statusCode = HttpStatus.notFound;
+          }
+          await response.close();
+        });
+        return server;
+      }))!;
+      try {
+        final root = await openRootLogin(
+          tester,
+          baseUrl: 'http://127.0.0.1:${server.port}',
+        );
+        final container = ProviderScope.containerOf(root.login, listen: false);
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(1), 'fixture-user');
+        await tester.enterText(fields.at(2), 'synthetic-value');
+        final connect = connectButtonFinder(root.login);
+        final submit = tester
+            .widget<PlatformPrimaryAction>(
+              find.ancestor(
+                of: connect,
+                matching: find.byType(PlatformPrimaryAction),
+              ),
+            )
+            .onPressed!;
+        await tester.runAsync(() async {
+          submit();
+          await signIn.future.timeout(const Duration(seconds: 5));
+        });
+        expect(container.read(appSessionProvider).isLoading, isTrue);
+        expect(savingText, findsNothing);
+        await tester.binding.handlePopRoute();
+        expect(
+          root.exits(),
+          1,
+          reason: 'legacy Back keeps the normal root exit',
+        );
+        expect(root.route.isCurrent, isTrue);
+        final completed = Completer<AsyncValue<AppSessionState>>.sync();
+        final listener = container.listen(appSessionProvider, (_, next) {
+          if (!next.isLoading && !completed.isCompleted) {
+            completed.complete(next);
+          }
+        });
+        try {
+          final result = await tester.runAsync(() {
+            respond.complete();
+            return completed.future.timeout(const Duration(seconds: 5));
+          });
+          expect(
+            result?.error,
+            isA<DioException>().having(
+              (e) => e.response?.statusCode,
+              'status',
+              401,
+            ),
+            reason:
+                'resolved legacy sign-in must consume the held response after root Back',
+          );
+        } finally {
+          listener.close();
+        }
+      } finally {
+        if (!respond.isCompleted) respond.complete();
+        await tester.runAsync(() => server.close(force: true));
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    }, _RootLoginHttpOverrides()),
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
   for (final holdValidation in [true, false]) {
-    final phase = holdValidation ? 'during validation' : 'before saving frame';
+    final phase = holdValidation
+        ? 'before version resolution'
+        : 'before saving frame';
     testWidgets(
       '26.10.0 root Auto system Back $phase cancels only that attempt',
       (tester) async {
-        prepareViewport(tester);
-        PackageInfo.setMockInitialValues(
-          appName: 'MemoFlow',
-          packageName: 'test.memoflow',
-          version: MemoFlowLegalConsentPolicy.requiredSinceAppVersion,
-          buildNumber: '1',
-          buildSignature: '',
-        );
-        FlutterSecureStorage.setMockInitialValues({});
-        final prefs = _RootLoginPreferences(
-          DevicePreferences.defaultsForLanguage(AppLanguage.en).copyWith(
-            onboardingMode: AppOnboardingMode.server,
-            lastSeenAppVersion:
-                MemoFlowLegalConsentPolicy.requiredSinceAppVersion,
-          ),
-        );
         final validation = holdValidation ? Completer<void>() : null;
         final write = Completer<void>();
         final session = _TestSessionController(
@@ -615,52 +788,12 @@ void main() {
           passwordCompleter: validation,
           accountWriteCompleter: write,
         );
-        var platformExits = 0;
-        final messenger = tester.binding.defaultBinaryMessenger;
-        messenger.setMockMethodCallHandler(SystemChannels.platform, (
-          call,
-        ) async {
-          if (call.method == 'SystemNavigator.pop') platformExits++;
-          return null;
-        });
-        addTearDown(
-          () =>
-              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
-        );
-        LocaleSettings.setLocale(AppLocale.en);
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              appSessionProvider.overrideWith((ref) => session),
-              currentLocalLibraryProvider.overrideWith((ref) => null),
-              devicePreferencesRepositoryProvider.overrideWithValue(prefs),
-            ],
-            child: TranslationProvider(
-              child: MaterialApp(
-                locale: AppLocale.en.flutterLocale,
-                supportedLocales: AppLocaleUtils.supportedLocales,
-                localizationsDelegates: GlobalMaterialLocalizations.delegates,
-                home: const MainHomePage(),
-              ),
-            ),
-          ),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 4));
-        await tester.pumpAndSettle();
-        final login = tester.element(find.byType(LoginScreen));
+        final root = await openRootLogin(tester, session: session);
+        final login = root.login;
+        final route = root.route;
         final container = ProviderScope.containerOf(login, listen: false);
-        final route = ModalRoute.of(login)!;
-        expect(
-          route,
-          same(ModalRoute.of(tester.element(find.byType(MainHomePage)))),
-        );
-        expect(route.isFirst && route.isCurrent, isTrue);
-        expect(route.settings.name, '/');
-        expect(Navigator.of(login).canPop(), isFalse);
-        expect(find.text(login.t.strings.common.auto), findsOneWidget);
         await tester.binding.handlePopRoute();
-        expect(platformExits, 1, reason: 'ordinary root Back still exits');
+        expect(root.exits(), 1, reason: 'ordinary root Back still exits');
         final fields = find.byType(TextFormField);
         await tester.enterText(fields.at(0), 'example.invalid');
         await tester.enterText(fields.at(1), 'first-synthetic-user');
@@ -684,7 +817,7 @@ void main() {
         expect(session.accountWriteStarts, 0);
         await tester.binding.handlePopRoute();
         expect(
-          platformExits,
+          root.exits(),
           2,
           reason: 'cancelling does not swallow root exit',
         );
@@ -718,7 +851,7 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pump();
         expect(
-          platformExits,
+          root.exits(),
           2,
           reason: 'write already started, so Back is blocked',
         );

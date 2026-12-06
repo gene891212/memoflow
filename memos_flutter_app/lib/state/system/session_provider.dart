@@ -138,6 +138,7 @@ abstract class AppSessionController
 
   /// Verify the candidate with the discovery from this attempt before it is
   /// written to storage or exposed to session consumers.
+  /// [onVersionResolved] observes the admitted route before authentication.
   /// For 26.10.0, [onCommitStarted] runs synchronously under the storage lease
   /// after the last cancellation check. The caller must no longer offer cancel
   /// until this future completes; that attempt now owns the write.
@@ -148,6 +149,7 @@ abstract class AppSessionController
     String? personalAccessToken,
     required Future<bool> Function(Account, InstanceProfile) beforePublish,
     bool Function()? isLoginActive,
+    void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
   }) => throw UnsupportedError('Interactive account connection is unavailable');
 
@@ -762,6 +764,7 @@ class AppSessionNotifier extends AppSessionController {
     String? personalAccessToken,
     required Future<bool> Function(Account, InstanceProfile) beforePublish,
     bool Function()? isLoginActive,
+    void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
   }) => _connectAccount(
     baseUrl: baseUrl,
@@ -770,6 +773,7 @@ class AppSessionNotifier extends AppSessionController {
     personalAccessToken: personalAccessToken,
     beforePublish: beforePublish,
     isLoginActive: isLoginActive,
+    onVersionResolved: onVersionResolved,
     onCommitStarted: onCommitStarted,
   );
 
@@ -781,6 +785,7 @@ class AppSessionNotifier extends AppSessionController {
     bool? useLegacyApiOverride,
     Future<bool> Function(Account, InstanceProfile)? beforePublish,
     bool Function()? isLoginActive,
+    void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
   }) async {
     if (_connecting) return false;
@@ -874,6 +879,7 @@ class AppSessionNotifier extends AppSessionController {
           '26.10.0 requires Android Auto password login.',
         );
       }
+      onVersionResolved?.call(version);
       var token = personalAccessToken;
       String? expectedUserName;
       if (passwordCredentials != null) {

@@ -23,6 +23,7 @@ import 'package:memos_flutter_app/application/sync/sync_dependencies.dart';
 import 'package:memos_flutter_app/application/sync/sync_types.dart';
 import 'package:memos_flutter_app/application/sync/webdav_backup_service.dart';
 import 'package:memos_flutter_app/core/storage_read.dart';
+import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/logs/sync_queue_progress_tracker.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 
@@ -450,6 +451,7 @@ final class _OfflineSession extends AppSessionController {
     String? personalAccessToken,
     required Future<bool> Function(Account, InstanceProfile) beforePublish,
     bool Function()? isLoginActive,
+    void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
   }) async {
     expect(serverVersionOverride, isNull, reason: 'Auto, not a manual version');
@@ -458,6 +460,7 @@ final class _OfflineSession extends AppSessionController {
     expect(passwordCredentials?.password, isNotEmpty);
     expect(personalAccessToken, isNull);
     passwordCalls++;
+    onVersionResolved?.call(MemoApiVersion.v2610);
     if (!await beforePublish(_account, _account.instanceProfile) ||
         isLoginActive?.call() == false) {
       return false;

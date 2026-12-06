@@ -12,6 +12,7 @@ import '../../core/memoflow_palette.dart';
 import '../../core/top_toast.dart';
 import '../../core/url.dart';
 import '../../core/version_probe_gate.dart';
+import '../../data/api/memo_api_version.dart';
 import '../../data/models/account.dart';
 import '../../data/models/instance_profile.dart';
 import '../../i18n/strings.g.dart';
@@ -839,6 +840,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         passwordCredentials: passwordCredentials,
         personalAccessToken: token,
         isLoginActive: isLoginActive,
+        onVersionResolved: (version) {
+          if (_cancelOnRootBack &&
+              version != MemoApiVersion.v2610 &&
+              _isLoginOpActive(opId)) {
+            // A resolved legacy attempt keeps the ordinary bubbling root exit.
+            _cancelOnRootBack = false;
+            _updatePopEntry();
+          }
+        },
         onCommitStarted: () => _setCommitting(true),
         beforePublish: (account, profile) async {
           if (!_isLoginOpActive(opId)) return false;
