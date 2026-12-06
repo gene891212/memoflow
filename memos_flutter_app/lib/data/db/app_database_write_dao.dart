@@ -619,6 +619,53 @@ class AppDatabaseWriteDao {
     _db.notifyDataChanged();
   }
 
+  /// Only full remote sync calls this. Recheck ownership and state in the
+  /// same write transaction that removes the memo and its cache entries.
+  Future<int> pruneMissingRemoteMemos({
+    required String state,
+    required List<String> missingUids,
+    required List<String> confirmedMissingHistoryUids,
+    required bool allowPrivateVisibilityPrune,
+  }) async {
+    final missing = missingUids.toSet();
+    final sqlite = await _db.db;
+    final count = await sqlite.transaction((txn) async {
+      final pending = await OutboxDbPersistence.listPendingMemoUids(txn);
+      final confirmed = confirmedMissingHistoryUids.toSet();
+      if (allowPrivateVisibilityPrune && confirmed.isNotEmpty) {
+        final drafts = await OutboxDbPersistence.listPendingMemoUids(
+          txn,
+          includeReviewOnly: false,
+        );
+        pending.removeAll(confirmed.difference(drafts));
+      }
+      final locals = await MemoQueryDbPersistence.listMemoUidSyncStates(
+        txn,
+        state: state,
+      );
+      var deleted = 0;
+      for (final row in locals) {
+        final uid = row['uid'] as String?;
+        if (uid == null ||
+            !missing.contains(uid) ||
+            pending.contains(uid) ||
+            row['sync_state'] != 0) {
+          continue;
+        }
+        final visibility = (row['visibility'] as String?)?.trim().toUpperCase();
+        if (!allowPrivateVisibilityPrune &&
+            (visibility == 'PRIVATE' || visibility == 'PROTECTED')) {
+          continue;
+        }
+        await _deleteMemoByUid(txn, uid);
+        deleted++;
+      }
+      return deleted;
+    });
+    if (count > 0) _db.notifyDataChanged();
+    return count;
+  }
+
   Future<void> replaceMemoFromLocalLibrary({
     required String uid,
     required String content,
@@ -982,6 +1029,29 @@ class AppDatabaseWriteDao {
     final sqlite = await _db.db;
     await OutboxDbPersistence.markDone(sqlite, id);
     _db.notifyDataChanged();
+  }
+
+  Future<void> acknowledgeOutboxMemoBody(
+    int id,
+    String memoUid, {
+    required String acknowledgedContent,
+    required bool? confirmedPinned,
+    required bool wrotePin,
+  }) async {
+    final uid = memoUid.trim();
+    if (uid.isEmpty) return;
+    final sqlite = await _db.db;
+    final changed = await sqlite.transaction(
+      (txn) => OutboxDbPersistence.supersedeOlderMemoBodies(
+        txn,
+        acknowledgedId: id,
+        memoUid: uid,
+        acknowledgedContent: acknowledgedContent,
+        confirmedPinned: confirmedPinned,
+        wrotePin: wrotePin,
+      ),
+    );
+    if (changed) _db.notifyDataChanged();
   }
 
   Future<void> completeOutboxTask(int id, {String? memoUpdateUid}) async {

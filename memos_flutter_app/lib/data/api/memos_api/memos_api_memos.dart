@@ -301,8 +301,10 @@ mixin _MemosApiMemos on _MemosApiBase {
 
   /// Reads the tagged v0.31 fields without the display model's PRIVATE default.
   /// This check does not make the subsequent PATCH conditional.
-  Future<({String visibility, bool? pinned})> readMemoFieldsForQueuedUpdate({
+  Future<({String visibility, bool? pinned, MemoLocation? location})>
+  readMemoFieldsForQueuedUpdate({
     required String memoUid,
+    bool includeLocation = false,
   }) async {
     final body = await _readMemoModern(memoUid);
     final visibility = body['visibility'];
@@ -324,7 +326,34 @@ mixin _MemosApiMemos on _MemosApiBase {
     return (
       visibility: space is String && space.isNotEmpty ? 'SPACE' : visibility,
       pinned: pinned is bool ? pinned : null,
+      location: includeLocation
+          ? MemoLocation.decodeQueuedField(body['location'])
+          : null,
     );
+  }
+
+  /// The recovery write cannot carry content, audience, or other fields. A
+  /// dropped/ignored mask is not a successful location acknowledgement.
+  Future<void> patchV031QueuedMemoLocation({
+    required String memoUid,
+    required MemoLocation? location,
+  }) async {
+    if (effectiveServerVersion != '0.31.0' || _useLegacyMemos) {
+      throw const FormatException('Queued location update is unsupported');
+    }
+    final response = await _dio.patch(
+      'api/v1/memos/$memoUid',
+      queryParameters: const {'updateMask': 'location'},
+      data: {'name': 'memos/$memoUid', 'location': location?.toJson()},
+    );
+    final body = _expectJsonMap(response.data);
+    if (body['name'] != 'memos/$memoUid' ||
+        !MemoLocation.sameValue(
+          MemoLocation.decodeQueuedField(body['location']),
+          location,
+        )) {
+      throw const FormatException('Queued location was not acknowledged');
+    }
   }
 
   Future<Memo> _getMemoModern(String memoUid) async =>

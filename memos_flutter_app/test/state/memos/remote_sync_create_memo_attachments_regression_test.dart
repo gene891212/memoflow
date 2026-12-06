@@ -1780,6 +1780,189 @@ void main() {
     },
   );
 
+  for (final mode in [
+    'plain',
+    'old mixed',
+    'still current',
+    'preexisting',
+    'same body at newer FIFO ID',
+  ]) {
+    test('held body retry preserves acknowledged body: $mode', () async {
+      final mixed = mode == 'old mixed';
+      final historical = mode == 'preexisting';
+      final sameBody = mode == 'same body at newer FIFO ID';
+      final superseded = mode != 'still current';
+      final server = await _RemoteSyncAttachmentRegressionServer.start();
+      final dbName = uniqueDbName('v031_body_order');
+      var db = AppDatabase(dbName: dbName);
+      ProviderContainer makeContainer() => ProviderContainer(
+        overrides: [databaseProvider.overrideWithValue(db)],
+      );
+      var container = makeContainer();
+      RemoteSyncController makeController() => RemoteSyncController(
+        db: db,
+        api: MemoApiFacade.authenticated(
+          baseUrl: server.baseUrl,
+          personalAccessToken: 'synthetic-loopback-only',
+          version: MemoApiVersion.v031,
+        ),
+        currentUserName: 'users/1',
+        syncStatusTracker: SyncStatusTracker(),
+        syncQueueProgressTracker: SyncQueueProgressTracker(),
+        imageBedRepository: _FakeImageBedSettingsRepository(),
+        attachmentPreprocessor: _PassThroughAttachmentPreprocessor(),
+      );
+      var controller = makeController();
+      addTearDown(() async {
+        controller.dispose();
+        container.dispose();
+        await db.close();
+        await server.close();
+        await deleteTestDatabase(dbName);
+      });
+      Future<MemoSyncResult> sync() => HttpOverrides.runWithHttpOverrides(
+        controller.syncNow,
+        _PassthroughHttpOverrides(),
+      );
+      const uid = 'body-order-fixture';
+      const oldBody = 'draft one';
+      const newBody = 'draft two';
+      const laterBody = 'draft three';
+      const controlUid = 'body-order-pull-control';
+      server.seedPrivateMemo(uid);
+      server.seedPullControl(controlUid, 'before pull');
+      expect(await sync(), isA<MemoSyncSuccess>());
+      expect((await db.getMemoByUid(controlUid))?['content'], 'before pull');
+      Future<void> save(String content) async {
+        final memo = LocalMemo.fromDb((await db.getMemoByUid(uid))!);
+        await container
+            .read(memoMutationServiceProvider)
+            .updateMemoContent(memo, content);
+      }
+
+      await save(oldBody);
+      if (mixed) {
+        final plain = (await db.listOutboxByMemoUid(uid)).single;
+        await _seedMixedBodyPayload(db, plain['id'] as int, uid, oldBody);
+      }
+      final old = (await db.listOutboxByMemoUid(uid)).single;
+      final oldId = old['id'] as int;
+      final originalFailure = mixed
+          ? 'ambiguous_queued_pin_intent'
+          : 'remote_memo_visibility_conflict';
+      await db.markOutboxQuarantined(
+        oldId,
+        error: 'fixture isolation',
+        failureCode: originalFailure,
+        failureKind: 'remote_conflict',
+      );
+      List<String> bodyWrites() => server.requests
+          .where((r) => r.method == 'PATCH')
+          .map((r) => r.jsonBody?['content'])
+          .whereType<String>()
+          .toList();
+      bool hasPull() => server.requests.any(
+        (r) => r.method == 'GET' && r.path == '/api/v1/memos',
+      );
+
+      final acknowledgedBody = sameBody ? oldBody : newBody;
+      if (superseded) {
+        await save(newBody);
+        if (sameBody) await save(oldBody);
+        final queued = await db.listOutboxByMemoUid(uid);
+        expect(queued, hasLength(sameBody ? 3 : 2));
+        final newId = queued.last['id'] as int;
+        expect(newId, greaterThan(oldId));
+        if (historical) {
+          // Persist the result of a predecessor ACK that deleted its row
+          // without recording what that ACK superseded.
+          server.editFromServer(newBody);
+          await db.completeOutboxTask(newId, memoUpdateUid: uid);
+        } else {
+          server.requests.clear();
+          expect(await sync(), isA<MemoSyncSuccessWithAttention>());
+          expect(bodyWrites(), [newBody, if (sameBody) oldBody]);
+          final ack = server.requests.lastIndexWhere(
+            (r) => r.method == 'PATCH',
+          );
+          final pull = server.requests.indexWhere(
+            (r) => r.method == 'GET' && r.path == '/api/v1/memos',
+          );
+          expect(pull, greaterThan(ack));
+        }
+        expect(server.createdMemo?['content'], acknowledgedBody);
+        expect((await db.getMemoByUid(uid))?['content'], acknowledgedBody);
+        expect((await db.listOutboxByMemoUid(uid)).single['id'], oldId);
+      }
+
+      // Retry after closing SQLite and recreating all sync collaborators.
+      controller.dispose();
+      container.dispose();
+      await db.close();
+      db = AppDatabase(dbName: dbName);
+      container = makeContainer();
+      controller = makeController();
+      // Use the original row metadata, as if it was read before the ACK.
+      await container
+          .read(syncQueueControllerProvider)
+          .retryItem(
+            SyncQueueItem(
+              id: oldId,
+              type: 'update_memo',
+              memoUid: uid,
+              state: SyncQueueOutboxState.quarantined,
+              attempts: 1,
+              createdAt: DateTime.utc(2026),
+              preview: null,
+              filename: null,
+              lastError: null,
+              attachmentUid: null,
+              retryAt: null,
+              failureCode: originalFailure,
+            ),
+          );
+      server.seedPullControl(controlUid, 'after pull', next: true);
+      server.requests.clear();
+      final retryResult = await sync();
+      expect(bodyWrites(), superseded ? isEmpty : [oldBody]);
+      expect(hasPull(), isTrue);
+      expect((await db.getMemoByUid(controlUid))?['content'], 'after pull');
+      final expectedBody = superseded ? acknowledgedBody : oldBody;
+      expect(server.createdMemo?['content'], expectedBody);
+      expect((await db.getMemoByUid(uid))?['content'], expectedBody);
+      expect((await db.getMemoByUid(uid))?['sync_state'], historical ? 2 : 0);
+      if (!superseded) {
+        expect(retryResult, isA<MemoSyncSuccess>());
+        expect(await db.listOutboxByMemoUid(uid), isEmpty);
+        return;
+      }
+      expect(retryResult, isA<MemoSyncSuccessWithAttention>());
+      final held = (await db.listOutboxByMemoUid(uid)).single;
+      expect(held['id'], oldId);
+      expect(held['payload'], old['payload']);
+      expect(held['state'], AppDatabase.outboxStateQuarantined);
+      expect(held['attempts'], (old['attempts'] as int) + 1);
+      expect(
+        held['failure_code'],
+        historical
+            ? 'unverified_queued_memo_body_retry'
+            : 'superseded_memo_body',
+      );
+      if (!historical) expect(await db.retryOutboxErrors(memoUid: uid), 0);
+
+      await save(laterBody);
+      expect(await sync(), isA<MemoSyncSuccessWithAttention>());
+      expect(bodyWrites(), [laterBody]);
+      expect(server.createdMemo?['content'], laterBody);
+      expect((await db.getMemoByUid(uid))?['content'], laterBody);
+      expect((await db.getMemoByUid(uid))?['sync_state'], 0);
+      expect(
+        (await db.listOutboxByMemoUid(uid)).single['payload'],
+        old['payload'],
+      );
+    });
+  }
+
   for (final mode in ['body', 'explicit pin', 'old mixed', 'legacy body']) {
     test('queued editor field intent: $mode', () async {
       final legacy = mode == 'legacy body';
@@ -1821,16 +2004,12 @@ void main() {
       final oldMixed = mode == 'old mixed';
       const draft = 'ordinary editor draft';
       if (oldMixed) {
-        await db.enqueueOutbox(
-          type: 'update_memo',
-          payload: {
-            'uid': uid,
-            'content': draft,
-            'visibility': 'PRIVATE',
-            'visibility_changed': false,
-            'pinned': false,
-          },
-        );
+        // Historical editor saves had a local draft as well as a mixed row.
+        await container
+            .read(memoMutationServiceProvider)
+            .updateMemoContent(memo, draft);
+        final plain = (await db.listOutboxByMemoUid(uid)).single;
+        await _seedMixedBodyPayload(db, plain['id'] as int, uid, draft);
       } else {
         await container
             .read(memoEditorControllerProvider)
@@ -2540,6 +2719,29 @@ class _CapturedRegressionRequest {
   final Map<String, dynamic>? jsonBody;
 }
 
+Future<void> _seedMixedBodyPayload(
+  AppDatabase db,
+  int id,
+  String uid,
+  String content,
+) async {
+  final sqlite = await db.db;
+  await sqlite.update(
+    'outbox',
+    {
+      'payload': jsonEncode({
+        'uid': uid,
+        'content': content,
+        'visibility': 'PRIVATE',
+        'visibility_changed': false,
+        'pinned': false,
+      }),
+    },
+    where: 'id = ?',
+    whereArgs: [id],
+  );
+}
+
 class _RemoteSyncAttachmentRegressionServer {
   _RemoteSyncAttachmentRegressionServer._(
     this._server, {
@@ -2553,6 +2755,12 @@ class _RemoteSyncAttachmentRegressionServer {
   final List<_CapturedRegressionRequest> requests =
       <_CapturedRegressionRequest>[];
   Map<String, dynamic>? _createdMemo;
+  Map<String, dynamic>? _pullControl;
+
+  void seedPullControl(String uid, String content, {bool next = false}) {
+    _pullControl = _buildMemo(memoId: uid, content: content);
+    if (next) _pullControl!['updateTime'] = '2026-03-14T18:00:00Z';
+  }
 
   Uri get baseUrl => Uri.parse('http://127.0.0.1:${_server.port}');
   Map<String, dynamic>? get createdMemo =>
@@ -2715,7 +2923,7 @@ class _RemoteSyncAttachmentRegressionServer {
       await _writeJson(request.response, <String, Object?>{
         'memos': wantsArchived || _createdMemo == null
             ? const <Object>[]
-            : <Object>[_createdMemo!],
+            : <Object>[_createdMemo!, ?_pullControl],
         'nextPageToken': '',
       });
       return;

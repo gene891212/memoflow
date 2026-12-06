@@ -709,8 +709,47 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     required bool allowPrivateVisibilityPrune,
   }) async {
     if (_isDisposed) return 0;
-    final pendingOutbox = await db.listPendingOutboxMemoUids();
     final locals = await db.listMemoUidSyncStates(state: state);
+    if (_isDisposed) return 0;
+    if (_usesV031QueuedWriteProtection) {
+      final missing = <String>[
+        for (final row in locals)
+          if (row['uid'] case final String uid
+              when uid.trim().isNotEmpty && !remoteUids.contains(uid))
+            uid,
+      ];
+      if (missing.isEmpty) return 0;
+      final confirmedMissingHistory = <String>[];
+      if (allowPrivateVisibilityPrune) {
+        final pending = await db.listPendingOutboxMemoUids();
+        final drafts = await db.listPendingOutboxMemoUids(
+          includeReviewOnly: false,
+        );
+        final historyOnly = pending.difference(drafts);
+        for (final uid in missing.where(historyOnly.contains)) {
+          if (_isDisposed) return 0;
+          // A complete state listing is still scoped (e.g. a memo could have
+          // been archived). Ignore history only after an explicit not-found.
+          try {
+            await api.readMemoFieldsForQueuedUpdate(memoUid: uid);
+          } on DioException catch (error) {
+            if (error.response?.statusCode == 404) {
+              confirmedMissingHistory.add(uid);
+            }
+          } on FormatException {
+            // A malformed response is not confirmation of absence.
+          }
+        }
+      }
+      if (_isDisposed) return 0;
+      return _mutations.pruneMissingRemoteMemos(
+        state: state,
+        missingUids: missing,
+        confirmedMissingHistoryUids: confirmedMissingHistory,
+        allowPrivateVisibilityPrune: allowPrivateVisibilityPrune,
+      );
+    }
+    final pendingOutbox = await db.listPendingOutboxMemoUids();
     var deletedCount = 0;
     for (final row in locals) {
       if (_isDisposed) return deletedCount;

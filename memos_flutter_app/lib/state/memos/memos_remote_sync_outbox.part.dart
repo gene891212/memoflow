@@ -141,6 +141,22 @@ class _QueuedMemoVisibilityConflict implements Exception {
       'The local edit is retained for retry.';
 }
 
+class _QueuedMemoBodyRetryUnverified implements Exception {
+  const _QueuedMemoBodyRetryUnverified();
+
+  @override
+  String toString() =>
+      'This held edit no longer matches the local memo body. The original task is retained for manual review.';
+}
+
+class _RecoveredLocationNeedsReview implements Exception {
+  const _RecoveredLocationNeedsReview();
+
+  @override
+  String toString() =>
+      'This location edit could not be safely applied. It is retained for manual review.';
+}
+
 class _InlineAttachmentBodySyncPaused implements Exception {
   const _InlineAttachmentBodySyncPaused();
 
@@ -192,7 +208,10 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       // Pending includes attention/quarantined tasks, not just runnable ones.
       await _mutations.completeOutboxTask(id);
       if (syncedMemoUid != null &&
-          !await db.hasPendingOutboxTaskForMemo(syncedMemoUid)) {
+          !await db.hasPendingOutboxTaskForMemo(
+            syncedMemoUid,
+            includeReviewOnly: false,
+          )) {
         await _mutations.updateMemoSyncState(syncedMemoUid, syncState: 0);
       }
       return;
@@ -373,14 +392,17 @@ extension _RemoteSyncOutbox on RemoteSyncController {
             await _completeMemoOutboxTask(id, syncedMemoUid);
             break;
           case 'update_memo':
-            await _handleUpdateMemo(payload);
+            await _handleUpdateMemo(
+              payload,
+              outboxId: id,
+              wasQuarantined: row['quarantined_at'] != null,
+            );
+            final uid = payload['uid'] as String?;
             final hasPendingAttachments =
                 payload['has_pending_attachments'] as bool? ?? false;
             await _mutations.completeOutboxTask(
               id,
-              memoUpdateUid: hasPendingAttachments
-                  ? null
-                  : payload['uid'] as String?,
+              memoUpdateUid: hasPendingAttachments ? null : uid,
             );
             break;
           case 'delete_memo':
@@ -497,6 +519,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
               error: outboxError,
               failureCode: classification.failureCode,
               failureKind: classification.failureKind,
+              incrementAttempts: e is! _QueuedMemoBodyRetryUnverified,
             );
             final failedMemoUid = switch (type) {
               'create_memo' => payload['uid'] as String?,
@@ -525,7 +548,11 @@ extension _RemoteSyncOutbox on RemoteSyncController {
                 lastError: encodeSyncError(syncError),
               );
               if (e is! _InlineAttachmentBodySyncPaused &&
-                  e is! _QueuedMemoPinIntentUnknown) {
+                  e is! _QueuedMemoPinIntentUnknown &&
+                  e is! _QueuedMemoBodyRetryUnverified &&
+                  !payload.containsKey(
+                    AppDatabase.outboxRecoveredLocationSourceKey,
+                  )) {
                 await _cascadeMemoQuarantine(
                   rootOutboxId: id,
                   memoUid: failedMemoUid,
@@ -869,16 +896,35 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     return null;
   }
 
-  Future<void> _handleUpdateMemo(Map<String, dynamic> payload) async {
+  Future<void> _handleUpdateMemo(
+    Map<String, dynamic> payload, {
+    required int outboxId,
+    required bool wasQuarantined,
+  }) async {
     final uid = payload['uid'] as String?;
     if (uid == null || uid.isEmpty) {
       throw const FormatException('update_memo missing uid');
+    }
+    if (payload.containsKey(AppDatabase.outboxRecoveredLocationSourceKey)) {
+      await _handleRecoveredLocation(uid, payload);
+      return;
     }
     final snapshotContent = payload['content'] as String?;
     final rawContent =
         _usesV031QueuedWriteProtection && payload['content_changed'] == false
         ? null
         : snapshotContent;
+    if (_usesV031QueuedWriteProtection &&
+        wasQuarantined &&
+        rawContent != null) {
+      // An older build may have deleted a newer ACK without recording it.
+      // A mismatching snapshot cannot prove it still owns the current draft.
+      // Do not infer order from remote timestamps or substitute another body.
+      final local = await db.getMemoByUid(uid);
+      if (local?['content'] != rawContent) {
+        throw const _QueuedMemoBodyRetryUnverified();
+      }
+    }
     var pinned = payload['pinned'] as bool?;
     await _checkPausedInlineDependency(
       memoUid: uid,
@@ -895,8 +941,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
           );
     final expectedVisibility = payload['visibility'];
     final String? visibility;
+    bool? remotePinned;
     if (_usesV031QueuedWriteProtection) {
-      final ({String visibility, bool? pinned}) remote;
+      final ({String visibility, bool? pinned, MemoLocation? location}) remote;
       try {
         remote = await api.readMemoFieldsForQueuedUpdate(memoUid: uid);
       } on FormatException {
@@ -912,6 +959,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       }
       // GET/PATCH are not atomic. Never include visibility in the queued PATCH.
       visibility = null;
+      remotePinned = remote.pinned;
       if (payload['pinned_changed'] == false) {
         pinned = null;
       } else if (snapshotContent != null &&
@@ -953,8 +1001,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         }
       }
     }
+    final Memo updated;
     if (hasLocation) {
-      await api.updateMemo(
+      updated = await api.updateMemo(
         memoUid: uid,
         content: content,
         visibility: visibility,
@@ -966,7 +1015,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         location: payload['location'] == null ? null : location,
       );
     } else {
-      await api.updateMemo(
+      updated = await api.updateMemo(
         memoUid: uid,
         content: content,
         visibility: visibility,
@@ -977,11 +1026,71 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         updateTime: updateTime,
       );
     }
+    if (_usesV031QueuedWriteProtection && rawContent != null) {
+      // Record the body ACK even if a subsequent relation or attachment
+      // operation fails. Completing the whole task is a separate decision.
+      if (updated.uid != uid || updated.content != content) {
+        throw const FormatException('Queued memo body was not acknowledged');
+      }
+      await _mutations.acknowledgeOutboxMemoBody(
+        outboxId,
+        uid,
+        acknowledgedContent: rawContent,
+        confirmedPinned: pinned == null ? remotePinned : updated.pinned,
+        wrotePin: pinned != null && updated.pinned == pinned,
+      );
+    }
     if (hasRelations) {
       await _applyMemoRelations(uid, relations);
     }
     if (syncAttachments && !hasPendingAttachments) {
       await _syncMemoAttachments(uid);
+    }
+  }
+
+  Future<void> _handleRecoveredLocation(
+    String uid,
+    Map<String, dynamic> payload,
+  ) async {
+    const sourceKey = AppDatabase.outboxRecoveredLocationSourceKey;
+    const baselineKey = AppDatabase.outboxLocationBeforeEditKey;
+    const keys = {'uid', 'visibility', 'location', sourceKey, baselineKey};
+    final source = payload[sourceKey];
+    if (!_usesV031QueuedWriteProtection ||
+        source is! int ||
+        source <= 0 ||
+        payload.length != keys.length ||
+        !payload.keys.every(keys.contains)) {
+      throw const _RecoveredLocationNeedsReview();
+    }
+    try {
+      final desired = MemoLocation.decodeQueuedField(payload['location']);
+      final baseline = MemoLocation.decodeQueuedField(payload[baselineKey]);
+      final remote = await api.readMemoFieldsForQueuedUpdate(
+        memoUid: uid,
+        includeLocation: true,
+      );
+      if (!allowsV031QueuedMemoUpdate(
+        sendsContent:
+            true, // Location data also requires a known, unchanged audience.
+        expectedVisibility: payload['visibility'],
+        remoteVisibility: remote.visibility,
+      )) {
+        throw const _RecoveredLocationNeedsReview();
+      }
+      final row = await db.getMemoByUid(uid);
+      if (row == null ||
+          row['visibility'] != payload['visibility'] ||
+          !MemoLocation.sameValue(LocalMemo.fromDb(row).location, desired)) {
+        throw const _RecoveredLocationNeedsReview();
+      }
+      if (MemoLocation.sameValue(remote.location, desired)) return;
+      if (!MemoLocation.sameValue(remote.location, baseline)) {
+        throw const _RecoveredLocationNeedsReview();
+      }
+      await api.patchV031QueuedMemoLocation(memoUid: uid, location: desired);
+    } on FormatException {
+      throw const _RecoveredLocationNeedsReview();
     }
   }
 
@@ -1164,6 +1273,29 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     required Object error,
     required int attemptsSoFar,
   }) {
+    if (payload.containsKey(AppDatabase.outboxRecoveredLocationSourceKey)) {
+      if (error is DioException) {
+        final status = error.response?.statusCode;
+        if (_isTransientOutboxNetworkError(error) ||
+            status == 429 ||
+            (status != null && status >= 500)) {
+          return _OutboxFailureClassification.retry(
+            failureCode: 'recovered_location_network_retryable',
+            retryDelay: _retryDelayForOutboxAttempt(attemptsSoFar),
+          );
+        }
+      }
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: AppDatabase.outboxFailureRecoveredLocationReview,
+        failureKind: 'remote_conflict',
+      );
+    }
+    if (error is _QueuedMemoBodyRetryUnverified) {
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: 'unverified_queued_memo_body_retry',
+        failureKind: 'remote_conflict',
+      );
+    }
     if (error is _InlineAttachmentBodySyncPaused) {
       return _OutboxFailureClassification.quarantine(
         failureCode: type == 'upload_attachment'

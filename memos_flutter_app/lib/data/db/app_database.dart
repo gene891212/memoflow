@@ -52,6 +52,17 @@ class AppDatabase {
   static const int outboxStateError = 3;
   static const int outboxStateDone = 4;
   static const int outboxStateQuarantined = 5;
+  static const String outboxFailureSupersededMemoBody =
+      OutboxDbPersistence.supersededMemoBody;
+  static const String outboxFailureRecoveredLocationReview =
+      OutboxDbPersistence.heldRecoveredLocation;
+  static const String outboxRecoveredLocationSourceKey =
+      OutboxDbPersistence.recoveredLocationSourceKey;
+  static const String outboxLocationBeforeEditKey =
+      OutboxDbPersistence.locationBeforeEditKey;
+
+  static bool isOutboxNonRetryableReview(Object? code) =>
+      OutboxDbPersistence.isNonRetryableReviewCode(code);
   static const String memoDeleteTombstoneStatePendingRemoteDelete =
       'pending_remote_delete';
   static const String memoDeleteTombstoneStateLocalOnly = 'local_only';
@@ -628,6 +639,17 @@ class AppDatabase {
       case 'markOutboxDone':
         await _runLocalWrite(() => markOutboxDone(_requiredInt(payload, 'id')));
         return null;
+      case 'acknowledgeOutboxMemoBody':
+        await _runLocalWrite(
+          () => acknowledgeOutboxMemoBody(
+            _requiredInt(payload, 'id'),
+            _requiredString(payload, 'memoUid'),
+            acknowledgedContent: payload['acknowledgedContent'] as String,
+            confirmedPinned: payload['confirmedPinned'] as bool?,
+            wrotePin: _readBoolPayload(payload, 'wrotePin'),
+          ),
+        );
+        return null;
       case 'completeOutboxTask':
         await _runLocalWrite(
           () => completeOutboxTask(
@@ -745,6 +767,21 @@ class AppDatabase {
           () => deleteMemoByUid(_requiredString(payload, 'uid')),
         );
         return null;
+      case 'pruneMissingRemoteMemos':
+        return _runLocalWrite(
+          () => pruneMissingRemoteMemos(
+            state: _requiredString(payload, 'state'),
+            missingUids: _readStringListPayload(payload, 'missingUids'),
+            confirmedMissingHistoryUids: _readStringListPayload(
+              payload,
+              'confirmedMissingHistoryUids',
+            ),
+            allowPrivateVisibilityPrune: _readBoolPayload(
+              payload,
+              'allowPrivateVisibilityPrune',
+            ),
+          ),
+        );
       case 'upsertMemoClipCard':
         await _runLocalWrite(
           () => upsertMemoClipCard(
@@ -2116,6 +2153,36 @@ class AppDatabase {
     await _writeDao.markOutboxDone(id);
   }
 
+  Future<void> acknowledgeOutboxMemoBody(
+    int id,
+    String memoUid, {
+    required String acknowledgedContent,
+    required bool? confirmedPinned,
+    required bool wrotePin,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      await _dispatchWriteCommand<void>(
+        operation: 'acknowledgeOutboxMemoBody',
+        payload: <String, dynamic>{
+          'id': id,
+          'memoUid': memoUid,
+          'acknowledgedContent': acknowledgedContent,
+          'confirmedPinned': confirmedPinned,
+          'wrotePin': wrotePin,
+        },
+        decode: (_) {},
+      );
+      return;
+    }
+    await _writeDao.acknowledgeOutboxMemoBody(
+      id,
+      memoUid,
+      acknowledgedContent: acknowledgedContent,
+      confirmedPinned: confirmedPinned,
+      wrotePin: wrotePin,
+    );
+  }
+
   Future<void> completeOutboxTask(int id, {String? memoUpdateUid}) async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
@@ -2283,9 +2350,15 @@ class AppDatabase {
   Future<bool> hasPendingOutboxTaskForMemo(
     String memoUid, {
     Set<String>? types,
+    bool includeReviewOnly = true,
   }) async {
     final db = await this.db;
-    return OutboxDbPersistence.hasPendingTaskForMemo(db, memoUid, types: types);
+    return OutboxDbPersistence.hasPendingTaskForMemo(
+      db,
+      memoUid,
+      types: types,
+      includeReviewOnly: includeReviewOnly,
+    );
   }
 
   Future<void> deleteOutboxForMemo(String memoUid) async {
@@ -2881,9 +2954,41 @@ class AppDatabase {
     return MemoQueryDbPersistence.listMemoUidSyncStates(db, state: state);
   }
 
-  Future<Set<String>> listPendingOutboxMemoUids() async {
+  Future<Set<String>> listPendingOutboxMemoUids({
+    bool includeReviewOnly = true,
+  }) async {
     final db = await this.db;
-    return OutboxDbPersistence.listPendingMemoUids(db);
+    return OutboxDbPersistence.listPendingMemoUids(
+      db,
+      includeReviewOnly: includeReviewOnly,
+    );
+  }
+
+  Future<int> pruneMissingRemoteMemos({
+    required String state,
+    required List<String> missingUids,
+    required List<String> confirmedMissingHistoryUids,
+    required bool allowPrivateVisibilityPrune,
+  }) async {
+    if (missingUids.isEmpty) return 0;
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<int>(
+        operation: 'pruneMissingRemoteMemos',
+        payload: <String, dynamic>{
+          'state': state,
+          'missingUids': missingUids,
+          'confirmedMissingHistoryUids': confirmedMissingHistoryUids,
+          'allowPrivateVisibilityPrune': allowPrivateVisibilityPrune,
+        },
+        decode: _decodeIntResult,
+      );
+    }
+    return _writeDao.pruneMissingRemoteMemos(
+      state: state,
+      missingUids: missingUids,
+      confirmedMissingHistoryUids: confirmedMissingHistoryUids,
+      allowPrivateVisibilityPrune: allowPrivateVisibilityPrune,
+    );
   }
 
   Future<Map<String, int>> listPendingMemoContentSyncStates() async {

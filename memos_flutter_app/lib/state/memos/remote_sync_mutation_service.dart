@@ -37,6 +37,22 @@ class RemoteSyncMutationService {
     return db.markOutboxDone(outboxId);
   }
 
+  Future<void> acknowledgeOutboxMemoBody(
+    int outboxId,
+    String memoUid, {
+    required String acknowledgedContent,
+    required bool? confirmedPinned,
+    required bool wrotePin,
+  }) {
+    return db.acknowledgeOutboxMemoBody(
+      outboxId,
+      memoUid,
+      acknowledgedContent: acknowledgedContent,
+      confirmedPinned: confirmedPinned,
+      wrotePin: wrotePin,
+    );
+  }
+
   Future<void> completeOutboxTask(int outboxId, {String? memoUpdateUid}) {
     return db.completeOutboxTask(outboxId, memoUpdateUid: memoUpdateUid);
   }
@@ -166,6 +182,18 @@ class RemoteSyncMutationService {
   Future<void> deleteMemoByUid(String memoUid) {
     return db.deleteMemoByUid(memoUid);
   }
+
+  Future<int> pruneMissingRemoteMemos({
+    required String state,
+    required List<String> missingUids,
+    required List<String> confirmedMissingHistoryUids,
+    required bool allowPrivateVisibilityPrune,
+  }) => db.pruneMissingRemoteMemos(
+    state: state,
+    missingUids: missingUids,
+    confirmedMissingHistoryUids: confirmedMissingHistoryUids,
+    allowPrivateVisibilityPrune: allowPrivateVisibilityPrune,
+  );
 
   Future<void> updateMemoAttachmentsJson(
     String memoUid, {

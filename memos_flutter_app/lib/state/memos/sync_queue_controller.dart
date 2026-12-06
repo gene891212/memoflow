@@ -96,6 +96,12 @@ class SyncQueueController {
   Future<bool> retryQuarantinedMemoItem(SyncQueueItem item) async {
     final memoUid = item.memoUid?.trim();
     if (memoUid == null || memoUid.isEmpty) return false;
+    // Card metadata can predate the ACK that retired this row.
+    final rows = await _ref.read(databaseProvider).listOutboxByMemoUid(memoUid);
+    final current = rows.where((row) => row['id'] == item.id).firstOrNull;
+    if (AppDatabase.isOutboxNonRetryableReview(current?['failure_code'])) {
+      return true;
+    }
     if (_shouldRetryOriginalPayload(item)) {
       // Retry just the selected task. A pin retry must not resend a held edit.
       await _ref
@@ -114,7 +120,9 @@ class SyncQueueController {
   }
 
   bool _shouldRetryOriginalPayload(SyncQueueItem item) {
-    if (item.failureCode == 'remote_memo_visibility_conflict' ||
+    if (AppDatabase.isOutboxNonRetryableReview(item.failureCode) ||
+        item.failureCode == 'unverified_queued_memo_body_retry' ||
+        item.failureCode == 'remote_memo_visibility_conflict' ||
         item.failureCode == 'inline_attachment_body_sync_paused' ||
         item.failureCode == 'inline_attachment_dependency_pending' ||
         item.failureCode == 'ambiguous_queued_pin_intent') {
@@ -136,7 +144,11 @@ class SyncQueueController {
       return false;
     }
     final memo = LocalMemo.fromDb(row);
-    final existingItems = await db.listOutboxByMemoUid(normalizedMemoUid);
+    final existingItems = (await db.listOutboxByMemoUid(normalizedMemoUid))
+        .where(
+          (row) => !AppDatabase.isOutboxNonRetryableReview(row['failure_code']),
+        )
+        .toList();
     final attentionIds = existingItems
         .where((row) => _isAttentionState(_stateFromOutboxRow(row)))
         .map((row) => row['id'])

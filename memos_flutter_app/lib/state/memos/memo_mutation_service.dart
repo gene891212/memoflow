@@ -835,6 +835,9 @@ class MemoMutationService {
             'pinned_changed': existing.pinned != pinned,
             'content_changed': existing.content != content,
             if (locationChanged) 'location': location?.toJson(),
+            if (locationChanged)
+              AppDatabase.outboxLocationBeforeEditKey: existing.location
+                  ?.toJson(),
             if (includeRelations) 'relations': relations,
             if (shouldSyncAttachments) 'sync_attachments': true,
             if (hasPendingAttachments) 'has_pending_attachments': true,

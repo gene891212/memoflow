@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../models/memo_location.dart';
+
 final class OutboxDbPersistence {
   const OutboxDbPersistence._();
 
@@ -11,6 +13,67 @@ final class OutboxDbPersistence {
   static const int stateError = 3;
   static const int stateDone = 4;
   static const int stateQuarantined = 5;
+  static const String supersededMemoBody = 'superseded_memo_body';
+  static const String supersededMemoMetadata =
+      'superseded_memo_metadata_review';
+  static const String heldRecoveredLocation = 'recovered_memo_location_review';
+  static const String recoveredLocationSourceKey = 'superseded_location_source';
+  static const String locationBeforeEditKey = 'location_before_edit';
+  static const String _reviewOnlyKind = 'superseded_review_only';
+
+  static bool isReviewHistoryCode(Object? code) =>
+      code == supersededMemoBody || code == supersededMemoMetadata;
+
+  static bool isNonRetryableReviewCode(Object? code) =>
+      isReviewHistoryCode(code) || code == heldRecoveredLocation;
+
+  static bool _hasOtherFieldIntent(
+    Map<String, dynamic> payload, {
+    bool? pinned,
+    bool pinSuperseded = false,
+  }) {
+    // Only known snapshots, intent flags and the ordinary edit timestamp are
+    // excluded. Do not silently retire unfamiliar or unsupported fields.
+    const bodyKeys = {
+      'uid',
+      'content',
+      'content_changed',
+      'visibility',
+      'visibility_changed',
+      'pinned',
+      'pinned_changed',
+      'update_time',
+      'updateTime',
+      'location',
+      locationBeforeEditKey,
+    };
+    return payload.keys.any((key) => !bodyKeys.contains(key)) ||
+        (payload.containsKey('visibility_changed') &&
+            payload['visibility_changed'] != false) ||
+        (!pinSuperseded &&
+            (payload.containsKey('pinned') ||
+                payload['pinned_changed'] == true) &&
+            payload['pinned_changed'] != false &&
+            (pinned == null || payload['pinned'] != pinned));
+  }
+
+  static bool _hasUnresolvedSupersededMetadata(
+    Map<String, Object?> row,
+    Map<String, dynamic> payload,
+  ) {
+    if (row['failure_code'] == supersededMemoMetadata) return true;
+    // Earlier candidates did not distinguish mixed rows from body-only history.
+    return row['failure_code'] == supersededMemoBody &&
+        row['failure_kind'] != _reviewOnlyKind &&
+        (payload.containsKey('location') || _hasOtherFieldIntent(payload));
+  }
+
+  static bool _isReviewOnly(
+    Map<String, Object?> row,
+    Map<String, dynamic> payload,
+  ) =>
+      row['failure_code'] == supersededMemoBody &&
+      !_hasUnresolvedSupersededMetadata(row, payload);
 
   static const List<int> activeStates = <int>[
     statePending,
@@ -264,12 +327,13 @@ CREATE TABLE IF NOT EXISTS outbox (
     DatabaseExecutor executor,
     String memoUid, {
     Set<String>? types,
+    bool includeReviewOnly = true,
   }) async {
     final trimmed = memoUid.trim();
     if (trimmed.isEmpty) return false;
     final rows = await executor.query(
       'outbox',
-      columns: const ['type', 'payload'],
+      columns: const ['type', 'payload', 'failure_code', 'failure_kind'],
       where: 'state IN (?, ?, ?, ?, ?)',
       whereArgs: activeStates,
     );
@@ -280,7 +344,10 @@ CREATE TABLE IF NOT EXISTS outbox (
       if (type is! String || payloadRaw is! String) continue;
       if (types != null && !types.contains(type)) continue;
       final payload = decodePayload(payloadRaw);
-      if (payload == null) continue;
+      if (payload == null ||
+          (!includeReviewOnly && _isReviewOnly(row, payload))) {
+        continue;
+      }
       final targetUid = extractMemoUid(type, payload);
       if (targetUid is String && targetUid.trim() == trimmed) {
         return true;
@@ -290,21 +357,25 @@ CREATE TABLE IF NOT EXISTS outbox (
     return false;
   }
 
-  /// Memo sync states implied by unfinished body updates, not metadata or
-  /// attachment tasks. Retry deadlines affect sending, not draft ownership.
+  /// Draft ownership from unfinished body writes or protected recovery fields.
+  /// A review-only body snapshot never owns the local memo.
   static Future<Map<String, int>> listPendingMemoContentSyncStates(
     DatabaseExecutor executor,
   ) async {
     final rows = await executor.query(
       'outbox',
-      columns: const ['payload', 'state'],
+      columns: const ['payload', 'state', 'failure_code', 'failure_kind'],
       where: "type = 'update_memo' AND state IN (?, ?, ?, ?, ?)",
       whereArgs: activeStates,
     );
     final states = <String, int>{};
     for (final row in rows) {
       final payload = decodePayload(row['payload'] as String);
-      if (payload == null || payload['content'] is! String) continue;
+      if (payload == null || _isReviewOnly(row, payload)) continue;
+      if (payload['content'] is! String &&
+          !payload.containsKey(recoveredLocationSourceKey)) {
+        continue;
+      }
       final uid = payload['uid'];
       if (uid is! String || uid.trim().isEmpty) continue;
       final state = row['state'];
@@ -318,11 +389,12 @@ CREATE TABLE IF NOT EXISTS outbox (
   }
 
   static Future<Set<String>> listPendingMemoUids(
-    DatabaseExecutor executor,
-  ) async {
+    DatabaseExecutor executor, {
+    bool includeReviewOnly = true,
+  }) async {
     final rows = await executor.query(
       'outbox',
-      columns: const ['type', 'payload'],
+      columns: const ['type', 'payload', 'failure_code', 'failure_kind'],
       where: 'state IN (?, ?, ?, ?, ?)',
       whereArgs: activeStates,
     );
@@ -333,7 +405,10 @@ CREATE TABLE IF NOT EXISTS outbox (
       final payloadRaw = row['payload'];
       if (type is! String || payloadRaw is! String) continue;
       final payload = decodePayload(payloadRaw);
-      if (payload == null) continue;
+      if (payload == null ||
+          (!includeReviewOnly && _isReviewOnly(row, payload))) {
+        continue;
+      }
       final uid = extractMemoUid(type, payload);
       if (uid is String && uid.trim().isNotEmpty) {
         uids.add(uid.trim());
@@ -468,6 +543,122 @@ WHERE id = ?
     await executor.delete('outbox', where: 'id = ?', whereArgs: [id]);
   }
 
+  /// Called in a write transaction after the newer body's PATCH. Validate
+  /// the running task, then retire old bodies and queue any safe recovery
+  /// work atomically without changing the retained payloads.
+  static Future<bool> supersedeOlderMemoBodies(
+    DatabaseExecutor executor, {
+    required int acknowledgedId,
+    required String memoUid,
+    required String acknowledgedContent,
+    required bool? confirmedPinned,
+    required bool wrotePin,
+  }) async {
+    final rows = await executor.query(
+      'outbox',
+      columns: const ['id', 'payload', 'state', 'failure_code'],
+      where: "type = 'update_memo' AND state IN (?, ?, ?, ?, ?)",
+      whereArgs: activeStates,
+      orderBy: 'id DESC',
+    );
+    final forMemo =
+        <
+          ({int id, Map<String, dynamic> payload, Object? state, Object? code})
+        >[];
+    for (final row in rows) {
+      final payload = decodePayload(row['payload'] as String);
+      if (payload != null &&
+          extractMemoUid('update_memo', payload)?.trim() == memoUid) {
+        forMemo.add((
+          id: row['id'] as int,
+          payload: payload,
+          state: row['state'],
+          code: row['failure_code'],
+        ));
+      }
+    }
+    final ack = forMemo.where((row) => row.id == acknowledgedId).firstOrNull;
+    if (ack == null ||
+        ack.state != stateRunning ||
+        ack.payload['content'] != acknowledgedContent ||
+        ack.payload['content_changed'] == false) {
+      return false;
+    }
+
+    var locationOrder = 0;
+    for (final row in forMemo) {
+      if (isReviewHistoryCode(row.code) ||
+          !row.payload.containsKey('location') ||
+          !_hasValidLocation(row.payload['location'])) {
+        continue;
+      }
+      final source = row.payload[recoveredLocationSourceKey];
+      final order = source is int ? source : row.id;
+      if (order > locationOrder) locationOrder = order;
+    }
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    var superseded = false;
+    for (final row in forMemo) {
+      final payload = row.payload;
+      if (row.id >= acknowledgedId ||
+          isReviewHistoryCode(row.code) ||
+          payload['content'] is! String ||
+          payload['content_changed'] == false) {
+        continue;
+      }
+      var needsReview = _hasOtherFieldIntent(
+        payload,
+        pinned: confirmedPinned,
+        pinSuperseded: wrotePin,
+      );
+      if (payload.containsKey('location') && row.id >= locationOrder) {
+        final visibility = payload['visibility'];
+        if (const {'PRIVATE', 'PROTECTED', 'PUBLIC'}.contains(visibility) &&
+            payload['visibility_changed'] != true &&
+            payload.containsKey(locationBeforeEditKey) &&
+            _hasValidLocation(payload['location']) &&
+            _hasValidLocation(payload[locationBeforeEditKey])) {
+          await insertItem(
+            executor,
+            type: 'update_memo',
+            createdTimeMs: nowMs,
+            payload: {
+              'uid': memoUid,
+              recoveredLocationSourceKey: row.id,
+              'visibility': visibility,
+              'location': payload['location'],
+              locationBeforeEditKey: payload[locationBeforeEditKey],
+            },
+          );
+        } else {
+          needsReview = true;
+        }
+      }
+      await markQuarantined(
+        executor,
+        row.id,
+        error: needsReview
+            ? 'A newer body has synced. Earlier fields still need manual review; the old body will not be retried.'
+            : 'A newer edit to this memo has already synced. This edit is retained for manual review.',
+        failureCode: needsReview ? supersededMemoMetadata : supersededMemoBody,
+        failureKind: needsReview ? 'remote_conflict' : _reviewOnlyKind,
+        quarantinedAtMs: nowMs,
+        incrementAttempts: false,
+      );
+      superseded = true;
+    }
+    return superseded;
+  }
+
+  static bool _hasValidLocation(Object? raw) {
+    try {
+      MemoLocation.decodeQueuedField(raw);
+      return true;
+    } on FormatException {
+      return false;
+    }
+  }
+
   static Future<void> markError(
     DatabaseExecutor executor,
     int id, {
@@ -486,7 +677,7 @@ WHERE id = ?
     required int retryAtMs,
   }) {
     return executor.rawUpdate(
-      'UPDATE outbox SET state = ?, attempts = attempts + 1, retry_at = ?, last_error = ?, failure_code = NULL, failure_kind = ?, quarantined_at = NULL WHERE id = ?',
+      'UPDATE outbox SET state = ?, attempts = attempts + 1, retry_at = ?, last_error = ?, failure_code = NULL, failure_kind = ?, quarantined_at = CASE WHEN type = \'update_memo\' THEN quarantined_at ELSE NULL END WHERE id = ?',
       [stateRetry, retryAtMs, error, 'retryable', id],
     );
   }
@@ -519,10 +710,29 @@ WHERE id = ?
     );
   }
 
-  static Future<void> retryItem(DatabaseExecutor executor, int id) {
+  // Preserve quarantine provenance for body retries; the sender only checks
+  // whether it exists, never the timestamp's ordering.
+  static Future<int> retryItem(DatabaseExecutor executor, int id) {
     return executor.rawUpdate(
-      'UPDATE outbox SET state = ?, retry_at = NULL, last_error = NULL, failure_code = NULL, failure_kind = NULL, quarantined_at = NULL WHERE id = ?',
-      [statePending, id],
+      '''
+UPDATE outbox
+SET state = ?, retry_at = NULL, last_error = NULL, failure_code = NULL,
+    failure_kind = NULL,
+    quarantined_at = CASE
+      WHEN type <> 'update_memo' THEN NULL
+      WHEN state IN (?, ?) THEN COALESCE(quarantined_at, created_time)
+      ELSE quarantined_at END
+WHERE id = ? AND COALESCE(failure_code, '') NOT IN (?, ?, ?)
+''',
+      [
+        statePending,
+        stateQuarantined,
+        stateError,
+        id,
+        supersededMemoBody,
+        supersededMemoMetadata,
+        heldRecoveredLocation,
+      ],
     );
   }
 
@@ -560,10 +770,11 @@ WHERE id = ?
     }
 
     if (ids.isEmpty) return 0;
+    var retried = 0;
     for (final id in ids) {
-      await retryItem(executor, id);
+      retried += await retryItem(executor, id);
     }
-    return ids.length;
+    return retried;
   }
 
   static Future<void> deleteById(DatabaseExecutor executor, int id) {
@@ -630,9 +841,10 @@ WHERE id = ?
     var changedCount = 0;
     final rows = await executor.query(
       'outbox',
-      columns: const ['id', 'type', 'payload'],
+      columns: const ['id', 'type', 'payload', 'failure_code'],
     );
     for (final row in rows) {
+      if (isReviewHistoryCode(row['failure_code'])) continue;
       final id = _readInt(row['id']);
       final type = row['type'];
       final payloadRaw = row['payload'];
