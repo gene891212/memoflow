@@ -16,6 +16,7 @@ enum MemosListMemoSourceKind {
   remoteSearch,
   quickSearch,
   shortcut,
+  unavailableView,
   aiSearch,
 }
 
@@ -166,9 +167,14 @@ MemosListScreenQueryState buildMemosListScreenQueryState({
   final dayRange = filterDay == null ? null : _dayRangeSeconds(filterDay);
   final normalizedFilters = advancedFilters.normalized();
   final selectedShortcut = _findShortcutById(shortcuts, selectedShortcutId);
+  final unavailableView =
+      selectedShortcut == null &&
+      Shortcut.isMemoViewSelectionKey(selectedShortcutId);
   final shortcutFilter = selectedShortcut?.filter ?? '';
   final useShortcutFilter =
-      selectedShortcut?.isMemoView == true || shortcutFilter.trim().isNotEmpty;
+      unavailableView ||
+      selectedShortcut?.isMemoView == true ||
+      shortcutFilter.trim().isNotEmpty;
   final useQuickSearch = !useShortcutFilter && selectedQuickSearchKind != null;
   final trimmedSearchQuery = MemoSearchMatcher.normalizeQuery(searchQuery);
   final useAiSearch =
@@ -181,7 +187,9 @@ MemosListScreenQueryState buildMemosListScreenQueryState({
       !useQuickSearch &&
       !useAiSearch &&
       trimmedSearchQuery.isNotEmpty;
-  final sourceKind = useShortcutFilter
+  final sourceKind = unavailableView
+      ? MemosListMemoSourceKind.unavailableView
+      : useShortcutFilter
       ? MemosListMemoSourceKind.shortcut
       : useQuickSearch
       ? MemosListMemoSourceKind.quickSearch
@@ -240,10 +248,12 @@ MemosListScreenQueryState buildMemosListScreenQueryState({
       '${dayRange?.startSec ?? ''}|${dayRange?.endSecExclusive ?? ''}|${useShortcutFilter ? 1 : 0}|'
       '${selectedQuickSearchKind?.name ?? ''}|${useQuickSearch ? 1 : 0}|'
       '${useAiSearch ? 1 : 0}|${useRemoteSearch ? 1 : 0}|'
-      '${sortOrder.name}|${normalizedFilters.signature}';
+      '${sortOrder.name}|${normalizedFilters.signature}'
+      '${unavailableView ? '|$selectedShortcutId' : ''}';
   final showSearchLanding =
       searching &&
       trimmedSearchQuery.isEmpty &&
+      !unavailableView &&
       selectedShortcut?.isMemoView != true &&
       !useQuickSearch &&
       normalizedFilters.isEmpty;

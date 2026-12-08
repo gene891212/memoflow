@@ -210,6 +210,144 @@ void main() {
     },
   );
 
+  for (final reloadFails in [false, true]) {
+    testWidgets(
+      'selected date View remains unavailable after ${reloadFails ? 'failed' : 'missing'} reload',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        try {
+          Account account(String key) => Account(
+            key: key,
+            baseUrl: Uri.parse('https://example.invalid/$key/'),
+            personalAccessToken: '',
+            user: const User(
+              name: 'users/demo',
+              username: 'demo',
+              displayName: '',
+              avatarUrl: '',
+              description: '',
+            ),
+            instanceProfile: const InstanceProfile(
+              version: '26.11.3',
+              mode: '',
+              instanceUrl: '',
+              owner: '',
+            ),
+          );
+          final session = _TestSessionController(account('a'));
+          const cel =
+              'created_ts >= timestamp("2026-11-01T00:00:00Z") && created_ts < timestamp("2026-11-02T00:00:00Z")';
+          const view = Shortcut(
+            name: 'users/demo/views/date',
+            id: '',
+            title: 'Selected date',
+            filter: cel,
+          );
+          final now = DateTime.utc(2026, 11, 1);
+          final api = _ViewCreationApi()
+            ..views.complete([view])
+            ..memos.complete([
+              Memo(
+                name: 'memos/server',
+                creator: 'users/demo',
+                content: 'Selected date result',
+                contentFingerprint: '',
+                visibility: 'PRIVATE',
+                pinned: false,
+                state: 'NORMAL',
+                createTime: now,
+                updateTime: now,
+                tags: const [],
+                attachments: const [],
+              ),
+            ]);
+          await tester.pumpWidget(
+            _buildHarness(
+              memosStream: Stream.value([
+                _buildMemo(uid: 'ordinary', content: 'Ordinary note'),
+              ]),
+              showDrawer: true,
+              enableTitleMenu: true,
+              shortcutSession: session,
+              useRealShortcutsProvider: true,
+              overrides: [memosApiProvider.overrideWithValue(api)],
+            ),
+          );
+          final body = find.byType(MemosListScreenBody);
+          Iterable<String> visible() => tester
+              .widget<MemosListScreenBody>(body)
+              .data
+              .visibleMemos
+              .map((memo) => memo.content);
+          Future<void> menu(String label) async {
+            await tester.tap(find.text('Memos').first);
+            await _pumpScreenFrames(tester);
+            await tester.tap(find.text(label));
+            await _pumpScreenFrames(tester);
+          }
+
+          await _pumpScreenFrames(tester);
+          expect(visible(), ['Ordinary note']);
+          await menu(view.title);
+          expect(api.filters, [cel]);
+          expect(visible(), ['Selected date result']);
+
+          final container = ProviderScope.containerOf(tester.element(body));
+          final provider = shortcutsProvider(
+            container.read(shortcutSourceProvider),
+          );
+          api.views = Completer<List<Shortcut>>();
+          container.invalidate(provider);
+          await _pumpScreenFrames(tester);
+          final visibleWhileReloading = visible().toList();
+          if (reloadFails) {
+            api.views.completeError(StateError('fixture views unavailable'));
+          } else {
+            api.views.complete(const []);
+          }
+          await _pumpScreenFrames(tester);
+          expect(container.read(provider).isLoading, isFalse);
+          expect(
+            visible(),
+            isEmpty,
+            reason:
+                'selected date View must not show stale or ordinary notes after reload',
+          );
+          expect(visibleWhileReloading, isEmpty);
+          expect(
+            find.text(t.strings.legacy.msg_failed_load_try),
+            findsOneWidget,
+          );
+          expect(api.filters, [cel]);
+
+          if (reloadFails) {
+            session.setFixtureAccount(account('b'));
+            api.views = Completer<List<Shortcut>>()..complete(const []);
+            await _pumpScreenFrames(tester);
+            expect(visible(), ['Ordinary note']);
+            expect(
+              find.text(t.strings.legacy.msg_failed_load_try),
+              findsNothing,
+            );
+            session.setFixtureAccount(account('a'));
+            await _pumpScreenFrames(tester);
+            expect(visible(), ['Ordinary note']);
+          } else {
+            await menu(t.strings.legacy.msg_all_memos_2);
+            expect(visible(), ['Ordinary note']);
+            expect(
+              find.text(t.strings.legacy.msg_failed_load_try),
+              findsNothing,
+            );
+          }
+        } finally {
+          await tester.pumpWidget(const SizedBox());
+          debugDefaultTargetPlatformOverride = null;
+        }
+      },
+    );
+  }
+
   testWidgets('pending refresh stops when timeline is unmounted', (
     tester,
   ) async {
@@ -4382,7 +4520,7 @@ class _TestEmbeddedNavigationHost implements HomeEmbeddedNavigationHost {
 }
 
 class _ViewCreationApi implements MemosApi {
-  final views = Completer<List<Shortcut>>();
+  var views = Completer<List<Shortcut>>();
   final memos = Completer<List<Memo>>();
   final filters = <String?>[];
   var created = 0;
@@ -4448,6 +4586,12 @@ class _TestSessionController extends AppSessionController {
           ),
         ),
       );
+
+  void setFixtureAccount(Account account) {
+    state = AsyncValue.data(
+      AppSessionState(accounts: [account], currentKey: account.key),
+    );
+  }
 
   @override
   Future<void> addAccountWithPat({

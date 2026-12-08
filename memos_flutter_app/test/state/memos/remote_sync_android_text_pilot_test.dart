@@ -45,13 +45,104 @@ void main() {
   tearDownAll(() async => support.dispose());
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
-  for (final useWriter in [true, false]) {
+  for (final tag in ['26.10.0', '26.11.3']) {
     test(
-      '26.10.0 normal editor commits one private create (proxy: $useWriter)',
+      '$tag paginated pull keeps ordinary SQLite timeline top-level',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        final f = await _Fixture.start(version: parseMemoApiVersion(tag)!);
+        f.paginate = true;
+        if (tag == '26.11.3') {
+          f.addRemote('same-author-comment', 'this is a reply');
+          f.remote['same-author-comment']!['parent'] = 'memos/note';
+        }
+        f.addRemote('other-author', 'shared by another user');
+        f.remote['other-author']!['creator'] = 'users/other';
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        final rows = await f.db.listMemos(state: 'NORMAL', limit: null);
+        expect(
+          rows.map((row) => row['uid']),
+          unorderedEquals(['note', 'control']),
+        );
+        final pages = f.listQueries.where(
+          (query) => query['state'] == 'NORMAL',
+        );
+        expect(pages.map((q) => q['pageToken']), [null, 'second', 'last']);
+        for (final q in pages) {
+          expect(q['pageSize'], '300');
+          expect(q['filter'], tag == '26.11.3' ? 'parent == null' : null);
+          expect(q.keys, isNot(contains('page_token')));
+          expect(q.keys, isNot(contains('parent')));
+        }
+      },
+    );
+  }
+
+  test(
+    '26.11.3 retains a queued edit and absent cache after restart',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final f = await _Fixture.start(
+        version: parseMemoApiVersion('26.11.3')!,
+        useWorkspaceProviders: true,
+      );
+      f.addRemote('absent', 'cached');
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      await expectLater(f.edit('note', 'blocked local edit'), throwsStateError);
+      expect((await f.db.getMemoByUid('note'))!['content'], 'seed body');
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+      await f.seedOldEdit(
+        'recoverable draft',
+        locationChanged: true,
+        location: second,
+      );
+      final original = (await f.db.listOutboxByMemoUid('note')).single;
+      await f.restart();
+      f.remote.remove('absent');
+      f.remote['control']!['content'] = 'fresh after restart';
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      final kept = (await f.db.listOutboxByMemoUid('note')).single;
+      expect(kept['failure_code'], 'calendar_text_only_write_paused');
+      expect(kept['payload'], original['payload']);
+      final id = kept['id'] as int;
+      final queue = f.container.read(syncQueueControllerProvider);
+      expect(await queue.readCalendarDraftPayload(id), original['payload']);
+      final mutations = f.container.read(memoMutationServiceProvider);
+      await expectLater(
+        mutations.retryOutboxItem(outboxId: id),
+        throwsStateError,
+      );
+      await expectLater(
+        mutations.deleteSyncQueueItem(outboxId: id, memoUid: 'note'),
+        throwsStateError,
+      );
+      expect((await f.db.listOutboxByMemoUid('note')).single, kept);
+      expect(
+        (await f.db.getMemoByUid('note'))!['content'],
+        'recoverable draft',
+      );
+      expect((await f.db.getMemoByUid('absent'))!['content'], 'cached');
+      expect(
+        (await f.db.getMemoByUid('control'))!['content'],
+        'fresh after restart',
+      );
+      expect(f.writes, isEmpty);
+      expect(f.absenceReads, isEmpty);
+      expect(f.routes.where((r) => r.startsWith('DELETE ')), isEmpty);
+    },
+  );
+
+  for (final (version, useWriter) in [
+    (MemoApiVersion.v2610, true),
+    (MemoApiVersion.v2610, false),
+    (parseMemoApiVersion('26.11.3')!, true),
+  ]) {
+    test(
+      '${version.versionString} normal editor commits one private create (proxy: $useWriter)',
       () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
         final f = await _Fixture.start(
-          version: MemoApiVersion.v2610,
+          version: version,
           useWorkspaceProviders: useWriter,
         );
         const uid = 'editor-private';
@@ -900,7 +991,10 @@ class _Fixture {
   final writes = <({String mask, Map<String, dynamic> body})>[];
   final absenceReads = <String>[];
   final routes = <String>[];
-  bool get calendar => version == MemoApiVersion.v2610;
+  bool get calendar =>
+      version.versionString == '26.10.0' || version.versionString == '26.11.3';
+  bool paginate = false;
+  final listQueries = <Map<String, String>>[];
   String get userName => calendar ? 'users/demo' : 'users/1';
   String get prefix => calendar ? '/api' : '/api/v1';
   late AppDatabase db;
@@ -934,7 +1028,7 @@ class _Fixture {
               personalAccessToken: 'fixture-only',
               user: const User.empty(),
               instanceProfile: InstanceProfile(
-                version: f.calendar ? '26.10.0' : '0.31.0',
+                version: f.version.versionString,
                 mode: '',
                 instanceUrl: '',
                 owner: '',
@@ -1193,13 +1287,32 @@ class _Fixture {
           body = ack;
         }
       } else {
+        listQueries.add(query);
         final archived =
             query['state'] == 'ARCHIVED' ||
             (query['filter']?.contains('ARCHIVED') ?? false);
+        final memos = remote.values
+            .where((memo) => (memo['state'] == 'ARCHIVED') == archived)
+            .where(
+              (memo) =>
+                  query['filter'] != 'parent == null' || memo['parent'] == null,
+            )
+            .toList();
+        final token = query['pageToken'];
         body = {
-          'memos': remote.values
-              .where((memo) => (memo['state'] == 'ARCHIVED') == archived)
-              .toList(),
+          'memos': !paginate || archived
+              ? memos
+              : switch (token) {
+                  null => memos.take(1).toList(),
+                  'second' => memos.skip(1).toList(),
+                  _ => [],
+                },
+          if (paginate && !archived)
+            'nextPageToken': switch (token) {
+              null => 'second',
+              'second' => 'last',
+              _ => '',
+            },
         };
       }
     } else if (path == '$prefix/auth/me') {

@@ -239,7 +239,11 @@ class MemosListController {
           final remote = await api.getMemo(memoUid: uid);
           await _ref
               .read(memoMutationServiceProvider)
-              .cacheRemoteMemoForOpen(remoteMemo: remote, fallbackUid: uid);
+              .cacheRemoteMemoForOpen(
+                remoteMemo: remote,
+                fallbackUid: uid,
+                remoteVersion: api.effectiveServerVersion,
+              );
           final remoteUid = remote.uid.isNotEmpty ? remote.uid : uid;
           final refreshed = await db.getMemoByUid(remoteUid);
           if (refreshed != null) {

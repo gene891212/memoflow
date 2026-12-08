@@ -65,7 +65,7 @@ class MemosListMemoActionDelegate {
 
   bool _rejectMemoWrite() {
     if (_memoWritesBlocked?.call() != true) return false;
-    _showTopToast('Existing notes are read-only on 26.10.0.');
+    _showTopToast('Existing notes are read-only on this server.');
     return true;
   }
 

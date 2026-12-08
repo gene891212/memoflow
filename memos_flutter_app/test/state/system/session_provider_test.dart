@@ -32,11 +32,15 @@ class _FakeAccountsRepository extends AccountsRepository {
   int failingWrites;
   bool failBeforeUpdate = false;
   int writeAttempts = 0;
+  Future<StorageReadResult<AccountsState>> Function()? nextRoutingRead;
 
   AccountsState get persisted => _persisted;
 
   @override
   Future<StorageReadResult<AccountsState>> readWithStatus() async {
+    final next = nextRoutingRead;
+    nextRoutingRead = null;
+    if (next != null) return next();
     return StorageReadResult.success(_persisted);
   }
 
@@ -65,6 +69,50 @@ class _FakeAccountsRepository extends AccountsRepository {
     }
     _persisted = state;
   }
+}
+
+// Negative checks observe the transport boundary without transmitting a DELETE.
+class _NoDeleteHttpOverrides extends HttpOverrides {
+  _NoDeleteHttpOverrides(this.onDelete);
+
+  final void Function() onDelete;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      _NoDeleteHttpClient(super.createHttpClient(context), onDelete);
+}
+
+class _NoDeleteHttpClient implements HttpClient {
+  _NoDeleteHttpClient(this.client, this.onDelete);
+
+  final HttpClient client;
+  final void Function() onDelete;
+
+  @override
+  Future<HttpClientRequest> openUrl(String method, Uri url) async {
+    if (method == 'DELETE') {
+      onDelete();
+      throw StateError('Fixture prohibits DELETE on this transport');
+    }
+    if (url.host != '127.0.0.1') throw StateError('Loopback only');
+    return client.openUrl(method, url);
+  }
+
+  @override
+  set idleTimeout(Duration timeout) => client.idleTimeout = timeout;
+
+  @override
+  Duration? get connectionTimeout => client.connectionTimeout;
+
+  @override
+  set connectionTimeout(Duration? timeout) =>
+      client.connectionTimeout = timeout;
+
+  @override
+  void close({bool force = false}) => client.close(force: force);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Future<void> _settleProviderLoads() async {
@@ -121,7 +169,7 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  for (final scenario in [
+  const scenarios = [
     'restores and handles PAT revocation',
     'rejects an expired sign-in bearer',
     'rejects a missing bearer expiry',
@@ -131,12 +179,19 @@ void main() {
     'rejects non-Android login',
     'stops after sign-in when workspace changes',
     'cancels after PAT issue and only cleans up its own PAT',
+    'blocks PAT cleanup after a fresh rejection of this deployment',
+    'cleans up its PAT despite a rejection of another deployment',
+    'cleans up its PAT when account persistence fails',
     'cancels after current user before memo verification',
     'rejects manual version selection',
     'does not commit a cancelled attempt after the presentation wait',
     'finishes the already-started account commit exactly once',
+  ];
+  for (final (version, scenario) in [
+    for (final scenario in scenarios) ('26.10.0', scenario),
+    for (final scenario in scenarios) ('26.11.3', scenario),
   ]) {
-    test('26.10.0 $scenario', () async {
+    test('$version $scenario', () async {
       debugDefaultTargetPlatformOverride =
           scenario == 'rejects non-Android login'
           ? TargetPlatform.windows
@@ -154,6 +209,9 @@ void main() {
       var revoked = false;
       var active = true;
       Future<void> Function()? changeWorkspace;
+      Future<void> Function()? recordRejection;
+      var rejectingSameDeployment = false;
+      var issuedPat = false;
       server.listen((request) async {
         final route = '${request.method} ${request.uri.path}';
         routes.add(route);
@@ -166,7 +224,13 @@ void main() {
           case 'GET /subpath/api/instance/profile':
             expect(auth, isNull);
             expect(request.headers.value('cookie'), isNull);
-            data = {'version': '26.10.0'};
+            data = {
+              'version': rejectingSameDeployment ? '99.0.0' : version,
+              if (version == '26.11.3') 'aiFeatures': <String>[],
+            };
+          case 'GET /other/api/instance/profile':
+            expect(auth == null, isTrue);
+            data = {'version': '99.0.0', 'aiFeatures': <String>[]};
           case 'POST /subpath/api/auth/signin':
             expect(auth, isNull);
             expect(request.uri.query, isEmpty);
@@ -195,6 +259,8 @@ void main() {
               active = false;
             }
             expect(jsonDecode(body)['parent'], 'users/demo');
+            issuedPat = true;
+            await recordRejection?.call();
             data = {
               'token': 'fixture-persistent',
               'personalAccessToken': {
@@ -262,14 +328,51 @@ void main() {
 
       final session = await open();
       final controller = session.read(appSessionProvider.notifier);
+      final sameDeployment =
+          scenario ==
+          'blocks PAT cleanup after a fresh rejection of this deployment';
+      final otherDeployment =
+          scenario ==
+          'cleans up its PAT despite a rejection of another deployment';
+      final persistenceFails =
+          scenario == 'cleans up its PAT when account persistence fails';
+      if (sameDeployment || otherDeployment) {
+        final observer = (await open()).read(appSessionProvider.notifier);
+        recordRejection = () async {
+          rejectingSameDeployment = sameDeployment;
+          expect(
+            await observer.connectAccount(
+              baseUrl: sameDeployment ? url : url.resolve('/other/'),
+              serverVersionOverride: null,
+              beforePublish: (_, _) async => true,
+              passwordCredentials: (
+                username: 'demo',
+                password: 'synthetic-password',
+              ),
+            ),
+            isFalse,
+          );
+          expect(
+            repository
+                .persisted
+                .apiRoutingRejections
+                .values
+                .single
+                .compatibleVersion,
+            isEmpty,
+          );
+          if (otherDeployment) active = false;
+        };
+      }
       changeWorkspace = () => controller.switchWorkspace('local-fixture');
       final enteredPat = scenario == 'rejects an entered PAT';
       final attempt = controller.connectAccount(
         baseUrl: url,
         serverVersionOverride: scenario == 'rejects manual version selection'
-            ? '26.10.0'
+            ? version
             : null,
         beforePublish: (_, _) async {
+          if (persistenceFails) repository.failingWrites = 1;
           if (usesRealStorage) {
             presentationRequested.complete();
             await presentationFinished.future;
@@ -356,6 +459,28 @@ void main() {
         return;
       }
       final added = await attempt;
+      if (sameDeployment || otherDeployment || persistenceFails) {
+        expect(issuedPat, isTrue);
+        expect(added, isFalse);
+        expect(repository.persisted.accounts, isEmpty);
+        expect(
+          routes.where((r) => r == 'GET /subpath/api/auth/me'),
+          persistenceFails ? hasLength(1) : isEmpty,
+        );
+        if (sameDeployment) {
+          expect(
+            session.read(appSessionProvider).error.toString(),
+            contains('Server routing changed during validation'),
+          );
+        }
+        expect(
+          routes.where((r) => r.startsWith('DELETE')),
+          sameDeployment ? isEmpty : ['DELETE $patPath/$patId'],
+          reason:
+              'only a fresh rejection of this deployment suppresses the issued PAT cleanup',
+        );
+        return;
+      }
       if (scenario == 'restores and handles PAT revocation') {
         expect(
           added,
@@ -371,7 +496,7 @@ void main() {
         expect(reopened.read(calendarAndroidReadOnlyProvider), isTrue);
         expect(
           reopened.read(memosApiProvider).effectiveServerVersion,
-          '26.10.0',
+          version,
         );
         await restored.refreshCurrentUser(ignoreErrors: false);
         revoked = true;
@@ -419,6 +544,216 @@ void main() {
           ],
         ]);
       }
+    });
+  }
+
+  for (final scenario in [
+    'replacement',
+    'read failure',
+    'dispatch-time rejection',
+    'same version',
+    'other subpath',
+  ]) {
+    test('issued PAT cleanup with shared routing: $scenario', () async {
+      final replacement = scenario == 'replacement';
+      final readFailure = scenario == 'read failure';
+      final lateRejection = scenario == 'dispatch-time rejection';
+      final sameVersion = scenario == 'same version';
+      final otherSubpath = scenario == 'other subpath';
+      final blocks = replacement || readFailure || lateRejection;
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final previousOverrides = HttpOverrides.current;
+      var deleteAttempts = 0;
+      HttpOverrides.global = blocks
+          ? _NoDeleteHttpOverrides(() => deleteAttempts++)
+          : null;
+      addTearDown(() => HttpOverrides.global = previousOverrides);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final url = Uri.parse('http://127.0.0.1:${server.port}/subpath');
+      const version = '26.11.3';
+      var reportedVersion = version;
+      const user = {'name': 'users/demo', 'username': 'demo'};
+      const credentials = (username: 'demo', password: 'synthetic-password');
+      const patPath = '/subpath/api/users/demo/personalAccessTokens';
+      const patId = '13b4ef8d-204d-4aa9-a01a-2081d1d3a654';
+      const observerPatId = '13b4ef8d-204d-4aa9-a01a-2081d1d3a655';
+      final deletes = <String>[];
+      var issuanceCount = 0;
+      var memoReads = 0;
+      server.listen((request) async {
+        final route = '${request.method} ${request.uri.path}';
+        await request.drain<void>();
+        final response = request.response;
+        response.headers.contentType = ContentType.json;
+        Object body = {};
+        switch (route) {
+          case 'GET /subpath/api/instance/profile':
+            body = {'version': reportedVersion, 'aiFeatures': <String>[]};
+          case 'GET /other/api/instance/profile':
+            body = {'version': '0.31.0'};
+          case 'POST /subpath/api/auth/signin':
+            body = {
+              'user': user,
+              'accessToken': 'fixture-short-lived',
+              'accessTokenExpireTime': '2099-01-01T00:00:00Z',
+            };
+          case 'POST $patPath':
+            final id = ++issuanceCount == 1 ? patId : observerPatId;
+            body = {
+              'token': 'fixture-persistent-$issuanceCount',
+              'personalAccessToken': {
+                'name': 'users/demo/personalAccessTokens/$id',
+              },
+            };
+          case 'GET /subpath/api/auth/me':
+          case 'GET /subpath/api/v1/auth/me':
+          case 'GET /other/api/v1/auth/me':
+            body = {'user': user};
+          case 'GET /subpath/api/memos':
+          case 'GET /subpath/api/v1/memos':
+          case 'GET /other/api/v1/memos':
+            memoReads++;
+            body = {'memos': []};
+          case 'DELETE $patPath/$patId':
+            expect(
+              request.headers.value('authorization'),
+              'Bearer fixture-short-lived',
+            );
+            deletes.add(request.uri.path);
+          default:
+            response.statusCode = HttpStatus.gone;
+        }
+        response.write(jsonEncode(body));
+        await response.close();
+      });
+      final repository = _FakeAccountsRepository(
+        initialState: AccountsState(
+          accounts: const [],
+          currentKey: null,
+          apiRoutingRejections: {
+            if (replacement || sameVersion)
+              url.toString(): (revision: 'prior-review', compatibleVersion: ''),
+          },
+        ),
+      );
+      Future<ProviderContainer> open() async {
+        final container = ProviderContainer(
+          overrides: [
+            accountsRepositoryProvider.overrideWith((ref) => repository),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.read(appSessionProvider);
+        await _settleProviderLoads();
+        return container;
+      }
+
+      final session = await open();
+      final first = session.read(appSessionProvider.notifier);
+      final second = (await open()).read(appSessionProvider.notifier);
+      var active = true;
+      var observedSharedRead = false;
+      Future<void> reject() async {
+        reportedVersion = '99.0.0';
+        expect(
+          await second.connectAccount(
+            baseUrl: url,
+            serverVersionOverride: null,
+            beforePublish: (_, _) async => true,
+            passwordCredentials: credentials,
+          ),
+          isFalse,
+        );
+        expect(
+          repository
+              .persisted
+              .apiRoutingRejections[url.toString()]
+              ?.compatibleVersion,
+          isEmpty,
+        );
+      }
+
+      expect(
+        await first.connectAccount(
+          baseUrl: url,
+          serverVersionOverride: null,
+          passwordCredentials: credentials,
+          isLoginActive: () => active,
+          beforePublish: (_, _) async {
+            expect(issuanceCount, 1);
+            expect(memoReads, 1);
+            if (lateRejection) {
+              expect(repository.persisted.apiRoutingRejections, isEmpty);
+              repository.nextRoutingRead = () async {
+                observedSharedRead = true;
+                await reject();
+                return StorageReadResult.success(repository.persisted);
+              };
+              return false;
+            }
+            if (readFailure) {
+              await reject();
+              active = false;
+              repository.nextRoutingRead = () async {
+                observedSharedRead = true;
+                return StorageReadResult.failure(
+                  cause: StateError('fixture shared read unavailable'),
+                  stackTrace: StackTrace.current,
+                );
+              };
+              return true;
+            }
+            if (!otherSubpath) {
+              expect(repository.persisted.apiRoutingRejections, hasLength(1));
+            }
+            if (replacement) reportedVersion = '0.31.0';
+            expect(
+              await second.connectAccount(
+                baseUrl: otherSubpath ? url.resolve('/other') : url,
+                serverVersionOverride: null,
+                beforePublish: (_, _) async => true,
+                passwordCredentials: sameVersion ? credentials : null,
+                personalAccessToken: sameVersion ? null : 'fixture-observer',
+              ),
+              isTrue,
+            );
+            expect(repository.persisted.apiRoutingRejections, isEmpty);
+            expect(
+              repository.persisted.currentAccount?.instanceProfile.version,
+              sameVersion ? version : '0.31.0',
+            );
+            expect(
+              repository.persisted.currentAccount?.baseUrl.path,
+              otherSubpath ? '/other' : '/subpath',
+            );
+            expect(memoReads, 2);
+            return true;
+          },
+        ),
+        isFalse,
+      );
+      expect(observedSharedRead, readFailure || lateRejection);
+      if (readFailure || lateRejection) {
+        expect(repository.persisted.accounts, isEmpty);
+        expect(
+          repository.persisted.apiRoutingRejections[url.toString()]
+              ?.compatibleVersion,
+          isEmpty,
+        );
+      } else {
+        expect(repository.persisted.accounts, hasLength(1));
+        expect(
+          session.read(appSessionProvider).error.toString(),
+          contains('Server routing changed during validation'),
+        );
+      }
+      expect(deletes, blocks ? isEmpty : ['$patPath/$patId']);
+      expect(
+        deleteAttempts,
+        0,
+        reason: 'unconfirmed route must not reach the cleanup transport',
+      );
     });
   }
 

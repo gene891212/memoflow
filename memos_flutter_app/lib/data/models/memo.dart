@@ -21,6 +21,7 @@ class Memo {
     this.location,
     this.relations = const [],
     this.reactions = const [],
+    this.isTopLevel = true,
   });
 
   final String name;
@@ -38,6 +39,7 @@ class Memo {
   final List<Attachment> attachments;
   final List<MemoRelation> relations;
   final List<Reaction> reactions;
+  final bool isTopLevel;
 
   String get uid => name.startsWith('memos/') ? name.substring('memos/'.length) : name;
 
@@ -60,6 +62,9 @@ class Memo {
       attachments: _parseAttachmentList(json['attachments'] ?? json['resources']),
       relations: _parseRelations(json['relations']),
       reactions: _parseReactions(json['reactions']),
+      // The tagged gateway omits the optional parent for top-level memos.
+      // A present but malformed parent is not evidence of a top-level memo.
+      isTopLevel: !json.containsKey('parent'),
     );
   }
 

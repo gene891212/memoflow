@@ -54,6 +54,7 @@ void main() {
       final requests = <String>[];
       final url = await fixture('26.11.3', requests);
       final profile = await discoverMemoApiProfile(url);
+      expect(resolveDiscoveredMemoApiVersion(profile).versionString, '26.11.3');
       expect(
         () => resolveDiscoveredMemoApiVersion(
           profile,
@@ -87,7 +88,13 @@ void main() {
       'v26.10.0',
       '26.10.0-rc.2',
       '26.10.1',
-      '26.11.3',
+      '26.11.0',
+      '26.11.1',
+      '26.11.2',
+      '26.11.4',
+      '26.11',
+      'v26.11.3',
+      '26.11.3-rc.1',
     ]) {
       expect(parseMemoApiVersion(unsupported), isNull);
     }

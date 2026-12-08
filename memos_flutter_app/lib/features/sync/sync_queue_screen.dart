@@ -645,8 +645,8 @@ String _contentTooLongFailureText(BuildContext context, SyncQueueItem item) {
 String? _friendlyFailureText(BuildContext context, SyncQueueItem item) {
   if (item.failureCode == 'calendar_text_only_write_paused') {
     return context.tr(
-      zh: '此草稿已保留，未确认同步。26.10.0 仅同步新建的私密纯文字笔记。',
-      en: 'This draft is retained; sync was not confirmed. 26.10.0 only syncs new private text notes.',
+      zh: '此草稿已保留，未确认同步。此服务器仅同步新建的私密纯文字笔记。',
+      en: 'This draft is retained; sync was not confirmed. Only new private text notes sync to this server.',
     );
   }
   if (item.isAndroidLocationWritePaused) {

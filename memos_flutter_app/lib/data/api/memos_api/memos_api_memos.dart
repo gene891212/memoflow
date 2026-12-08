@@ -224,6 +224,20 @@ mixin _MemosApiMemos on _MemosApiBase {
     final effectiveFilter = _routeAdapter.usesLegacyRowStatusFilterInListMemos
         ? _mergeLegacyRowStatusFilter(filter: filter, state: state)
         : filter;
+    var wireFilter = effectiveFilter == null || effectiveFilter.isEmpty
+        ? null
+        : filterIsServerCel
+        ? effectiveFilter
+        : _memoFilterForServer(effectiveFilter);
+    // This release includes comments in ListMemos by default. Keep ordinary
+    // lists top-level without changing what a saved server View selects.
+    if (_usesCalendarRest &&
+        effectiveServerVersion == MemoApiVersion.v26113.versionString &&
+        !filterIsServerCel) {
+      wireFilter = wireFilter == null || wireFilter.trim().isEmpty
+          ? 'parent == null'
+          : '($wireFilter) && parent == null';
+    }
     final effectiveOrderBy = _compatibleMemoListOrderBy(orderBy);
     final timeout =
         receiveTimeout ?? (pageSize >= 500 ? _largeListReceiveTimeout : null);
@@ -244,10 +258,7 @@ mixin _MemosApiMemos on _MemosApiBase {
             state != null &&
             state.isNotEmpty)
           'state': state,
-        if (effectiveFilter != null && effectiveFilter.isNotEmpty)
-          'filter': filterIsServerCel
-              ? effectiveFilter
-              : _memoFilterForServer(effectiveFilter),
+        if (wireFilter != null) 'filter': wireFilter,
         if (effectiveOrderBy != null && effectiveOrderBy.isNotEmpty)
           'orderBy': effectiveOrderBy,
         if (!_usesCalendarRest &&
@@ -685,7 +696,9 @@ mixin _MemosApiMemos on _MemosApiBase {
             location != null ||
             normalizedAttachmentNames.isNotEmpty ||
             relations.isNotEmpty)) {
-      throw const FormatException('26.10.0 creates private text memos only.');
+      throw FormatException(
+        '$effectiveServerVersion creates private text memos only.',
+      );
     }
     final response = await _dio.post(
       _restPath('memos'),
@@ -717,7 +730,9 @@ mixin _MemosApiMemos on _MemosApiBase {
             body['name'] != 'memos/$memoId' ||
             body['visibility'] != 'PRIVATE' ||
             body['content'] != content)) {
-      throw const FormatException('Unconfirmed 26.10.0 private text create.');
+      throw FormatException(
+        'Unconfirmed $effectiveServerVersion private text create.',
+      );
     }
     final memo = _memoFromJson(body);
     if (!pinned || supportsPinned) {
@@ -836,8 +851,8 @@ mixin _MemosApiMemos on _MemosApiBase {
     if (_usesCalendarRest &&
         (locationRequested ||
             (visibility != null && visibility != 'PRIVATE'))) {
-      throw const FormatException(
-        '26.10.0 does not support changing location or audience.',
+      throw FormatException(
+        '$effectiveServerVersion does not support changing location or audience.',
       );
     }
     if (locationRequested && supportsLocation) {
@@ -1440,15 +1455,21 @@ mixin _MemosApiMemos on _MemosApiBase {
     int pageSize = 50,
     String? pageToken,
   }) async {
+    final usesTaggedRoute =
+        effectiveServerVersion == MemoApiVersion.v26113.versionString;
     try {
       final response = await _dio.get(
-        'api/v1/memos/$memoUid/relations',
+        usesTaggedRoute
+            ? _restPath('memos/$memoUid/relations')
+            : 'api/v1/memos/$memoUid/relations',
         queryParameters: <String, Object?>{
           if (pageSize > 0) 'pageSize': pageSize,
-          if (pageSize > 0) 'page_size': pageSize,
+          if (!usesTaggedRoute && pageSize > 0) 'page_size': pageSize,
           if (pageToken != null && pageToken.trim().isNotEmpty)
             'pageToken': pageToken,
-          if (pageToken != null && pageToken.trim().isNotEmpty)
+          if (!usesTaggedRoute &&
+              pageToken != null &&
+              pageToken.trim().isNotEmpty)
             'page_token': pageToken,
         },
       );

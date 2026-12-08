@@ -3084,8 +3084,8 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       showTopToast(
         context,
         context.tr(
-          zh: '26.10.0 的现有笔记为只读。',
-          en: 'Existing notes are read-only on 26.10.0.',
+          zh: '此服务器的现有笔记为只读。',
+          en: 'Existing notes are read-only on this server.',
         ),
       );
       return;
@@ -3588,10 +3588,17 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     final shortcuts = ref.watch(visibleShortcutsProvider);
     final created = _createdShortcut;
     final selection = _selectedShortcutId;
+    final selectedViewList = Shortcut.isMemoViewSelectionKey(selection)
+        ? ref.watch(shortcutsProvider(shortcutSource))
+        : null;
+    final viewListUnverified =
+        selectedViewList != null &&
+        (selectedViewList.isLoading || selectedViewList.hasError);
     // A successful mutation is usable before the account's list refresh.
     final waitingForCreatedShortcut =
         created != null &&
         created.selectionKey == selection &&
+        (!created.isMemoView || selectedViewList?.isLoading == true) &&
         !shortcuts.any((shortcut) => shortcut.selectionKey == selection);
     if (created != null && !waitingForCreatedShortcut) _createdShortcut = null;
     final mediaQuery = MediaQuery.of(context);
@@ -3603,9 +3610,11 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       filterDay: filterDay,
       state: widget.state,
       pageSize: _pageSize,
-      shortcuts: waitingForCreatedShortcut
-          ? [...shortcuts, created]
-          : shortcuts,
+      shortcuts: [
+        for (final shortcut in shortcuts)
+          if (!viewListUnverified || !shortcut.isMemoView) shortcut,
+        if (waitingForCreatedShortcut) created,
+      ],
       selectedShortcutId: selection,
       selectedQuickSearchKind: _selectedQuickSearchKind,
       aiSearchActive: _aiSearchActive,
@@ -3678,6 +3687,13 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     }
 
     final memosAsync = switch (queryState.sourceKind) {
+      MemosListMemoSourceKind.unavailableView =>
+        selectedViewList?.isLoading == true
+            ? const AsyncLoading<List<LocalMemo>>()
+            : AsyncError<List<LocalMemo>>(
+                const FormatException('Selected View unavailable'),
+                StackTrace.empty,
+              ),
       MemosListMemoSourceKind.shortcut => ref.watch(
         scopedShortcutMemosProvider(scopedShortcutQuery!),
       ),
@@ -3716,7 +3732,9 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     final inlineVisibilityPresentation = _inlineComposeUiController
         .resolveInlineVisibilityPresentation(context, inlineVisibility);
     final memosLoading = memosAsync.isLoading;
-    final isSavedView = scopedShortcutQuery?.isMemoView == true;
+    final isSavedView =
+        scopedShortcutQuery?.isMemoView == true ||
+        queryState.sourceKind == MemosListMemoSourceKind.unavailableView;
     final memosError = isSavedView
         ? memosAsync.error
         : memosAsync.whenOrNull(error: (error, _) => error);
@@ -4644,13 +4662,20 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
         desktopPreviewPaneWidth: desktopHomeLayoutPreference.secondaryPaneWidth,
         onDesktopPreviewPaneWidthChanged: _setDesktopPreviewPaneWidthPreference,
         floatingActionButton: floatingActionButton,
-        onRefresh: () => _handleRefresh(
-          useQuickSearch: useQuickSearch,
-          useAiSearch: useAiSearch,
-          shortcutQuery: scopedShortcutQuery,
-          quickSearchQuery: quickSearchQuery,
-          aiSearchQuery: aiSearchQuery,
-        ),
+        onRefresh: () async {
+          if (queryState.sourceKind ==
+              MemosListMemoSourceKind.unavailableView) {
+            ref.invalidate(shortcutsProvider(shortcutSource));
+            return;
+          }
+          await _handleRefresh(
+            useQuickSearch: useQuickSearch,
+            useAiSearch: useAiSearch,
+            shortcutQuery: scopedShortcutQuery,
+            quickSearchQuery: quickSearchQuery,
+            aiSearchQuery: aiSearchQuery,
+          );
+        },
         onScrollNotification: _handleViewportScrollNotification,
         onPointerSignal: _handleViewportPointerSignal,
         showBackToTopListenable: _viewportCoordinator.showBackToTopListenable,

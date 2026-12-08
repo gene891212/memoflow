@@ -169,7 +169,7 @@ class _CalendarTextOnlyWritePaused implements Exception {
 
   @override
   String toString() =>
-      'This draft is retained: 26.10.0 only syncs new private text notes.';
+      'This draft is retained: only new private text notes sync on this server.';
 }
 
 bool _isExcludedCalendarWrite(String type, Map<String, dynamic> payload) {
@@ -243,7 +243,8 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       true;
 
   bool get _usesCalendarTextOnly =>
-      api.effectiveServerVersion == MemoApiVersion.v2610.versionString;
+      parseMemoApiVersion(api.effectiveServerVersion)?.isCalendarTextPilot ==
+      true;
 
   bool get _pausesLocationWrites =>
       isV031AndroidTextPilot(api.effectiveServerVersion);

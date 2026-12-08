@@ -59,7 +59,7 @@ class MemoMutationService {
         visibility != 'PRIVATE' ||
         hasExtras ||
         !isCalendarPrivateText(content)) {
-      throw StateError('26.10.0 Android only syncs new private text notes.');
+      throw calendarReadOnlyError();
     }
     return db.insertNewPrivateTextAndQueue(
       uid: uid,
@@ -1077,7 +1077,12 @@ class MemoMutationService {
   Future<void> cacheRemoteMemoForOpen({
     required Memo remoteMemo,
     required String fallbackUid,
+    required String remoteVersion,
   }) async {
+    if (remoteVersion == MemoApiVersion.v26113.versionString &&
+        !remoteMemo.isTopLevel) {
+      return;
+    }
     final remoteUid = remoteMemo.uid.isNotEmpty ? remoteMemo.uid : fallbackUid;
     final db = this.db;
     if (_ref.read(calendarAndroidReadOnlyProvider) &&

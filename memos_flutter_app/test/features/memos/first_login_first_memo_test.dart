@@ -86,6 +86,7 @@ void main() {
   for (final (label, version, firstLogin, status) in [
     ('restored workspace', '26.10.0', false, 200),
     ('Android 26.10.0 Auto first login', '26.10.0', true, 200),
+    ('Android 26.11.3 Auto first login', '26.11.3', true, 200),
     ('0.31.0 v1 settings', '0.31.0', false, 200),
     ('26.10.0 settings service error', '26.10.0', false, 503),
   ]) {
@@ -376,6 +377,18 @@ void main() {
             find.byType(MemoDetailScreen),
           );
           expect(detail.initialMemo.uid, _uid);
+          if (version == '26.11.3' || version == '0.31.0') {
+            final expected = version == '26.11.3'
+                ? '/api/memos/$_uid/relations'
+                : '/api/v1/memos/$_uid/relations';
+            expect(wire.relations, isNotEmpty);
+            expect(
+              wire.relations.toSet(),
+              {('GET', expected, true, 200)},
+              reason:
+                  'same-UID detail must use only the supported authenticated relations GET',
+            );
+          }
           expect(wire.responses, [('GET', wire.expectedPath, status)]);
           expect(errors, isEmpty);
         } finally {
@@ -460,7 +473,9 @@ final class _OfflineSession extends AppSessionController {
     expect(passwordCredentials?.password, isNotEmpty);
     expect(personalAccessToken, isNull);
     passwordCalls++;
-    onVersionResolved?.call(MemoApiVersion.v2610);
+    onVersionResolved?.call(
+      parseMemoApiVersion(_account.instanceProfile.version)!,
+    );
     if (!await beforePublish(_account, _account.instanceProfile) ||
         isLoginActive?.call() == false) {
       return false;
@@ -497,13 +512,15 @@ final class _OfflineSession extends AppSessionController {
 class _PassthroughHttpOverrides extends HttpOverrides {}
 
 class _SettingsWire {
-  _SettingsWire(this.server, this.expectedPath, this.status);
+  _SettingsWire(this.server, this.expectedPath, this.status, this.version);
 
   final HttpServer server;
   final String expectedPath;
   final int status;
+  final String version;
   final release = Completer<void>();
   final responses = <(String, String, int)>[];
+  final relations = <(String, String, bool, int)>[];
 
   Uri get url => Uri.http('127.0.0.1:${server.port}');
 
@@ -514,8 +531,9 @@ class _SettingsWire {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final wire = _SettingsWire(
       server,
-      version == '26.10.0' ? _calendarPath : _v1Path,
+      const {'26.10.0', '26.11.3'}.contains(version) ? _calendarPath : _v1Path,
       status,
+      version,
     );
     server.listen(wire._respond);
     return wire;
@@ -524,6 +542,25 @@ class _SettingsWire {
   Future<void> _respond(HttpRequest request) async {
     await release.future;
     final path = request.uri.path;
+    if (path.endsWith('/relations')) {
+      final expected = version == '26.11.3'
+          ? '/api/memos/$_uid/relations'
+          : '/api/v1/memos/$_uid/relations';
+      final authorized =
+          request.headers.value(HttpHeaders.authorizationHeader) ==
+          'Bearer synthetic';
+      final code = request.method == 'GET' && path == expected && authorized
+          ? 200
+          : 410;
+      relations.add((request.method, path, authorized, code));
+      request.response
+        ..statusCode = code
+        ..persistentConnection = false
+        ..headers.contentType = ContentType.json
+        ..write('{"relations":[],"nextPageToken":""}');
+      await request.response.close();
+      return;
+    }
     final code =
         request.method == 'GET' &&
             path == expectedPath &&
@@ -595,8 +632,10 @@ Widget _buildHarness(AppDatabase db, _OfflineSession session) {
         (ref) => _TestSyncCoordinator(db, session),
       ),
       shortcutsProvider.overrideWith((ref, source) async => const []),
-      // Out of scope for the detail navigation assertion.
-      memoRelationsProvider.overrideWith((ref, uid) => Stream.value(const [])),
+      if (session._account.instanceProfile.version == '26.10.0')
+        memoRelationsProvider.overrideWith(
+          (ref, uid) => Stream.value(const []),
+        ),
       memoClipCardsProvider.overrideWith((ref) => Stream.value(const [])),
       tagStatsProvider.overrideWith((ref) => Stream.value(const <TagStat>[])),
       tagColorLookupProvider.overrideWith((ref) => TagColorLookup(const [])),

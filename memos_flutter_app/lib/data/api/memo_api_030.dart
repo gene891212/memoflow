@@ -6,7 +6,7 @@ import 'memo_api_version.dart';
 import 'memos_api.dart';
 import 'password_sign_in_api.dart';
 
-/// Strict REST client construction for 0.30.0, 0.31.0 and 26.10.0.
+/// Strict REST client construction for 0.30.0, 0.31.0 and the calendar pilots.
 /// Each version selects its wire dialect through the route adapter.
 class MemoApi030 {
   static MemosApi unauthenticated(

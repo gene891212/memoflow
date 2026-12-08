@@ -139,7 +139,7 @@ abstract class AppSessionController
   /// Verify the candidate with the discovery from this attempt before it is
   /// written to storage or exposed to session consumers.
   /// [onVersionResolved] observes the admitted route before authentication.
-  /// For 26.10.0, [onCommitStarted] runs synchronously under the storage lease
+  /// For the calendar pilot, [onCommitStarted] runs synchronously under the storage lease
   /// after the last cancellation check. The caller must no longer offer cancel
   /// until this future completes; that attempt now owns the write.
   Future<bool> connectAccount({
@@ -869,14 +869,48 @@ class AppSessionNotifier extends AppSessionController {
         selected,
         knownAccounts,
       );
-      if (version == MemoApiVersion.v2610 &&
+      Future<bool> canRevokeIssuedPat() async {
+        final original = routing.apiRoutingRejections[endpoint];
+        bool newlyRejects(ApiRoutingRejection? rejection) =>
+            rejection != null &&
+            rejection.revision != original?.revision &&
+            rejection.compatibleVersion != version.versionString;
+
+        // Cleanup outlives the UI and does not require a successful write. It
+        // does require a fresh shared read immediately before the DELETE.
+        final latest = await _accountsRepository.readWithStatus();
+        if (latest.isError) return false;
+
+        // A verified login can replace the route and clear its rejection in
+        // the same write. Compare routing evidence, not account payloads:
+        // same-version revalidation and changes on other deployments are safe.
+        (String, String, String?) routeEvidence(Account account) => (
+          account.key,
+          account.instanceProfile.version.trim(),
+          account.serverVersionOverride,
+        );
+        final originalRoutes = accountsAt(routing).map(routeEvidence).toSet();
+        bool blocksCleanup(AccountsState? snapshot) =>
+            snapshot != null &&
+            (newlyRejects(snapshot.apiRoutingRejections[endpoint]) ||
+                accountsAt(snapshot).any(
+                  (account) =>
+                      !originalRoutes.contains(routeEvidence(account)) &&
+                      !_accountMatchesVersion(account, version),
+                ));
+        return !blocksCleanup(latest.data) &&
+            !blocksCleanup(supersedingSnapshot) &&
+            !newlyRejects(_pendingRejections[endpoint]);
+      }
+
+      if (version.isCalendarTextPilot &&
           (kIsWeb ||
               defaultTargetPlatform != TargetPlatform.android ||
               selected != null ||
               profile.version.trim() != version.versionString ||
               passwordCredentials == null)) {
-        throw const FormatException(
-          '26.10.0 requires Android Auto password login.',
+        throw FormatException(
+          '${version.versionString} requires Android Auto password login.',
         );
       }
       onVersionResolved?.call(version);
@@ -890,11 +924,12 @@ class AppSessionNotifier extends AppSessionController {
           password: passwordCredentials.password,
           version: version,
         );
-        if (version == MemoApiVersion.v2610) {
+        if (version.isCalendarTextPilot) {
           expectedUserName = signIn.user.name;
         }
         token = await _createTokenFromPasswordSignIn(
           checkCurrent: checkCurrent,
+          canRevokeIssuedPat: canRevokeIssuedPat,
           baseUrl: baseUrl,
           signIn: signIn,
           version: version,
@@ -963,7 +998,7 @@ class AppSessionNotifier extends AppSessionController {
             currentKey: candidate.key,
             apiRoutingRejections: rejections,
           );
-          if (version == MemoApiVersion.v2610) {
+          if (version.isCalendarTextPilot) {
             requireCurrent();
             onCommitStarted?.call();
             commitStarted = true;
@@ -1134,9 +1169,11 @@ class AppSessionNotifier extends AppSessionController {
       throw const FormatException('Account API version requires validation.');
     }
     final version = _resolveStoredAccountVersion(account);
-    if (version == MemoApiVersion.v2610 &&
+    if (version.isCalendarTextPilot &&
         (kIsWeb || defaultTargetPlatform != TargetPlatform.android)) {
-      throw const FormatException('26.10.0 requires Android password login.');
+      throw FormatException(
+        '${version.versionString} requires Android password login.',
+      );
     }
     return version;
   }
@@ -1346,7 +1383,7 @@ class AppSessionNotifier extends AppSessionController {
     final normalized = normalizeMemoApiVersion(trimmed);
     if (normalized.isEmpty) {
       throw const FormatException(
-        'Supported API versions: 0.21.0–0.31.0, 26.10.0',
+        'Supported API versions: 0.21.0–0.31.0, 26.10.0, 26.11.3',
       );
     }
     return normalized;
@@ -1430,6 +1467,7 @@ class AppSessionNotifier extends AppSessionController {
 
   Future<String> _createTokenFromPasswordSignIn({
     required Future<void> Function() checkCurrent,
+    required Future<bool> Function() canRevokeIssuedPat,
     required Uri baseUrl,
     required MemoPasswordSignInResult signIn,
     required MemoApiVersion version,
@@ -1521,8 +1559,8 @@ class AppSessionNotifier extends AppSessionController {
         'version': version.versionString,
       },
     );
-    if (version == MemoApiVersion.v031 || version == MemoApiVersion.v2610) {
-      if (version == MemoApiVersion.v2610 &&
+    if (version == MemoApiVersion.v031 || version.isCalendarTextPilot) {
+      if (version.isCalendarTextPilot &&
           signIn.accessTokenExpiresAt?.isAfter(DateTime.now()) != true) {
         throw const FormatException('Sign-in access token expired.');
       }
@@ -1536,6 +1574,7 @@ class AppSessionNotifier extends AppSessionController {
         () => api.revokeV031IssuedPat(
           issuedName: issued.personalAccessToken.name,
           signedInUser: userName,
+          canDispatch: canRevokeIssuedPat,
         ),
       );
       return issued.token;

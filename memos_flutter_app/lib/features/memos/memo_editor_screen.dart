@@ -3251,8 +3251,8 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
               children: [
                 Text(
                   context.tr(
-                    zh: '26.10.0 的現有筆記為唯讀。',
-                    en: 'Existing notes are read-only on 26.10.0.',
+                    zh: '此伺服器的現有筆記為唯讀。',
+                    en: 'Existing notes are read-only on this server.',
                   ),
                 ),
                 const SizedBox(height: 16),

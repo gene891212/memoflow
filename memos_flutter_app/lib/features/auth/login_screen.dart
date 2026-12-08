@@ -842,7 +842,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         isLoginActive: isLoginActive,
         onVersionResolved: (version) {
           if (_cancelOnRootBack &&
-              version != MemoApiVersion.v2610 &&
+              !version.isCalendarTextPilot &&
               _isLoginOpActive(opId)) {
             // A resolved legacy attempt keeps the ordinary bubbling root exit.
             _cancelOnRootBack = false;

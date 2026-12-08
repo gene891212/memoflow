@@ -378,6 +378,7 @@ mixin _MemosApiAuth on _MemosApiBase {
   Future<bool> revokeV031IssuedPat({
     required String issuedName,
     required String signedInUser,
+    required Future<bool> Function() canDispatch,
   }) async {
     if (!strictRouteLock ||
         (effectiveServerVersion != '0.31.0' && !_usesCalendarRest)) {
@@ -395,6 +396,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     ).hasMatch(id)) {
       return false;
     }
+    if (!await canDispatch()) return false;
     final response = await _dio.delete<void>(
       _restPath(issuedName),
       options: Options(followRedirects: false),
@@ -823,7 +825,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String filter,
   }) async {
     if (_usesCalendarRest) {
-      throw UnsupportedError('Server Views are read-only on 26.10.0.');
+      throw UnsupportedError('Server Views are read-only on $effectiveServerVersion.');
     }
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
@@ -858,7 +860,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String filter,
   }) async {
     if (_usesCalendarRest) {
-      throw UnsupportedError('Server Views are read-only on 26.10.0.');
+      throw UnsupportedError('Server Views are read-only on $effectiveServerVersion.');
     }
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
@@ -898,7 +900,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required Shortcut shortcut,
   }) async {
     if (_usesCalendarRest) {
-      throw UnsupportedError('Server Views are read-only on 26.10.0.');
+      throw UnsupportedError('Server Views are read-only on $effectiveServerVersion.');
     }
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {

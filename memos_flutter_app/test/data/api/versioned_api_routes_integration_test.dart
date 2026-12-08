@@ -296,6 +296,7 @@ void main() {
 
           switch (version) {
             case MemoApiVersion.v2610:
+            case MemoApiVersion.v26113:
               throw StateError('Calendar API is not in the PAT probe order');
             case MemoApiVersion.v022:
               expect(
@@ -506,7 +507,8 @@ _ExpectedRoutes _expectedRoutes(MemoApiVersion version) {
       listMemosPath: '/api/v1/memos',
       usesLegacyMemoListRoute: false,
     ),
-    MemoApiVersion.v2610 => throw StateError('Not a legacy PAT fixture'),
+    MemoApiVersion.v2610 ||
+    MemoApiVersion.v26113 => throw StateError('Not a legacy PAT fixture'),
     MemoApiVersion.v029 ||
     MemoApiVersion.v030 ||
     MemoApiVersion.v031 => const _ExpectedRoutes(

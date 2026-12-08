@@ -12,7 +12,12 @@ class Shortcut {
   final String filter;
 
   bool get isLocal => name.startsWith('local/');
-  bool get isMemoView => RegExp(r'^users/[^/]+/views/[^/]+$').hasMatch(name);
+  static final _memoViewKey = RegExp(r'^users/[^/]+/views/[^/]+$');
+
+  static bool isMemoViewSelectionKey(String? key) =>
+      key != null && _memoViewKey.hasMatch(key);
+
+  bool get isMemoView => isMemoViewSelectionKey(name);
 
   // A View and an existing local shortcut can have the same final segment.
   String get selectionKey => isMemoView ? name : shortcutId;

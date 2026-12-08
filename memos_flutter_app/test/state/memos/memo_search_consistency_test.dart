@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,8 @@ import 'package:memos_flutter_app/data/models/local_memo.dart';
 import 'package:memos_flutter_app/data/models/memo_sort_order.dart';
 import 'package:memos_flutter_app/data/models/user.dart';
 import 'package:memos_flutter_app/state/memos/link_memo_providers.dart';
+import 'package:memos_flutter_app/state/memos/memo_detail_providers.dart';
+import 'package:memos_flutter_app/state/memos/memos_list_providers.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/system/database_provider.dart';
 import 'package:memos_flutter_app/state/settings/user_settings_provider.dart';
@@ -404,6 +407,220 @@ void main() {
       ]);
     },
   );
+
+  test(
+    '26.11.3 saved date View keeps the server set including replies',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+      const date =
+          '  created_ts >= timestamp("2024-01-01T00:00:00Z") '
+          '&& created_ts < timestamp("2024-01-02T00:00:00Z")  ';
+      final dbName = uniqueDbName('calendar_saved_date_view');
+      final db = AppDatabase(dbName: dbName);
+      final server = await _FakeSearchServer.start(
+        views: true,
+        calendarDateFilter: date,
+        memos: [
+          for (final (uid, created) in [
+            ('top', '2024-01-01T00:00:00Z'),
+            ('reply', '2024-01-01T23:59:59Z'),
+            ('next-day', '2024-01-02T00:00:00Z'),
+          ])
+            {
+              'name': 'memos/$uid',
+              if (uid == 'reply') 'parent': 'memos/top',
+              'creator': 'users/demo',
+              'content': 'server $uid',
+              'visibility': 'PRIVATE',
+              'state': 'NORMAL',
+              'createTime': created,
+              'updateTime': created,
+            },
+        ],
+      );
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          appSessionProvider.overrideWith(
+            (ref) => _TestSessionController(
+              server.baseUrl,
+              version: '26.11.3',
+              userName: 'users/demo',
+            ),
+          ),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await server.close();
+        await db.close();
+        await deleteTestDatabase(dbName);
+      });
+      await _insertMemo(
+        db,
+        uid: 'top',
+        content: 'local version',
+        createTimeSec: 1704067200,
+      );
+      await _insertMemo(
+        db,
+        uid: 'local-only',
+        content: 'local draft',
+        createTimeSec: 1704067200,
+      );
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final source = container.read(shortcutSourceProvider)!;
+        final views = shortcutsProvider(source);
+        container.listen(views, (_, _) {});
+        final view = (await container.read(views.future)).single;
+        expect(view.selectionKey, 'users/demo/views/work');
+        expect(view.isMemoView, isTrue);
+        final selection = scopedShortcutMemosProvider((
+          source: source,
+          isMemoView: view.isMemoView,
+          query: (
+            searchQuery: '',
+            state: 'NORMAL',
+            tag: null,
+            startTimeSec: null,
+            endTimeSecExclusive: null,
+            advancedFilters: AdvancedSearchFilters.empty,
+            pageSize: 20,
+            shortcutFilter: view.filter,
+          ),
+        ));
+        container.listen(selection, (_, _) {});
+        final result = await container.read(selection.future);
+        expect(
+          {for (final memo in result) memo.uid: memo.content},
+          {'top': 'server top', 'reply': 'server reply'},
+        );
+        expect(await db.getMemoByUid('reply'), isNull);
+        server.memoStatus = HttpStatus.badRequest;
+        container.invalidate(selection);
+        await expectLater(container.read(selection.future), throwsException);
+      }, _PassthroughHttpOverrides());
+      expect(server.filters, [date, date]);
+      expect(server.requests, [
+        'GET /api/users/demo/views',
+        'GET /api/memos',
+        'GET /api/memos',
+      ]);
+    },
+  );
+
+  for (final fromDetail in [true, false]) {
+    for (final (label, version, parentField, outcome) in [
+      ('reply', '26.11.3', {'parent': 'memos/top'}, 'skip'),
+      ('malformed parent', '26.11.3', {'parent': 123}, 'skip'),
+      ('empty parent', '26.11.3', {'parent': ''}, 'skip'),
+      ('null parent', '26.11.3', {'parent': null}, 'skip'),
+      ('top-level', '26.11.3', <String, Object?>{}, 'cache'),
+      (
+        'unsent draft arrives during fetch',
+        '26.11.3',
+        <String, Object?>{},
+        'draft',
+      ),
+      ('legacy UID cache', '0.30.0', {'parent': 'memos/top'}, 'cache'),
+    ]) {
+      test('${fromDetail ? 'detail' : 'timeline'} UID open: $label', () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final dbName = uniqueDbName('uid_open');
+        final db = AppDatabase(dbName: dbName);
+        const uid = 'requested-uid';
+        final server = await _FakeSearchServer.start(
+          calendarDateFilter: version == '26.11.3'
+              ? 'not a list request'
+              : null,
+          memos: [
+            {
+              'name': 'memos/$uid',
+              'creator': 'users/demo',
+              'content': 'remote result',
+              'visibility': 'PRIVATE',
+              'state': 'NORMAL',
+              'createTime': '2024-01-01T00:00:00Z',
+              'updateTime': '2024-01-01T00:00:00Z',
+              ...parentField,
+            },
+          ],
+        );
+        final container = ProviderContainer(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            appSessionProvider.overrideWith(
+              (ref) => _TestSessionController(
+                server.baseUrl,
+                version: version,
+                userName: 'users/demo',
+              ),
+            ),
+          ],
+        );
+        addTearDown(() async {
+          container.dispose();
+          await server.close();
+          await db.close();
+          await deleteTestDatabase(dbName);
+        });
+        const draft = {'uid': uid, 'content': 'unsent draft'};
+        if (outcome == 'draft') {
+          server.beforeGetMemo = () async {
+            await _insertMemo(
+              db,
+              uid: uid,
+              content: 'unsent draft',
+              createTimeSec: 1704067200,
+              syncState: 1,
+            );
+            await db.enqueueOutbox(type: 'update_memo', payload: draft);
+          };
+        }
+        expect(await db.getMemoByUid(uid), isNull);
+        final opened = await HttpOverrides.runWithHttpOverrides(() async {
+          if (fromDetail) {
+            return container
+                .read(memoDetailControllerProvider)
+                .resolveMemoForOpen(uid: uid);
+          }
+          final result = await container
+              .read(memosListControllerProvider)
+              .resolveMemoForOpen(uid: uid);
+          expect(result.error != null, isFalse);
+          return result.memo;
+        }, _PassthroughHttpOverrides());
+        expect(server.requests, ['GET ${server.prefix}/memos/$uid']);
+        expect(server.servedUid, true);
+        final row = await db.getMemoByUid(uid);
+        final rows = await db.listMemos(limit: 10);
+        if (outcome == 'skip') {
+          expect(
+            row,
+            isNull,
+            reason:
+                'UID reply or malformed parent must not enter ordinary SQLite',
+          );
+          expect(rows, isEmpty);
+          expect(opened, isNull);
+        } else {
+          final content = outcome == 'draft' ? 'unsent draft' : 'remote result';
+          expect(row?['content'], content);
+          expect(rows.single['uid'], uid);
+          expect(opened?.content, content);
+        }
+        final queued = await db.listOutboxPending(limit: 10);
+        if (outcome == 'draft') {
+          expect(row?['sync_state'], 1);
+          expect(jsonDecode(queued.single['payload'] as String), draft);
+        } else {
+          expect(queued, isEmpty);
+        }
+      });
+    }
+  }
 
   for (final filter in [
     '"work" in tags && created_ts >= now - duration("24h")',
@@ -863,6 +1080,7 @@ Future<void> _insertMemo(
   required String content,
   required int createTimeSec,
   List<String> tags = const [],
+  int syncState = 0,
 }) {
   return db.upsertMemo(
     uid: uid,
@@ -876,7 +1094,7 @@ Future<void> _insertMemo(
     attachments: const <Map<String, dynamic>>[],
     location: null,
     relationCount: 0,
-    syncState: 0,
+    syncState: syncState,
     lastError: null,
   );
 }
@@ -993,9 +1211,16 @@ class _TestSessionController extends AppSessionController {
 }
 
 class _FakeSearchServer {
-  _FakeSearchServer._(this._server, this.memos, this.views);
+  _FakeSearchServer._(
+    this._server,
+    this.memos,
+    this.views,
+    this.calendarDateFilter,
+  );
 
   final bool views;
+  final String? calendarDateFilter;
+  String get prefix => calendarDateFilter == null ? '/api/v1' : '/api';
   Future<void>? viewsReady;
   String viewTitle = 'Server work';
   final requests = <String>[];
@@ -1003,6 +1228,8 @@ class _FakeSearchServer {
   final HttpServer _server;
   final List<Map<String, Object?>> memos;
   final filters = <String?>[];
+  Future<void> Function()? beforeGetMemo;
+  bool servedUid = false;
   int memoStatus = HttpStatus.ok;
 
   Uri get baseUrl => Uri.parse('http://127.0.0.1:${_server.port}');
@@ -1010,9 +1237,15 @@ class _FakeSearchServer {
   static Future<_FakeSearchServer> start({
     required List<Map<String, Object?>> memos,
     bool views = false,
+    String? calendarDateFilter,
   }) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final harness = _FakeSearchServer._(server, memos, views);
+    final harness = _FakeSearchServer._(
+      server,
+      memos,
+      views,
+      calendarDateFilter,
+    );
     server.listen(harness._handleRequest);
     return harness;
   }
@@ -1039,23 +1272,45 @@ class _FakeSearchServer {
     }
     if (views &&
         request.method == 'GET' &&
-        request.uri.path == '/api/v1/users/demo/views') {
+        request.uri.path == '$prefix/users/demo/views') {
       await viewsReady;
       await _writeJson(request.response, {
         'memoViews': [
           {
             'name': 'users/demo/views/work',
             'title': viewTitle,
-            'filter': '"work" in tags',
+            'filter': calendarDateFilter ?? '"work" in tags',
           },
         ],
       });
       return;
     }
-    if (request.method == 'GET' && request.uri.path == '/api/v1/memos') {
-      filters.add(request.uri.queryParameters['filter']);
+    if (request.method == 'GET' &&
+        request.uri.path == '$prefix/memos/requested-uid') {
+      expect(
+        request.headers.value(HttpHeaders.authorizationHeader)?.isNotEmpty,
+        isTrue,
+      );
+      await beforeGetMemo?.call();
+      servedUid = true;
+      await _writeJson(request.response, memos.single);
+      return;
+    }
+    if (request.method == 'GET' && request.uri.path == '$prefix/memos') {
+      final filter = request.uri.queryParameters['filter'];
+      filters.add(filter);
       await _writeJson(request.response, <String, Object?>{
-        'memos': memos,
+        'memos': calendarDateFilter == null
+            ? memos
+            : filter == calendarDateFilter
+            ? memos
+                  .where(
+                    (memo) => (memo['createTime']! as String).startsWith(
+                      '2024-01-01',
+                    ),
+                  )
+                  .toList()
+            : [],
         'nextPageToken': '',
       }, statusCode: memoStatus);
       return;

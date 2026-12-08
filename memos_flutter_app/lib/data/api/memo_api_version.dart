@@ -11,6 +11,7 @@ enum MemoApiVersion {
   v030,
   v031,
   v2610,
+  v26113,
 }
 
 const List<MemoApiVersion> kMemoApiVersionsProbeOrder = <MemoApiVersion>[
@@ -42,6 +43,7 @@ extension MemoApiVersionX on MemoApiVersion {
       MemoApiVersion.v030 => '0.30.0',
       MemoApiVersion.v031 => '0.31.0',
       MemoApiVersion.v2610 => '26.10.0',
+      MemoApiVersion.v26113 => '26.11.3',
     };
   }
 
@@ -51,22 +53,25 @@ extension MemoApiVersionX on MemoApiVersion {
 
   // These adapters require confirmed metadata and a validated text memo read
   // before account publication; manual fallback is only for older adapters.
+  bool get isCalendarTextPilot =>
+      this == MemoApiVersion.v2610 || this == MemoApiVersion.v26113;
+
   bool get requiresVerifiedLogin =>
       this == MemoApiVersion.v030 ||
       this == MemoApiVersion.v031 ||
-      this == MemoApiVersion.v2610;
+      isCalendarTextPilot;
 
   bool get usesGuardedTextWrites =>
-      this == MemoApiVersion.v031 || this == MemoApiVersion.v2610;
+      this == MemoApiVersion.v031 || isCalendarTextPilot;
 
-  String get label =>
-      this == MemoApiVersion.v2610 ? versionString : 'v$versionString';
+  String get label => isCalendarTextPilot ? versionString : 'v$versionString';
 }
 
 MemoApiVersion? parseMemoApiVersion(String? raw) {
   final trimmed = (raw ?? '').trim();
   if (trimmed.isEmpty) return null;
   if (trimmed == '26.10.0') return MemoApiVersion.v2610;
+  if (trimmed == '26.11.3') return MemoApiVersion.v26113;
   if (trimmed == '0.31.0') return MemoApiVersion.v031;
   final match = RegExp(r'^(\d+)\.(\d+)(?:\.(\d+))?$').firstMatch(trimmed);
   if (match == null) return null;

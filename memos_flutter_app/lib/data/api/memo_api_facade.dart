@@ -91,7 +91,8 @@ class MemoApiFacade {
       ),
       MemoApiVersion.v030 ||
       MemoApiVersion.v031 ||
-      MemoApiVersion.v2610 => MemoApi030.unauthenticated(
+      MemoApiVersion.v2610 ||
+      MemoApiVersion.v26113 => MemoApi030.unauthenticated(
         baseUrl,
         apiVersion: version,
         logStore: logStore,
@@ -186,7 +187,8 @@ class MemoApiFacade {
       ),
       MemoApiVersion.v030 ||
       MemoApiVersion.v031 ||
-      MemoApiVersion.v2610 => MemoApi030.authenticated(
+      MemoApiVersion.v2610 ||
+      MemoApiVersion.v26113 => MemoApi030.authenticated(
         baseUrl: baseUrl,
         apiVersion: version,
         personalAccessToken: personalAccessToken,
@@ -282,7 +284,8 @@ class MemoApiFacade {
       ),
       MemoApiVersion.v030 ||
       MemoApiVersion.v031 ||
-      MemoApiVersion.v2610 => MemoApi030.sessionAuthenticated(
+      MemoApiVersion.v2610 ||
+      MemoApiVersion.v26113 => MemoApi030.sessionAuthenticated(
         baseUrl: baseUrl,
         apiVersion: version,
         sessionCookie: sessionCookie,
@@ -346,7 +349,8 @@ class MemoApiFacade {
         username: username,
         password: password,
       ),
-      MemoApiVersion.v2610 => MemoPasswordSignInApi.signInCalendarRest(
+      MemoApiVersion.v2610 ||
+      MemoApiVersion.v26113 => MemoPasswordSignInApi.signInCalendarRest(
         baseUrl: baseUrl,
         username: username,
         password: password,

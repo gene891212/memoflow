@@ -27,7 +27,7 @@ bool supportsMemosLiveRefresh(MemoApiVersion version) {
     MemoApiVersion.v026 => false,
     // v0.31 sends subjectless memo.changed invalidations, not the targeted
     // engagement events consumed by this stream. Manual sync is independent.
-    MemoApiVersion.v031 || MemoApiVersion.v2610 => false,
+    MemoApiVersion.v031 || MemoApiVersion.v2610 || MemoApiVersion.v26113 => false,
   };
 }
 

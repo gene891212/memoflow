@@ -31,7 +31,7 @@ MemoApiVersion resolveDiscoveredMemoApiVersion(
   final detected = parseMemoApiVersion(raw);
   if (raw.isNotEmpty && detected == null) {
     throw FormatException(
-      'Unsupported server version "$raw". Supported: 0.21.0–0.31.0, 26.10.0.',
+      'Unsupported server version "$raw". Supported: 0.21.0–0.31.0, 26.10.0, 26.11.3.',
     );
   }
   if (detected == null &&

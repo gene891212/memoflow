@@ -80,7 +80,7 @@ abstract class _MemosApiBase {
   void _ensureCalendarMemoWriteAllowed() {
     if (_usesCalendarRest) {
       throw UnsupportedError(
-        '26.10.0 only supports creating new private text memos.',
+        '$effectiveServerVersion only supports creating new private text memos.',
       );
     }
   }
@@ -208,7 +208,11 @@ abstract class _MemosApiBase {
       flavor: flavor,
       version:
           parsed?.major == 26 &&
-              (!strictRouteLock || effectiveServerVersion != '26.10.0')
+              (!strictRouteLock ||
+                  parseMemoApiVersion(
+                        effectiveServerVersion,
+                      )?.isCalendarTextPilot !=
+                      true)
           ? null
           : parsed,
     );

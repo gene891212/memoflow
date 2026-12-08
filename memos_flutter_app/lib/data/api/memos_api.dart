@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import '../../core/memo_time_filter.dart';
 import '../../core/memo_view_filter.dart';
 import '../../core/url.dart';
+import 'memo_api_version.dart';
 import 'server_api_profile.dart';
 import 'server_route_adapter.dart';
 import '../logs/breadcrumb_store.dart';

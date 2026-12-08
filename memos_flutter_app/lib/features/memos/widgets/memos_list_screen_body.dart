@@ -570,7 +570,8 @@ class MemosListScreenBody extends StatelessWidget {
         data.showBlankSearchWaiting || data.viewState.query.showSearchLanding
         ? null
         : data.memosError != null
-        ? query.selectedShortcut?.isMemoView == true
+        ? (query.selectedShortcut?.isMemoView == true ||
+                  query.sourceKind == MemosListMemoSourceKind.unavailableView)
               ? Center(
                   child: Text(context.t.strings.legacy.msg_failed_load_try),
                 )

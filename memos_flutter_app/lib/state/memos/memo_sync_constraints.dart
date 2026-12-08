@@ -12,10 +12,11 @@ bool get isNativeAndroidMemoClient =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
 bool isCalendarAndroidPilot(String? serverVersion) =>
-    isNativeAndroidMemoClient && serverVersion == '26.10.0';
+    isNativeAndroidMemoClient &&
+    parseMemoApiVersion(serverVersion)?.isCalendarTextPilot == true;
 
 StateError calendarReadOnlyError() => StateError(
-  '26.10.0 Android only syncs new private text notes. Existing drafts are retained.',
+  'Only new private text notes sync to this server. Existing drafts are retained.',
 );
 
 Future<bool> hasCalendarDraft(AppDatabase db, String uid) async {

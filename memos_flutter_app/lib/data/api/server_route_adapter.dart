@@ -1,3 +1,4 @@
+import 'memo_api_version.dart';
 import 'server_api_profile.dart';
 
 enum MemosCurrentUserRoute {
@@ -135,9 +136,8 @@ class MemosRouteAdapters {
     required MemosVersionNumber? parsedVersion,
   }) {
     final unversioned =
-        parsedVersion?.major == 26 &&
-        parsedVersion?.minor == 10 &&
-        parsedVersion?.patch == 0;
+        parseMemoApiVersion(parsedVersion?.toString())?.isCalendarTextPilot ==
+        true;
     if (unversioned ||
         (parsedVersion?.major == 0 &&
             (parsedVersion?.minor == 30 || parsedVersion?.minor == 31) &&
