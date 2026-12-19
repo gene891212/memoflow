@@ -287,6 +287,11 @@ class _Session extends AppSessionController {
         ),
       );
 
+  // The version the restore queues for, as the session resolves it.
+  @override
+  String resolveEffectiveServerVersionForAccount({required Account account}) =>
+      account.instanceProfile.version;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -26,6 +26,7 @@ import '../../data/models/memo_location.dart';
 import '../../data/models/memo_version.dart';
 import '../../data/models/recycle_bin_item.dart';
 import 'memo_sync_constraints.dart';
+import 'memo_queue_rules.dart';
 import 'create_memo_outbox_payload.dart';
 import 'memo_timeline_mutation_service.dart';
 import 'memos_update_time_payload.dart';
@@ -52,6 +53,8 @@ final memoTimelineServiceProvider = Provider<MemoTimelineService>((ref) {
     },
     queuedAttachmentStager: ref.watch(queuedAttachmentStagerProvider),
     mutations: ref.watch(memoTimelineMutationServiceProvider),
+    // The version the session routes with, as for every other queued write.
+    keepsGuardedQueueRules: () => requiresItemScopedOutboxRetry(ref),
   );
 });
 
@@ -119,7 +122,9 @@ class MemoTimelineService {
     MemoTimelineMutationService? mutations,
     QueuedAttachmentStager? queuedAttachmentStager,
     Future<void> Function(Duration delay)? waitForRetry,
-  }) : _calendarReadOnly =
+    bool Function()? keepsGuardedQueueRules,
+  }) : _keepsGuardedQueueRules = keepsGuardedQueueRules,
+       _calendarReadOnly =
            calendarReadOnly ||
            isCalendarAndroidPilot(account?.instanceProfile.version.trim()),
        _mutations = mutations ?? MemoTimelineMutationService(db: db),
@@ -130,6 +135,7 @@ class MemoTimelineService {
   final AppDatabase db;
   final Account? account;
   final bool _calendarReadOnly;
+  final bool Function()? _keepsGuardedQueueRules;
 
   void _ensureTimelineWritable() {
     if (_calendarReadOnly) throw calendarReadOnlyError();
@@ -166,10 +172,10 @@ class MemoTimelineService {
   bool get _keepsSnapshotRestorePayload {
     final account = this.account;
     if (account == null) return false;
-    final version = parseMemoApiVersion(
-      (account.serverVersionOverride ?? account.instanceProfile.version).trim(),
-    );
-    return version == null || version.usesGuardedTextWrites;
+    return _keepsGuardedQueueRules?.call() ??
+        keepsGuardedMemoQueueRules(
+          account.serverVersionOverride ?? account.instanceProfile.version,
+        );
   }
 
   bool get _shouldEnqueueAttachmentUploadsBeforeCreate {

@@ -583,4 +583,683 @@ void main() {
       expect(await syncState(), 0);
     });
   });
+
+  group('a newer task was acknowledged', () {
+    const reviewOnly = 'superseded_memo_body';
+    // An editor save that changed body and audience.
+    const edit = <String, dynamic>{
+      'uid': 'note',
+      'intent_format': 1,
+      'content': 'older body',
+      'content_changed': true,
+      'visibility': 'PUBLIC',
+      'visibility_changed': true,
+      'pinned': false,
+      'pinned_changed': false,
+      'update_time': 5,
+    };
+    const newerBody = <String, dynamic>{'content': 'newer body'};
+
+    Future<Map<String, dynamic>> rowOf(int id) async =>
+        (await db.listOutboxByMemoUid(
+          'note',
+        )).singleWhere((r) => r['id'] == id);
+
+    /// The task queued last was acknowledged for [delivered].
+    Future<int> acknowledge(Map<String, dynamic> delivered) async {
+      final id = await queue({'uid': 'note', ...delivered});
+      await db.supersedeOlderOutboxFieldIntents(
+        id,
+        'note',
+        delivered: delivered,
+      );
+      return id;
+    }
+
+    test('an older task with nothing else to send becomes a review-only '
+        'record with its payload', () async {
+      const body = {'uid': 'note', 'content': 'older body', 'update_time': 5};
+      final failed = await queue(body);
+      await fail(failed);
+      final pending = await queue(body);
+
+      await acknowledge({...newerBody, 'update_time': 9});
+
+      for (final id in [failed, pending]) {
+        final row = await rowOf(id);
+        expect(_payloadOf(row), body);
+        expect(row['state'], AppDatabase.outboxStateQuarantined);
+        expect(row['failure_code'], reviewOnly);
+        expect(row['failure_kind'], 'superseded_review_only');
+      }
+      expect((await rowOf(failed))['attempts'], 1);
+      expect((await rowOf(pending))['attempts'], 0);
+      // It does not count as work waiting for the memo.
+      expect(
+        await db.hasPendingOutboxTaskForMemo(
+          'note',
+          types: const {'update_memo'},
+          includeReviewOnly: false,
+        ),
+        isTrue, // the acknowledged task itself, until it completes
+      );
+      expect(await db.listPendingMemoContentSyncStates(), {'note': 1});
+    });
+
+    test('an older task keeps the fields the newer one did not deliver; '
+        'what it gave up is kept in a record of its own', () async {
+      final failed = await queue(edit);
+      await fail(failed);
+      final before = await rowOf(failed);
+
+      final acknowledged = await acknowledge({...newerBody, 'update_time': 9});
+
+      final rows = await db.listOutboxByMemoUid('note');
+      expect(rows.map((r) => r['id']), [
+        failed,
+        acknowledged,
+        greaterThan(acknowledged),
+      ]);
+      // The body stays as a snapshot that is not sent, as after the task's
+      // own acknowledgement: it keeps guarding the local draft.
+      expect(_payloadOf(rows.first), {
+        'uid': 'note',
+        'intent_format': 1,
+        'content': 'older body',
+        'content_changed': false,
+        'visibility': 'PUBLIC',
+        'visibility_changed': true,
+        'pinned': false,
+        'pinned_changed': false,
+        'acknowledged_fields': ['content'],
+      });
+      expect(await db.listPendingMemoContentSyncStates(), {'note': 2});
+      for (final column in [
+        'state',
+        'attempts',
+        'failure_code',
+        'last_error',
+      ]) {
+        expect(rows.first[column], before[column], reason: column);
+      }
+      expect(_payloadOf(rows.last), {
+        'uid': 'note',
+        'content': 'older body',
+        'content_changed': true,
+        'update_time': 5,
+      });
+      expect(rows.last['state'], AppDatabase.outboxStateQuarantined);
+      expect(rows.last['failure_code'], reviewOnly);
+      expect(rows.last['failure_kind'], 'superseded_review_only');
+      expect(rows.last['created_time'], before['created_time']);
+    });
+
+    test('no record is added for a value the server holds anyway, nor for '
+        'an older edit time', () async {
+      final sameBody = await queue({...edit, 'content': 'newer body'});
+      final pin = await queue({
+        'uid': 'note',
+        'pinned': true,
+        'update_time': 6,
+      });
+
+      final acknowledged = await acknowledge({...newerBody, 'update_time': 9});
+
+      expect((await db.listOutboxByMemoUid('note')).map((r) => r['id']), [
+        sameBody,
+        pin,
+        acknowledged,
+      ]);
+      expect(await payloadOf(sameBody), containsPair('content_changed', false));
+      expect(await payloadOf(pin), {'uid': 'note', 'pinned': true});
+      expect((await rowOf(pin))['state'], AppDatabase.outboxStatePending);
+    });
+
+    test('only what the older task was to send is given up', () async {
+      // Body and pin are snapshots here; only the audience is to be sent.
+      final audience = <String, dynamic>{
+        ...edit,
+        'content_changed': false,
+        'acknowledged_fields': ['content'],
+      };
+      final older = await queue(audience);
+
+      await acknowledge({...newerBody, 'pinned': true});
+
+      expect(await payloadOf(older), audience);
+    });
+
+    test('every field is compared on its own', () async {
+      final older = await queue({
+        'uid': 'note',
+        'state': 'ARCHIVED',
+        'create_time': 5,
+        'display_time': 5,
+        'location': {'placeholder': 'here', 'latitude': 1, 'longitude': 2},
+        'location_before_edit': null,
+        'relations': <Object?>[
+          {'relatedMemoUid': 'x'},
+        ],
+        'sync_attachments': true,
+        'has_pending_attachments': true,
+      });
+
+      await acknowledge({'state': 'NORMAL', 'location': null});
+      expect(await payloadOf(older), {
+        'uid': 'note',
+        'create_time': 5,
+        'display_time': 5,
+        'relations': <Object?>[
+          {'relatedMemoUid': 'x'},
+        ],
+        'sync_attachments': true,
+        'has_pending_attachments': true,
+      });
+
+      await acknowledge({'createTime': 7, 'relations': <Object?>[]});
+      expect(await payloadOf(older), {
+        'uid': 'note',
+        'sync_attachments': true,
+        'has_pending_attachments': true,
+      });
+      expect((await rowOf(older))['state'], AppDatabase.outboxStatePending);
+
+      await acknowledge({'sync_attachments': true});
+      final row = await rowOf(older);
+      expect(row['failure_code'], reviewOnly);
+      expect(_payloadOf(row), {
+        'uid': 'note',
+        'sync_attachments': true,
+        'has_pending_attachments': true,
+      });
+      final records = (await db.listOutboxByMemoUid('note'))
+          .where((r) => r['failure_code'] == reviewOnly && r['id'] != older)
+          .map(_payloadOf);
+      expect(records, [
+        {
+          'uid': 'note',
+          'state': 'ARCHIVED',
+          'location': {'placeholder': 'here', 'latitude': 1, 'longitude': 2},
+          'location_before_edit': null,
+        },
+        {
+          'uid': 'note',
+          'create_time': 5,
+          'display_time': 5,
+          'relations': <Object?>[
+            {'relatedMemoUid': 'x'},
+          ],
+        },
+      ]);
+    });
+
+    test('a task of an earlier build keeps sending every other value it '
+        'carries', () async {
+      final whole = await queue({
+        'uid': 'note',
+        'content': 'older body',
+        'visibility': 'PUBLIC',
+        'pinned': true,
+      });
+      final flagged = await queue({
+        'uid': 'note',
+        'content': 'older body',
+        'content_changed': false,
+        'visibility': 'PUBLIC',
+        'visibility_changed': false,
+      });
+
+      await acknowledge(newerBody);
+
+      // Such a task sent every value it carried whatever its flags said.
+      // The flags it gets say the same of the values it still sends.
+      expect(await payloadOf(whole), {
+        'uid': 'note',
+        'intent_format': 1,
+        'content': 'older body',
+        'content_changed': false,
+        'visibility': 'PUBLIC',
+        'visibility_changed': true,
+        'pinned': true,
+        'pinned_changed': true,
+        'acknowledged_fields': ['content'],
+      });
+      expect(await payloadOf(flagged), {
+        'uid': 'note',
+        'intent_format': 1,
+        'content': 'older body',
+        'content_changed': false,
+        'visibility': 'PUBLIC',
+        'visibility_changed': true,
+        'acknowledged_fields': ['content'],
+      });
+    });
+
+    test('a task in a format this build does not know is held whole', () async {
+      const unknown = {
+        'uid': 'note',
+        'intent_format': 2,
+        'content': 'older body',
+        'content_changed': false,
+      };
+      final older = await queue(unknown);
+      final unrelated = await queue({'uid': 'note', 'intent_format': 2});
+
+      await acknowledge(newerBody);
+
+      final row = await rowOf(older);
+      expect(_payloadOf(row), unknown);
+      expect(row['state'], AppDatabase.outboxStateQuarantined);
+      expect(row['failure_code'], 'superseded_memo_metadata_review');
+      expect((await rowOf(unrelated))['state'], AppDatabase.outboxStatePending);
+      // Held work keeps the memo from reading as synced.
+      expect(
+        await db.hasPendingOutboxTaskForMemo('note', includeReviewOnly: false),
+        isTrue,
+      );
+    });
+
+    test('later tasks, other memos, records and other kinds of task are '
+        'left alone', () async {
+      final record = await queue(edit);
+      await fail(record, code: reviewOnly);
+      final recovered = await queue({
+        'uid': 'note',
+        'superseded_location_source': 1,
+        'visibility': 'PRIVATE',
+        'location': null,
+      });
+      final otherMemo = await queue({...edit, 'uid': 'other'});
+      await db.enqueueOutbox(
+        type: 'create_memo',
+        payload: {'uid': 'note', 'content': 'older body'},
+      );
+      final acknowledged = await queue({'uid': 'note', ...newerBody});
+      final later = await queue(edit);
+      final before = await db.listOutboxByMemoUid('note');
+
+      await db.supersedeOlderOutboxFieldIntents(
+        acknowledged,
+        'note',
+        delivered: {...newerBody, 'location': null, 'visibility': 'PRIVATE'},
+      );
+
+      expect(await db.listOutboxByMemoUid('note'), before);
+      expect(await payloadOf(later), edit);
+      expect(await payloadOf(recovered), {
+        'uid': 'note',
+        'superseded_location_source': 1,
+        'visibility': 'PRIVATE',
+        'location': null,
+      });
+      expect(
+        _payloadOf(
+          (await db.listOutboxByMemoUid(
+            'other',
+          )).singleWhere((r) => r['id'] == otherMemo),
+        ),
+        {...edit, 'uid': 'other'},
+      );
+    });
+
+    test('acknowledging again changes nothing more, and the acknowledged '
+        'task need not exist any longer', () async {
+      final failed = await queue(edit);
+      await fail(failed);
+      final acknowledged = await acknowledge(newerBody);
+      final once = await db.listOutboxByMemoUid('note');
+      await db.deleteOutbox(acknowledged);
+
+      await db.supersedeOlderOutboxFieldIntents(
+        acknowledged,
+        'note',
+        delivered: newerBody,
+      );
+
+      expect(
+        await db.listOutboxByMemoUid('note'),
+        once.where((r) => r['id'] != acknowledged),
+      );
+    });
+
+    test('a window database has the owner do it', () async {
+      final gateway = _ForwardingGateway(db);
+      final window = AppDatabase(
+        dbName: dbName,
+        workspaceKey: 'workspace-app',
+        writeGateway: gateway,
+      );
+      final failed = await queue({
+        ...edit,
+        'location': {'placeholder': 'here', 'latitude': 1, 'longitude': 2},
+        'relations': <Object?>[
+          {'relatedMemoUid': 'x'},
+        ],
+      });
+      await fail(failed);
+      final acknowledged = await queue({'uid': 'note', ...newerBody});
+
+      await window.supersedeOlderOutboxFieldIntents(
+        acknowledged,
+        'note',
+        delivered: {
+          ...newerBody,
+          'location': null,
+          'relations': <Object?>[
+            {'relatedMemoUid': 'y'},
+          ],
+        },
+      );
+
+      expect(gateway.operations, ['supersedeOlderOutboxFieldIntents']);
+      expect(await payloadOf(failed), {
+        'uid': 'note',
+        'intent_format': 1,
+        'content': 'older body',
+        'content_changed': false,
+        'visibility': 'PUBLIC',
+        'visibility_changed': true,
+        'pinned': false,
+        'pinned_changed': false,
+        'update_time': 5,
+        'acknowledged_fields': ['content'],
+      });
+      expect(await db.listOutboxByMemoUid('note'), hasLength(3));
+    });
+  });
+
+  group('an upload left the queue', () {
+    // A save that changed the body and added a file.
+    const waiting = <String, dynamic>{
+      'uid': 'note',
+      'intent_format': 1,
+      'content': 'new body',
+      'content_changed': true,
+      'sync_attachments': true,
+      'has_pending_attachments': true,
+    };
+    final released = Map<String, dynamic>.of(waiting)
+      ..remove('sync_attachments')
+      ..remove('has_pending_attachments');
+
+    Future<int> queueUpload([String memoUid = 'note']) => db.enqueueOutbox(
+      type: 'upload_attachment',
+      payload: {'uid': 'file', 'memo_uid': memoUid, 'file_path': 'a.bin'},
+    );
+
+    test('the last one went through: edits queued before it stop waiting '
+        'for uploads, edits queued after it do not', () async {
+      final older = await queue(waiting);
+      final failed = await queue({...waiting, 'content': 'failed body'});
+      await fail(failed);
+      // The whole memo, as a retry queues it where no task says what is owed.
+      final wholeMemo = await queue({
+        'uid': 'note',
+        'content': 'x',
+        'sync_attachments': true,
+        'has_pending_attachments': true,
+      });
+      await queue({...waiting, 'uid': 'other'});
+      final first = await queueUpload();
+      final last = await queueUpload();
+      // A save whose uploads are yet to be queued.
+      final newer = await queue(waiting);
+
+      await db.completeOutboxTask(first, uploadOfMemo: 'note');
+      expect(await payloadOf(older), waiting, reason: 'one is still queued');
+
+      await db.completeOutboxTask(last, uploadOfMemo: 'note');
+
+      expect(await payloadOf(older), released);
+      expect(await payloadOf(failed), {...released, 'content': 'failed body'});
+      expect(await payloadOf(wholeMemo), {'uid': 'note', 'content': 'x'});
+      expect(await payloadOf(newer), waiting);
+      expect(_payloadOf((await db.listOutboxByMemoUid('other')).single), {
+        ...waiting,
+        'uid': 'other',
+      });
+      expect((await db.listOutboxByMemoUid('note')).map((r) => r['id']), [
+        older,
+        failed,
+        wholeMemo,
+        newer,
+      ]);
+      // The edits are still owed: the memo is not synced by the upload.
+      expect(await syncState(), 2);
+    });
+
+    test('an edit that has nothing left to send then is removed, unless it '
+        'is being sent or is a record kept for review', () async {
+      // The body was delivered; the file was all that was left.
+      const done = <String, dynamic>{
+        'uid': 'note',
+        'intent_format': 1,
+        'content': 'new body',
+        'content_changed': false,
+        'sync_attachments': true,
+        'has_pending_attachments': true,
+        'acknowledged_fields': ['content'],
+      };
+      final rest = Map<String, dynamic>.of(done)
+        ..remove('sync_attachments')
+        ..remove('has_pending_attachments');
+      final running = await queue(done);
+      expect((await db.claimNextOutboxRunnable())!['id'], running);
+      final failed = await queue(done);
+      await fail(failed);
+      final pending = await queue(done);
+      final record = await queue(done);
+      await fail(record, code: 'superseded_memo_body');
+      final owesThePin = await queue({...done, 'pinned': true});
+      final upload = await queueUpload();
+
+      await db.completeOutboxTask(
+        upload,
+        uploadOfMemo: 'note',
+        uploadMarksMemoSynced: true,
+      );
+
+      expect((await db.listOutboxByMemoUid('note')).map((r) => r['id']), [
+        running,
+        record,
+        owesThePin,
+      ]);
+      expect(await payloadOf(running), rest);
+      expect(await payloadOf(record), rest);
+      expect(await payloadOf(owesThePin), {...rest, 'pinned': true});
+      expect(failed, isNot(pending));
+      expect(await syncState(), 2, reason: 'edits of the memo are queued');
+    });
+
+    test('an upload that was to mark the memo synced does so when the edits '
+        'it released had nothing left to send', () async {
+      final failed = await queue({
+        'uid': 'note',
+        'intent_format': 1,
+        'pinned': true,
+        'pinned_changed': false,
+        'sync_attachments': true,
+        'has_pending_attachments': true,
+        'acknowledged_fields': ['pinned'],
+      });
+      await fail(failed);
+      final record = await queue({'uid': 'note', 'pinned': true});
+      await db.markOutboxQuarantined(
+        record,
+        error: 'given up',
+        failureCode: 'superseded_memo_body',
+        failureKind: 'superseded_review_only',
+      );
+      final first = await queueUpload();
+      final last = await queueUpload();
+
+      // Not the last upload of the memo: it has no say.
+      await db.completeOutboxTask(first, uploadOfMemo: 'note');
+      expect(await syncState(), 2);
+
+      await db.completeOutboxTask(
+        last,
+        uploadOfMemo: 'note',
+        uploadMarksMemoSynced: true,
+      );
+
+      expect((await db.listOutboxByMemoUid('note')).map((r) => r['id']), [
+        record,
+      ]);
+      expect(await syncState(), 0);
+      expect((await db.getMemoByUid('note'))!['last_error'], isNull);
+    });
+
+    test('an edit of a build this one cannot read is left as it is', () async {
+      const unreadable = <String, dynamic>{
+        'uid': 'note',
+        'intent_format': 2,
+        'has_pending_attachments': true,
+        'sync_attachments': true,
+      };
+      final id = await queue(unreadable);
+      final upload = await queueUpload();
+
+      await db.completeOutboxTask(upload, uploadOfMemo: 'note');
+
+      expect(await payloadOf(id), unreadable);
+    });
+
+    test('an upload of another memo is not one of this memo', () async {
+      final id = await queue(waiting);
+      await queueUpload();
+      final other = await queueUpload('other');
+
+      await db.completeOutboxTask(other, uploadOfMemo: 'other');
+
+      expect(await payloadOf(id), waiting);
+    });
+
+    test('the user removed it: the edit queued before it stops waiting, and '
+        'only once no other upload is queued', () async {
+      final id = await queue(waiting);
+      final first = await queueUpload();
+      final last = await queueUpload();
+
+      await db.deleteOutboxItemsKeepingLaterSnapshots(
+        memoUid: 'note',
+        ids: [first],
+      );
+      expect(await payloadOf(id), waiting);
+
+      await db.deleteOutboxItemsKeepingLaterSnapshots(
+        memoUid: 'note',
+        ids: [last],
+      );
+      expect(await payloadOf(id), released);
+    });
+
+    test('while the edit was being sent: what the sync worker records of it '
+        'afterwards does not wait for uploads again', () async {
+      final id = await queue(waiting);
+      final upload = await queueUpload();
+      expect((await db.claimNextOutboxRunnable())!['id'], id);
+      await db.deleteOutboxItemsKeepingLaterSnapshots(
+        memoUid: 'note',
+        ids: [upload],
+      );
+      expect(await payloadOf(id), released);
+
+      // The worker read the task before the upload was removed.
+      final rest = {...waiting, 'content_changed': false, 'pinned': true};
+      expect(await db.rewriteRunningOutboxPayload(id, rest), 1);
+
+      expect(await payloadOf(id), {
+        ...released,
+        'content_changed': false,
+        'pinned': true,
+      });
+    });
+
+    test('a running edit that still waits for an upload keeps waiting when '
+        'the sync worker records what is left of it', () async {
+      final id = await queue(waiting);
+      await queueUpload();
+      expect((await db.claimNextOutboxRunnable())!['id'], id);
+      final rest = {...waiting, 'content_changed': false};
+
+      expect(await db.rewriteRunningOutboxPayload(id, rest), 1);
+
+      expect(await payloadOf(id), rest);
+    });
+
+    test('a completed edit that left the memo to its uploads marks it '
+        'synced when they were removed while it was sent', () async {
+      final id = await queue(waiting);
+      final upload = await queueUpload();
+      expect((await db.claimNextOutboxRunnable())!['id'], id);
+      await db.deleteOutboxItemsKeepingLaterSnapshots(
+        memoUid: 'note',
+        ids: [upload],
+      );
+
+      await db.completeOutboxTask(
+        id,
+        memoUpdateUidUnlessWaitingForUploads: 'note',
+        keepUnsyncedWhileUpdatesQueued: true,
+      );
+
+      expect(await db.listOutboxByMemoUid('note'), isEmpty);
+      expect(await syncState(), 0);
+    });
+
+    test('a completed edit whose upload is queued, or yet to be queued, '
+        'leaves the memo to it', () async {
+      final withUpload = await queue(waiting);
+      final upload = await queueUpload();
+      await db.completeOutboxTask(
+        withUpload,
+        memoUpdateUidUnlessWaitingForUploads: 'note',
+      );
+      expect(await syncState(), 2);
+      await db.deleteOutbox(upload);
+
+      // The save has queued the edit and not its uploads yet.
+      final uploadsToCome = await queue(waiting);
+      await db.completeOutboxTask(
+        uploadsToCome,
+        memoUpdateUidUnlessWaitingForUploads: 'note',
+      );
+
+      expect(await db.listOutboxByMemoUid('note'), isEmpty);
+      expect(await syncState(), 2);
+    });
+
+    test('a window database has the owner do it', () async {
+      final gateway = _ForwardingGateway(db);
+      final window = AppDatabase(
+        dbName: dbName,
+        workspaceKey: 'workspace-app',
+        writeGateway: gateway,
+      );
+      final failed = await queue(waiting);
+      await fail(failed);
+      final upload = await queueUpload();
+
+      await window.completeOutboxTask(upload, uploadOfMemo: 'note');
+      expect(await payloadOf(failed), released);
+
+      await window.completeOutboxTask(
+        failed,
+        memoUpdateUidUnlessWaitingForUploads: 'note',
+      );
+
+      expect(gateway.operations, ['completeOutboxTask', 'completeOutboxTask']);
+      expect(await db.listOutboxByMemoUid('note'), isEmpty);
+      expect(await syncState(), 0);
+
+      await db.updateMemoSyncState('note', syncState: 2, lastError: 'boom');
+      await window.completeOutboxTask(
+        await queueUpload(),
+        uploadOfMemo: 'note',
+        uploadMarksMemoSynced: true,
+      );
+      expect(await syncState(), 0);
+    });
+  });
 }

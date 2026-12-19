@@ -149,6 +149,28 @@ class _QueuedMemoBodyRetryUnverified implements Exception {
       'This held edit no longer matches the local memo body. The original task is retained for manual review.';
 }
 
+/// The pin of an edit was to be written by a request of its own and was not,
+/// after everything else the edit carried had arrived.
+class _QueuedPinNotWritten implements Exception {
+  const _QueuedPinNotWritten(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() =>
+      'The pin was not saved on the server; the rest of this edit was. '
+      '${cause is DioException ? _detailHttpError(cause as DioException) : cause}';
+}
+
+/// Whether [error] says the request that was to write a pin failed: the
+/// server refused it or did not answer. An answer the app could not read is
+/// not that, and neither is anything that is not about the request.
+bool _pinRequestFailed(Object? error) {
+  if (error is! DioException) return false;
+  final status = error.response?.statusCode;
+  return status == null || status < 200 || status >= 300;
+}
+
 class _QueuedLocationUnconfirmed implements Exception {
   const _QueuedLocationUnconfirmed();
 
@@ -239,8 +261,7 @@ class _OutboxFailureClassification {
 
 extension _RemoteSyncOutbox on RemoteSyncController {
   bool get _usesV031QueuedWriteProtection =>
-      parseMemoApiVersion(api.effectiveServerVersion)?.usesGuardedTextWrites ==
-      true;
+      keepsGuardedMemoQueueRules(api.effectiveServerVersion);
 
   bool get _usesCalendarTextOnly =>
       parseMemoApiVersion(api.effectiveServerVersion)?.isCalendarTextPilot ==
@@ -279,6 +300,25 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       await _mutations.updateMemoSyncState(syncedMemoUid, syncState: 0);
     }
     await _mutations.completeOutboxTask(id);
+  }
+
+  /// The server acknowledged [fields] of the task [outboxId]. Tasks of the
+  /// memo queued before it must not send their older values of those fields
+  /// afterwards: no server family checks what a write replaces.
+  ///
+  /// The guarded families retire older bodies by their own rules.
+  Future<void> _supersedeOlderIntents(
+    int outboxId,
+    String memoUid,
+    Map<String, dynamic> payload,
+    List<UpdateMemoField> fields,
+  ) async {
+    if (!_recordsFieldIntents || fields.isEmpty) return;
+    await _mutations.supersedeOlderOutboxFieldIntents(
+      outboxId,
+      memoUid,
+      delivered: UpdateMemoOutboxPayload.valuesOf(payload, fields),
+    );
   }
 
   /// Records what a running task has left to send. Zero rows means the task
@@ -513,6 +553,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
             await _mutations.completeOutboxTask(
               id,
               memoUpdateUid: hasPendingAttachments ? null : uid,
+              // The user may have removed its uploads while it was sent.
+              memoUpdateUidUnlessWaitingForUploads:
+                  hasPendingAttachments && _recordsFieldIntents ? uid : null,
               locationAckUid: locationAcknowledged ? uid : null,
               protectPendingLocations: _usesV031QueuedWriteProtection,
               keepUnsyncedWhileUpdatesQueued: _recordsFieldIntents,
@@ -534,7 +577,18 @@ extension _RemoteSyncOutbox on RemoteSyncController {
             final memoUid = payload['memo_uid'] as String?;
             final canMarkSynced =
                 isFinalized && memoUid != null && memoUid.isNotEmpty;
-            await _completeMemoOutboxTask(id, canMarkSynced ? memoUid : null);
+            if (_recordsFieldIntents && memoUid != null && memoUid.isNotEmpty) {
+              // An edit of the memo that left "synced" to its uploads stops
+              // waiting once none is queued. In one step with that, this
+              // upload leaves "synced" to an edit that is still queued.
+              await _mutations.completeOutboxTask(
+                id,
+                uploadOfMemo: memoUid,
+                uploadMarksMemoSynced: isFinalized,
+              );
+            } else {
+              await _completeMemoOutboxTask(id, canMarkSynced ? memoUid : null);
+            }
             break;
           case 'delete_attachment':
             await _handleDeleteAttachment(payload);
@@ -669,6 +723,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
               if (e is! _CalendarTextOnlyWritePaused &&
                   e is! _InlineAttachmentBodySyncPaused &&
                   e is! _QueuedMemoPinIntentUnknown &&
+                  // Everything but the pin arrived, as it did before a
+                  // failed pin was noticed: later tasks are not held back.
+                  e is! _QueuedPinNotWritten &&
                   e is! _QueuedMemoBodyRetryUnverified &&
                   e is! _QueuedLocationUnconfirmed &&
                   e is! _V031AndroidLocationWritePaused &&
@@ -762,7 +819,11 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     final attachmentUid = (payload['uid'] as String? ?? '').trim();
     final filePath = (payload['file_path'] as String? ?? '').trim();
 
-    await _mutations.deleteOutbox(outboxId);
+    if (_recordsFieldIntents && memoUid.isNotEmpty) {
+      await _mutations.deleteUploadOutbox(outboxId, memoUid: memoUid);
+    } else {
+      await _mutations.deleteOutbox(outboxId);
+    }
     if (memoUid.isNotEmpty && attachmentUid.isNotEmpty) {
       await _mutations.removePendingAttachmentPlaceholder(
         memoUid: memoUid,
@@ -778,7 +839,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       }
     }
     if (memoUid.isNotEmpty) {
-      final hasMorePending = await db.hasPendingOutboxTaskForMemo(memoUid);
+      // An edit kept only for review sends nothing; it counts where the
+      // guarded families have always counted it.
+      final hasMorePending = await db.hasPendingOutboxTaskForMemo(
+        memoUid,
+        includeReviewOnly: !_recordsFieldIntents,
+      );
       await _mutations.updateMemoSyncState(
         memoUid,
         syncState: hasMorePending ? 1 : 0,
@@ -1302,6 +1368,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     // The edit time only accompanies another field; it never sends a PATCH.
     Memo? updated;
     var locationAcknowledged = false;
+    // Some servers write the pin apart from the rest of the memo and report
+    // the memo as written when only the pin was not.
+    Object? pinNotWritten;
+    final onPinnedNotWritten = _recordsFieldIntents
+        ? (Object error) => pinNotWritten = error
+        : null;
     if (!writesMemo) {
       // Nothing left to write to the memo itself.
     } else if (sendLocation) {
@@ -1318,6 +1390,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         onV031QueuedLocationAck: verifyLocation
             ? (ack) => locationAcknowledged = ack
             : null,
+        onPinnedNotWritten: onPinnedNotWritten,
       );
       if (verifyLocation && rawContent == null && !locationAcknowledged) {
         // Keep this task (and its pull protection) without blocking later edits.
@@ -1333,8 +1406,19 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         createTime: createTime,
         displayTime: displayTime,
         updateTime: updateTime,
+        onPinnedNotWritten: onPinnedNotWritten,
       );
     }
+    final pinWritten = pinned != null && pinNotWritten == null;
+    // Only a task that says the user changed the pin keeps owing it. A
+    // payload of an earlier build sends the pin with every other value,
+    // changed or not, and completes as it always did. So does a task whose
+    // pin request was not seen to fail: the server may have written it.
+    final unwrittenPin =
+        payload[UpdateMemoOutboxPayload.pinnedChangedKey] == true &&
+            _pinRequestFailed(pinNotWritten)
+        ? pinNotWritten
+        : null;
     if (_usesV031QueuedWriteProtection && rawContent != null) {
       // Record the body ACK even if a subsequent relation or attachment
       // operation fails. Completing the whole task is a separate decision.
@@ -1351,10 +1435,24 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         pauseLocationRecovery: _pausesLocationWrites,
       );
     }
+    if (writesMemo) {
+      // Before this task records its own progress: were the app to stop in
+      // between, the task would be sent again and get here again.
+      await _supersedeOlderIntents(outboxId, uid, payload, [
+        if (content != null) UpdateMemoField.content,
+        if (visibility != null) UpdateMemoField.visibility,
+        if (pinWritten) UpdateMemoField.pinned,
+        if (state != null) UpdateMemoField.state,
+        if (createTime != null || displayTime != null)
+          UpdateMemoField.createTime,
+        if (updateTime != null) UpdateMemoField.updateTime,
+        if (sendLocation) UpdateMemoField.location,
+      ]);
+    }
     final syncsAttachmentsNow = syncAttachments && !hasPendingAttachments;
     var remaining = payload;
     if (writesMemo &&
-        (hasRelations || syncsAttachmentsNow) &&
+        (hasRelations || syncsAttachmentsNow || unwrittenPin != null) &&
         !(_pausesLocationWrites &&
             AppDatabase.hasQueuedOutboxLocationField(payload))) {
       // A retry after a later step fails must not resend acknowledged fields.
@@ -1362,7 +1460,8 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         payload,
         contentSent: content != null,
         visibilitySent: visibility != null,
-        pinnedSent: pinned != null,
+        pinnedSent: pinned != null && unwrittenPin == null,
+        pinnedOwed: unwrittenPin != null,
         locationSent: sendLocation,
         locationAcknowledged: !verifyLocation || locationAcknowledged,
       );
@@ -1370,7 +1469,10 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     }
     if (hasRelations) {
       await _applyMemoRelations(uid, relations);
-      if (syncsAttachmentsNow) {
+      await _supersedeOlderIntents(outboxId, uid, payload, const [
+        UpdateMemoField.relations,
+      ]);
+      if (syncsAttachmentsNow || unwrittenPin != null) {
         remaining = UpdateMemoOutboxPayload.afterRelationsAcknowledged(
           remaining,
         );
@@ -1379,6 +1481,19 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     }
     if (syncsAttachmentsNow) {
       await _syncMemoAttachments(uid);
+      await _supersedeOlderIntents(outboxId, uid, payload, const [
+        UpdateMemoField.attachments,
+      ]);
+    }
+    if (unwrittenPin != null) {
+      // The task stays, owing the pin and nothing else.
+      if (syncsAttachmentsNow) {
+        await _recordRemainingUpdate(
+          outboxId,
+          UpdateMemoOutboxPayload.afterAttachmentsAcknowledged(remaining),
+        );
+      }
+      throw _QueuedPinNotWritten(unwrittenPin);
     }
     return locationAcknowledged;
   }
@@ -1662,6 +1777,21 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         failureCode: 'ambiguous_queued_pin_intent',
         failureKind: 'remote_conflict',
       );
+    }
+    if (error is _QueuedPinNotWritten) {
+      // Kept for the user to retry. Sending it again unasked would add
+      // requests to an edit that was complete before pins were tracked.
+      final cause = error.cause;
+      final status = cause is DioException ? cause.response?.statusCode : null;
+      return status != null && status >= 400 && status < 500
+          ? const _OutboxFailureClassification.quarantine(
+              failureCode: 'http_client_fatal',
+              failureKind: 'fatal_immediate',
+            )
+          : const _OutboxFailureClassification.quarantine(
+              failureCode: 'unknown_non_retryable',
+              failureKind: 'fatal_after_threshold',
+            );
     }
     if (error is _QueuedMemoVisibilityConflict) {
       return const _OutboxFailureClassification.quarantine(

@@ -22,6 +22,7 @@ import '../system/session_provider.dart';
 import 'create_memo_outbox_enqueue.dart';
 import 'create_memo_outbox_payload.dart';
 import 'memo_composer_state.dart';
+import 'memo_queue_rules.dart';
 import 'memo_sync_constraints.dart';
 import 'memo_timeline_provider.dart';
 import 'memos_providers.dart';
@@ -30,19 +31,6 @@ import 'memos_update_time_payload.dart';
 final memoMutationServiceProvider = Provider<MemoMutationService>((ref) {
   return MemoMutationService(ref: ref, db: ref.watch(databaseProvider));
 });
-
-bool requiresItemScopedOutboxRetry(Ref ref) {
-  final account = ref.read(appSessionProvider).valueOrNull?.currentAccount;
-  if (account == null) return false;
-  try {
-    final version = ref
-        .read(appSessionProvider.notifier)
-        .resolveEffectiveServerVersionForAccount(account: account);
-    return parseMemoApiVersion(version)?.usesGuardedTextWrites == true;
-  } on FormatException {
-    return true; // A missing route is not evidence of legacy behavior.
-  }
-}
 
 class MemoMutationService {
   MemoMutationService({required Ref ref, required this.db}) : _ref = ref;
@@ -365,6 +353,22 @@ class MemoMutationService {
             'payload': payload,
           },
         ),
+        // A time adjustment that was left out above goes last, in a task of
+        // its own: were the server to refuse it, nothing else is held back.
+        // A server without a route for it would keep that task waiting in
+        // front of everything queued later; there it stays left out.
+        if (owed != null &&
+            owed.fields.createTime &&
+            !owed.everyTaskSetsTime &&
+            _serverTakesTimeAdjustment)
+          <String, Object?>{
+            'type': 'update_memo',
+            'payload': UpdateMemoOutboxPayload.build(
+              uid: memo.uid,
+              createTimeSec:
+                  memo.createTime.toUtc().millisecondsSinceEpoch ~/ 1000,
+            ),
+          },
       ];
       await db.enqueueOutboxBatch(items: outboxItems);
     }
@@ -1241,6 +1245,10 @@ class MemoMutationService {
   /// What the `update_memo` tasks among [ids] have not delivered, or null
   /// when that is not on record: none of them is an `update_memo`, or one
   /// carries the flags of an earlier build.
+  ///
+  /// An edit that was given up for a newer one is on record: with none of
+  /// [ids] an `update_memo`, it says that nothing is owed. Sending the whole
+  /// local memo instead would write over fields that no task was to send.
   Future<({UpdateMemoUnsentFields fields, bool everyTaskSetsTime})?>
   _fieldsOwedByTasks(String memoUid, List<int> ids) async {
     final rows = await db.listOutboxByMemoUid(
@@ -1249,8 +1257,14 @@ class MemoMutationService {
     );
     UpdateMemoUnsentFields? owed;
     var everyTaskSetsTime = true;
+    var hasGivenUpEdit = false;
     for (final row in rows) {
-      if (!ids.contains(row['id'])) continue;
+      if (!ids.contains(row['id'])) {
+        hasGivenUpEdit =
+            hasGivenUpEdit ||
+            AppDatabase.isOutboxNonRetryableReview(row['failure_code']);
+        continue;
+      }
       final Object? decoded;
       try {
         decoded = jsonDecode(row['payload'] as String);
@@ -1264,14 +1278,31 @@ class MemoMutationService {
       owed = owed == null ? fields : owed.followedBy(fields);
       everyTaskSetsTime = everyTaskSetsTime && fields.createTime;
     }
-    return owed == null
-        ? null
-        : (fields: owed, everyTaskSetsTime: everyTaskSetsTime);
+    if (owed == null) {
+      return hasGivenUpEdit
+          ? (fields: const UpdateMemoUnsentFields(), everyTaskSetsTime: false)
+          : null;
+    }
+    return (fields: owed, everyTaskSetsTime: everyTaskSetsTime);
   }
 
   /// The families whose queue keeps track of fields. The guarded families
   /// keep the queue rules of the build before field intents.
   bool get _recordsFieldIntents => !requiresItemScopedOutboxRetry(_ref);
+
+  bool get _serverTakesTimeAdjustment {
+    final account = _ref.read(appSessionProvider).valueOrNull?.currentAccount;
+    if (account == null) return false;
+    try {
+      return serverTakesMemoTimeAdjustment(
+        _ref
+            .read(appSessionProvider.notifier)
+            .resolveEffectiveServerVersionForAccount(account: account),
+      );
+    } on FormatException {
+      return false;
+    }
+  }
 
   /// Whether a payload queued for [memoUid] sends every snapshot it carries,
   /// as before fields were tracked: the row is unsynced and nothing is
@@ -1283,7 +1314,10 @@ class MemoMutationService {
   Future<void> _clearMemoSyncErrorIfIdle(AppDatabase db, String memoUid) async {
     final trimmed = memoUid.trim();
     if (trimmed.isEmpty) return;
-    final pending = await db.listPendingOutboxMemoUids();
+    // An edit kept only for review has nothing left to send.
+    final pending = await db.listPendingOutboxMemoUids(
+      includeReviewOnly: !_recordsFieldIntents,
+    );
     if (pending.contains(trimmed)) return;
     final row = await db.getMemoByUid(trimmed);
     final currentLastError = row?['last_error'] as String?;

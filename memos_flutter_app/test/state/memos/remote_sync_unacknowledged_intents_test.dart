@@ -15,6 +15,7 @@ import 'package:memos_flutter_app/data/logs/sync_queue_progress_tracker.dart';
 import 'package:memos_flutter_app/data/logs/sync_status_tracker.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/attachment.dart';
+import 'package:memos_flutter_app/data/models/image_bed_settings.dart';
 import 'package:memos_flutter_app/data/models/instance_profile.dart';
 import 'package:memos_flutter_app/data/models/local_memo.dart';
 import 'package:memos_flutter_app/data/models/memo_location.dart';
@@ -23,6 +24,7 @@ import 'package:memos_flutter_app/data/models/recycle_bin_item.dart';
 import 'package:memos_flutter_app/data/models/user.dart';
 import 'package:memos_flutter_app/data/repositories/image_bed_settings_repository.dart';
 import 'package:memos_flutter_app/state/memos/memo_mutation_service.dart';
+import 'package:memos_flutter_app/state/memos/memo_sync_constraints.dart';
 import 'package:memos_flutter_app/state/memos/memo_timeline_provider.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/memos/sync_queue_controller.dart';
@@ -31,6 +33,9 @@ import 'package:memos_flutter_app/state/system/database_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
 
 import '../../test_support.dart';
+
+part 'remote_sync_settled_queue_cases.dart';
+part 'remote_sync_superseded_intents_cases.dart';
 
 /// A locally changed field is never marked synced, and never overwritten by a
 /// pull, unless a request carrying its local value was acknowledged. Removing,
@@ -44,6 +49,21 @@ const _here = MemoLocation(placeholder: 'here', latitude: 1, longitude: 2);
 const _unguarded = <({MemoApiVersion api, String server})>[
   (api: MemoApiVersion.v030, server: '0.30.0'),
   (api: MemoApiVersion.v025, server: '0.25.0'),
+];
+
+/// Families that write a pin through a request of its own, apart from the
+/// rest of a memo.
+const _pinApart = <({MemoApiVersion api, String server})>[
+  (api: MemoApiVersion.v023, server: '0.23.0'),
+  (api: MemoApiVersion.v022, server: '0.22.0'),
+  (api: MemoApiVersion.v021, server: '0.21.0'),
+];
+
+/// Every route family that records which fields a task still owes.
+const _recordingFields = <({MemoApiVersion api, String server})>[
+  ..._unguarded,
+  (api: MemoApiVersion.v024, server: '0.24.0'),
+  ..._pinApart,
 ];
 
 const _notInAVersionRestore = {
@@ -87,6 +107,13 @@ void main() {
   tearDownAll(() async => support.dispose());
   setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.windows);
   tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+  _supersededIntentCases();
+  _unwrittenPinCases();
+  _attachmentRetryCases();
+  _settledQueueCases(() => support);
+  _serverFamilyCases();
+  _imageHostCases(() => support);
 
   group('a failed task is retried or deleted', () {
     for (final v in _unguarded) {
@@ -206,7 +233,15 @@ void main() {
           f.remote['note']!['content'] = 'other device body';
 
           await f.tap(action, failed);
-          expect(await f.db.listOutboxByMemoUid('note'), hasLength(1));
+          // The body the later edit delivered already gave the failed one
+          // up. A retry finds nothing to send and leaves its record.
+          final records = action == 'retrying'
+              ? [AppDatabase.outboxFailureSupersededMemoBody]
+              : const <String>[];
+          expect(
+            await f.db.listOutboxByMemoUid('note'),
+            hasLength(1 + records.length),
+          );
           response.complete();
           await syncing;
           await f.sync();
@@ -217,7 +252,12 @@ void main() {
           final local = (await f.db.getMemoByUid('note'))!;
           expect(local['content'], 'other device body');
           expect(local['sync_state'], 0);
-          expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+          expect(
+            (await f.db.listOutboxByMemoUid(
+              'note',
+            )).map((row) => row['failure_code']),
+            records,
+          );
         });
       }
 
@@ -559,11 +599,13 @@ void main() {
       expect(f.remote['note']!['content'], 'other device body');
     });
 
-    test(
-      'retrying a failed edit next to a failed time adjustment leaves the '
-      'time out, so that a server refusing it cannot hold the edit back',
-      () async {
-        final f = await _Fixture.start(MemoApiVersion.v030, '0.30.0');
+    for (final v in _unguarded) {
+      // 0.25 has no route to change a memo's time; 0.30 has.
+      final takesTime = v.api == MemoApiVersion.v030;
+      test('${v.server}: retrying a failed edit next to a failed time '
+          'adjustment sends the time ${takesTime ? 'in a task of its own' : 'only where the server has a route for it'}, so that '
+          'refusing it cannot hold the edit back', () async {
+        final f = await _Fixture.start(v.api, v.server);
         await f.service.adjustMemoTime(
           memo: await f.local('note'),
           selectedTime: DateTime.utc(2025, 5, 5),
@@ -571,24 +613,40 @@ void main() {
         f.failPatchStatus = 400;
         await f.sync();
         final failed = (await f.db.listOutboxByMemoUid('note')).single;
+        f.failPatchStatus = null;
         await f.service.updateMemoContent(await f.local('note'), 'edited body');
-        await f.db.markOutboxQuarantined(
-          (await f.db.listOutboxByMemoUid('note')).last['id'] as int,
-          error: 'blocked behind the failed task',
-          failureCode: 'http_client_fatal',
-          failureKind: 'fatal_immediate',
-        );
+        // Both are failed for good, however the server refused the first.
+        for (final row in await f.db.listOutboxByMemoUid('note')) {
+          await f.db.markOutboxQuarantined(
+            row['id'] as int,
+            error: 'rejected',
+            failureCode: 'http_client_fatal',
+            failureKind: 'fatal_immediate',
+          );
+        }
         f.writes.clear();
 
         await f.queue.retryItem(f.queueItem(failed));
         await f.sync();
 
-        expect(_maskOf(f.memoPatches.single)..remove('update_time'), {
-          'content',
-        });
+        expect(
+          [
+            for (final patch in f.memoPatches)
+              _maskOf(patch)..remove('update_time'),
+          ],
+          [
+            {'content'},
+            if (takesTime) {'create_time'},
+          ],
+        );
         expect(f.remote['note']!['content'], 'edited body');
-      },
-    );
+        if (takesTime) {
+          expect(f.remote['note']!['createTime'], contains('2025-05-05'));
+        }
+        expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+        expect((await f.db.getMemoByUid('note'))!['sync_state'], 0);
+      });
+    }
 
     test('retrying a failed task does not resend fields that were already '
         'acknowledged', () async {
@@ -1304,25 +1362,43 @@ typedef _Write = ({
 });
 
 class _Fixture {
-  _Fixture(this.server, this.db, this.serverVersion);
+  _Fixture(this.server, this.db, this.version, this.serverVersion, this.dbName);
 
   final HttpServer server;
-  final AppDatabase db;
+  AppDatabase db;
+  final MemoApiVersion version;
   final String serverVersion;
+  final String dbName;
   final remote = <String, Map<String, Object?>>{};
   final writes = <_Write>[];
   int? failPatchStatus;
   String? failPatchFor;
+
+  /// The status of every answer to a pin written apart from the memo.
+  int? failOrganizerStatus;
+
+  /// The server writes a pin sent apart from the memo and answers 200 with
+  /// something that is not a memo.
+  bool organizerAnswersUnreadably = false;
   Completer<void>? _heldMemoPatch;
   var memoPatchArrived = Completer<void>();
   Completer<void>? _heldRelationWrite;
   var relationWriteArrived = Completer<void>();
   int? failRelationsStatus;
   int? failAttachmentsStatus;
+
+  /// The status of every answer to the upload of a file, or of the file
+  /// named [failUploadOf] alone.
+  int? failUploadStatus;
+  String? failUploadOf;
   int relationWrites = 0;
   int attachmentWrites = 0;
-  late final ProviderContainer container;
-  late final RemoteSyncController controller;
+  late ProviderContainer container;
+  late RemoteSyncController controller;
+
+  /// Set before [restart] to have images go to an image host.
+  ImageBedSettingsRepository? imageHost;
+  AttachmentPreprocessor? preprocessor;
 
   MemoMutationService get service =>
       container.read(memoMutationServiceProvider);
@@ -1343,6 +1419,16 @@ class _Fixture {
       )
       .toList(growable: false);
 
+  /// Files sent to the server.
+  List<_Write> get uploadsSent => writes
+      .where(
+        (write) =>
+            write.method == 'POST' &&
+            (write.path.endsWith('/resources') ||
+                write.path.endsWith('/attachments')),
+      )
+      .toList(growable: false);
+
   List<_Write> get memoPatches => memoWrites
       .where((write) => write.method == 'PATCH')
       .toList(growable: false);
@@ -1356,11 +1442,33 @@ class _Fixture {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final name = uniqueDbName('unacknowledged_intents');
     final db = AppDatabase(dbName: name);
-    final f = _Fixture(server, db, serverVersion);
+    final f = _Fixture(server, db, version, serverVersion, name);
     f.addRemote('note', content);
     if (location != null) f.remote['note']!['location'] = location.toJson();
     await f.seedLocal('note', content, location: location);
     server.listen(f.handle);
+    f._wire();
+    addTearDown(() async {
+      f.controller.dispose();
+      f.container.dispose();
+      await server.close(force: true);
+      await f.db.close();
+      await deleteTestDatabase(name);
+    });
+    return f;
+  }
+
+  /// The app is closed and opened again: only the database survives.
+  Future<void> restart() async {
+    controller.dispose();
+    container.dispose();
+    await db.close();
+    db = AppDatabase(dbName: dbName);
+    _wire();
+  }
+
+  void _wire() {
+    final f = this;
     final account = Account(
       key: 'fixture',
       baseUrl: Uri.parse('http://127.0.0.1:${server.port}'),
@@ -1398,20 +1506,14 @@ class _Fixture {
       currentUserName: 'users/1',
       syncStatusTracker: SyncStatusTracker(),
       syncQueueProgressTracker: SyncQueueProgressTracker(),
-      imageBedRepository: ImageBedSettingsRepository(
-        const FlutterSecureStorage(),
-        accountKey: 'fixture',
-      ),
-      attachmentPreprocessor: _NoAttachmentWork(),
+      imageBedRepository:
+          imageHost ??
+          ImageBedSettingsRepository(
+            const FlutterSecureStorage(),
+            accountKey: 'fixture',
+          ),
+      attachmentPreprocessor: preprocessor ?? _NoAttachmentWork(),
     );
-    addTearDown(() async {
-      f.controller.dispose();
-      f.container.dispose();
-      await server.close(force: true);
-      await db.close();
-      await deleteTestDatabase(name);
-    });
-    return f;
   }
 
   Future<void> seedLocal(
@@ -1454,10 +1556,52 @@ class _Fixture {
   Future<LocalMemo> local(String uid) async =>
       LocalMemo.fromDb((await db.getMemoByUid(uid))!);
 
-  Future<void> sync() =>
-      HttpOverrides.runWithHttpOverrides(controller.syncNow, _RealHttp());
+  /// Runs a sync, then checks what holds after every sync on the families
+  /// that track fields: see [_expectQueueAndMemoAgree].
+  Future<void> sync() async {
+    final tracksFields = !keepsGuardedMemoQueueRules(serverVersion);
+    final owedBefore =
+        tracksFields &&
+        await db.hasPendingOutboxTaskForMemo('note', includeReviewOnly: false);
+    await HttpOverrides.runWithHttpOverrides(controller.syncNow, _RealHttp());
+    if (tracksFields) await _expectQueueAndMemoAgree(owedBefore: owedBefore);
+  }
 
-  Future<File> tempFile(TestSupport support, String name) async {
+  /// The tasks of a memo leave marking it synced to each other. However they
+  /// were ordered:
+  ///
+  /// * when a sync empties the queue of everything the memo owed, the memo
+  ///   is synced and shows no error of a task that is gone;
+  /// * no queued edit leaves "synced" to an upload when none is queued.
+  Future<void> _expectQueueAndMemoAgree({required bool owedBefore}) async {
+    final rows = await db.listOutboxByMemoUid('note');
+    final memo = await db.getMemoByUid('note');
+    final owes = await db.hasPendingOutboxTaskForMemo(
+      'note',
+      includeReviewOnly: false,
+    );
+    if (memo != null && owedBefore && !owes) {
+      expect(
+        (memo['sync_state'], memo['last_error']),
+        (0, null),
+        reason: 'every task of the memo is gone; left for review: $rows',
+      );
+    }
+    if (rows.any((row) => row['type'] == 'upload_attachment')) return;
+    for (final row in rows) {
+      if (row['type'] != 'update_memo') continue;
+      expect(
+        _payloadOf(row),
+        isNot(contains(UpdateMemoOutboxPayload.hasPendingAttachmentsKey)),
+        reason: 'no upload is queued for task ${row['id']}',
+      );
+    }
+  }
+
+  Future<File> tempFile(TestSupport support, String name) =>
+      file(support, name);
+
+  static Future<File> file(TestSupport support, String name) async {
     final dir = await support.createTempDir('unacknowledged_intents');
     final file = File('${dir.path}${Platform.pathSeparator}$name');
     await file.writeAsBytes(const [1, 2, 3]);
@@ -1524,6 +1668,7 @@ class _Fixture {
     String uid,
     String content, {
     String? visibility,
+    bool? pinned,
     bool locationChanged = false,
     MemoLocation? location,
     List<Map<String, dynamic>>? relations,
@@ -1535,7 +1680,7 @@ class _Fixture {
       uid: uid,
       content: content,
       visibility: visibility ?? draft.visibility,
-      pinned: draft.pinned,
+      pinned: pinned ?? draft.pinned,
       state: draft.state,
       createTime: draft.createTime,
       now: DateTime.utc(2026, 11),
@@ -1604,6 +1749,24 @@ class _Fixture {
       body = {
         'user': {'name': 'users/1', 'username': 'fixture'},
       };
+    } else if (rest.length == 1 &&
+        request.method == 'POST' &&
+        (rest.first == 'resources' || rest.first == 'attachments')) {
+      final filename = requestBody is Map ? requestBody['filename'] : null;
+      if (failUploadStatus != null &&
+          (failUploadOf == null || failUploadOf == filename)) {
+        status = failUploadStatus!;
+        body = {'code': 3, 'message': 'upload rejected by fixture'};
+      } else {
+        body = {
+          'name': '${rest.first}/stored-$filename',
+          'uid': 'stored-$filename',
+          'filename': filename,
+          'type': 'application/octet-stream',
+          'size': 3,
+          'createTime': '2026-03-13T18:00:00Z',
+        };
+      }
     } else if (rest.length == 1 && rest.first == 'memos') {
       final archived =
           query['state'] == 'ARCHIVED' ||
@@ -1623,10 +1786,20 @@ class _Fixture {
         (rest.first == 'memos' || rest.first == 'memo') &&
         rest.last == 'organizer') {
       final memo = remote[rest[1]];
-      if (requestBody is Map && memo != null) {
-        memo['pinned'] = requestBody['pinned'];
+      if (failOrganizerStatus != null) {
+        status = failOrganizerStatus!;
+        body = {'code': 3, 'message': 'pin rejected by fixture'};
+      } else if (organizerAnswersUnreadably) {
+        if (requestBody is Map && memo != null) {
+          memo['pinned'] = requestBody['pinned'];
+        }
+        body = 'ok';
+      } else {
+        if (requestBody is Map && memo != null) {
+          memo['pinned'] = requestBody['pinned'];
+        }
+        body = memo ?? {};
       }
-      body = memo ?? {};
     } else if (rest.length == 3 && rest.first == 'memos') {
       if (request.method != 'GET') {
         if (rest.last == 'relations') {

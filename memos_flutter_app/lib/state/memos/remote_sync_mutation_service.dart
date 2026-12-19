@@ -57,6 +57,18 @@ class RemoteSyncMutationService {
     );
   }
 
+  Future<void> supersedeOlderOutboxFieldIntents(
+    int outboxId,
+    String memoUid, {
+    required Map<String, dynamic> delivered,
+  }) {
+    return db.supersedeOlderOutboxFieldIntents(
+      outboxId,
+      memoUid,
+      delivered: delivered,
+    );
+  }
+
   Future<int> rewriteRunningOutboxPayload(
     int outboxId,
     Map<String, dynamic> payload,
@@ -67,6 +79,9 @@ class RemoteSyncMutationService {
   Future<void> completeOutboxTask(
     int outboxId, {
     String? memoUpdateUid,
+    String? memoUpdateUidUnlessWaitingForUploads,
+    String? uploadOfMemo,
+    bool uploadMarksMemoSynced = false,
     String? locationAckUid,
     bool protectPendingLocations = false,
     bool keepUnsyncedWhileUpdatesQueued = false,
@@ -74,6 +89,10 @@ class RemoteSyncMutationService {
     return db.completeOutboxTask(
       outboxId,
       memoUpdateUid: memoUpdateUid,
+      memoUpdateUidUnlessWaitingForUploads:
+          memoUpdateUidUnlessWaitingForUploads,
+      uploadOfMemo: uploadOfMemo,
+      uploadMarksMemoSynced: uploadMarksMemoSynced,
       locationAckUid: locationAckUid,
       protectPendingLocations: protectPendingLocations,
       keepUnsyncedWhileUpdatesQueued: keepUnsyncedWhileUpdatesQueued,
@@ -82,6 +101,15 @@ class RemoteSyncMutationService {
 
   Future<void> deleteOutbox(int outboxId) {
     return db.deleteOutbox(outboxId);
+  }
+
+  /// Removes the upload task [outboxId] of [memoUid], which is not going to
+  /// run; see [AppDatabase.deleteOutboxItemsKeepingLaterSnapshots].
+  Future<void> deleteUploadOutbox(int outboxId, {required String memoUid}) {
+    return db.deleteOutboxItemsKeepingLaterSnapshots(
+      memoUid: memoUid,
+      ids: [outboxId],
+    );
   }
 
   Future<void> updateMemoSyncState(

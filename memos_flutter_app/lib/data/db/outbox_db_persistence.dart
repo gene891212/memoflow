@@ -633,17 +633,90 @@ WHERE id = ?
 
   /// Returns the number of rows rewritten: 0 when the task is gone or is no
   /// longer running.
+  /// Called in a write transaction. [payload] is what the sync worker has
+  /// left of the task it read when it started; an upload that left the queue
+  /// since then is not undone by it, see [releaseEditsWaitingForUploads].
   static Future<int> rewriteRunningPayload(
     DatabaseExecutor executor,
     int id,
     Map<String, dynamic> payload,
-  ) {
+  ) async {
+    final current = await readPayload(executor, id);
+    final stored = current == null ? null : decodePayload(current);
+    final released =
+        stored != null &&
+        stored[UpdateMemoOutboxPayload.hasPendingAttachmentsKey] != true;
     return executor.update(
       'outbox',
-      {'payload': jsonEncode(payload)},
+      {
+        'payload': jsonEncode(
+          released
+              ? UpdateMemoOutboxPayload.afterUploadsLeftQueue(payload) ??
+                    payload
+              : payload,
+        ),
+      },
       where: 'id = ? AND state = ?',
       whereArgs: [id, stateRunning],
     );
+  }
+
+  /// Called in a write transaction after the upload task [uploadId] of
+  /// [memoUid] left the queue: it went through, its file was gone, or the
+  /// user removed it.
+  ///
+  /// An edit that queued uploads leaves marking the memo synced, and the
+  /// attachment list, to the last of them, and that upload leaves "synced"
+  /// to an edit still queued. Once no upload of the memo is queued, the
+  /// edits queued before [uploadId] therefore stop waiting for one: each
+  /// would otherwise complete without anything marking the memo synced. An
+  /// edit queued after [uploadId] may belong to a save whose uploads are
+  /// yet to be queued, and keeps waiting.
+  ///
+  /// An edit that has nothing left to send then is removed, as if it had
+  /// run: a failed one would keep the memo unsynced for nothing. A record
+  /// kept for review stays, and so does a task the sync worker is sending.
+  static Future<bool> releaseEditsWaitingForUploads(
+    DatabaseExecutor executor, {
+    required String memoUid,
+    required int uploadId,
+  }) async {
+    final uid = memoUid.trim();
+    if (uid.isEmpty ||
+        await hasPendingTaskForMemo(
+          executor,
+          uid,
+          types: const {'upload_attachment'},
+        )) {
+      return false;
+    }
+    final rows = await executor.query(
+      'outbox',
+      columns: const ['id', 'payload', 'state', 'failure_code'],
+      where: "type = 'update_memo' AND id < ? AND state IN (?, ?, ?, ?, ?)",
+      whereArgs: [uploadId, ...activeStates],
+    );
+    var changed = false;
+    for (final row in rows) {
+      final payload = decodePayload(row['payload'] as String);
+      if (payload == null ||
+          extractMemoUid('update_memo', payload)?.trim() != uid) {
+        continue;
+      }
+      final released = UpdateMemoOutboxPayload.afterUploadsLeftQueue(payload);
+      if (released == null) continue;
+      final id = row['id'] as int;
+      if (row['state'] != stateRunning &&
+          !isNonRetryableReviewCode(row['failure_code']) &&
+          !released.containsKey(recoveredLocationSourceKey) &&
+          UpdateMemoOutboxPayload.unsentFields(released).isEmpty) {
+        await deleteById(executor, id);
+      } else {
+        await rewritePayload(executor, id, released);
+      }
+      changed = true;
+    }
+    return changed;
   }
 
   static Future<int> rewritePayload(
@@ -830,6 +903,84 @@ WHERE id = ?
       superseded = true;
     }
     return superseded;
+  }
+
+  /// Called in a write transaction once the server acknowledged [delivered]
+  /// (field values, see [UpdateMemoOutboxPayload.valuesOf]) for the task
+  /// [acknowledgedId] of [memoUid].
+  ///
+  /// Every task of the memo queued before it stops owing those fields: sent
+  /// later, its older value would replace the newer one unnoticed. A task
+  /// with other fields keeps them and its state; when its value was not the
+  /// acknowledged one, a review-only row shows what was not sent. A task
+  /// with nothing else to send becomes that review-only row itself, payload
+  /// unchanged. Queue order (the row id) decides what is older, never a
+  /// clock.
+  ///
+  /// The older tasks are rewritten here rather than checked when they are
+  /// sent: the acknowledged task is removed once it completes, and nothing
+  /// else records what it delivered.
+  static Future<bool> supersedeOlderFieldIntents(
+    DatabaseExecutor executor, {
+    required int acknowledgedId,
+    required String memoUid,
+    required Map<String, dynamic> delivered,
+  }) async {
+    final rows = await executor.query(
+      'outbox',
+      columns: const ['id', 'payload', 'failure_code', 'created_time'],
+      where: "type = 'update_memo' AND id < ? AND state IN (?, ?, ?, ?, ?)",
+      whereArgs: [acknowledgedId, ...activeStates],
+      orderBy: 'id ASC',
+    );
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    Future<void> keepForReview(int id, {bool unreadable = false}) =>
+        markQuarantined(
+          executor,
+          id,
+          error: unreadable
+              ? 'A newer edit to this memo has already synced. This edit '
+                    'cannot be compared with it and is retained for manual '
+                    'review.'
+              : 'A newer edit to this memo has already synced. This edit is '
+                    'retained for manual review.',
+          failureCode: unreadable ? supersededMemoMetadata : supersededMemoBody,
+          failureKind: unreadable ? 'remote_conflict' : _reviewOnlyKind,
+          quarantinedAtMs: nowMs,
+          incrementAttempts: false,
+        );
+    var changed = false;
+    for (final row in rows) {
+      if (isNonRetryableReviewCode(row['failure_code'])) continue;
+      final payload = decodePayload(row['payload'] as String);
+      if (payload == null ||
+          extractMemoUid('update_memo', payload)?.trim() != memoUid ||
+          payload.containsKey(recoveredLocationSourceKey)) {
+        continue;
+      }
+      final superseded = UpdateMemoOutboxPayload.supersededBy(
+        payload,
+        delivered,
+      );
+      if (superseded == null) continue;
+      changed = true;
+      final id = row['id'] as int;
+      if (superseded.unreadable || superseded.sendsNothing) {
+        await keepForReview(id, unreadable: superseded.unreadable);
+        continue;
+      }
+      await rewritePayload(executor, id, superseded.remaining);
+      if (!superseded.differs) continue;
+      await keepForReview(
+        await insertItem(
+          executor,
+          type: 'update_memo',
+          payload: superseded.givenUp,
+          createdTimeMs: _readInt(row['created_time']) ?? nowMs,
+        ),
+      );
+    }
+    return changed;
   }
 
   static bool _canRecoverLocation(Map<String, dynamic> payload) =>

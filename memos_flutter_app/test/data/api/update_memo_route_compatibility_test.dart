@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/data/api/memo_api_facade.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
+import 'package:memos_flutter_app/data/api/memos_api.dart';
 
 void main() {
   group('MemoApiFacade updateMemo route compatibility', () {
@@ -119,6 +121,111 @@ void main() {
         },
       );
     }
+  });
+
+  group('MemoApiFacade updateMemo reports a pin it could not write', () {
+    Future<({_FakeUpdateMemoServer harness, MemosApi api})> start(
+      MemoApiVersion version, {
+      required bool rejectPin,
+    }) async {
+      final harness = await _FakeUpdateMemoServer.start(version);
+      harness.rejectOrganizer = rejectPin;
+      addTearDown(harness.close);
+      return (
+        harness: harness,
+        api: MemoApiFacade.authenticated(
+          baseUrl: harness.baseUrl,
+          personalAccessToken: 'test-pat',
+          version: version,
+        ),
+      );
+    }
+
+    for (final version in const [MemoApiVersion.v022, MemoApiVersion.v023]) {
+      test('version ${version.versionString}: the memo write stands and the '
+          'caller is told the pin did not arrive', () async {
+        final (:harness, :api) = await start(version, rejectPin: true);
+        final notWritten = <Object>[];
+
+        final memo = await api.updateMemo(
+          memoUid: '101',
+          content: 'updated memo content',
+          pinned: true,
+          onPinnedNotWritten: notWritten.add,
+        );
+
+        // As without a listener: the memo is returned with the pin asked for.
+        expect(memo.uid, '101');
+        expect(memo.pinned, isTrue);
+        expect(harness.findUpdateRequest(), isNotNull);
+        expect(harness.findOrganizerRequest(), isNotNull);
+        expect(notWritten, hasLength(1));
+        expect(
+          notWritten.single,
+          isA<DioException>().having(
+            (error) => error.response?.statusCode,
+            'status',
+            400,
+          ),
+        );
+      });
+
+      test('version ${version.versionString}: a pin that arrived is not '
+          'reported', () async {
+        final (:harness, :api) = await start(version, rejectPin: false);
+        final notWritten = <Object>[];
+
+        await api.updateMemo(
+          memoUid: '101',
+          content: 'updated memo content',
+          pinned: true,
+          onPinnedNotWritten: notWritten.add,
+        );
+
+        expect(harness.findOrganizerRequest(), isNotNull);
+        expect(notWritten, isEmpty);
+      });
+
+      test('version ${version.versionString}: a pin sent alone still fails '
+          'the call', () async {
+        final (:harness, :api) = await start(version, rejectPin: true);
+        final notWritten = <Object>[];
+
+        await expectLater(
+          api.updateMemo(
+            memoUid: '101',
+            pinned: true,
+            onPinnedNotWritten: notWritten.add,
+          ),
+          throwsA(isA<DioException>()),
+        );
+
+        expect(harness.findUpdateRequest(), isNull);
+        expect(notWritten, isEmpty);
+      });
+    }
+
+    test('version ${MemoApiVersion.v021.versionString}: a rejected pin fails '
+        'the call before the memo is written', () async {
+      final (:harness, :api) = await start(
+        MemoApiVersion.v021,
+        rejectPin: true,
+      );
+      final notWritten = <Object>[];
+
+      await expectLater(
+        api.updateMemo(
+          memoUid: '101',
+          content: 'updated memo content',
+          pinned: true,
+          onPinnedNotWritten: notWritten.add,
+        ),
+        throwsA(isA<DioException>()),
+      );
+
+      expect(harness.findUpdateRequest(), isNull);
+      expect(notWritten, isEmpty);
+    });
   });
 
   group('MemoApiFacade updateMemo createTime compatibility', () {
@@ -342,6 +449,9 @@ class _FakeUpdateMemoServer {
   final HttpServer _server;
   final List<_CapturedRequest> requests = <_CapturedRequest>[];
 
+  /// Answer every pin written apart from the memo with 400.
+  bool rejectOrganizer = false;
+
   Uri get baseUrl => Uri.parse('http://127.0.0.1:${_server.port}');
 
   static Future<_FakeUpdateMemoServer> start(MemoApiVersion version) async {
@@ -467,6 +577,15 @@ class _FakeUpdateMemoServer {
         'tags': const <String>[],
         'attachments': const <Object>[],
       });
+      return;
+    }
+
+    if (rejectOrganizer &&
+        request.method == 'POST' &&
+        request.uri.path == '/api/v1/memo/101/organizer') {
+      await _writeJson(request.response, <String, Object?>{
+        'error': 'pin rejected by test',
+      }, statusCode: HttpStatus.badRequest);
       return;
     }
 

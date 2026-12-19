@@ -684,6 +684,15 @@ class AppDatabase {
           ),
         );
         return null;
+      case 'supersedeOlderOutboxFieldIntents':
+        await _runLocalWrite(
+          () => supersedeOlderOutboxFieldIntents(
+            _requiredInt(payload, 'id'),
+            _requiredString(payload, 'memoUid'),
+            delivered: _readObjectMapPayload(payload, 'delivered'),
+          ),
+        );
+        return null;
       case 'rewriteRunningOutboxPayload':
         return _runLocalWrite(
           () => rewriteRunningOutboxPayload(
@@ -704,6 +713,13 @@ class AppDatabase {
           () => completeOutboxTask(
             _requiredInt(payload, 'id'),
             memoUpdateUid: payload['memoUpdateUid'] as String?,
+            memoUpdateUidUnlessWaitingForUploads:
+                payload['memoUpdateUidUnlessWaitingForUploads'] as String?,
+            uploadOfMemo: payload['uploadOfMemo'] as String?,
+            uploadMarksMemoSynced: _readBoolPayload(
+              payload,
+              'uploadMarksMemoSynced',
+            ),
             locationAckUid: payload['locationAckUid'] as String?,
             protectPendingLocations: _readBoolPayload(
               payload,
@@ -2283,6 +2299,34 @@ class AppDatabase {
     );
   }
 
+  /// Records that the server acknowledged [delivered] (field values of the
+  /// payload of task [id]) for [memoUid]: tasks of the memo queued before
+  /// [id] stop owing those fields. See
+  /// [OutboxDbPersistence.supersedeOlderFieldIntents].
+  Future<void> supersedeOlderOutboxFieldIntents(
+    int id,
+    String memoUid, {
+    required Map<String, dynamic> delivered,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      await _dispatchWriteCommand<void>(
+        operation: 'supersedeOlderOutboxFieldIntents',
+        payload: <String, dynamic>{
+          'id': id,
+          'memoUid': memoUid,
+          'delivered': delivered,
+        },
+        decode: (_) {},
+      );
+      return;
+    }
+    await _writeDao.supersedeOlderOutboxFieldIntents(
+      id,
+      memoUid,
+      delivered: delivered,
+    );
+  }
+
   /// Replaces the payload of a task this worker is running. Used to record
   /// fields that the server already acknowledged. Returns the number of rows
   /// rewritten: 0 when the task is gone or is no longer running.
@@ -2303,6 +2347,9 @@ class AppDatabase {
   Future<void> completeOutboxTask(
     int id, {
     String? memoUpdateUid,
+    String? memoUpdateUidUnlessWaitingForUploads,
+    String? uploadOfMemo,
+    bool uploadMarksMemoSynced = false,
     String? locationAckUid,
     bool protectPendingLocations = false,
     bool keepUnsyncedWhileUpdatesQueued = false,
@@ -2313,6 +2360,11 @@ class AppDatabase {
         payload: <String, dynamic>{
           'id': id,
           if (memoUpdateUid != null) 'memoUpdateUid': memoUpdateUid,
+          if (memoUpdateUidUnlessWaitingForUploads != null)
+            'memoUpdateUidUnlessWaitingForUploads':
+                memoUpdateUidUnlessWaitingForUploads,
+          if (uploadOfMemo != null) 'uploadOfMemo': uploadOfMemo,
+          if (uploadMarksMemoSynced) 'uploadMarksMemoSynced': true,
           if (locationAckUid != null) 'locationAckUid': locationAckUid,
           'protectPendingLocations': protectPendingLocations,
           if (keepUnsyncedWhileUpdatesQueued)
@@ -2325,6 +2377,10 @@ class AppDatabase {
     await _writeDao.completeOutboxTask(
       id,
       memoUpdateUid: memoUpdateUid,
+      memoUpdateUidUnlessWaitingForUploads:
+          memoUpdateUidUnlessWaitingForUploads,
+      uploadOfMemo: uploadOfMemo,
+      uploadMarksMemoSynced: uploadMarksMemoSynced,
       locationAckUid: locationAckUid,
       protectPendingLocations: protectPendingLocations,
       keepUnsyncedWhileUpdatesQueued: keepUnsyncedWhileUpdatesQueued,

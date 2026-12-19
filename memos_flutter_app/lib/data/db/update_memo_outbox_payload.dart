@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../models/memo_location.dart';
 
 /// Payload format of a queued `update_memo` task.
@@ -141,11 +143,14 @@ final class UpdateMemoOutboxPayload {
   ///
   /// The result's flags say what is still unsent, also when [payload] came
   /// from an earlier build: every value such a payload carried was sent.
+  /// [pinnedOwed] says the pin was to be written and was not; some servers
+  /// write it apart from the rest of the memo.
   static Map<String, dynamic> afterMemoWriteAcknowledged(
     Map<String, dynamic> payload, {
     required bool contentSent,
     required bool visibilitySent,
     required bool pinnedSent,
+    bool pinnedOwed = false,
     required bool locationSent,
     required bool locationAcknowledged,
   }) {
@@ -154,6 +159,7 @@ final class UpdateMemoOutboxPayload {
     if (contentSent) next[contentChangedKey] = false;
     if (visibilitySent) next[visibilityChangedKey] = false;
     if (pinnedSent) next[pinnedChangedKey] = false;
+    if (pinnedOwed) next[pinnedChangedKey] = true;
     final acknowledged = <String>{
       ..._acknowledgedFields(payload),
       if (contentSent) contentKey,
@@ -182,6 +188,31 @@ final class UpdateMemoOutboxPayload {
   static Map<String, dynamic> afterRelationsAcknowledged(
     Map<String, dynamic> payload,
   ) => Map<String, dynamic>.from(payload)..remove(relationsKey);
+
+  /// The payload that remains after its attachment list was acknowledged.
+  static Map<String, dynamic> afterAttachmentsAcknowledged(
+    Map<String, dynamic> payload,
+  ) => Map<String, dynamic>.from(payload)..remove(syncAttachmentsKey);
+
+  /// The payload that remains once no upload of its memo is queued any
+  /// more, or null when [payload] did not wait for one.
+  ///
+  /// A task that queued uploads leaves the attachment list, and marking the
+  /// memo synced, to the last of them. With no upload queued, both keys
+  /// would name work that nothing is going to do: the list was bound by the
+  /// upload that went through, or the uploads were given up.
+  static Map<String, dynamic>? afterUploadsLeftQueue(
+    Map<String, dynamic> payload,
+  ) {
+    final format = payload[intentFormatKey];
+    if (payload[hasPendingAttachmentsKey] != true ||
+        (format != null && format != intentFormat)) {
+      return null;
+    }
+    return Map<String, dynamic>.from(payload)
+      ..remove(hasPendingAttachmentsKey)
+      ..remove(syncAttachmentsKey);
+  }
 
   /// The fields [payload] has not delivered yet. A payload of an earlier
   /// build owes every value it carries.
@@ -274,6 +305,207 @@ final class UpdateMemoOutboxPayload {
 
   static const List<UpdateMemoSnapshotField> snapshotFields =
       UpdateMemoSnapshotField.values;
+
+  /// The values of [fields] as [payload] carries them: what a request that
+  /// delivered those fields for the task of [payload] wrote.
+  static Map<String, dynamic> valuesOf(
+    Map<String, dynamic> payload,
+    Iterable<UpdateMemoField> fields,
+  ) => <String, dynamic>{
+    for (final field in fields)
+      for (final key in field.valueKeys)
+        if (payload.containsKey(key)) key: payload[key],
+  };
+
+  /// What becomes of the task of [payload] once the server acknowledged
+  /// [delivered] (see [valuesOf]) from a task queued after it. The server now
+  /// holds a newer value of those fields; this task's value of them must
+  /// never be sent, because no server family checks what a write replaces.
+  /// The other fields of [payload] are not affected.
+  ///
+  /// A body, audience or pin that is given up stays in the payload as a
+  /// snapshot that is not to be sent, exactly as after the task's own
+  /// acknowledgement: while the task's other fields wait, it keeps guarding
+  /// the local draft against a pull. Any other field loses its keys.
+  ///
+  /// Null when [payload] is not to send any of those fields.
+  static UpdateMemoSuperseded? supersededBy(
+    Map<String, dynamic> payload,
+    Map<String, dynamic> delivered,
+  ) {
+    final format = payload[intentFormatKey];
+    if (format != null && format != intentFormat) {
+      // Its flags may mean something else: which fields it owes is unknown.
+      return UpdateMemoField.values.any(
+            (field) =>
+                field._isIn(delivered) && field.keys.any(payload.containsKey),
+          )
+          ? const UpdateMemoSuperseded.unreadable()
+          : null;
+    }
+    final shared = [
+      for (final field in UpdateMemoField.values)
+        if (field._isIn(delivered) && field._isOwedBy(payload)) field,
+    ];
+    if (shared.isEmpty) return null;
+    final remaining = Map<String, dynamic>.from(payload);
+    final givenUp = <String, dynamic>{uidKey: payload[uidKey]};
+    final notToSend = <String>{};
+    var differs = false;
+    for (final field in shared) {
+      for (final key in field.keys) {
+        if (payload.containsKey(key)) givenUp[key] = payload[key];
+      }
+      differs =
+          differs ||
+          (field.isUserValue &&
+              jsonEncode(field._valueIn(payload)) !=
+                  jsonEncode(field._valueIn(delivered)));
+      final snapshot = field._snapshot;
+      if (snapshot == null) {
+        field.keys.forEach(remaining.remove);
+      } else {
+        remaining[snapshot.flagKey] = false;
+        notToSend.add(snapshot.valueKey);
+      }
+    }
+    if (notToSend.isNotEmpty) {
+      if (!recordsIntents(payload)) {
+        // An earlier build's payload sends every snapshot it carries. From
+        // here on its flags say so.
+        for (final snapshot in snapshotFields) {
+          if (remaining.containsKey(snapshot.valueKey) &&
+              !notToSend.contains(snapshot.valueKey)) {
+            remaining[snapshot.flagKey] = true;
+          }
+        }
+        remaining[intentFormatKey] = intentFormat;
+      }
+      remaining[acknowledgedFieldsKey] = <String>{
+        ..._acknowledgedFields(payload),
+        ...notToSend,
+      }.toList(growable: false);
+    }
+    return UpdateMemoSuperseded._(
+      remaining: remaining,
+      givenUp: givenUp,
+      sendsNothing: unsentFields(remaining).isEmpty,
+      differs: differs,
+    );
+  }
+}
+
+/// A field a queued `update_memo` task can write, with the payload keys that
+/// belong to it.
+enum UpdateMemoField {
+  content(
+    [UpdateMemoOutboxPayload.contentKey],
+    otherKeys: [UpdateMemoOutboxPayload.contentChangedKey],
+  ),
+  visibility(
+    [UpdateMemoOutboxPayload.visibilityKey],
+    otherKeys: [UpdateMemoOutboxPayload.visibilityChangedKey],
+  ),
+  pinned(
+    [UpdateMemoOutboxPayload.pinnedKey],
+    otherKeys: [UpdateMemoOutboxPayload.pinnedChangedKey],
+  ),
+  state([UpdateMemoOutboxPayload.stateKey]),
+  createTime([
+    ...UpdateMemoOutboxPayload.createTimeAliases,
+    ...UpdateMemoOutboxPayload.displayTimeAliases,
+  ]),
+
+  /// The edit time that accompanies another field. An older one is not sent
+  /// after a newer one; it is not something the user would look for.
+  updateTime(UpdateMemoOutboxPayload.updateTimeAliases, isUserValue: false),
+  location(
+    [UpdateMemoOutboxPayload.locationKey],
+    otherKeys: [UpdateMemoOutboxPayload.locationBeforeEditKey],
+  ),
+  relations([UpdateMemoOutboxPayload.relationsKey]),
+
+  /// Binds the memo's current local attachment list: the value is not in the
+  /// payload, and a later binding wrote the same or a newer list.
+  attachments([UpdateMemoOutboxPayload.syncAttachmentsKey], isUserValue: false);
+
+  const UpdateMemoField(
+    this.valueKeys, {
+    List<String> otherKeys = const [],
+    this.isUserValue = true,
+  }) : _otherKeys = otherKeys;
+
+  /// The keys that hold the value.
+  final List<String> valueKeys;
+  final List<String> _otherKeys;
+
+  /// Whether a value of this field that was not sent is kept for the user to
+  /// see.
+  final bool isUserValue;
+
+  /// Every payload key of the field.
+  Iterable<String> get keys => valueKeys.followedBy(_otherKeys);
+
+  UpdateMemoSnapshotField? get _snapshot => switch (this) {
+    content => UpdateMemoSnapshotField.content,
+    visibility => UpdateMemoSnapshotField.visibility,
+    pinned => UpdateMemoSnapshotField.pinned,
+    _ => null,
+  };
+
+  bool _isIn(Map<String, dynamic> delivered) => this == attachments
+      ? delivered[UpdateMemoOutboxPayload.syncAttachmentsKey] == true
+      : valueKeys.any(delivered.containsKey);
+
+  bool _isOwedBy(Map<String, dynamic> payload) => switch (this) {
+    content => UpdateMemoOutboxPayload.intendsContent(payload),
+    visibility => UpdateMemoOutboxPayload.intendsVisibility(payload),
+    pinned => UpdateMemoOutboxPayload.intendsPinned(payload),
+    state => payload[UpdateMemoOutboxPayload.stateKey] is String,
+    createTime => valueKeys.any((key) => payload[key] != null),
+    updateTime || location || relations => valueKeys.any(payload.containsKey),
+    attachments => payload[UpdateMemoOutboxPayload.syncAttachmentsKey] == true,
+  };
+
+  Object? _valueIn(Map<String, dynamic> payload) {
+    for (final key in valueKeys) {
+      if (payload[key] != null) return payload[key];
+    }
+    return null;
+  }
+}
+
+/// The outcome of [UpdateMemoOutboxPayload.supersededBy] for one task.
+final class UpdateMemoSuperseded {
+  const UpdateMemoSuperseded._({
+    required this.remaining,
+    required this.givenUp,
+    required this.sendsNothing,
+    required this.differs,
+  }) : unreadable = false;
+
+  /// The payload's format is not known to this build. It is kept whole and
+  /// must not be sent.
+  const UpdateMemoSuperseded.unreadable()
+    : remaining = const {},
+      givenUp = const {},
+      sendsNothing = true,
+      differs = true,
+      unreadable = true;
+
+  /// The payload that no longer sends the given-up fields.
+  final Map<String, dynamic> remaining;
+
+  /// Those fields as the payload held them, with the memo's uid.
+  final Map<String, dynamic> givenUp;
+
+  /// Whether [remaining] has no field left to send.
+  final bool sendsNothing;
+
+  /// Whether a value in [givenUp] is not the one the server acknowledged.
+  final bool differs;
+
+  final bool unreadable;
 }
 
 /// The fields a payload can carry as a snapshot without sending them.

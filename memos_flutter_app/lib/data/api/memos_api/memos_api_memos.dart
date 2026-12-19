@@ -770,6 +770,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     DateTime? updateTime,
     Object? location = _unset,
     void Function(bool)? onV031QueuedLocationAck,
+    void Function(Object error)? onPinnedNotWritten,
   }) async {
     _ensureCalendarMemoWriteAllowed();
     await _ensureServerHints();
@@ -805,6 +806,7 @@ mixin _MemosApiMemos on _MemosApiBase {
       updateTime: updateTime,
       location: location,
       onV031QueuedLocationAck: onV031QueuedLocationAck,
+      onPinnedNotWritten: onPinnedNotWritten,
     );
   }
 
@@ -819,6 +821,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     DateTime? updateTime,
     required Object? location,
     void Function(bool)? onV031QueuedLocationAck,
+    void Function(Object error)? onPinnedNotWritten,
   }) async {
     final updateMask = <String>[];
     final data = <String, Object?>{'name': 'memos/$memoUid'};
@@ -924,6 +927,7 @@ mixin _MemosApiMemos on _MemosApiBase {
           memoUid: memoUid,
           pinned: pinned,
           fallbackMemo: memo,
+          onNotWritten: onPinnedNotWritten,
           operation: 'update_memo_pinned_legacy_organizer',
         );
       } on DioException catch (e) {
@@ -958,6 +962,7 @@ mixin _MemosApiMemos on _MemosApiBase {
       memoUid: memoUid,
       pinned: pinned,
       fallbackMemo: memo,
+      onNotWritten: onPinnedNotWritten,
       operation: 'update_memo_pinned_legacy_organizer',
     );
   }
@@ -1071,28 +1076,39 @@ mixin _MemosApiMemos on _MemosApiBase {
     return version.major == 0 && version.minor >= 28;
   }
 
+  /// With a [fallbackMemo], the write that produced it already succeeded
+  /// and a pin that cannot be written does not undo it: the memo is returned
+  /// with the requested pin all the same. [onNotWritten] is told when that
+  /// pin is not what the server holds.
   Future<Memo> _setMemoPinnedWithLegacyOrganizer({
     required String memoUid,
     required bool pinned,
     Memo? fallbackMemo,
+    void Function(Object error)? onNotWritten,
     required String operation,
   }) async {
     if (memoUid.trim().isEmpty) {
+      final error = ArgumentError(
+        'setMemoPinnedWithLegacyOrganizer requires memoUid',
+      );
       if (fallbackMemo != null) {
+        onNotWritten?.call(error);
         return _copyMemoWithPinned(fallbackMemo, pinned);
       }
-      throw ArgumentError('setMemoPinnedWithLegacyOrganizer requires memoUid');
+      throw error;
     }
     if (!_ensureLegacyMemoEndpointAllowed(
       'api/v1/memo/$memoUid/organizer',
       operation: operation,
     )) {
-      if (fallbackMemo != null) {
-        return _copyMemoWithPinned(fallbackMemo, pinned);
-      }
-      throw StateError(
+      final error = StateError(
         'Legacy memo organizer endpoint is disabled for ${_serverFlavor.name}',
       );
+      if (fallbackMemo != null) {
+        onNotWritten?.call(error);
+        return _copyMemoWithPinned(fallbackMemo, pinned);
+      }
+      throw error;
     }
     try {
       final response = await _dio.post(
@@ -1100,8 +1116,9 @@ mixin _MemosApiMemos on _MemosApiBase {
         data: <String, Object?>{'pinned': pinned},
       );
       return _memoFromLegacy(_expectJsonMap(response.data));
-    } catch (_) {
+    } catch (error) {
       if (fallbackMemo != null) {
+        onNotWritten?.call(error);
         return _copyMemoWithPinned(fallbackMemo, pinned);
       }
       rethrow;

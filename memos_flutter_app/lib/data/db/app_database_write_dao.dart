@@ -1109,23 +1109,52 @@ class AppDatabaseWriteDao {
     if (changed) _db.notifyDataChanged();
   }
 
+  Future<void> supersedeOlderOutboxFieldIntents(
+    int id,
+    String memoUid, {
+    required Map<String, dynamic> delivered,
+  }) async {
+    final uid = memoUid.trim();
+    if (uid.isEmpty || delivered.isEmpty) return;
+    final sqlite = await _db.db;
+    final changed = await sqlite.transaction(
+      (txn) => OutboxDbPersistence.supersedeOlderFieldIntents(
+        txn,
+        acknowledgedId: id,
+        memoUid: uid,
+        delivered: delivered,
+      ),
+    );
+    if (changed) _db.notifyDataChanged();
+  }
+
   Future<int> rewriteRunningOutboxPayload(
     int id,
     Map<String, dynamic> payload,
   ) async {
     final sqlite = await _db.db;
-    final rewritten = await OutboxDbPersistence.rewriteRunningPayload(
-      sqlite,
-      id,
-      payload,
+    final rewritten = await sqlite.transaction(
+      (txn) => OutboxDbPersistence.rewriteRunningPayload(txn, id, payload),
     );
     if (rewritten > 0) _db.notifyDataChanged();
     return rewritten;
   }
 
+  /// [memoUpdateUid] is the memo of a completed `update_memo` that is free
+  /// to mark it synced. A task that left that to its uploads passes the memo
+  /// as [memoUpdateUidUnlessWaitingForUploads] instead: it counts when the
+  /// row stopped waiting while the task ran.
+  ///
+  /// [uploadOfMemo] is the memo of a completed `upload_attachment`; see
+  /// [OutboxDbPersistence.releaseEditsWaitingForUploads]. With
+  /// [uploadMarksMemoSynced], the upload was the one to mark the memo
+  /// synced, which it leaves to an edit of the memo that is still queued.
   Future<void> completeOutboxTask(
     int id, {
     String? memoUpdateUid,
+    String? memoUpdateUidUnlessWaitingForUploads,
+    String? uploadOfMemo,
+    bool uploadMarksMemoSynced = false,
     String? locationAckUid,
     bool protectPendingLocations = false,
     bool keepUnsyncedWhileUpdatesQueued = false,
@@ -1139,8 +1168,38 @@ class AppDatabaseWriteDao {
           memoUid: locationAckUid,
         );
       }
+      var uid = memoUpdateUid?.trim();
+      if (memoUpdateUidUnlessWaitingForUploads != null) {
+        final stored = await OutboxDbPersistence.readPayload(txn, id);
+        final payload = stored == null
+            ? null
+            : OutboxDbPersistence.decodePayload(stored);
+        if (payload != null &&
+            payload[UpdateMemoOutboxPayload.hasPendingAttachmentsKey] != true) {
+          uid = memoUpdateUidUnlessWaitingForUploads.trim();
+        }
+      }
       await OutboxDbPersistence.completeTask(txn, id);
-      final uid = memoUpdateUid?.trim();
+      if (uploadOfMemo != null) {
+        await OutboxDbPersistence.releaseEditsWaitingForUploads(
+          txn,
+          memoUid: uploadOfMemo,
+          uploadId: id,
+        );
+        if (uploadMarksMemoSynced &&
+            !await OutboxDbPersistence.hasPendingTaskForMemo(
+              txn,
+              uploadOfMemo,
+              types: const {'update_memo'},
+              includeReviewOnly: false,
+            )) {
+          await MemoWriteDbPersistence.updateMemoSyncState(
+            txn,
+            uploadOfMemo.trim(),
+            syncState: 0,
+          );
+        }
+      }
       if (uid == null || uid.isEmpty) return;
       // The ACK belongs to this task; later queued body edits belong to the
       // local row. Decide after removing the acknowledged task, atomically
@@ -1287,6 +1346,11 @@ class AppDatabaseWriteDao {
         memoUid.trim(),
         states: OutboxDbPersistence.activeStates.toSet(),
       );
+      final removedUploads = [
+        for (final row in rows)
+          if (row['type'] == 'upload_attachment' && ids.contains(row['id']))
+            row['id'] as int,
+      ];
       final tasks =
           <
             ({int id, bool removed, bool running, Map<String, dynamic> payload})
@@ -1358,6 +1422,13 @@ class AppDatabaseWriteDao {
             fields,
           ),
           createdTimeMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+        );
+      }
+      if (removedUploads.isNotEmpty) {
+        await OutboxDbPersistence.releaseEditsWaitingForUploads(
+          txn,
+          memoUid: memoUid,
+          uploadId: removedUploads.reduce((a, b) => a > b ? a : b),
         );
       }
     });

@@ -38,6 +38,27 @@ bool isV031AndroidTextPilot(String? serverVersion) =>
     isNativeAndroidMemoClient &&
     parseMemoApiVersion(serverVersion)?.usesGuardedTextWrites == true;
 
+/// Whether the queue of a server that reports [serverVersion] keeps the rules
+/// of the guarded families (v0.31 and the calendar releases) instead of
+/// recording which fields a task still owes.
+///
+/// A version that names no supported family counts as guarded: nothing is
+/// known about what such a server accepts, and the guarded rules send less.
+/// Every place that chooses between the two sets of rules asks here, so that
+/// the code that queues a task and the code that sends it cannot disagree.
+bool keepsGuardedMemoQueueRules(String? serverVersion) {
+  final family = parseMemoApiVersion(serverVersion);
+  return family == null || family.usesGuardedTextWrites;
+}
+
+/// Whether a server that reports [serverVersion] changes a memo's creation
+/// time on request: 0.26 and later, as `supportsMemoCreateTimeUpdate` of the
+/// API client says once a client exists. Where tasks are queued none does.
+bool serverTakesMemoTimeAdjustment(String? serverVersion) {
+  final family = parseMemoApiVersion(serverVersion);
+  return family != null && family.index >= MemoApiVersion.v026.index;
+}
+
 /// Queued text may only be sent to the known audience saved in that task.
 /// Metadata-only tasks may omit an audience, but cannot target Space memos.
 bool allowsV031QueuedMemoUpdate({
