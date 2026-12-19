@@ -16,6 +16,7 @@ import '../../core/uid.dart';
 import '../../core/url.dart';
 import '../../data/api/memo_api_version.dart';
 import '../../data/db/app_database.dart';
+import '../../data/db/update_memo_outbox_payload.dart';
 import '../../data/local_library/local_attachment_store.dart';
 import '../../data/local_library/local_library_naming.dart';
 import '../../data/models/account.dart';
@@ -159,6 +160,18 @@ class MemoTimelineService {
   static const String _versionsRootName = 'versions';
   static const String _recycleRootName = 'recycle_bin';
 
+  /// Servers whose queued writes are guarded read a restore as before field
+  /// intents: a snapshot without flags, whose pin is compared with the
+  /// server's before it is sent. An unknown server is treated the same.
+  bool get _keepsSnapshotRestorePayload {
+    final account = this.account;
+    if (account == null) return false;
+    final version = parseMemoApiVersion(
+      (account.serverVersionOverride ?? account.instanceProfile.version).trim(),
+    );
+    return version == null || version.usesGuardedTextWrites;
+  }
+
   bool get _shouldEnqueueAttachmentUploadsBeforeCreate {
     final rawVersion =
         (account?.serverVersionOverride ??
@@ -251,6 +264,10 @@ class MemoTimelineService {
     ensureMemoVisibilityEditable(payloadMemo['visibility'] as String?);
     await captureMemoVersion(current);
     // Overwrite semantics: discard pending sync ops for this memo first.
+    final discardsQueuedWork = await db.hasPendingOutboxTaskForMemo(
+      current.uid,
+      includeReviewOnly: false,
+    );
     await _mutations.deleteOutboxForMemo(current.uid);
 
     final restoredContent = (payloadMemo['content'] as String?) ?? '';
@@ -296,18 +313,41 @@ class MemoTimelineService {
           content: restoredContent,
         );
     if (allowed) {
+      // Restoring discarded this memo's queued work. A field is part of the
+      // write when it differs from the synced memo. The local row is not that
+      // memo when work was queued or the row is unsynced: then every field
+      // is, so the discarded edits are not lost.
+      final all = current.syncState != SyncState.synced || discardsQueuedWork;
       await _mutations.enqueueOutbox(
         type: 'update_memo',
-        payload: {
-          'uid': current.uid,
-          'content': restoredContent,
-          'visibility': restoredVisibility,
-          'pinned': restoredPinned,
-          'location': restoredLocation?.toJson(),
-          'sync_attachments': true,
-          if (hasPendingAttachments) 'has_pending_attachments': true,
-          ...memoUpdateTimePayload(now),
-        },
+        payload: _keepsSnapshotRestorePayload
+            ? <String, Object?>{
+                'uid': current.uid,
+                'content': restoredContent,
+                'visibility': restoredVisibility,
+                'pinned': restoredPinned,
+                'location': restoredLocation?.toJson(),
+                'sync_attachments': true,
+                if (hasPendingAttachments) 'has_pending_attachments': true,
+                ...memoUpdateTimePayload(now),
+              }
+            : UpdateMemoOutboxPayload.build(
+                uid: current.uid,
+                content: restoredContent,
+                contentChanged: all || restoredContent != current.content,
+                visibility: restoredVisibility,
+                visibilityChanged:
+                    all || restoredVisibility != current.visibility,
+                pinned: restoredPinned,
+                pinnedChanged: all || restoredPinned != current.pinned,
+                locationChanged:
+                    all ||
+                    !MemoLocation.sameValue(restoredLocation, current.location),
+                location: restoredLocation,
+                syncAttachments: true,
+                hasPendingAttachments: hasPendingAttachments,
+                updateTimeSec: encodeMemoUpdateTimePayload(now),
+              ),
       );
 
       if (current.attachments.isNotEmpty) {
@@ -482,6 +522,10 @@ class MemoTimelineService {
         ? createTimeSec
         : now.millisecondsSinceEpoch ~/ 1000;
 
+    final discardsQueuedWork = await db.hasPendingOutboxTaskForMemo(
+      memoUid,
+      includeReviewOnly: false,
+    );
     await _mutations.deleteOutboxForMemo(memoUid);
     await _mutations.deleteMemoDeleteTombstone(memoUid);
 
@@ -565,23 +609,45 @@ class MemoTimelineService {
       if (state == 'ARCHIVED') {
         await _mutations.enqueueOutbox(
           type: 'update_memo',
-          payload: {'uid': memoUid, 'state': 'ARCHIVED'},
+          payload: UpdateMemoOutboxPayload.build(
+            uid: memoUid,
+            state: 'ARCHIVED',
+          ),
         );
       }
     } else {
+      // As for a version restore: queued work was discarded above.
+      final all = existing.syncState != SyncState.synced || discardsQueuedWork;
       await _mutations.enqueueOutbox(
         type: 'update_memo',
-        payload: {
-          'uid': memoUid,
-          'content': content,
-          'visibility': visibility,
-          'pinned': pinned,
-          'state': state,
-          'location': location?.toJson(),
-          'sync_attachments': true,
-          if (hasPendingAttachments) 'has_pending_attachments': true,
-          ...memoUpdateTimePayload(now),
-        },
+        payload: _keepsSnapshotRestorePayload
+            ? <String, Object?>{
+                'uid': memoUid,
+                'content': content,
+                'visibility': visibility,
+                'pinned': pinned,
+                'state': state,
+                'location': location?.toJson(),
+                'sync_attachments': true,
+                if (hasPendingAttachments) 'has_pending_attachments': true,
+                ...memoUpdateTimePayload(now),
+              }
+            : UpdateMemoOutboxPayload.build(
+                uid: memoUid,
+                content: content,
+                contentChanged: all || content != existing.content,
+                visibility: visibility,
+                visibilityChanged: all || visibility != existing.visibility,
+                pinned: pinned,
+                pinnedChanged: all || pinned != existing.pinned,
+                state: all || state != existing.state ? state : null,
+                locationChanged:
+                    all || !MemoLocation.sameValue(location, existing.location),
+                location: location,
+                syncAttachments: true,
+                hasPendingAttachments: hasPendingAttachments,
+                updateTimeSec: encodeMemoUpdateTimePayload(now),
+              ),
       );
     }
 
@@ -627,6 +693,9 @@ class MemoTimelineService {
     }
     final memo = LocalMemo.fromDb(row);
     ensureMemoVisibilityEditable(memo.visibility);
+    // Read before the row is touched: an unsynced row without a task sends
+    // the body and audience it carries, as before fields were tracked.
+    final wholeMemo = await db.memoHasUnsentChangesWithoutTask(memoUid);
     final attachmentRaw = payload['attachment'];
     if (attachmentRaw is! Map) {
       throw const FormatException('attachment payload missing');
@@ -678,15 +747,26 @@ class MemoTimelineService {
     if (allowed) {
       await _mutations.enqueueOutbox(
         type: 'update_memo',
-        payload: {
-          'uid': memo.uid,
-          'content': memo.content,
-          'visibility': memo.visibility,
-          'pinned': memo.pinned,
-          'sync_attachments': true,
-          'has_pending_attachments': true,
-          ...memoUpdateTimePayload(now),
-        },
+        payload: _keepsSnapshotRestorePayload
+            ? <String, Object?>{
+                'uid': memo.uid,
+                'content': memo.content,
+                'visibility': memo.visibility,
+                'pinned': memo.pinned,
+                'sync_attachments': true,
+                'has_pending_attachments': true,
+                ...memoUpdateTimePayload(now),
+              }
+            : UpdateMemoOutboxPayload.build(
+                uid: memo.uid,
+                content: memo.content,
+                contentChanged: wholeMemo,
+                visibility: memo.visibility,
+                visibilityChanged: wholeMemo,
+                syncAttachments: true,
+                hasPendingAttachments: true,
+                updateTimeSec: encodeMemoUpdateTimePayload(now),
+              ),
       );
 
       final stagedPayload = await _queuedAttachmentStager.stageUploadPayload({

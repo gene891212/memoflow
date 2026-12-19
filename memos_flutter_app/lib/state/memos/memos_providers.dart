@@ -27,6 +27,7 @@ import '../../data/ai/ai_analysis_repository.dart';
 import '../../data/ai/ai_semantic_memo_search_service.dart';
 import '../../data/ai/ai_task_runtime.dart';
 import '../../data/db/app_database.dart';
+import '../../data/db/update_memo_outbox_payload.dart';
 import '../../data/logs/log_manager.dart';
 import '../../data/logs/sync_status_tracker.dart';
 import '../../data/models/attachment.dart';

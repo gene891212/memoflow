@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../models/memo_location.dart';
+import 'update_memo_outbox_payload.dart';
 
 final class OutboxDbPersistence {
   const OutboxDbPersistence._();
@@ -20,7 +21,8 @@ final class OutboxDbPersistence {
   static const String androidLocationWritePaused =
       'v031_android_location_write_paused';
   static const String recoveredLocationSourceKey = 'superseded_location_source';
-  static const String locationBeforeEditKey = 'location_before_edit';
+  static const String locationBeforeEditKey =
+      UpdateMemoOutboxPayload.locationBeforeEditKey;
   static const String _reviewOnlyKind = 'superseded_review_only';
 
   static bool isReviewHistoryCode(Object? code) =>
@@ -45,26 +47,30 @@ final class OutboxDbPersistence {
     // Only known snapshots, intent flags and the ordinary edit timestamp are
     // excluded. Do not silently retire unfamiliar or unsupported fields.
     const bodyKeys = {
-      'uid',
-      'content',
-      'content_changed',
-      'visibility',
-      'visibility_changed',
-      'pinned',
-      'pinned_changed',
-      'update_time',
-      'updateTime',
-      'location',
+      UpdateMemoOutboxPayload.uidKey,
+      UpdateMemoOutboxPayload.intentFormatKey,
+      UpdateMemoOutboxPayload.contentKey,
+      UpdateMemoOutboxPayload.contentChangedKey,
+      UpdateMemoOutboxPayload.visibilityKey,
+      UpdateMemoOutboxPayload.visibilityChangedKey,
+      UpdateMemoOutboxPayload.pinnedKey,
+      UpdateMemoOutboxPayload.pinnedChangedKey,
+      UpdateMemoOutboxPayload.acknowledgedFieldsKey,
+      ...UpdateMemoOutboxPayload.updateTimeAliases,
+      UpdateMemoOutboxPayload.locationKey,
       locationBeforeEditKey,
     };
+    const visibilityChanged = UpdateMemoOutboxPayload.visibilityChangedKey;
+    const pinnedChanged = UpdateMemoOutboxPayload.pinnedChangedKey;
     return payload.keys.any((key) => !bodyKeys.contains(key)) ||
-        (payload.containsKey('visibility_changed') &&
-            payload['visibility_changed'] != false) ||
+        (payload.containsKey(visibilityChanged) &&
+            payload[visibilityChanged] != false) ||
         (!pinSuperseded &&
-            (payload.containsKey('pinned') ||
-                payload['pinned_changed'] == true) &&
-            payload['pinned_changed'] != false &&
-            (pinned == null || payload['pinned'] != pinned));
+            (payload.containsKey(UpdateMemoOutboxPayload.pinnedKey) ||
+                payload[pinnedChanged] == true) &&
+            payload[pinnedChanged] != false &&
+            (pinned == null ||
+                payload[UpdateMemoOutboxPayload.pinnedKey] != pinned));
   }
 
   static bool _hasUnresolvedSupersededMetadata(
@@ -75,7 +81,8 @@ final class OutboxDbPersistence {
     // Earlier candidates did not distinguish mixed rows from body-only history.
     return row['failure_code'] == supersededMemoBody &&
         row['failure_kind'] != _reviewOnlyKind &&
-        (payload.containsKey('location') || _hasOtherFieldIntent(payload));
+        (payload.containsKey(UpdateMemoOutboxPayload.locationKey) ||
+            _hasOtherFieldIntent(payload));
   }
 
   static bool _isReviewOnly(
@@ -379,6 +386,60 @@ CREATE TABLE IF NOT EXISTS outbox (
     return false;
   }
 
+  /// Whether a memo row with [memoSyncState] has local changes while nothing
+  /// is queued for it: a task was removed, or a save was interrupted. No task
+  /// says which fields those are, so the next queued update has to carry the
+  /// whole memo.
+  static Future<bool> memoHasUnsentChangesWithoutTask(
+    DatabaseExecutor executor,
+    String memoUid, {
+    required Object? memoSyncState,
+  }) async {
+    if (memoSyncState == null || memoSyncState == 0) return false;
+    return !await hasPendingTaskForMemo(
+      executor,
+      memoUid,
+      includeReviewOnly: false,
+    );
+  }
+
+  /// Whether the memo's local body may be ahead of the server with no queued
+  /// task that sends it: an attachment upload rewrites the body of an
+  /// unsynced memo locally (inline image links) and sends it only when the
+  /// last upload finishes.
+  static Future<bool> memoBodyRewriteHasNoTask(
+    DatabaseExecutor executor,
+    String memoUid, {
+    required Object? memoSyncState,
+  }) async {
+    if (memoSyncState == null || memoSyncState == 0) return false;
+    final rows = await listByMemoUid(
+      executor,
+      memoUid,
+      states: activeStates.toSet(),
+    );
+    if (!rows.any((row) => row['type'] == 'upload_attachment')) return false;
+    return !rows.any(
+      (row) =>
+          row['type'] == 'create_memo' ||
+          (isCarriableUpdateMemo(row) &&
+              UpdateMemoOutboxPayload.intendsContent(
+                decodePayload(row['payload'] as String)!,
+              )),
+    );
+  }
+
+  /// Whether [row] is an `update_memo` task that is still to be sent as the
+  /// user queued it.
+  static bool isCarriableUpdateMemo(Map<String, dynamic> row) {
+    if (row['type'] != 'update_memo' ||
+        isNonRetryableReviewCode(row['failure_code'])) {
+      return false;
+    }
+    final payload = decodePayload(row['payload'] as String);
+    return payload != null && !payload.containsKey(recoveredLocationSourceKey);
+  }
+
   /// Draft ownership from unfinished body writes or protected recovery fields.
   /// A review-only body snapshot never owns the local memo.
   static Future<Map<String, int>> listPendingMemoContentSyncStates(
@@ -570,6 +631,34 @@ WHERE id = ?
     );
   }
 
+  /// Returns the number of rows rewritten: 0 when the task is gone or is no
+  /// longer running.
+  static Future<int> rewriteRunningPayload(
+    DatabaseExecutor executor,
+    int id,
+    Map<String, dynamic> payload,
+  ) {
+    return executor.update(
+      'outbox',
+      {'payload': jsonEncode(payload)},
+      where: 'id = ? AND state = ?',
+      whereArgs: [id, stateRunning],
+    );
+  }
+
+  static Future<int> rewritePayload(
+    DatabaseExecutor executor,
+    int id,
+    Map<String, dynamic> payload,
+  ) {
+    return executor.update(
+      'outbox',
+      {'payload': jsonEncode(payload)},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   static Future<void> completeTask(DatabaseExecutor executor, int id) async {
     await markDone(executor, id);
     await executor.delete('outbox', where: 'id = ?', whereArgs: [id]);
@@ -591,11 +680,11 @@ WHERE id = ?
     for (final row in rows) {
       final payload = decodePayload(row['payload'] as String);
       if (payload == null ||
-          payload['uid'] != memoUid ||
-          !payload.containsKey('location') ||
+          payload[UpdateMemoOutboxPayload.uidKey] != memoUid ||
+          !payload.containsKey(UpdateMemoOutboxPayload.locationKey) ||
           isReviewHistoryCode(row['failure_code']) ||
-          (payload['content'] is String &&
-              payload['content_changed'] != false)) {
+          (payload[UpdateMemoOutboxPayload.contentKey] is String &&
+              payload[UpdateMemoOutboxPayload.contentChangedKey] != false)) {
         continue;
       }
       final id = row['id'] as int;
@@ -603,9 +692,9 @@ WHERE id = ?
       final locationOnly = source is int
           ? payload.keys.every(
               const {
-                'uid',
-                'visibility',
-                'location',
+                UpdateMemoOutboxPayload.uidKey,
+                UpdateMemoOutboxPayload.visibilityKey,
+                UpdateMemoOutboxPayload.locationKey,
                 recoveredLocationSourceKey,
                 locationBeforeEditKey,
               }.contains,
@@ -656,18 +745,24 @@ WHERE id = ?
     final ack = forMemo.where((row) => row.id == acknowledgedId).firstOrNull;
     if (ack == null ||
         ack.state != stateRunning ||
-        ack.payload['content'] != acknowledgedContent ||
-        ack.payload['content_changed'] == false) {
+        ack.payload[UpdateMemoOutboxPayload.contentKey] !=
+            acknowledgedContent ||
+        ack.payload[UpdateMemoOutboxPayload.contentChangedKey] == false) {
       return false;
     }
 
     // A location in this row sets precedence, not proof of delivery. Also
     // keep a malformed latest intent for review rather than replaying A.
-    var locationOrder = ack.payload.containsKey('location') ? ack.id : 0;
+    var locationOrder =
+        ack.payload.containsKey(UpdateMemoOutboxPayload.locationKey)
+        ? ack.id
+        : 0;
     for (final row in forMemo) {
       if (isReviewHistoryCode(row.code) ||
-          !row.payload.containsKey('location') ||
-          !_hasValidLocation(row.payload['location'])) {
+          !row.payload.containsKey(UpdateMemoOutboxPayload.locationKey) ||
+          !_hasValidLocation(
+            row.payload[UpdateMemoOutboxPayload.locationKey],
+          )) {
         continue;
       }
       final source = row.payload[recoveredLocationSourceKey];
@@ -698,8 +793,8 @@ WHERE id = ?
           (pauseLocationRecovery &&
               (row.code == androidLocationWritePaused ||
                   hasQueuedLocationField(payload))) ||
-          payload['content'] is! String ||
-          payload['content_changed'] == false) {
+          payload[UpdateMemoOutboxPayload.contentKey] is! String ||
+          payload[UpdateMemoOutboxPayload.contentChangedKey] == false) {
         continue;
       }
       var needsReview = _hasOtherFieldIntent(
@@ -707,7 +802,8 @@ WHERE id = ?
         pinned: confirmedPinned,
         pinSuperseded: wrotePin,
       );
-      if (payload.containsKey('location') && row.id >= locationOrder) {
+      if (payload.containsKey(UpdateMemoOutboxPayload.locationKey) &&
+          row.id >= locationOrder) {
         if (_canRecoverLocation(payload)) {
           await _retainUnconfirmedLocation(
             executor,
@@ -741,10 +837,10 @@ WHERE id = ?
         'PRIVATE',
         'PROTECTED',
         'PUBLIC',
-      }.contains(payload['visibility']) &&
-      payload['visibility_changed'] != true &&
+      }.contains(payload[UpdateMemoOutboxPayload.visibilityKey]) &&
+      payload[UpdateMemoOutboxPayload.visibilityChangedKey] != true &&
       payload.containsKey(locationBeforeEditKey) &&
-      _hasValidLocation(payload['location']) &&
+      _hasValidLocation(payload[UpdateMemoOutboxPayload.locationKey]) &&
       _hasValidLocation(payload[locationBeforeEditKey]);
 
   static Future<void> _retainUnconfirmedLocation(
@@ -759,10 +855,12 @@ WHERE id = ?
       type: 'update_memo',
       createdTimeMs: nowMs,
       payload: {
-        'uid': memoUid,
+        UpdateMemoOutboxPayload.uidKey: memoUid,
         recoveredLocationSourceKey: source,
-        'visibility': payload['visibility'],
-        'location': payload['location'],
+        UpdateMemoOutboxPayload.visibilityKey:
+            payload[UpdateMemoOutboxPayload.visibilityKey],
+        UpdateMemoOutboxPayload.locationKey:
+            payload[UpdateMemoOutboxPayload.locationKey],
         if (payload.containsKey(locationBeforeEditKey))
           locationBeforeEditKey: payload[locationBeforeEditKey],
       },

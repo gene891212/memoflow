@@ -684,6 +684,21 @@ class AppDatabase {
           ),
         );
         return null;
+      case 'rewriteRunningOutboxPayload':
+        return _runLocalWrite(
+          () => rewriteRunningOutboxPayload(
+            _requiredInt(payload, 'id'),
+            _readObjectMapPayload(payload, 'payload'),
+          ),
+        );
+      case 'deleteOutboxItemsKeepingLaterSnapshots':
+        await _runLocalWrite(
+          () => deleteOutboxItemsKeepingLaterSnapshots(
+            memoUid: _requiredString(payload, 'memoUid'),
+            ids: _readIntListPayload(payload, 'ids'),
+          ),
+        );
+        return null;
       case 'completeOutboxTask':
         await _runLocalWrite(
           () => completeOutboxTask(
@@ -693,6 +708,10 @@ class AppDatabase {
             protectPendingLocations: _readBoolPayload(
               payload,
               'protectPendingLocations',
+            ),
+            keepUnsyncedWhileUpdatesQueued: _readBoolPayload(
+              payload,
+              'keepUnsyncedWhileUpdatesQueued',
             ),
           ),
         );
@@ -2264,11 +2283,29 @@ class AppDatabase {
     );
   }
 
+  /// Replaces the payload of a task this worker is running. Used to record
+  /// fields that the server already acknowledged. Returns the number of rows
+  /// rewritten: 0 when the task is gone or is no longer running.
+  Future<int> rewriteRunningOutboxPayload(
+    int id,
+    Map<String, dynamic> payload,
+  ) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<int>(
+        operation: 'rewriteRunningOutboxPayload',
+        payload: <String, dynamic>{'id': id, 'payload': payload},
+        decode: _decodeIntResult,
+      );
+    }
+    return _writeDao.rewriteRunningOutboxPayload(id, payload);
+  }
+
   Future<void> completeOutboxTask(
     int id, {
     String? memoUpdateUid,
     String? locationAckUid,
     bool protectPendingLocations = false,
+    bool keepUnsyncedWhileUpdatesQueued = false,
   }) async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
@@ -2278,6 +2315,8 @@ class AppDatabase {
           if (memoUpdateUid != null) 'memoUpdateUid': memoUpdateUid,
           if (locationAckUid != null) 'locationAckUid': locationAckUid,
           'protectPendingLocations': protectPendingLocations,
+          if (keepUnsyncedWhileUpdatesQueued)
+            'keepUnsyncedWhileUpdatesQueued': true,
         },
         decode: (_) {},
       );
@@ -2288,6 +2327,7 @@ class AppDatabase {
       memoUpdateUid: memoUpdateUid,
       locationAckUid: locationAckUid,
       protectPendingLocations: protectPendingLocations,
+      keepUnsyncedWhileUpdatesQueued: keepUnsyncedWhileUpdatesQueued,
     );
   }
 
@@ -2414,6 +2454,53 @@ class AppDatabase {
       );
     }
     return _writeDao.deleteOutboxItems(ids);
+  }
+
+  /// See [AppDatabaseWriteDao.deleteOutboxItemsKeepingLaterSnapshots].
+  Future<void> deleteOutboxItemsKeepingLaterSnapshots({
+    required String memoUid,
+    required List<int> ids,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      await _dispatchWriteCommand<void>(
+        operation: 'deleteOutboxItemsKeepingLaterSnapshots',
+        payload: <String, dynamic>{'memoUid': memoUid, 'ids': ids},
+        decode: (_) {},
+      );
+      return;
+    }
+    await _writeDao.deleteOutboxItemsKeepingLaterSnapshots(
+      memoUid: memoUid,
+      ids: ids,
+    );
+  }
+
+  /// See [OutboxDbPersistence.memoBodyRewriteHasNoTask].
+  Future<bool> memoBodyRewriteHasNoTask(String memoUid) async {
+    final db = await this.db;
+    final memo = await MemoWriteDbPersistence.readMemoMetadataWriteState(
+      db,
+      memoUid,
+    );
+    return OutboxDbPersistence.memoBodyRewriteHasNoTask(
+      db,
+      memoUid,
+      memoSyncState: memo?['sync_state'],
+    );
+  }
+
+  /// See [OutboxDbPersistence.memoHasUnsentChangesWithoutTask].
+  Future<bool> memoHasUnsentChangesWithoutTask(String memoUid) async {
+    final db = await this.db;
+    final memo = await MemoWriteDbPersistence.readMemoMetadataWriteState(
+      db,
+      memoUid,
+    );
+    return OutboxDbPersistence.memoHasUnsentChangesWithoutTask(
+      db,
+      memoUid,
+      memoSyncState: memo?['sync_state'],
+    );
   }
 
   Future<void> discardMissingSourceUploadTask({

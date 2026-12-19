@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/memo_relations.dart';
@@ -5,6 +7,7 @@ import '../../core/tags.dart';
 import '../../application/sync/sync_error.dart';
 import '../../data/api/memo_api_version.dart';
 import '../../data/db/app_database.dart';
+import '../../data/db/update_memo_outbox_payload.dart';
 import '../../data/models/attachment.dart';
 import '../../data/models/local_memo.dart';
 import '../../data/models/memo.dart';
@@ -213,7 +216,19 @@ class MemoMutationService {
       );
     }
 
-    await db.deleteOutbox(outboxId);
+    // Deleting a task gives up what it had not delivered. When no task of
+    // the memo remains, the memo is marked synced below and the next pull
+    // adopts the server's version.
+    if (_recordsFieldIntents &&
+        normalizedUid != null &&
+        normalizedUid.isNotEmpty) {
+      await db.deleteOutboxItemsKeepingLaterSnapshots(
+        memoUid: normalizedUid,
+        ids: [outboxId],
+      );
+    } else {
+      await db.deleteOutbox(outboxId);
+    }
 
     final normalizedAttachmentUid = attachmentUid?.trim();
     if (normalizedUid != null &&
@@ -245,7 +260,15 @@ class MemoMutationService {
     final db = this.db;
 
     if (hasActiveItems) {
-      await db.deleteOutboxItems(attentionIds);
+      // The tasks still queued replace the failed ones.
+      if (_recordsFieldIntents) {
+        await db.deleteOutboxItemsKeepingLaterSnapshots(
+          memoUid: memo.uid,
+          ids: attentionIds,
+        );
+      } else {
+        await db.deleteOutboxItems(attentionIds);
+      }
       await db.updateMemoSyncState(memo.uid, syncState: 1, lastError: null);
       return true;
     }
@@ -282,21 +305,53 @@ class MemoMutationService {
         );
       }
     } else {
+      final owed = _recordsFieldIntents
+          ? await _fieldsOwedByTasks(memo.uid, attentionIds)
+          : null;
       final outboxItems = <Map<String, Object?>>[
         <String, Object?>{
           'type': 'update_memo',
-          'payload': <String, Object?>{
-            'uid': memo.uid,
-            'content': memo.content,
-            'visibility': memo.visibility,
-            'pinned': memo.pinned,
-            if (memo.state.trim().isNotEmpty && memo.state != 'NORMAL')
-              'state': memo.state,
-            if (memo.location != null) 'location': memo.location!.toJson(),
-            if (relations.isNotEmpty) 'relations': relations,
-            if (shouldSyncAttachments) 'sync_attachments': true,
-            if (uploadPayloads.isNotEmpty) 'has_pending_attachments': true,
-          },
+          'payload': owed == null
+              // The whole local memo, as before fields were tracked.
+              ? <String, Object?>{
+                  'uid': memo.uid,
+                  'content': memo.content,
+                  'visibility': memo.visibility,
+                  'pinned': memo.pinned,
+                  if (memo.state.trim().isNotEmpty && memo.state != 'NORMAL')
+                    'state': memo.state,
+                  if (memo.location != null)
+                    'location': memo.location!.toJson(),
+                  if (relations.isNotEmpty) 'relations': relations,
+                  if (shouldSyncAttachments) 'sync_attachments': true,
+                  if (uploadPayloads.isNotEmpty)
+                    'has_pending_attachments': true,
+                }
+              // Only what the replaced tasks had not delivered.
+              : UpdateMemoOutboxPayload.build(
+                  uid: memo.uid,
+                  content: memo.content,
+                  contentChanged: owed.fields.content,
+                  visibility: memo.visibility,
+                  visibilityChanged: owed.fields.visibility,
+                  pinned: memo.pinned,
+                  pinnedChanged: owed.fields.pinned,
+                  state: owed.fields.state ? memo.state : null,
+                  // A server may refuse the time. It is sent only when no
+                  // other task's work would be held back with it.
+                  createTimeSec: owed.everyTaskSetsTime
+                      ? memo.createTime.toUtc().millisecondsSinceEpoch ~/ 1000
+                      : null,
+                  locationChanged: owed.fields.location,
+                  location: memo.location,
+                  // The list the task carried. An empty list was not sent
+                  // by a rebuild before either.
+                  relations: owed.fields.relations?.isNotEmpty == true
+                      ? owed.fields.relations
+                      : null,
+                  syncAttachments: shouldSyncAttachments,
+                  hasPendingAttachments: uploadPayloads.isNotEmpty,
+                ),
         },
         ...uploadPayloads.map(
           (payload) => <String, Object?>{
@@ -558,6 +613,7 @@ class MemoMutationService {
     final syncPolicy = resolveMemoSyncMutationPolicy(
       currentLastError: memo.lastError,
     );
+    final wholeMemo = await _sendsCarriedSnapshots(memo.uid);
 
     await timelineService.captureMemoVersion(memo);
 
@@ -600,12 +656,16 @@ class MemoMutationService {
 
     await db.enqueueOutbox(
       type: 'update_memo',
-      payload: {
-        'uid': memo.uid,
-        'content': content,
-        'visibility': memo.visibility,
-        if (!preserveUpdateTime) ...memoUpdateTimePayload(updateTime),
-      },
+      payload: UpdateMemoOutboxPayload.build(
+        uid: memo.uid,
+        content: content,
+        contentChanged: true,
+        visibility: memo.visibility,
+        visibilityChanged: wholeMemo,
+        updateTimeSec: preserveUpdateTime
+            ? null
+            : encodeMemoUpdateTimePayload(updateTime),
+      ),
     );
   }
 
@@ -621,6 +681,7 @@ class MemoMutationService {
     final syncPolicy = resolveMemoSyncMutationPolicy(
       currentLastError: memo.lastError,
     );
+    final wholeMemo = await _sendsCarriedSnapshots(memo.uid);
 
     await timelineService.captureMemoVersion(memo);
     await db.upsertMemo(
@@ -652,12 +713,13 @@ class MemoMutationService {
     if (!allowed) return;
     await db.enqueueOutbox(
       type: 'update_memo',
-      payload: {
-        'uid': memo.uid,
-        'content': content,
-        'visibility': memo.visibility,
-        'pinned': memo.pinned,
-      },
+      payload: UpdateMemoOutboxPayload.build(
+        uid: memo.uid,
+        content: content,
+        contentChanged: wholeMemo || content != memo.content,
+        visibility: memo.visibility,
+        visibilityChanged: wholeMemo,
+      ),
     );
   }
 
@@ -680,6 +742,7 @@ class MemoMutationService {
     final syncPolicy = resolveMemoSyncMutationPolicy(
       currentLastError: memo.lastError,
     );
+    final wholeMemo = await _sendsCarriedSnapshots(memo.uid);
     final stagedPayload = await queuedAttachmentStager.stageUploadPayload({
       'uid': newUid,
       'memo_uid': memo.uid,
@@ -743,15 +806,16 @@ class MemoMutationService {
     if (!allowed) return;
     await db.enqueueOutbox(
       type: 'update_memo',
-      payload: {
-        'uid': memo.uid,
-        'content': memo.content,
-        'visibility': memo.visibility,
-        'pinned': memo.pinned,
-        'sync_attachments': true,
-        'has_pending_attachments': true,
-        ...memoUpdateTimePayload(now),
-      },
+      payload: UpdateMemoOutboxPayload.build(
+        uid: memo.uid,
+        content: memo.content,
+        contentChanged: wholeMemo,
+        visibility: memo.visibility,
+        visibilityChanged: wholeMemo,
+        syncAttachments: true,
+        hasPendingAttachments: true,
+        updateTimeSec: encodeMemoUpdateTimePayload(now),
+      ),
     );
     await db.enqueueOutbox(type: 'upload_attachment', payload: stagedPayload);
     final oldName = oldAttachment.name.isNotEmpty
@@ -810,9 +874,35 @@ class MemoMutationService {
     }
     ensureMemoVisibilityEditable(visibility);
     if (existing != null) await _ensureMemoEditable(existing);
+    if (existing != null &&
+        _isUnchangedSyncedEdit(
+          existing,
+          content: content,
+          visibility: visibility,
+          pinned: pinned,
+          state: state,
+          createTime: createTime,
+          attachments: attachments,
+          relationCount: relationCount,
+          locationChanged: locationChanged,
+          hasOtherWork:
+              includeRelations ||
+              shouldSyncAttachments ||
+              hasPendingAttachments ||
+              attachmentsToDelete.isNotEmpty ||
+              pendingAttachments.isNotEmpty,
+        )) {
+      return; // Nothing to save locally or to queue.
+    }
     final db = this.db;
     final timelineService = _ref.read(memoTimelineServiceProvider);
     final queuedAttachmentStager = _ref.read(queuedAttachmentStagerProvider);
+    // Both are read before this save touches the row or the queue.
+    final wholeMemo = existing != null && await _sendsCarriedSnapshots(uid);
+    final bodyUnsent =
+        existing != null &&
+        _recordsFieldIntents &&
+        await db.memoBodyRewriteHasNoTask(uid);
 
     if (existing != null && hasPrimaryChanges) {
       await timelineService.captureMemoVersion(existing);
@@ -930,23 +1020,24 @@ class MemoMutationService {
       if (allowed) {
         await db.enqueueOutbox(
           type: 'update_memo',
-          payload: {
-            'uid': uid,
-            'content': content,
-            'visibility': visibility,
-            'visibility_changed': existing.visibility != visibility,
-            'pinned': pinned,
-            'pinned_changed': existing.pinned != pinned,
-            'content_changed': existing.content != content,
-            if (locationChanged) 'location': location?.toJson(),
-            if (locationChanged)
-              AppDatabase.outboxLocationBeforeEditKey: existing.location
-                  ?.toJson(),
-            if (includeRelations) 'relations': relations,
-            if (shouldSyncAttachments) 'sync_attachments': true,
-            if (hasPendingAttachments) 'has_pending_attachments': true,
-            ...memoUpdateTimePayload(now),
-          },
+          payload: UpdateMemoOutboxPayload.build(
+            uid: uid,
+            content: content,
+            contentChanged:
+                wholeMemo || bodyUnsent || existing.content != content,
+            visibility: visibility,
+            visibilityChanged: wholeMemo || existing.visibility != visibility,
+            pinned: pinned,
+            pinnedChanged: wholeMemo || existing.pinned != pinned,
+            locationChanged: locationChanged,
+            location: location,
+            includeLocationBaseline: true,
+            locationBeforeEdit: existing.location,
+            relations: includeRelations ? relations : null,
+            syncAttachments: shouldSyncAttachments,
+            hasPendingAttachments: hasPendingAttachments,
+            updateTimeSec: encodeMemoUpdateTimePayload(now),
+          ),
         );
       }
     }
@@ -1018,6 +1109,7 @@ class MemoMutationService {
     final syncPolicy = resolveMemoSyncMutationPolicy(
       currentLastError: memo.lastError,
     );
+    final wholeMemo = await _sendsCarriedSnapshots(memo.uid);
 
     await db.upsertMemo(
       uid: memo.uid,
@@ -1056,15 +1148,15 @@ class MemoMutationService {
       items: [
         <String, Object?>{
           'type': 'update_memo',
-          'payload': <String, Object?>{
-            'uid': memo.uid,
-            'content': updatedContent,
-            'visibility': memo.visibility,
-            'pinned': memo.pinned,
-            'pinned_changed': false,
-            'has_pending_attachments': true,
-            ...memoUpdateTimePayload(now),
-          },
+          'payload': UpdateMemoOutboxPayload.build(
+            uid: memo.uid,
+            content: updatedContent,
+            contentChanged: wholeMemo || contentChanged,
+            visibility: memo.visibility,
+            visibilityChanged: wholeMemo,
+            hasPendingAttachments: true,
+            updateTimeSec: encodeMemoUpdateTimePayload(now),
+          ),
         },
         <String, Object?>{
           'type': 'upload_attachment',
@@ -1072,6 +1164,40 @@ class MemoMutationService {
         },
       ],
     );
+  }
+
+  /// A save of a synced memo that changes no field queues nothing. Anything
+  /// unclear (pending work, other attachment or relation work) is not
+  /// treated as unchanged.
+  static bool _isUnchangedSyncedEdit(
+    LocalMemo existing, {
+    required String content,
+    required String visibility,
+    required bool pinned,
+    required String state,
+    required DateTime createTime,
+    required List<Map<String, dynamic>> attachments,
+    required int relationCount,
+    required bool locationChanged,
+    required bool hasOtherWork,
+  }) {
+    if (existing.syncState != SyncState.synced ||
+        hasOtherWork ||
+        locationChanged ||
+        existing.content != content ||
+        existing.visibility != visibility ||
+        existing.pinned != pinned ||
+        existing.state != state ||
+        existing.relationCount != relationCount ||
+        !existing.createTime.toUtc().isAtSameMomentAs(createTime.toUtc())) {
+      return false;
+    }
+    final before = jsonEncode(
+      existing.attachments
+          .map((attachment) => attachment.toJson())
+          .toList(growable: false),
+    );
+    return before == jsonEncode(attachments);
   }
 
   Future<void> cacheRemoteMemoForOpen({
@@ -1111,6 +1237,48 @@ class MemoMutationService {
       syncState: 0,
     );
   }
+
+  /// What the `update_memo` tasks among [ids] have not delivered, or null
+  /// when that is not on record: none of them is an `update_memo`, or one
+  /// carries the flags of an earlier build.
+  Future<({UpdateMemoUnsentFields fields, bool everyTaskSetsTime})?>
+  _fieldsOwedByTasks(String memoUid, List<int> ids) async {
+    final rows = await db.listOutboxByMemoUid(
+      memoUid,
+      types: const {'update_memo'},
+    );
+    UpdateMemoUnsentFields? owed;
+    var everyTaskSetsTime = true;
+    for (final row in rows) {
+      if (!ids.contains(row['id'])) continue;
+      final Object? decoded;
+      try {
+        decoded = jsonDecode(row['payload'] as String);
+      } on FormatException {
+        return null;
+      }
+      if (decoded is! Map) return null;
+      final payload = decoded.cast<String, dynamic>();
+      if (UpdateMemoOutboxPayload.hasFlagsOfEarlierBuild(payload)) return null;
+      final fields = UpdateMemoOutboxPayload.unsentFields(payload);
+      owed = owed == null ? fields : owed.followedBy(fields);
+      everyTaskSetsTime = everyTaskSetsTime && fields.createTime;
+    }
+    return owed == null
+        ? null
+        : (fields: owed, everyTaskSetsTime: everyTaskSetsTime);
+  }
+
+  /// The families whose queue keeps track of fields. The guarded families
+  /// keep the queue rules of the build before field intents.
+  bool get _recordsFieldIntents => !requiresItemScopedOutboxRetry(_ref);
+
+  /// Whether a payload queued for [memoUid] sends every snapshot it carries,
+  /// as before fields were tracked: the row is unsynced and nothing is
+  /// queued for it, so no task says which of its fields the server lacks.
+  /// Read before the save touches the row or the queue.
+  Future<bool> _sendsCarriedSnapshots(String memoUid) async =>
+      _recordsFieldIntents && await db.memoHasUnsentChangesWithoutTask(memoUid);
 
   Future<void> _clearMemoSyncErrorIfIdle(AppDatabase db, String memoUid) async {
     final trimmed = memoUid.trim();

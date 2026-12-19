@@ -27,6 +27,7 @@ import 'memo_write_db_persistence.dart';
 import 'outbox_db_persistence.dart';
 import 'quick_clip_recovery_db_persistence.dart';
 import 'tag_db_persistence.dart';
+import 'update_memo_outbox_payload.dart';
 
 class AppDatabaseWriteDao {
   AppDatabaseWriteDao({required AppDatabase db}) : _db = db;
@@ -366,14 +367,14 @@ class AppDatabaseWriteDao {
         await OutboxDbPersistence.insertItem(
           txn,
           type: 'update_memo',
-          payload: {
-            'uid': uid,
-            if (pinned != null) 'pinned': pinned,
-            if (state != null) 'state': state,
-            if (createTimeSec != null) 'create_time': createTimeSec,
-            if (createTimeSec != null) 'display_time': createTimeSec,
-            'update_time': updateTimeSec,
-          },
+          payload: UpdateMemoOutboxPayload.build(
+            uid: uid,
+            pinned: pinned,
+            pinnedChanged: pinned != null,
+            state: state,
+            createTimeSec: createTimeSec,
+            updateTimeSec: updateTimeSec,
+          ),
           createdTimeMs: DateTime.now().toUtc().millisecondsSinceEpoch,
         );
       }
@@ -1108,11 +1109,26 @@ class AppDatabaseWriteDao {
     if (changed) _db.notifyDataChanged();
   }
 
+  Future<int> rewriteRunningOutboxPayload(
+    int id,
+    Map<String, dynamic> payload,
+  ) async {
+    final sqlite = await _db.db;
+    final rewritten = await OutboxDbPersistence.rewriteRunningPayload(
+      sqlite,
+      id,
+      payload,
+    );
+    if (rewritten > 0) _db.notifyDataChanged();
+    return rewritten;
+  }
+
   Future<void> completeOutboxTask(
     int id, {
     String? memoUpdateUid,
     String? locationAckUid,
     bool protectPendingLocations = false,
+    bool keepUnsyncedWhileUpdatesQueued = false,
   }) async {
     final sqlite = await _db.db;
     await sqlite.transaction((txn) async {
@@ -1136,6 +1152,19 @@ class AppDatabaseWriteDao {
             types: const {'upload_attachment', 'delete_attachment'},
           );
       if (hasPendingAttachments) return;
+      // Another queued write of this memo still owes the server a field. The
+      // row stays unsynced so that a pull cannot undo that field locally.
+      // The guarded families do not ask for this: there a queued metadata
+      // write does not hold back a pull.
+      if (keepUnsyncedWhileUpdatesQueued &&
+          await OutboxDbPersistence.hasPendingTaskForMemo(
+            txn,
+            uid,
+            types: const {'update_memo'},
+            includeReviewOnly: false,
+          )) {
+        return;
+      }
       final pendingContent =
           await OutboxDbPersistence.listPendingMemoContentSyncStates(
             txn,
@@ -1234,6 +1263,105 @@ class AppDatabaseWriteDao {
       _db.notifyDataChanged();
     }
     return deleted;
+  }
+
+  /// Deletes queued tasks of [memoUid], as the user asked. Deleting gives up
+  /// what those tasks had not delivered, with one exception that keeps the
+  /// result of the build before field intents: a body, audience or pin stays
+  /// to be sent when a later task of the memo already carries that value.
+  /// That build sent every value a task carried, so there the later task
+  /// delivered it.
+  ///
+  /// The later task is told to send the value it carries. When it is being
+  /// sent already, its row no longer decides what goes out; then a task
+  /// queued behind it sends that value. No value is rewritten.
+  Future<void> deleteOutboxItemsKeepingLaterSnapshots({
+    required String memoUid,
+    required List<int> ids,
+  }) async {
+    if (ids.isEmpty) return;
+    final sqlite = await _db.db;
+    await sqlite.transaction((txn) async {
+      final rows = await OutboxDbPersistence.listByMemoUid(
+        txn,
+        memoUid.trim(),
+        states: OutboxDbPersistence.activeStates.toSet(),
+      );
+      final tasks =
+          <
+            ({int id, bool removed, bool running, Map<String, dynamic> payload})
+          >[
+            for (final row in rows)
+              if (OutboxDbPersistence.isCarriableUpdateMemo(row))
+                (
+                  id: row['id'] as int,
+                  removed: ids.contains(row['id']),
+                  running: row['state'] == OutboxDbPersistence.stateRunning,
+                  payload: OutboxDbPersistence.decodePayload(
+                    row['payload'] as String,
+                  )!,
+                ),
+          ];
+      await OutboxDbPersistence.deleteItems(txn, ids);
+
+      final rewritten = <int, Map<String, dynamic>>{};
+      // Fields to send behind a running task, by the id of that task.
+      final behindRunning = <int, Set<UpdateMemoSnapshotField>>{};
+      Map<String, dynamic> payloadOf(
+        ({int id, bool removed, bool running, Map<String, dynamic> payload})
+        task,
+      ) => rewritten[task.id] ?? task.payload;
+      for (final field in UpdateMemoOutboxPayload.snapshotFields) {
+        for (final removed in tasks.where((task) => task.removed)) {
+          if (!UpdateMemoOutboxPayload.intends(removed.payload, field)) {
+            continue;
+          }
+          final later = tasks.where(
+            (task) => !task.removed && task.id > removed.id,
+          );
+          if (later.any(
+            (task) => UpdateMemoOutboxPayload.intends(payloadOf(task), field),
+          )) {
+            continue; // A later task sends the field anyway.
+          }
+          final carriers = later.where(
+            (task) =>
+                UpdateMemoOutboxPayload.carriesUnsent(payloadOf(task), field),
+          );
+          final carrier = carriers.where((task) => !task.running).firstOrNull;
+          if (carrier != null) {
+            rewritten[carrier.id] = UpdateMemoOutboxPayload.sendingCarried(
+              payloadOf(carrier),
+              field,
+            );
+            continue;
+          }
+          // The sync worker already read a running task: it sends the field
+          // neither now nor, having read the same row, after a restart.
+          final running = carriers.firstOrNull;
+          if (running != null) {
+            (behindRunning[running.id] ??= {}).add(field);
+          }
+        }
+      }
+      for (final entry in rewritten.entries) {
+        await OutboxDbPersistence.rewritePayload(txn, entry.key, entry.value);
+      }
+      for (final task in tasks) {
+        final fields = behindRunning[task.id];
+        if (fields == null) continue;
+        await OutboxDbPersistence.insertItem(
+          txn,
+          type: 'update_memo',
+          payload: UpdateMemoOutboxPayload.sendingCarriedAfter(
+            task.payload,
+            fields,
+          ),
+          createdTimeMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+        );
+      }
+    });
+    _db.notifyDataChanged();
   }
 
   Future<void> deleteOutboxForMemo(String memoUid) async {

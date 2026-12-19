@@ -2079,8 +2079,10 @@ void main() {
       final patch = server.requests.lastWhere((r) => r.method == 'PATCH');
       final fields = patch.queryParameters['updateMask']!.split(',');
       if (legacy) {
-        expect(fields, ['content', 'visibility', 'pinned', 'update_time']);
-        expect(patch.jsonBody?['pinned'], isFalse);
+        // v0.30 also sends only the edited field (phase 2a field intents).
+        expect(fields, ['content', 'update_time']);
+        expect(patch.jsonBody, isNot(contains('pinned')));
+        expect(patch.jsonBody, isNot(contains('visibility')));
         expect(server.createdMemo?['content'], draft);
         return;
       }
@@ -2431,7 +2433,7 @@ void main() {
         expect(updateTimeSec, isNotNull);
         expect(
           patchRequest.queryParameters['updateMask'],
-          'content,visibility,pinned,update_time',
+          'content,update_time',
         );
         expect(
           DateTime.parse(

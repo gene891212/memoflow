@@ -460,13 +460,13 @@ extension _RemoteSyncAttachments on RemoteSyncController {
       if (allowed) {
         await _mutations.enqueueOutbox(
           type: 'update_memo',
-          payload: {
-            'uid': memo.uid,
-            'content': updatedContent,
-            'visibility': memo.visibility,
-            'pinned': memo.pinned,
-            ...memoUpdateTimePayload(updateTime),
-          },
+          payload: UpdateMemoOutboxPayload.build(
+            uid: memo.uid,
+            content: updatedContent,
+            contentChanged: updatedContent != memo.content,
+            visibility: memo.visibility,
+            updateTimeSec: encodeMemoUpdateTimePayload(updateTime),
+          ),
         );
       }
     }
@@ -487,8 +487,6 @@ extension _RemoteSyncAttachments on RemoteSyncController {
     await api.updateMemo(
       memoUid: memo.uid,
       content: rewrittenContent,
-      visibility: memo.visibility,
-      pinned: memo.pinned,
       updateTime: memo.updateTime,
     );
   }
@@ -567,13 +565,13 @@ extension _RemoteSyncAttachments on RemoteSyncController {
     if (allowed) {
       await _mutations.enqueueOutbox(
         type: 'update_memo',
-        payload: {
-          'uid': memo.uid,
-          'content': updatedContent,
-          'visibility': memo.visibility,
-          'pinned': memo.pinned,
-          ...memoUpdateTimePayload(now),
-        },
+        payload: UpdateMemoOutboxPayload.build(
+          uid: memo.uid,
+          content: updatedContent,
+          contentChanged: updatedContent != memo.content,
+          visibility: memo.visibility,
+          updateTimeSec: encodeMemoUpdateTimePayload(now),
+        ),
       );
     }
   }

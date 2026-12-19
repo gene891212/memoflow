@@ -1,4 +1,5 @@
 import '../../data/db/app_database.dart';
+import '../../data/db/update_memo_outbox_payload.dart';
 import '../../data/models/memo_location.dart';
 import 'create_memo_outbox_payload.dart';
 
@@ -128,7 +129,7 @@ class FlomoImportMutationService {
     if (state.trim().isNotEmpty && state.trim().toUpperCase() != 'NORMAL') {
       outboxItems.add(<String, Object?>{
         'type': 'update_memo',
-        'payload': <String, Object?>{'uid': memoUid, 'state': state},
+        'payload': UpdateMemoOutboxPayload.build(uid: memoUid, state: state),
       });
     }
 

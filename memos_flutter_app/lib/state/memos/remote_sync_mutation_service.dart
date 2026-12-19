@@ -57,17 +57,26 @@ class RemoteSyncMutationService {
     );
   }
 
+  Future<int> rewriteRunningOutboxPayload(
+    int outboxId,
+    Map<String, dynamic> payload,
+  ) {
+    return db.rewriteRunningOutboxPayload(outboxId, payload);
+  }
+
   Future<void> completeOutboxTask(
     int outboxId, {
     String? memoUpdateUid,
     String? locationAckUid,
     bool protectPendingLocations = false,
+    bool keepUnsyncedWhileUpdatesQueued = false,
   }) {
     return db.completeOutboxTask(
       outboxId,
       memoUpdateUid: memoUpdateUid,
       locationAckUid: locationAckUid,
       protectPendingLocations: protectPendingLocations,
+      keepUnsyncedWhileUpdatesQueued: keepUnsyncedWhileUpdatesQueued,
     );
   }
 
