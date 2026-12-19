@@ -104,6 +104,7 @@ login:
     connectionFailed: "连接失败：$error"
     signInFailed: "登录失败，请检查账号和密码"
     signInFailedWithMessage: "登录失败：$message"
+    issuedTokenMayRemain: "服务器的版本路由已变更，登录已停止。本次尝试创建的登录令牌无法安全删除，可能仍保留在服务器上，可在服务器的访问令牌设置中删除。"
     invalidServerUrl: "服务器地址无效"
     serverUrlNormalized: "已规范化服务器地址（移除多余路径）"
 settings:

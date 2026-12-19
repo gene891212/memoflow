@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:memos_flutter_app/core/desktop_runtime_role.dart';
+import 'package:memos_flutter_app/core/url.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/instance_profile.dart';
 import 'package:memos_flutter_app/data/models/user.dart';
@@ -467,11 +468,13 @@ void main() {
           routes.where((r) => r == 'GET /subpath/api/auth/me'),
           persistenceFails ? hasLength(1) : isEmpty,
         );
+        final reported = session.read(appSessionProvider).error;
         if (sameDeployment) {
-          expect(
-            session.read(appSessionProvider).error.toString(),
-            contains('Server routing changed during validation'),
-          );
+          // The issued PAT could not be safely revoked, so say it may remain.
+          expect(reported, isA<IssuedPatCleanupWithheldException>());
+          expect(reported.toString(), isNot(contains(patId)));
+        } else {
+          expect(reported, isNot(isA<IssuedPatCleanupWithheldException>()));
         }
         expect(
           routes.where((r) => r.startsWith('DELETE')),
@@ -494,10 +497,7 @@ void main() {
         final reopened = await open();
         final restored = reopened.read(appSessionProvider.notifier);
         expect(reopened.read(calendarAndroidReadOnlyProvider), isTrue);
-        expect(
-          reopened.read(memosApiProvider).effectiveServerVersion,
-          version,
-        );
+        expect(reopened.read(memosApiProvider).effectiveServerVersion, version);
         await restored.refreshCurrentUser(ignoreErrors: false);
         revoked = true;
         await expectLater(
@@ -553,13 +553,27 @@ void main() {
     'dispatch-time rejection',
     'same version',
     'other subpath',
+    'saved older route becomes effective again',
+    'same version leaves a confirmed-profile saved route unroutable',
   ]) {
     test('issued PAT cleanup with shared routing: $scenario', () async {
-      final replacement = scenario == 'replacement';
+      // Both saved-route cases start from an existing 0.31.0 account on the
+      // same canonical endpoint, so this attempt's discovery stores a
+      // rejection compatible only with 26.11.3. In the same-version case the
+      // other attempt's commit rewrites the saved profile to 26.11.3 while its
+      // 0.31.0 override stays, so that account cannot resolve any route; the
+      // rejection-only exclusion is covered by the saved-route cleanup tests.
+      final revertedRoute =
+          scenario == 'saved older route becomes effective again';
+      final excludedSavedRoute =
+          scenario ==
+          'same version leaves a confirmed-profile saved route unroutable';
+      final replacement = scenario == 'replacement' || revertedRoute;
       final readFailure = scenario == 'read failure';
       final lateRejection = scenario == 'dispatch-time rejection';
-      final sameVersion = scenario == 'same version';
+      final sameVersion = scenario == 'same version' || excludedSavedRoute;
       final otherSubpath = scenario == 'other subpath';
+      final savedRoute = revertedRoute || excludedSavedRoute;
       final blocks = replacement || readFailure || lateRejection;
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final previousOverrides = HttpOverrides.current;
@@ -584,6 +598,7 @@ void main() {
       server.listen((request) async {
         final route = '${request.method} ${request.uri.path}';
         await request.drain<void>();
+        if (request.method == 'DELETE') deletes.add(request.uri.path);
         final response = request.response;
         response.headers.contentType = ContentType.json;
         Object body = {};
@@ -620,19 +635,41 @@ void main() {
               request.headers.value('authorization'),
               'Bearer fixture-short-lived',
             );
-            deletes.add(request.uri.path);
           default:
             response.statusCode = HttpStatus.gone;
         }
         response.write(jsonEncode(body));
         await response.close();
       });
+      const savedProfile = InstanceProfile(
+        version: '0.31.0',
+        mode: '',
+        instanceUrl: '',
+        owner: '',
+      );
+      final savedAccount = Account(
+        key:
+            '${canonicalBaseUrlString(sanitizeUserBaseUrl(url))}|'
+            '${revertedRoute ? 'users/demo' : 'users/legacy'}',
+        baseUrl: url,
+        personalAccessToken: 'fixture-saved',
+        user: User(
+          name: revertedRoute ? 'users/demo' : 'users/legacy',
+          username: revertedRoute ? 'demo' : 'legacy',
+          displayName: '',
+          avatarUrl: '',
+          description: '',
+        ),
+        instanceProfile: savedProfile,
+        useLegacyApiOverride: false,
+        serverVersionOverride: '0.31.0',
+      );
       final repository = _FakeAccountsRepository(
         initialState: AccountsState(
-          accounts: const [],
-          currentKey: null,
+          accounts: [if (savedRoute) savedAccount],
+          currentKey: savedRoute ? savedAccount.key : null,
           apiRoutingRejections: {
-            if (replacement || sameVersion)
+            if ((replacement || sameVersion) && !savedRoute)
               url.toString(): (revision: 'prior-review', compatibleVersion: ''),
           },
         ),
@@ -707,6 +744,15 @@ void main() {
             if (!otherSubpath) {
               expect(repository.persisted.apiRoutingRejections, hasLength(1));
             }
+            if (savedRoute) {
+              expect(
+                repository
+                    .persisted
+                    .apiRoutingRejections[url.toString()]
+                    ?.compatibleVersion,
+                version,
+              );
+            }
             if (replacement) reportedVersion = '0.31.0';
             expect(
               await second.connectAccount(
@@ -718,7 +764,26 @@ void main() {
               ),
               isTrue,
             );
-            expect(repository.persisted.apiRoutingRejections, isEmpty);
+            if (excludedSavedRoute) {
+              // The saved account keeps its 0.31.0 override against a
+              // confirmed 26.11.3 profile, so it has no route in effect.
+              final kept = repository.persisted.apiRoutingRejections.values;
+              expect(kept.single.compatibleVersion, version);
+              expect(
+                repository.persisted.accounts
+                    .firstWhere((a) => a.key == savedAccount.key)
+                    .serverVersionOverride,
+                '0.31.0',
+              );
+            } else {
+              expect(repository.persisted.apiRoutingRejections, isEmpty);
+            }
+            if (revertedRoute) {
+              // The re-saved route is the original account combination.
+              final resaved = repository.persisted.currentAccount!;
+              expect(resaved.key, savedAccount.key);
+              expect(resaved.serverVersionOverride, '0.31.0');
+            }
             expect(
               repository.persisted.currentAccount?.instanceProfile.version,
               sameVersion ? version : '0.31.0',
@@ -737,22 +802,182 @@ void main() {
       if (readFailure || lateRejection) {
         expect(repository.persisted.accounts, isEmpty);
         expect(
-          repository.persisted.apiRoutingRejections[url.toString()]
+          repository
+              .persisted
+              .apiRoutingRejections[url.toString()]
               ?.compatibleVersion,
           isEmpty,
         );
       } else {
-        expect(repository.persisted.accounts, hasLength(1));
         expect(
-          session.read(appSessionProvider).error.toString(),
-          contains('Server routing changed during validation'),
+          repository.persisted.accounts,
+          hasLength(excludedSavedRoute ? 2 : 1),
         );
+        if (!blocks) {
+          expect(
+            session.read(appSessionProvider).error.toString(),
+            contains('Server routing changed during validation'),
+          );
+        }
+      }
+      final reported = session.read(appSessionProvider).error;
+      if (blocks && !readFailure) {
+        // An active attempt whose issued PAT could not be revoked must say so,
+        // without exposing the token or its id.
+        expect(reported, isA<IssuedPatCleanupWithheldException>());
+        expect(reported.toString(), isNot(contains(patId)));
+        expect(reported.toString(), isNot(contains('fixture-persistent')));
+      } else {
+        // Cancelled attempts show nothing; revoked ones keep the plain error.
+        expect(reported, isNot(isA<IssuedPatCleanupWithheldException>()));
+        if (readFailure) expect(reported, isNull);
       }
       expect(deletes, blocks ? isEmpty : ['$patPath/$patId']);
       expect(
         deleteAttempts,
         0,
         reason: 'unconfirmed route must not reach the cleanup transport',
+      );
+    });
+  }
+
+  for (final (version, scenario) in [
+    for (final version in ['26.10.0', '26.11.3']) ...[
+      (version, 'plain cancel'),
+      (version, 'account save failure'),
+    ],
+  ]) {
+    test('$version issued PAT cleanup with a saved route excluded only by this '
+        'attempt\'s rejection: $scenario', () async {
+      final saveFails = scenario == 'account save failure';
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final previousOverrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previousOverrides);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final url = Uri.parse('http://127.0.0.1:${server.port}/subpath');
+      const user = {'name': 'users/demo', 'username': 'demo'};
+      const patPath = '/subpath/api/users/demo/personalAccessTokens';
+      const patId = '13b4ef8d-204d-4aa9-a01a-2081d1d3a654';
+      final deletes = <String>[];
+      server.listen((request) async {
+        final route = '${request.method} ${request.uri.path}';
+        final auth = request.headers.value('authorization');
+        await request.drain<void>();
+        if (request.method == 'DELETE') deletes.add(request.uri.path);
+        final response = request.response;
+        response.headers.contentType = ContentType.json;
+        Object body = {};
+        switch (route) {
+          case 'GET /subpath/api/instance/profile':
+            body = {
+              'version': version,
+              if (version == '26.11.3') 'aiFeatures': <String>[],
+            };
+          case 'POST /subpath/api/auth/signin':
+            body = {
+              'user': user,
+              'accessToken': 'fixture-short-lived',
+              'accessTokenExpireTime': '2099-01-01T00:00:00Z',
+            };
+          case 'POST $patPath':
+            body = {
+              'token': 'fixture-persistent',
+              'personalAccessToken': {
+                'name': 'users/demo/personalAccessTokens/$patId',
+              },
+            };
+          case 'GET /subpath/api/auth/me':
+            body = {'user': user};
+          case 'GET /subpath/api/memos':
+            body = {'memos': []};
+          case 'DELETE $patPath/$patId':
+            expect(auth, 'Bearer fixture-short-lived');
+          default:
+            response.statusCode = HttpStatus.gone;
+        }
+        response.write(jsonEncode(body));
+        await response.close();
+      });
+      // Fully resolvable at 0.31.0: only the rejection can exclude it.
+      final savedAccount = Account(
+        key: '${canonicalBaseUrlString(sanitizeUserBaseUrl(url))}|users/legacy',
+        baseUrl: url,
+        personalAccessToken: 'fixture-saved',
+        user: const User(
+          name: 'users/legacy',
+          username: 'legacy',
+          displayName: '',
+          avatarUrl: '',
+          description: '',
+        ),
+        instanceProfile: const InstanceProfile(
+          version: '0.31.0',
+          mode: '',
+          instanceUrl: '',
+          owner: '',
+        ),
+        useLegacyApiOverride: false,
+        serverVersionOverride: '0.31.0',
+      );
+      final repository = _FakeAccountsRepository(
+        initialState: AccountsState(
+          accounts: [savedAccount],
+          currentKey: savedAccount.key,
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          accountsRepositoryProvider.overrideWith((ref) => repository),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(appSessionProvider);
+      await _settleProviderLoads();
+      final controller = container.read(appSessionProvider.notifier);
+      var active = true;
+      expect(
+        await controller.connectAccount(
+          baseUrl: url,
+          serverVersionOverride: null,
+          passwordCredentials: (
+            username: 'demo',
+            password: 'synthetic-password',
+          ),
+          isLoginActive: () => active,
+          beforePublish: (_, _) async {
+            expect(
+              repository
+                  .persisted
+                  .apiRoutingRejections[url.toString()]
+                  ?.compatibleVersion,
+              version,
+            );
+            if (saveFails) {
+              repository.failingWrites = 1;
+            } else {
+              active = false;
+            }
+            return true;
+          },
+        ),
+        isFalse,
+      );
+      expect(repository.persisted.accounts.map((a) => a.key), [
+        savedAccount.key,
+      ]);
+      expect(
+        repository
+            .persisted
+            .apiRoutingRejections[url.toString()]
+            ?.compatibleVersion,
+        version,
+      );
+      expect(deletes, ['$patPath/$patId']);
+      expect(
+        container.read(appSessionProvider).error,
+        isNot(isA<IssuedPatCleanupWithheldException>()),
       );
     });
   }

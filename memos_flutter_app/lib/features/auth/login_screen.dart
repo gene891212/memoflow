@@ -251,6 +251,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   String _formatPasswordLoginError(Object error) {
+    if (error is IssuedPatCleanupWithheldException) {
+      return context.t.strings.login.errors.issuedTokenMayRemain;
+    }
     if (error is DioException) {
       final status = error.response?.statusCode;
       if (status == 401 || status == 403) {

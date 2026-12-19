@@ -104,6 +104,7 @@ login:
     connectionFailed: "Connection failed: $error"
     signInFailed: "Sign-in failed. Check username and password."
     signInFailedWithMessage: "Sign-in failed: $message"
+    issuedTokenMayRemain: "Sign-in was stopped because the server's version routing changed. A login token created for this attempt could not be safely removed and may remain on the server. You can delete it in the server's access token settings."
     invalidServerUrl: "Invalid server URL"
     serverUrlNormalized: "Server URL normalized (removed extra path segments)"
 settings:

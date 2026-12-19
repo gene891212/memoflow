@@ -117,6 +117,29 @@ bool _accountMatchesVersion(Account account, MemoApiVersion? version) {
   }
 }
 
+/// The API versions the app would route [endpoint] through right now with
+/// [snapshot]: saved accounts there that the endpoint's rejection does not
+/// exclude. Accounts without a resolvable fixed version cannot route at all.
+Set<MemoApiVersion> _effectiveEndpointVersions(
+  AccountsState snapshot,
+  String endpoint,
+) {
+  final rejection = snapshot.apiRoutingRejections[endpoint];
+  final versions = <MemoApiVersion>{};
+  for (final account in snapshot.accounts) {
+    if (_routingEndpoint(account.baseUrl) != endpoint ||
+        _rejectsAccount(rejection, account)) {
+      continue;
+    }
+    try {
+      versions.add(_resolveStoredAccountVersion(account));
+    } on FormatException {
+      continue;
+    }
+  }
+  return versions;
+}
+
 MemoApiVersion _resolveStoredAccountVersion(Account account) {
   final manual = parseMemoApiVersion(account.serverVersionOverride);
   if (account.instanceProfile.version.trim().isNotEmpty) {
@@ -811,6 +834,8 @@ class AppSessionNotifier extends AppSessionController {
     }
 
     Future<bool> Function()? revokeIssuedPat;
+    var cleanupWithheld = false;
+    AsyncValue<AppSessionState>? reportedFailure;
     var storedCandidate = false;
     AccountsState? supersedingSnapshot;
     try {
@@ -869,7 +894,7 @@ class AppSessionNotifier extends AppSessionController {
         selected,
         knownAccounts,
       );
-      Future<bool> canRevokeIssuedPat() async {
+      Future<bool> routeAllowsRevocation() async {
         final original = routing.apiRoutingRejections[endpoint];
         bool newlyRejects(ApiRoutingRejection? rejection) =>
             rejection != null &&
@@ -882,25 +907,26 @@ class AppSessionNotifier extends AppSessionController {
         if (latest.isError) return false;
 
         // A verified login can replace the route and clear its rejection in
-        // the same write. Compare routing evidence, not account payloads:
-        // same-version revalidation and changes on other deployments are safe.
-        (String, String, String?) routeEvidence(Account account) => (
-          account.key,
-          account.instanceProfile.version.trim(),
-          account.serverVersionOverride,
-        );
-        final originalRoutes = accountsAt(routing).map(routeEvidence).toSet();
+        // the same write, which may make a previously saved route effective
+        // again. Only revoke while every route in effect for this endpoint is
+        // the version this attempt signed in with; a same-version
+        // revalidation or a saved route that stays excluded is safe.
         bool blocksCleanup(AccountsState? snapshot) =>
             snapshot != null &&
             (newlyRejects(snapshot.apiRoutingRejections[endpoint]) ||
-                accountsAt(snapshot).any(
-                  (account) =>
-                      !originalRoutes.contains(routeEvidence(account)) &&
-                      !_accountMatchesVersion(account, version),
-                ));
+                _effectiveEndpointVersions(
+                  snapshot,
+                  endpoint,
+                ).any((effective) => effective != version));
         return !blocksCleanup(latest.data) &&
             !blocksCleanup(supersedingSnapshot) &&
             !newlyRejects(_pendingRejections[endpoint]);
+      }
+
+      Future<bool> canRevokeIssuedPat() async {
+        final allowed = await routeAllowsRevocation();
+        if (!allowed) cleanupWithheld = true;
+        return allowed;
       }
 
       if (version.isCalendarTextPilot &&
@@ -1023,7 +1049,7 @@ class AppSessionNotifier extends AppSessionController {
       if (isCurrent()) {
         final superseding = supersedingSnapshot;
         if (superseding != null) _publishSnapshot(superseding);
-        state = AsyncValue<AppSessionState>.error(
+        state = reportedFailure = AsyncValue<AppSessionState>.error(
           error,
           stack,
         ).copyWithPrevious(AsyncValue.data(state.valueOrNull ?? previous));
@@ -1037,8 +1063,22 @@ class AppSessionNotifier extends AppSessionController {
         try {
           if (!await revoke()) {
             LogManager.instance.warn(
-              'Revocation of the PAT issued for this sign-in was not confirmed.',
+              cleanupWithheld
+                  ? 'Revocation of the PAT issued for this sign-in was withheld '
+                        'because server routing changed or could not be read.'
+                  : 'Revocation of the PAT issued for this sign-in was not confirmed.',
             );
+          }
+          // Tell the user that a token may remain on the server, through the
+          // same error state the login screen already reports.
+          if (cleanupWithheld &&
+              mounted &&
+              (identical(state, reportedFailure) ||
+                  (identical(state, request) && isCurrent()))) {
+            state = AsyncValue<AppSessionState>.error(
+              const IssuedPatCleanupWithheldException(),
+              StackTrace.current,
+            ).copyWithPrevious(AsyncValue.data(state.valueOrNull ?? previous));
           }
         } catch (_) {
           LogManager.instance.warn(
@@ -1581,6 +1621,18 @@ class AppSessionNotifier extends AppSessionController {
     }
     return createViaApi(api);
   }
+}
+
+/// A login attempt stopped after it issued a persistent access token on the
+/// server, and that token could not be safely revoked because the endpoint's
+/// version routing changed or could not be confirmed. Carries no token data.
+class IssuedPatCleanupWithheldException implements Exception {
+  const IssuedPatCleanupWithheldException();
+
+  @override
+  String toString() =>
+      'Sign-in stopped because the server version routing changed; '
+      'the login token issued for this attempt may remain on the server.';
 }
 
 class _LoginSuperseded implements Exception {

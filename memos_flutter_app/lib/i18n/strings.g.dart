@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 14896 (2128 per locale)
+/// Strings: 14899 (2128 per locale)
 ///
-/// Built on 2026-06-09 at 00:49 UTC
+/// Built on 2026-12-19 at 06:18 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -2131,6 +2131,7 @@ class _StringsStringsLoginErrorsEn {
 	String connectionFailed({required Object error}) => 'Connection failed: ${error}';
 	String get signInFailed => 'Sign-in failed. Check username and password.';
 	String signInFailedWithMessage({required Object message}) => 'Sign-in failed: ${message}';
+	String get issuedTokenMayRemain => 'Sign-in was stopped because the server\'s version routing changed. A login token created for this attempt could not be safely removed and may remain on the server. You can delete it in the server\'s access token settings.';
 	String get invalidServerUrl => 'Invalid server URL';
 	String get serverUrlNormalized => 'Server URL normalized (removed extra path segments)';
 }
@@ -15761,6 +15762,7 @@ class _StringsStringsLoginErrorsZhHans extends _StringsStringsLoginErrorsEn {
 	@override String connectionFailed({required Object error}) => '连接失败：${error}';
 	@override String get signInFailed => '登录失败，请检查账号和密码';
 	@override String signInFailedWithMessage({required Object message}) => '登录失败：${message}';
+	@override String get issuedTokenMayRemain => '服务器的版本路由已变更，登录已停止。本次尝试创建的登录令牌无法安全删除，可能仍保留在服务器上，可在服务器的访问令牌设置中删除。';
 	@override String get invalidServerUrl => '服务器地址无效';
 	@override String get serverUrlNormalized => '已规范化服务器地址（移除多余路径）';
 }
@@ -18504,6 +18506,7 @@ class _StringsStringsLoginErrorsZhHantTw extends _StringsStringsLoginErrorsEn {
 	@override String connectionFailed({required Object error}) => '連線失敗：${error}';
 	@override String get signInFailed => '登入失敗，請檢查帳號與密碼';
 	@override String signInFailedWithMessage({required Object message}) => '登入失敗：${message}';
+	@override String get issuedTokenMayRemain => '伺服器的版本路由已變更，登入已停止。本次嘗試建立的登入權杖無法安全移除，可能仍留在伺服器上，可在伺服器的存取權杖設定中刪除。';
 	@override String get invalidServerUrl => '伺服器位址無效';
 	@override String get serverUrlNormalized => '已正規化伺服器位址（移除多餘路徑）';
 }
@@ -19347,6 +19350,7 @@ extension on Translations {
 			case 'strings.login.errors.connectionFailed': return ({required Object error}) => 'Connection failed: ${error}';
 			case 'strings.login.errors.signInFailed': return 'Sign-in failed. Check username and password.';
 			case 'strings.login.errors.signInFailedWithMessage': return ({required Object message}) => 'Sign-in failed: ${message}';
+			case 'strings.login.errors.issuedTokenMayRemain': return 'Sign-in was stopped because the server\'s version routing changed. A login token created for this attempt could not be safely removed and may remain on the server. You can delete it in the server\'s access token settings.';
 			case 'strings.login.errors.invalidServerUrl': return 'Invalid server URL';
 			case 'strings.login.errors.serverUrlNormalized': return 'Server URL normalized (removed extra path segments)';
 			case 'strings.settings.preferences.title': return 'Preferences';
@@ -29997,6 +30001,7 @@ extension on _StringsZhHans {
 			case 'strings.login.errors.connectionFailed': return ({required Object error}) => '连接失败：${error}';
 			case 'strings.login.errors.signInFailed': return '登录失败，请检查账号和密码';
 			case 'strings.login.errors.signInFailedWithMessage': return ({required Object message}) => '登录失败：${message}';
+			case 'strings.login.errors.issuedTokenMayRemain': return '服务器的版本路由已变更，登录已停止。本次尝试创建的登录令牌无法安全删除，可能仍保留在服务器上，可在服务器的访问令牌设置中删除。';
 			case 'strings.login.errors.invalidServerUrl': return '服务器地址无效';
 			case 'strings.login.errors.serverUrlNormalized': return '已规范化服务器地址（移除多余路径）';
 			case 'strings.settings.preferences.title': return '偏好设置';
@@ -32171,6 +32176,7 @@ extension on _StringsZhHantTw {
 			case 'strings.login.errors.connectionFailed': return ({required Object error}) => '連線失敗：${error}';
 			case 'strings.login.errors.signInFailed': return '登入失敗，請檢查帳號與密碼';
 			case 'strings.login.errors.signInFailedWithMessage': return ({required Object message}) => '登入失敗：${message}';
+			case 'strings.login.errors.issuedTokenMayRemain': return '伺服器的版本路由已變更，登入已停止。本次嘗試建立的登入權杖無法安全移除，可能仍留在伺服器上，可在伺服器的存取權杖設定中刪除。';
 			case 'strings.login.errors.invalidServerUrl': return '伺服器位址無效';
 			case 'strings.login.errors.serverUrlNormalized': return '已正規化伺服器位址（移除多餘路徑）';
 			case 'strings.settings.preferences.title': return '偏好設定';
