@@ -1159,6 +1159,9 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
 
     return MemoDetailView(
       backgroundColor: cardColor,
+      foregroundColor: isDark
+          ? MemoFlowPalette.textDark
+          : MemoFlowPalette.textLight,
       embedded: widget.embedded,
       embeddedHeader: widget.embeddedHeader,
       title: Text(
@@ -1404,7 +1407,16 @@ class MemoDocumentPrimaryContent extends ConsumerWidget {
     final clipParts = resolvedData.clipParts;
     final imageEntries = resolvedData.imageEntries;
     final mediaEntries = resolvedData.mediaEntries;
-    final contentStyle = Theme.of(context).textTheme.bodyLarge;
+    // Use the palette's neutral text colors, like the list card, rather than
+    // the seed-derived onSurface/onSurfaceVariant, which carry the theme hue.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textMain = isDark
+        ? MemoFlowPalette.textDark
+        : MemoFlowPalette.textLight;
+    final contentStyle = Theme.of(
+      context,
+    ).textTheme.bodyLarge?.copyWith(color: textMain);
+    final metaColor = textMain.withValues(alpha: isDark ? 0.6 : 0.7);
     final canEditAttachments = !readOnly && !isArchived;
     final allowImageEdit =
         resolvedData.richContentEnabled &&
@@ -1462,7 +1474,7 @@ class MemoDocumentPrimaryContent extends ConsumerWidget {
           padding: EdgeInsets.zero,
           contentTextStyle: contentStyle,
           metaTextStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            color: metaColor,
           ),
           showMetadata: showMetadata,
           mediaMaxHeightFactor: mediaMaxHeightFactor,
