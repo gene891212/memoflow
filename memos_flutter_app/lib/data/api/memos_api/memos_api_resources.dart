@@ -1,7 +1,11 @@
 part of '../memos_api.dart';
 
-mixin _MemosApiResources on _MemosApiBase {
+mixin _MemosApiResources on _MemosApiBase, _MemosApiAuth {
   Future<AttachmentUploadSizeLimit> getAttachmentUploadSizeLimit() async {
+    await _ensureServerHints();
+    if (_routeAdapter.usesUsageLimits == true) {
+      return _attachmentUploadSizeLimitFromUsage();
+    }
     final limit = await getServerAttachmentUploadLimitMiB();
     if (limit.isKnown) {
       return AttachmentUploadSizeLimit.known(
@@ -12,6 +16,42 @@ mixin _MemosApiResources on _MemosApiBase {
     return AttachmentUploadSizeLimit.unknown(
       _attachmentUploadSizeLimitUnknownReason(limit.unavailableReason),
     );
+  }
+
+  /// What the user has stored and the limits in effect for them. Only the
+  /// user or an admin may read it.
+  Future<UserUsage> getUserUsage({String? userName}) async {
+    await _ensureServerHints();
+    if (_routeAdapter.usesUsageLimits != true) {
+      throw UnsupportedError('Usage limits are not available on this server');
+    }
+    final parent = await _resolveUserName(userName: userName);
+    final response = await _dio.get(_restPath('$parent/usage'));
+    return UserUsage.fromJson(_expectJsonMap(response.data));
+  }
+
+  /// 26.x keeps no `upload_size_limit_mb`: the size allowed for one file is
+  /// part of the limits in effect for the user, and the instance setting
+  /// behind them is readable by admins only.
+  Future<AttachmentUploadSizeLimit>
+  _attachmentUploadSizeLimitFromUsage() async {
+    const source = AttachmentUploadSizeLimitSource.userUsageLimits;
+    try {
+      final bytes = (await getUserUsage()).limits.uploadBytes;
+      return bytes == null
+          ? const AttachmentUploadSizeLimit.unlimited(source: source)
+          : AttachmentUploadSizeLimit.known(bytes: bytes, source: source);
+    } on DioException catch (error) {
+      return AttachmentUploadSizeLimit.unknown(
+        _attachmentUploadSizeLimitUnknownReason(
+          _unknownServerSettingValue(error).unavailableReason,
+        ),
+      );
+    } on FormatException {
+      return const AttachmentUploadSizeLimit.unknown(
+        AttachmentUploadSizeLimitUnknownReason.invalidResponse,
+      );
+    }
   }
 
   Future<ServerSettingsSnapshot> getServerSettings() async {
@@ -25,6 +65,7 @@ mixin _MemosApiResources on _MemosApiBase {
 
   Future<ServerSettingValue<int>> getServerMemoContentLimitBytes() async {
     await _ensureServerHints();
+    if (_usesCalendarRest) return const ServerSettingValue<int>.unsupported();
     return switch (_serverFlavor) {
       _ServerApiFlavor.v0_21 => const ServerSettingValue<int>.unsupported(),
       _ServerApiFlavor.v0_22 ||
@@ -43,6 +84,7 @@ mixin _MemosApiResources on _MemosApiBase {
 
   Future<ServerSettingValue<int>> getServerAttachmentUploadLimitMiB() async {
     await _ensureServerHints();
+    if (_usesCalendarRest) return const ServerSettingValue<int>.unsupported();
     return switch (_serverFlavor) {
       _ServerApiFlavor.v0_21 => _getLegacyStatusAttachmentUploadLimitMiB(),
       _ServerApiFlavor.v0_22 ||
@@ -70,6 +112,7 @@ mixin _MemosApiResources on _MemosApiBase {
       );
     }
     await _ensureServerHints();
+    if (_usesCalendarRest) return const ServerSettingValue<int>.unsupported();
     return switch (_serverFlavor) {
       _ServerApiFlavor.v0_21 => const ServerSettingValue<int>.unsupported(),
       _ServerApiFlavor.v0_22 ||
@@ -102,6 +145,7 @@ mixin _MemosApiResources on _MemosApiBase {
       );
     }
     await _ensureServerHints();
+    if (_usesCalendarRest) return const ServerSettingValue<int>.unsupported();
     return switch (_serverFlavor) {
       _ServerApiFlavor.v0_21 => _updateLegacySystemAttachmentUploadLimitMiB(
         mebibytes,
@@ -490,7 +534,7 @@ mixin _MemosApiResources on _MemosApiBase {
     String? memoUid,
     void Function(int sentBytes, int totalBytes)? onSendProgress,
   }) async {
-    _ensureCalendarMemoWriteAllowed();
+    _ensureWriteEnabled(MemosPilotWrite.attachments);
     await _ensureServerHints();
     if (_useLegacyMemos || _attachmentMode == _AttachmentApiMode.legacy) {
       return _createAttachmentLegacy(
@@ -522,6 +566,135 @@ mixin _MemosApiResources on _MemosApiBase {
     );
   }
 
+  /// Uploads a file through `attachments:upload`, a chunk at a time, so
+  /// that no single request carries the whole file.
+  ///
+  /// [readChunk] returns exactly `length` bytes of the file starting at
+  /// `offset`. [onUploadStarted] reports the id of the server-side upload:
+  /// pass it back as [resumeUploadId] to continue after a failure instead of
+  /// starting again (the server keeps an unfinished upload for a limited
+  /// time, and only a few of them for one user).
+  Future<Attachment> uploadAttachmentChunked({
+    required String attachmentId,
+    required String filename,
+    required String mimeType,
+    required int totalSize,
+    required Future<List<int>> Function(int offset, int length) readChunk,
+    String? memoUid,
+    String? resumeUploadId,
+    void Function(String uploadId)? onUploadStarted,
+    void Function(int sentBytes, int totalBytes)? onSendProgress,
+  }) async {
+    await _ensureServerHints();
+    if (!supportsChunkedAttachmentUpload) {
+      throw UnsupportedError('Chunked upload is not supported on this server');
+    }
+    _ensureWriteEnabled(MemosPilotWrite.chunkedUpload);
+    if (totalSize < 0) {
+      throw ArgumentError.value(totalSize, 'totalSize', 'must not be negative');
+    }
+
+    Future<_AttachmentUploadStep> send(Map<String, Object?> body) async {
+      final response = await _dio.post(
+        _restPath('attachments:upload'),
+        data: body,
+        options: _attachmentOptions(),
+      );
+      return _AttachmentUploadStep.fromJson(_expectJsonMap(response.data));
+    }
+
+    _AttachmentUploadStep? step;
+    final resumeId = (resumeUploadId ?? '').trim();
+    if (resumeId.isNotEmpty) {
+      try {
+        // No data and no finish: the server only reports how far it got.
+        step = await send({'uploadId': resumeId, 'writeOffset': 0});
+      } on DioException catch (error) {
+        // Expired or lost in a server restart: nothing to continue.
+        if (error.response?.statusCode != 404) rethrow;
+      }
+    }
+    if (step == null) {
+      step = await send({
+        'spec': <String, Object?>{
+          'attachment': <String, Object?>{
+            'filename': filename,
+            'type': mimeType,
+            if (memoUid != null) 'memo': 'memos/$memoUid',
+          },
+          'attachmentId': attachmentId,
+          'totalSize': totalSize,
+        },
+        'writeOffset': 0,
+        if (totalSize == 0) 'finishWrite': true,
+      });
+      onUploadStarted?.call(step.uploadId);
+    }
+
+    final uploadId = step.uploadId;
+    while (step!.attachment == null) {
+      final committed = step.committedSize;
+      final remaining = totalSize - committed;
+      if (uploadId.isEmpty || committed < 0 || remaining < 0) {
+        throw StateError(
+          'The upload on the server does not match this file '
+          '($committed of $totalSize bytes).',
+        );
+      }
+      final limit = step.maxChunkSize > 0
+          ? step.maxChunkSize
+          : MemosApi.defaultAttachmentUploadChunkBytes;
+      final length = remaining < limit ? remaining : limit;
+      final body = <String, Object?>{
+        'uploadId': uploadId,
+        'writeOffset': committed,
+      };
+      if (length > 0) {
+        final chunk = await readChunk(committed, length);
+        if (chunk.length != length) {
+          throw StateError(
+            'Expected $length bytes at offset $committed, '
+            'got ${chunk.length}.',
+          );
+        }
+        body['data'] = base64Encode(chunk);
+      }
+      if (length == remaining) body['finishWrite'] = true;
+
+      _AttachmentUploadStep next;
+      try {
+        next = await send(body);
+      } on DioException catch (error) {
+        // No answer at all: the server may or may not have the chunk. It
+        // accepts the same bytes at the same offset once more without
+        // writing them twice, so one identical resend is safe.
+        if (error.response != null || error.type == DioExceptionType.cancel) {
+          rethrow;
+        }
+        next = await send(body);
+      }
+      if (next.attachment == null &&
+          (length == remaining || next.committedSize != committed + length)) {
+        throw StateError(
+          'The server did not accept $length bytes at offset $committed.',
+        );
+      }
+      step = next;
+      if (length > 0) onSendProgress?.call(committed + length, totalSize);
+    }
+    final attachment = step.attachment!;
+    // A resumed upload is the server's, not this call's: make sure it was
+    // the upload of this attachment.
+    if (attachmentId.isNotEmpty && attachment.uid != attachmentId) {
+      throw StateError(
+        'Upload $uploadId created ${attachment.name}, '
+        'not attachments/$attachmentId.',
+      );
+    }
+    _attachmentMode = _AttachmentApiMode.attachments;
+    return _normalizeAttachmentForServer(attachment);
+  }
+
   Future<Attachment> _createAttachmentModern({
     required String attachmentId,
     required String filename,
@@ -537,7 +710,7 @@ mixin _MemosApiResources on _MemosApiBase {
       if (memoUid != null) 'memo': 'memos/$memoUid',
     };
     final response = await _dio.post(
-      'api/v1/attachments',
+      _restPath('attachments'),
       queryParameters: <String, Object?>{'attachmentId': attachmentId},
       data: data,
       options: _attachmentOptions(),
@@ -586,7 +759,7 @@ mixin _MemosApiResources on _MemosApiBase {
   }
 
   Future<Attachment> _getAttachmentModern(String attachmentUid) async {
-    final response = await _dio.get('api/v1/attachments/$attachmentUid');
+    final response = await _dio.get(_restPath('attachments/$attachmentUid'));
     _attachmentMode = _AttachmentApiMode.attachments;
     final attachment = Attachment.fromJson(_expectJsonMap(response.data));
     return _normalizeAttachmentForServer(attachment);
@@ -600,7 +773,7 @@ mixin _MemosApiResources on _MemosApiBase {
   }
 
   Future<void> deleteAttachment({required String attachmentName}) async {
-    _ensureCalendarMemoWriteAllowed();
+    _ensureWriteEnabled(MemosPilotWrite.attachments);
     await _ensureServerHints();
     final attachmentUid = _normalizeAttachmentUid(attachmentName);
     if (_useLegacyMemos || _attachmentMode == _AttachmentApiMode.legacy) {
@@ -615,7 +788,7 @@ mixin _MemosApiResources on _MemosApiBase {
   }
 
   Future<void> _deleteAttachmentModern(String attachmentUid) async {
-    await _dio.delete('api/v1/attachments/$attachmentUid');
+    await _dio.delete(_restPath('attachments/$attachmentUid'));
     _attachmentMode = _AttachmentApiMode.attachments;
   }
 
@@ -651,7 +824,7 @@ mixin _MemosApiResources on _MemosApiBase {
 
   Future<List<Attachment>> _listMemoAttachmentsModern(String memoUid) async {
     final response = await _dio.get(
-      'api/v1/memos/$memoUid/attachments',
+      _restPath('memos/$memoUid/attachments'),
       queryParameters: const <String, Object?>{'pageSize': 1000},
     );
     _attachmentMode = _AttachmentApiMode.attachments;
@@ -691,7 +864,7 @@ mixin _MemosApiResources on _MemosApiBase {
     required String memoUid,
     required List<String> attachmentNames,
   }) async {
-    _ensureCalendarMemoWriteAllowed();
+    _ensureWriteEnabled(MemosPilotWrite.attachments);
     await _ensureServerHints();
     if (_attachmentMode == _AttachmentApiMode.legacy) {
       await _setMemoAttachmentsLegacy(memoUid, attachmentNames);
@@ -713,7 +886,7 @@ mixin _MemosApiResources on _MemosApiBase {
     List<String> attachmentNames,
   ) async {
     await _dio.patch(
-      'api/v1/memos/$memoUid/attachments',
+      _restPath('memos/$memoUid/attachments'),
       data: <String, Object?>{
         'name': 'memos/$memoUid',
         'attachments': attachmentNames

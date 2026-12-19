@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/api/memos_api.dart';
+import '../../data/api/memos_pilot_writes.dart';
 import '../../data/models/shortcut.dart';
 import '../../data/models/user_setting.dart';
 import '../../data/repositories/local_shortcuts_repository.dart';
@@ -160,9 +161,12 @@ class ShortcutActions {
     return source;
   }
 
+  // A new shortcut stays on the device while this client may not write
+  // server Views. That is the client's own answer, not the platform's: an
+  // existing server View is then refused by the API itself.
   bool _usesLocal(MemosApi api, Shortcut? shortcut) => api.usesMemoViews
       ? shortcut?.isLocal == true ||
-            (shortcut == null && _ref.read(calendarAndroidReadOnlyProvider))
+            (shortcut == null && !api.allowsWrite(MemosPilotWrite.views))
       : api.usesLegacySearchFilterDialect ||
             api.shortcutsSupportedHint == false;
 

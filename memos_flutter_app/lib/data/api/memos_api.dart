@@ -7,6 +7,9 @@ import '../../core/memo_time_filter.dart';
 import '../../core/memo_view_filter.dart';
 import '../../core/url.dart';
 import 'memo_api_version.dart';
+import 'memo_comment_error.dart';
+import 'memo_space_write_error.dart';
+import 'memos_pilot_writes.dart';
 import 'server_api_profile.dart';
 import 'server_route_adapter.dart';
 import '../logs/breadcrumb_store.dart';
@@ -28,6 +31,7 @@ import '../models/server_setting.dart';
 import '../models/user.dart';
 import '../models/user_setting.dart';
 import '../models/user_stats.dart';
+import '../models/user_usage.dart';
 
 part 'memos_api/memos_api_models.dart';
 part 'memos_api/memos_api_utils.dart';

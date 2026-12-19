@@ -6,6 +6,7 @@ abstract class _MemosApiBase {
     this.useLegacyApi = false,
     this.strictRouteLock = false,
     this.strictServerVersion,
+    this.pilotWrites = MemosPilotWrites.released,
     InstanceProfile? instanceProfile,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
@@ -20,6 +21,19 @@ abstract class _MemosApiBase {
     );
     _memoApiLegacy = _capabilities.memoLegacyByDefault;
     _initializeRouteMode(instanceProfile);
+    // Servers with Spaces (0.31 and later) refuse some memo writes because
+    // of the memo's Space. Give those refusals a type; they stay the
+    // DioException of the request.
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onError: (error, handler) {
+          final denied = _routeAdapter.supportsSpaces == true
+              ? MemoSpaceWriteDeniedException.tryFrom(error)
+              : null;
+          handler.next(denied ?? error);
+        },
+      ),
+    );
     if (logStore != null ||
         logManager != null ||
         logBuffer != null ||
@@ -39,6 +53,9 @@ abstract class _MemosApiBase {
   final bool useLegacyApi;
   final bool strictRouteLock;
   final String? strictServerVersion;
+
+  /// The switched writes this client may send (see [MemosPilotWrites]).
+  final MemosPilotWrites pilotWrites;
   InstanceProfile? _instanceProfileHint;
   LogManager? _logManager;
   _ServerApiFlavor _serverFlavor = _ServerApiFlavor.unknown;
@@ -75,12 +92,37 @@ abstract class _MemosApiBase {
       _routeAdapter.profile.flavor == MemosServerFlavor.v0_24;
   bool? get shortcutsSupportedHint => _shortcutsSupported;
   bool get usesMemoViews => _routeAdapter.usesMemoViews;
+
+  /// Whether `attachments:upload` exists on this server.
+  bool get supportsChunkedAttachmentUpload =>
+      _routeAdapter.usesChunkedUpload == true;
+
+  /// Whether the server can store a new order for saved Views.
+  bool get supportsMemoViewReorder =>
+      usesMemoViews && _routeAdapter.supportsViewReorder == true;
   bool get isStrictRouteLocked => strictRouteLock;
   bool get _usesCalendarRest => _routeAdapter.apiPrefix == 'api';
   void _ensureCalendarMemoWriteAllowed() {
     if (_usesCalendarRest) {
       throw UnsupportedError(
         '$effectiveServerVersion only supports creating new private text memos.',
+      );
+    }
+  }
+
+  /// Whether this client may send [write] to its server: always on a server
+  /// where the write is not switched, otherwise as [pilotWrites] says.
+  bool allowsWrite(MemosPilotWrite write) =>
+      !(_usesCalendarRest || write == MemosPilotWrite.chunkedUpload) ||
+      pilotWrites.allows(write);
+
+  /// The last guard of a switched write: no caller, on any platform, gets a
+  /// request out before the write is turned on in [MemosPilotWrites].
+  void _ensureWriteEnabled(MemosPilotWrite write) {
+    if (!allowsWrite(write)) {
+      throw MemosWriteNotEnabledError(
+        write: write,
+        serverVersion: effectiveServerVersion,
       );
     }
   }
@@ -224,7 +266,8 @@ abstract class _MemosApiBase {
       version:
           parsed != null &&
               parsed.major >= 26 &&
-              (!strictRouteLock || _effectiveApiFamily?.isCalendarTextPilot != true)
+              (!strictRouteLock ||
+                  _effectiveApiFamily?.isCalendarTextPilot != true)
           ? null
           : parsed,
     );
@@ -460,11 +503,16 @@ class MemosApi extends _MemosApiBase
         _MemosApiNotifications,
         _MemosApiResources,
         _MemosApiMemos {
+  /// The chunk size `attachments:upload` accepts when the server does not
+  /// report one: 2 MiB of data in a request of at most 4 MiB.
+  static const int defaultAttachmentUploadChunkBytes = 2 << 20;
+
   MemosApi._(
     super.dio, {
     super.useLegacyApi,
     super.strictRouteLock,
     super.strictServerVersion,
+    super.pilotWrites,
     super.instanceProfile,
     super.logStore,
     super.logBuffer,
@@ -530,6 +578,7 @@ class MemosApi extends _MemosApiBase
     bool useLegacyApi = false,
     bool strictRouteLock = false,
     String? strictServerVersion,
+    MemosPilotWrites pilotWrites = MemosPilotWrites.released,
     InstanceProfile? instanceProfile,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
@@ -551,6 +600,7 @@ class MemosApi extends _MemosApiBase
       useLegacyApi: useLegacyApi,
       strictRouteLock: strictRouteLock,
       strictServerVersion: strictServerVersion,
+      pilotWrites: pilotWrites,
       instanceProfile: instanceProfile,
       logStore: logStore,
       logBuffer: logBuffer,

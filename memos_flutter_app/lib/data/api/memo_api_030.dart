@@ -4,6 +4,7 @@ import '../logs/network_log_buffer.dart';
 import '../logs/network_log_store.dart';
 import 'memo_api_version.dart';
 import 'memos_api.dart';
+import 'memos_pilot_writes.dart';
 import 'password_sign_in_api.dart';
 
 /// Strict REST client construction for 0.30.0, 0.31.0 and the calendar pilots.
@@ -38,6 +39,7 @@ class MemoApi030 {
     required String personalAccessToken,
     required MemoApiVersion apiVersion,
     String? serverVersion,
+    MemosPilotWrites pilotWrites = MemosPilotWrites.released,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
     BreadcrumbStore? breadcrumbStore,
@@ -49,6 +51,7 @@ class MemoApi030 {
       useLegacyApi: false,
       strictRouteLock: true,
       strictServerVersion: exactMemoServerVersionFor(apiVersion, serverVersion),
+      pilotWrites: pilotWrites,
       logStore: logStore,
       logBuffer: logBuffer,
       breadcrumbStore: breadcrumbStore,

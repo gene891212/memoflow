@@ -14,6 +14,7 @@ import 'memo_api_029.dart';
 import 'memo_api_030.dart';
 import 'memo_api_version.dart';
 import 'memos_api.dart';
+import 'memos_pilot_writes.dart';
 import 'password_sign_in_api.dart';
 
 class MemoApiFacade {
@@ -108,11 +109,14 @@ class MemoApiFacade {
     };
   }
 
+  // `pilotWrites` only matters to the 0.31 and 26.x clients; nothing in the
+  // app passes it, so they all get [MemosPilotWrites.released].
   static MemosApi authenticated({
     required Uri baseUrl,
     required String personalAccessToken,
     required MemoApiVersion version,
     String? serverVersion,
+    MemosPilotWrites pilotWrites = MemosPilotWrites.released,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
     BreadcrumbStore? breadcrumbStore,
@@ -199,6 +203,7 @@ class MemoApiFacade {
         apiVersion: version,
         serverVersion: serverVersion,
         personalAccessToken: personalAccessToken,
+        pilotWrites: pilotWrites,
         logStore: logStore,
         logBuffer: logBuffer,
         breadcrumbStore: breadcrumbStore,

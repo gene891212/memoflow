@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:memos_flutter_app/data/api/memos_pilot_writes.dart';
 import 'package:memos_flutter_app/data/db/app_database.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/instance_profile.dart';
@@ -407,6 +408,173 @@ void main() {
       ]);
     },
   );
+
+  for (final (version, userName) in [
+    ('0.31.0', 'users/42'),
+    ('26.10.0', 'users/demo'),
+    ('26.11.3', 'users/demo'),
+  ]) {
+    test('$version View memo list follows nextPageToken', () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+      const filter = 'created_ts >= timestamp("2024-01-01T00:00:00Z")';
+      Map<String, Object?> memo(String uid) => {
+        'name': 'memos/$uid',
+        'creator': userName,
+        'content': 'server $uid',
+        'visibility': 'PRIVATE',
+        'state': 'NORMAL',
+        'createTime': '2024-01-01T00:00:00Z',
+        'updateTime': '2024-01-01T00:00:00Z',
+      };
+      final dbName = uniqueDbName('view_paging');
+      final db = AppDatabase(dbName: dbName);
+      final server = await _FakeSearchServer.start(
+        memos: [],
+        calendarDateFilter: version.startsWith('26.') ? filter : null,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          appSessionProvider.overrideWith(
+            (ref) => _TestSessionController(
+              server.baseUrl,
+              version: version,
+              userName: userName,
+            ),
+          ),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await server.close();
+        await db.close();
+        await deleteTestDatabase(dbName);
+      });
+      final source = container.read(shortcutSourceProvider)!;
+      Future<List<String>> load(int pageSize) async {
+        server.pageTokens.clear();
+        final provider = scopedShortcutMemosProvider((
+          source: source,
+          isMemoView: true,
+          query: (
+            searchQuery: '',
+            state: 'NORMAL',
+            tag: null,
+            startTimeSec: null,
+            endTimeSecExclusive: null,
+            advancedFilters: AdvancedSearchFilters.empty,
+            pageSize: pageSize,
+            shortcutFilter: filter,
+          ),
+        ));
+        container.listen(provider, (_, _) {});
+        final memos = await container.read(provider.future);
+        return [for (final memo in memos) memo.uid]..sort();
+      }
+
+      await HttpOverrides.runWithHttpOverrides(() async {
+        server.pages = [
+          [memo('m1'), memo('m2')],
+          [memo('m3'), memo('m4')],
+          [memo('m5')],
+        ];
+        // Enough for the window: stops without asking for the last page.
+        expect(await load(4), ['m1', 'm2', 'm3', 'm4']);
+        expect(server.pageTokens, [null, 'page-1']);
+        // A window larger than the View reads every page.
+        expect(await load(20), ['m1', 'm2', 'm3', 'm4', 'm5']);
+        expect(server.pageTokens, [null, 'page-1', 'page-2']);
+
+        // Another device added a memo between two page requests, so the
+        // next page starts with a memo the first one already returned.
+        server.pages = [
+          [memo('m1'), memo('m2')],
+          [memo('m2'), memo('m3')],
+        ];
+        expect(await load(30), ['m1', 'm2', 'm3']);
+
+        // A View that never fills the window is not read without end.
+        server.pages = [
+          for (var i = 0; i < 25; i++) [memo('p$i')],
+        ];
+        expect(await load(50), hasLength(20));
+        expect(server.pageTokens, hasLength(20));
+
+        // A server that keeps answering the same token must not loop.
+        server.pages = [
+          [memo('m1')],
+        ];
+        server.repeatsPageToken = true;
+        expect(await load(40), ['m1']);
+        expect(server.pageTokens, [null, 'page-0']);
+      }, _PassthroughHttpOverrides());
+      expect(server.filters.toSet(), {filter});
+    });
+  }
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
+    test('26.11.3 server Views are not changed below the UI on '
+        '${platform.name}', () async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      FlutterSecureStorage.setMockInitialValues({});
+      addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+      final server = await _FakeSearchServer.start(
+        views: true,
+        calendarDateFilter: 'pinned',
+        memos: const [],
+      );
+      addTearDown(server.close);
+      final container = ProviderContainer(
+        overrides: [
+          secureStorageProvider.overrideWithValue(const FlutterSecureStorage()),
+          appSessionProvider.overrideWith(
+            (ref) => _TestSessionController(
+              server.baseUrl,
+              version: '26.11.3',
+              userName: 'users/demo',
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final actions = container.read(shortcutActionsProvider);
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final source = container.read(shortcutSourceProvider)!;
+        final view = (await container.read(
+          shortcutsProvider(source).future,
+        )).single;
+        expect(view.isMemoView, isTrue);
+
+        await expectLater(
+          actions.save(
+            source: source,
+            shortcut: view,
+            title: 'Renamed',
+            filter: view.filter,
+          ),
+          throwsA(isA<MemosWriteNotEnabledError>()),
+        );
+        await expectLater(
+          actions.delete(view, source: source),
+          throwsA(isA<MemosWriteNotEnabledError>()),
+        );
+        // A new one is kept on the device, as on the Android pilot.
+        final created = await actions.save(
+          source: source,
+          title: 'Mine',
+          filter: 'pinned',
+        );
+        expect(created.isLocal, isTrue);
+      }, _PassthroughHttpOverrides());
+      expect(
+        server.requests.where((request) => !request.startsWith('GET ')),
+        isEmpty,
+      );
+      expect(server.requests, contains('GET /api/users/demo/views'));
+    });
+  }
 
   test(
     '26.11.3 saved date View keeps the server set including replies',
@@ -1235,6 +1403,14 @@ class _FakeSearchServer {
   bool servedUid = false;
   int memoStatus = HttpStatus.ok;
 
+  /// When set, ListMemos serves these pages in order, linked by
+  /// `nextPageToken` (`page-1`, `page-2`, ...), whatever page size is asked.
+  List<List<Map<String, Object?>>>? pages;
+
+  /// Makes every page answer with its own token, as a broken server would.
+  bool repeatsPageToken = false;
+  final pageTokens = <String?>[];
+
   Uri get baseUrl => Uri.parse('http://127.0.0.1:${_server.port}');
 
   static Future<_FakeSearchServer> start({
@@ -1302,6 +1478,18 @@ class _FakeSearchServer {
     if (request.method == 'GET' && request.uri.path == '$prefix/memos') {
       final filter = request.uri.queryParameters['filter'];
       filters.add(filter);
+      final pages = this.pages;
+      if (pages != null) {
+        final token = request.uri.queryParameters['pageToken'];
+        pageTokens.add(token);
+        final index = token == null ? 0 : int.parse(token.split('-').last);
+        final next = repeatsPageToken ? index : index + 1;
+        await _writeJson(request.response, <String, Object?>{
+          'memos': pages[index],
+          'nextPageToken': next < pages.length ? 'page-$next' : '',
+        });
+        return;
+      }
       await _writeJson(request.response, <String, Object?>{
         'memos': calendarDateFilter == null
             ? memos
