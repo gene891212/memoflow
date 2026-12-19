@@ -4,7 +4,7 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 16823 (2403 per locale)
+/// Strings: 16820 (2402 per locale)
 ///
 /// Built on 2026-11-29 at 08:10 UTC
 
@@ -239,7 +239,6 @@ class _StringsStringsWritingReminderEn {
 	String get testScheduled => 'Test notification scheduled in one minute.';
 	String get notificationTitle => 'Time to write something';
 	String get notificationBody => 'Open MemoFlow and capture today\'s thoughts.';
-	String get delayed => 'Exact alarms are unavailable. Reminders may arrive slightly late.';
 	String get permissionDenied => 'Notifications are disabled. Allow notifications in system settings to receive writing reminders.';
 	String get failed => 'Unable to schedule the writing reminder. Please try again.';
 }
@@ -14998,7 +14997,6 @@ class _StringsStringsWritingReminderZhHans extends _StringsStringsWritingReminde
 	@override String get testScheduled => '已安排一分钟后的测试通知。';
 	@override String get notificationTitle => '该写点东西了';
 	@override String get notificationBody => '打开 MemoFlow，记录今天的想法吧。';
-	@override String get delayed => '未开启精确闹钟权限，提醒可能稍有延迟。';
 	@override String get permissionDenied => '通知权限已关闭，请前往系统设置允许通知以接收写作提醒。';
 	@override String get failed => '无法安排写作提醒，请重试。';
 }
@@ -18853,7 +18851,6 @@ class _StringsStringsWritingReminderZhHantTw extends _StringsStringsWritingRemin
 	@override String get testScheduled => '已安排一分鐘後的測試通知。';
 	@override String get notificationTitle => '該寫點東西了';
 	@override String get notificationBody => '打開 MemoFlow，記錄今天的想法吧。';
-	@override String get delayed => '未開啟精確鬧鐘權限，提醒可能稍有延遲。';
 	@override String get permissionDenied => '通知權限已關閉，請前往系統設定允許通知以接收寫作提醒。';
 	@override String get failed => '無法安排寫作提醒，請重試。';
 }
@@ -22609,7 +22606,6 @@ extension on Translations {
 			case 'strings.writingReminder.testScheduled': return 'Test notification scheduled in one minute.';
 			case 'strings.writingReminder.notificationTitle': return 'Time to write something';
 			case 'strings.writingReminder.notificationBody': return 'Open MemoFlow and capture today\'s thoughts.';
-			case 'strings.writingReminder.delayed': return 'Exact alarms are unavailable. Reminders may arrive slightly late.';
 			case 'strings.writingReminder.permissionDenied': return 'Notifications are disabled. Allow notifications in system settings to receive writing reminders.';
 			case 'strings.writingReminder.failed': return 'Unable to schedule the writing reminder. Please try again.';
 			case 'strings.componentsSettings.locationPermission': return 'Location permission';
@@ -33918,7 +33914,6 @@ extension on _StringsZhHans {
 			case 'strings.writingReminder.testScheduled': return '已安排一分钟后的测试通知。';
 			case 'strings.writingReminder.notificationTitle': return '该写点东西了';
 			case 'strings.writingReminder.notificationBody': return '打开 MemoFlow，记录今天的想法吧。';
-			case 'strings.writingReminder.delayed': return '未开启精确闹钟权限，提醒可能稍有延迟。';
 			case 'strings.writingReminder.permissionDenied': return '通知权限已关闭，请前往系统设置允许通知以接收写作提醒。';
 			case 'strings.writingReminder.failed': return '无法安排写作提醒，请重试。';
 			case 'strings.componentsSettings.locationPermission': return '位置权限';
@@ -36703,7 +36698,6 @@ extension on _StringsZhHantTw {
 			case 'strings.writingReminder.testScheduled': return '已安排一分鐘後的測試通知。';
 			case 'strings.writingReminder.notificationTitle': return '該寫點東西了';
 			case 'strings.writingReminder.notificationBody': return '打開 MemoFlow，記錄今天的想法吧。';
-			case 'strings.writingReminder.delayed': return '未開啟精確鬧鐘權限，提醒可能稍有延遲。';
 			case 'strings.writingReminder.permissionDenied': return '通知權限已關閉，請前往系統設定允許通知以接收寫作提醒。';
 			case 'strings.writingReminder.failed': return '無法安排寫作提醒，請重試。';
 			case 'strings.componentsSettings.locationPermission': return '位置權限';

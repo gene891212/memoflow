@@ -6,7 +6,6 @@ writingReminder:
   testScheduled: "已安排一分鐘後的測試通知。"
   notificationTitle: "該寫點東西了"
   notificationBody: "打開 MemoFlow，記錄今天的想法吧。"
-  delayed: "未開啟精確鬧鐘權限，提醒可能稍有延遲。"
   permissionDenied: "通知權限已關閉，請前往系統設定允許通知以接收寫作提醒。"
   failed: "無法安排寫作提醒，請重試。"
 componentsSettings:

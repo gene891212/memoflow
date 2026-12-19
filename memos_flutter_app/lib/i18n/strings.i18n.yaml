@@ -6,7 +6,6 @@ writingReminder:
   testScheduled: "Test notification scheduled in one minute."
   notificationTitle: "Time to write something"
   notificationBody: "Open MemoFlow and capture today's thoughts."
-  delayed: "Exact alarms are unavailable. Reminders may arrive slightly late."
   permissionDenied: "Notifications are disabled. Allow notifications in system settings to receive writing reminders."
   failed: "Unable to schedule the writing reminder. Please try again."
 componentsSettings:

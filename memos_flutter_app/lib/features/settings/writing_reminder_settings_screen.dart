@@ -177,12 +177,7 @@ class _WritingReminderSettingsScreenState
         return;
       }
       final strings = context.t.strings.writingReminder;
-      showTopToast(
-        context,
-        result.exactUsed
-            ? strings.testScheduled
-            : '${strings.testScheduled} ${strings.delayed}',
-      );
+      showTopToast(context, strings.testScheduled);
     } catch (_) {
       if (mounted) _showWritingFailed(context);
     } finally {
