@@ -14,6 +14,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:memos_flutter_app/application/legal/legal_consent_policy.dart';
 import 'package:memos_flutter_app/core/storage_read.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
+import 'package:memos_flutter_app/data/api/memo_login_dispatch.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/app_preferences.dart';
 import 'package:memos_flutter_app/data/models/device_preferences.dart';
@@ -435,6 +436,25 @@ class _FakeLoginController extends LoginController {
   }) async {
     cleanupCalls += 1;
   }
+
+  /// What the screen asked to have removed from the server without a sync.
+  final discarded = <(LoginProbeCleanup, String)>[];
+
+  @override
+  Future<void> discardProbeArtifacts({
+    required LoginApiVersion version,
+    required LoginProbeCleanup cleanup,
+    required Uri baseUrl,
+    required String personalAccessToken,
+  }) async {
+    discarded.add((cleanup, personalAccessToken));
+  }
+}
+
+class _FailingAccountWrites extends _EmptyRootLoginAccounts {
+  @override
+  Future<void> write(AccountsState state) async =>
+      throw StateError('fixture: account write failed');
 }
 
 void main() {
@@ -1610,6 +1630,127 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  for (final tokenMode in [false, true]) {
+    testWidgets('a sign-in the server redirected elsewhere names that address '
+        'and says what to do (${tokenMode ? 'PAT' : 'password'})', (
+      tester,
+    ) async {
+      final refused = DioException(
+        requestOptions: RequestOptions(path: 'api/v1/auth/me'),
+        error: const MemoLoginRedirectRefusedException(
+          'the server redirected the request to another origin.',
+          targetOrigin: 'https://memos.fixture.invalid',
+        ),
+      );
+      final session = _TestSessionController(
+        passwordStateErrors: [if (!tokenMode) refused],
+        patStateErrors: [if (tokenMode) refused],
+      );
+      await pumpLogin(tester, session);
+      final context = tester.element(find.byType(LoginScreen));
+      final strings = context.t.strings;
+      if (tokenMode) {
+        await tester.tap(find.text(strings.login.mode.token));
+        await tester.pumpAndSettle();
+      }
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'fixture.invalid');
+      await tester.enterText(fields.at(1), 'fixture-user-or-pat');
+      if (!tokenMode) {
+        await tester.enterText(fields.at(2), 'fixture-password');
+      }
+      await tester.tap(connectButtonFinder(context));
+      await tester.pumpAndSettle();
+      final message = strings.login.errors.signInRedirected(
+        origin: 'https://memos.fixture.invalid',
+      );
+      expect(message, contains('https://memos.fixture.invalid'));
+      expect(find.text(message), findsOneWidget);
+      expect(find.textContaining('DioException'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
+  }
+
+  // Releases before 0.30: the debug probe leaves its memo and attachment on
+  // the server for the screen to remove.
+  const leftByProbe = LoginProbeCleanup(
+    hasPending: true,
+    memoUid: 'memoflow-probe-1',
+    attachmentName: 'attachments/probe-file-1',
+  );
+  for (final outcome in [
+    'the probe failed',
+    'the account could not be stored',
+    'the screen was left',
+    'the account was stored',
+  ]) {
+    testWidgets('what the debug probe left on the server when $outcome', (
+      tester,
+    ) async {
+      prepareViewport(tester);
+      final hostKey = GlobalKey<_LoginTestHostState>();
+      final probeCompleter = Completer<LoginProbeReport>();
+      final sessionController = _TestSessionController(
+        accountsRepository: outcome == 'the account could not be stored'
+            ? _FailingAccountWrites()
+            : null,
+      );
+      late _FakeLoginController loginController;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appSessionProvider.overrideWith((ref) => sessionController),
+            loginControllerProvider.overrideWith(
+              (ref) => loginController = _FakeLoginController(
+                ref,
+                probeCompleter: probeCompleter,
+              ),
+            ),
+          ],
+          child: _LoginTestHost(
+            key: hostKey,
+            observer: _RecordingNavigatorObserver(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final loginContext = tester.element(find.byType(LoginScreen));
+      await tester.tap(find.text(loginContext.t.strings.login.mode.token));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'example.com');
+      await tester.enterText(fields.at(1), 'fixture-token');
+      await tester.tap(connectButtonFinder(loginContext));
+      await tester.pump();
+      if (outcome == 'the screen was left') {
+        hostKey.currentState!.hideLogin();
+        await tester.pump();
+      }
+      probeCompleter.complete(
+        LoginProbeReport(
+          passed: outcome != 'the probe failed',
+          diagnostics: 'fixture diagnostics',
+          cleanup: leftByProbe,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(loginController.probeCalls, 1);
+      if (outcome == 'the account was stored') {
+        // Unchanged: removed after the first sync of the new account.
+        expect(loginController.cleanupCalls, 1);
+        expect(loginController.discarded, isEmpty);
+      } else {
+        // No account will ever sync: removed now, with the same token.
+        expect(loginController.cleanupCalls, 0);
+        expect(loginController.discarded, [(leftByProbe, 'fixture-token')]);
+      }
+      tester.takeException();
+    });
+  }
 
   testWidgets('canceling protocol dialog keeps https', (tester) async {
     prepareViewport(tester);

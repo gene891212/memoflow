@@ -12,6 +12,7 @@ abstract class _MemosApiBase {
     BreadcrumbStore? breadcrumbStore,
     LogManager? logManager,
   }) {
+    guardMemoLoginDio(_dio);
     _instanceProfileHint = instanceProfile;
     _logManager = logManager;
     _capabilities = _ApiCapabilities.resolve(

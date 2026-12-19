@@ -70,6 +70,36 @@ class LoginController {
       return;
     }
 
+    await discardProbeArtifacts(
+      version: version,
+      cleanup: cleanup,
+      baseUrl: baseUrl,
+      personalAccessToken: personalAccessToken,
+    );
+
+    try {
+      await _ref
+          .read(syncCoordinatorProvider.notifier)
+          .requestSync(
+            const SyncRequest(
+              kind: SyncRequestKind.memos,
+              reason: SyncRequestReason.manual,
+            ),
+          );
+    } catch (_) {}
+  }
+
+  /// Removes what the probe left on the server, with the token the probe
+  /// used. For a login that ended without an account: nothing will ever sync
+  /// these, and nothing else would remove them.
+  Future<void> discardProbeArtifacts({
+    required LoginApiVersion version,
+    required LoginProbeCleanup cleanup,
+    required Uri baseUrl,
+    required String personalAccessToken,
+  }) async {
+    if (!cleanup.hasPending) return;
+
     final api = MemoApiFacade.authenticated(
       baseUrl: baseUrl,
       personalAccessToken: personalAccessToken,
@@ -92,17 +122,6 @@ class LoginController {
         );
       } catch (_) {}
     }
-
-    try {
-      await _ref
-          .read(syncCoordinatorProvider.notifier)
-          .requestSync(
-            const SyncRequest(
-              kind: SyncRequestKind.memos,
-              reason: SyncRequestReason.manual,
-            ),
-          );
-    } catch (_) {}
   }
 
   bool _supportsForceDeleteMemo(MemoApiVersion version) {

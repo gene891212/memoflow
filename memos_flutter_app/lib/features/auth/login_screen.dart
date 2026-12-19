@@ -13,6 +13,7 @@ import '../../core/top_toast.dart';
 import '../../core/url.dart';
 import '../../core/version_probe_gate.dart';
 import '../../data/api/memo_api_version.dart';
+import '../../data/api/memo_login_dispatch.dart';
 import '../../data/models/account.dart';
 import '../../data/models/instance_profile.dart';
 import '../../i18n/strings.g.dart';
@@ -242,9 +243,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
+  /// The server sent a sign-in request on to another address, which is never
+  /// followed. Says where, so that the user can enter that address instead.
+  String? _formatRefusedRedirect(Object error) {
+    final cause = error is DioException ? error.error : error;
+    if (cause is! MemoLoginRedirectRefusedException) return null;
+    final origin = cause.targetOrigin;
+    if (origin == null) return null;
+    return context.t.strings.login.errors.signInRedirected(origin: origin);
+  }
+
   String _formatLoginError(Object error, {required String token}) {
     final versionMismatch = _formatVersionMismatch(error);
     if (versionMismatch != null) return versionMismatch;
+    final refusedRedirect = _formatRefusedRedirect(error);
+    if (refusedRedirect != null) return refusedRedirect;
     if (error is DioException) {
       final status = error.response?.statusCode;
       if (status == 401) {
@@ -278,6 +291,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
     final versionMismatch = _formatVersionMismatch(error);
     if (versionMismatch != null) return versionMismatch;
+    final refusedRedirect = _formatRefusedRedirect(error);
+    if (refusedRedirect != null) return refusedRedirect;
     if (error is DioException) {
       final status = error.response?.statusCode;
       if (status == 401 || status == 403) {
@@ -304,6 +319,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   bool _isLikelyHttpsHandshakeFailure(Object error) {
     if (error is! DioException) return false;
+    // Its text names an address, which must not be searched for "ssl".
+    if (error.error is MemoLoginRedirectRefusedException) return false;
 
     if (error.type == DioExceptionType.badCertificate) {
       return true;
@@ -766,7 +783,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         discoveredProfile: discoveredProfile,
         v030LoginReadsValidated: true,
       );
-      if (!_isLoginOpActive(opId)) return null;
+      // Also for an attempt that was left meanwhile: the caller still has to
+      // remove what the probe created.
       return report;
     } catch (error) {
       _showSnackIfActive(opId, legacyStrings.msg_probe_failed(error: error));
@@ -934,6 +952,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return true;
     }
 
+    // Without an account nothing will sync and then remove what the debug
+    // probe left on the server (releases before 0.30): remove it now, also
+    // when the attempt was cancelled or the screen is gone.
+    void discardProbeArtifacts() {
+      final report = probeReport;
+      final account = candidate;
+      final resolved = version;
+      if (report == null || account == null || resolved == null) return;
+      unawaited(
+        loginController.discardProbeArtifacts(
+          version: resolved,
+          cleanup: report.cleanup,
+          baseUrl: account.baseUrl,
+          personalAccessToken: account.personalAccessToken,
+        ),
+      );
+    }
+
     final bool added;
     try {
       added = await sessionController.connectAccount(
@@ -996,6 +1032,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         },
       );
     } catch (error) {
+      discardProbeArtifacts();
       if (!await showRejectedProbe(error)) await showConnectError(error);
       return;
     } finally {
@@ -1004,6 +1041,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _clearSavingAccount();
       }
     }
+    if (!added) discardProbeArtifacts();
     if (!_isLoginOpActive(opId)) return;
     final session = ref.read(appSessionProvider);
     if (!added && await showRejectedProbe(session.error)) return;

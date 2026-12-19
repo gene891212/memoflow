@@ -111,6 +111,7 @@ login:
     signInFailedWithMessage: "登入失敗：$message"
     issuedTokenMayRemain: "伺服器的版本路由已變更，登入已停止。本次嘗試建立的登入權杖無法安全移除，可能仍留在伺服器上，可在伺服器的存取權杖設定中刪除。"
     serverVersionMismatch: "伺服器回報的版本是 ${reported}，與所選的 ${selected} 不符。請選擇對應的伺服器版本後再試一次。"
+    signInRedirected: "伺服器將登入請求轉到了 ${origin}，登入已停止。如果該位址是你的伺服器，請改填它作為伺服器位址後再試一次。"
     invalidServerUrl: "伺服器位址無效"
     serverUrlNormalized: "已正規化伺服器位址（移除多餘路徑）"
 settings:

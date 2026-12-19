@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 14917 (2131 per locale)
+/// Strings: 14920 (2131 per locale)
 ///
-/// Built on 2026-12-19 at 18:16 UTC
+/// Built on 2026-12-19 at 20:08 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -2138,6 +2138,7 @@ class _StringsStringsLoginErrorsEn {
 	String signInFailedWithMessage({required Object message}) => 'Sign-in failed: ${message}';
 	String get issuedTokenMayRemain => 'Sign-in was stopped because the server\'s version routing changed. A login token created for this attempt could not be safely removed and may remain on the server. You can delete it in the server\'s access token settings.';
 	String serverVersionMismatch({required Object reported, required Object selected}) => 'The server reports version ${reported}, which does not match the selected ${selected}. Select the matching server version and try again.';
+	String signInRedirected({required Object origin}) => 'Sign-in was stopped because the server redirected it to ${origin}. If that address is your server, enter it as the server URL and try again.';
 	String get invalidServerUrl => 'Invalid server URL';
 	String get serverUrlNormalized => 'Server URL normalized (removed extra path segments)';
 }
@@ -15775,6 +15776,7 @@ class _StringsStringsLoginErrorsZhHans extends _StringsStringsLoginErrorsEn {
 	@override String signInFailedWithMessage({required Object message}) => '登录失败：${message}';
 	@override String get issuedTokenMayRemain => '服务器的版本路由已变更，登录已停止。本次尝试创建的登录令牌无法安全删除，可能仍保留在服务器上，可在服务器的访问令牌设置中删除。';
 	@override String serverVersionMismatch({required Object reported, required Object selected}) => '服务器报告的版本是 ${reported}，与所选的 ${selected} 不一致。请选择对应的服务器版本后重试。';
+	@override String signInRedirected({required Object origin}) => '服务器将登录请求转到了 ${origin}，登录已停止。如果该地址是你的服务器，请将它填为服务器地址后重试。';
 	@override String get invalidServerUrl => '服务器地址无效';
 	@override String get serverUrlNormalized => '已规范化服务器地址（移除多余路径）';
 }
@@ -18525,6 +18527,7 @@ class _StringsStringsLoginErrorsZhHantTw extends _StringsStringsLoginErrorsEn {
 	@override String signInFailedWithMessage({required Object message}) => '登入失敗：${message}';
 	@override String get issuedTokenMayRemain => '伺服器的版本路由已變更，登入已停止。本次嘗試建立的登入權杖無法安全移除，可能仍留在伺服器上，可在伺服器的存取權杖設定中刪除。';
 	@override String serverVersionMismatch({required Object reported, required Object selected}) => '伺服器回報的版本是 ${reported}，與所選的 ${selected} 不符。請選擇對應的伺服器版本後再試一次。';
+	@override String signInRedirected({required Object origin}) => '伺服器將登入請求轉到了 ${origin}，登入已停止。如果該位址是你的伺服器，請改填它作為伺服器位址後再試一次。';
 	@override String get invalidServerUrl => '伺服器位址無效';
 	@override String get serverUrlNormalized => '已正規化伺服器位址（移除多餘路徑）';
 }
@@ -19375,6 +19378,7 @@ extension on Translations {
 			case 'strings.login.errors.signInFailedWithMessage': return ({required Object message}) => 'Sign-in failed: ${message}';
 			case 'strings.login.errors.issuedTokenMayRemain': return 'Sign-in was stopped because the server\'s version routing changed. A login token created for this attempt could not be safely removed and may remain on the server. You can delete it in the server\'s access token settings.';
 			case 'strings.login.errors.serverVersionMismatch': return ({required Object reported, required Object selected}) => 'The server reports version ${reported}, which does not match the selected ${selected}. Select the matching server version and try again.';
+			case 'strings.login.errors.signInRedirected': return ({required Object origin}) => 'Sign-in was stopped because the server redirected it to ${origin}. If that address is your server, enter it as the server URL and try again.';
 			case 'strings.login.errors.invalidServerUrl': return 'Invalid server URL';
 			case 'strings.login.errors.serverUrlNormalized': return 'Server URL normalized (removed extra path segments)';
 			case 'strings.settings.preferences.title': return 'Preferences';
@@ -30032,6 +30036,7 @@ extension on _StringsZhHans {
 			case 'strings.login.errors.signInFailedWithMessage': return ({required Object message}) => '登录失败：${message}';
 			case 'strings.login.errors.issuedTokenMayRemain': return '服务器的版本路由已变更，登录已停止。本次尝试创建的登录令牌无法安全删除，可能仍保留在服务器上，可在服务器的访问令牌设置中删除。';
 			case 'strings.login.errors.serverVersionMismatch': return ({required Object reported, required Object selected}) => '服务器报告的版本是 ${reported}，与所选的 ${selected} 不一致。请选择对应的服务器版本后重试。';
+			case 'strings.login.errors.signInRedirected': return ({required Object origin}) => '服务器将登录请求转到了 ${origin}，登录已停止。如果该地址是你的服务器，请将它填为服务器地址后重试。';
 			case 'strings.login.errors.invalidServerUrl': return '服务器地址无效';
 			case 'strings.login.errors.serverUrlNormalized': return '已规范化服务器地址（移除多余路径）';
 			case 'strings.settings.preferences.title': return '偏好设置';
@@ -32213,6 +32218,7 @@ extension on _StringsZhHantTw {
 			case 'strings.login.errors.signInFailedWithMessage': return ({required Object message}) => '登入失敗：${message}';
 			case 'strings.login.errors.issuedTokenMayRemain': return '伺服器的版本路由已變更，登入已停止。本次嘗試建立的登入權杖無法安全移除，可能仍留在伺服器上，可在伺服器的存取權杖設定中刪除。';
 			case 'strings.login.errors.serverVersionMismatch': return ({required Object reported, required Object selected}) => '伺服器回報的版本是 ${reported}，與所選的 ${selected} 不符。請選擇對應的伺服器版本後再試一次。';
+			case 'strings.login.errors.signInRedirected': return ({required Object origin}) => '伺服器將登入請求轉到了 ${origin}，登入已停止。如果該位址是你的伺服器，請改填它作為伺服器位址後再試一次。';
 			case 'strings.login.errors.invalidServerUrl': return '伺服器位址無效';
 			case 'strings.login.errors.serverUrlNormalized': return '已正規化伺服器位址（移除多餘路徑）';
 			case 'strings.settings.preferences.title': return '偏好設定';

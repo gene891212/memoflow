@@ -5,6 +5,7 @@ import '../models/memo.dart';
 import 'memo_api_discovery.dart';
 import 'memo_api_facade.dart';
 import 'memo_api_version.dart';
+import 'memo_login_dispatch.dart';
 import 'memos_api.dart';
 
 class MemoApiProbeFailure {
@@ -175,11 +176,13 @@ class MemoApiProbeService {
       step: 'delete_memo',
       endpointHint: _endpointHint(version: version, step: 'delete_memo'),
       action: () async {
-        if (createOnly) {
-          await api.deleteProbeMemo(memoUid: memoUid);
-        } else {
-          await api.deleteMemo(memoUid: memoUid, force: forceDeleteMemo);
-        }
+        // The probe removes its own memo also when the login it runs in has
+        // just been stopped.
+        await withoutMemoLoginDispatchGate(
+          () => createOnly
+              ? api.deleteProbeMemo(memoUid: memoUid)
+              : api.deleteMemo(memoUid: memoUid, force: forceDeleteMemo),
+        );
         createdMemoUid = null;
       },
     );
@@ -252,7 +255,11 @@ class MemoApiProbeService {
               pinned: false,
             );
           } catch (error) {
-            createOutcomeUnknown = createOnly && !_isDefiniteRefusal(error);
+            // A request that was never sent stored nothing.
+            createOutcomeUnknown =
+                createOnly &&
+                !_isDefiniteRefusal(error) &&
+                !isWithheldMemoLoginRequest(error);
             if (createOnly && error is UnconfirmedMemoCreateException) {
               final stored = error.storedName?.trim() ?? '';
               if (stored.isNotEmpty && stored != 'memos/$memoId') {
@@ -416,7 +423,9 @@ class MemoApiProbeService {
             step: 'attachment_delete',
           ),
           action: () async {
-            await api.deleteAttachment(attachmentName: attachmentName);
+            await withoutMemoLoginDispatchGate(
+              () => api.deleteAttachment(attachmentName: attachmentName),
+            );
             createdAttachmentName = null;
           },
         );
@@ -447,7 +456,9 @@ class MemoApiProbeService {
           }
         } else if (createOutcomeUnknown) {
           try {
-            await api.deleteProbeMemo(memoUid: memoId);
+            await withoutMemoLoginDispatchGate(
+              () => api.deleteProbeMemo(memoUid: memoId),
+            );
             // The memo was under the requested id after all.
             strayMemoName = null;
           } catch (error) {
@@ -494,14 +505,19 @@ class MemoApiProbeService {
         if (createdAttachmentName != null &&
             createdAttachmentName!.isNotEmpty) {
           try {
-            await api.deleteAttachment(attachmentName: createdAttachmentName!);
+            await withoutMemoLoginDispatchGate(
+              () =>
+                  api.deleteAttachment(attachmentName: createdAttachmentName!),
+            );
           } catch (_) {}
         }
         if (createdMemoUid != null && createdMemoUid!.isNotEmpty) {
           try {
-            await api.deleteMemo(
-              memoUid: createdMemoUid!,
-              force: forceDeleteMemo,
+            await withoutMemoLoginDispatchGate(
+              () => api.deleteMemo(
+                memoUid: createdMemoUid!,
+                force: forceDeleteMemo,
+              ),
             );
           } catch (_) {}
         }

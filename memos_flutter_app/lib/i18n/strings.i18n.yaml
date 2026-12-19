@@ -111,6 +111,7 @@ login:
     signInFailedWithMessage: "Sign-in failed: $message"
     issuedTokenMayRemain: "Sign-in was stopped because the server's version routing changed. A login token created for this attempt could not be safely removed and may remain on the server. You can delete it in the server's access token settings."
     serverVersionMismatch: "The server reports version ${reported}, which does not match the selected ${selected}. Select the matching server version and try again."
+    signInRedirected: "Sign-in was stopped because the server redirected it to ${origin}. If that address is your server, enter it as the server URL and try again."
     invalidServerUrl: "Invalid server URL"
     serverUrlNormalized: "Server URL normalized (removed extra path segments)"
 settings:

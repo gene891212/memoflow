@@ -111,6 +111,7 @@ login:
     signInFailedWithMessage: "登录失败：$message"
     issuedTokenMayRemain: "服务器的版本路由已变更，登录已停止。本次尝试创建的登录令牌无法安全删除，可能仍保留在服务器上，可在服务器的访问令牌设置中删除。"
     serverVersionMismatch: "服务器报告的版本是 ${reported}，与所选的 ${selected} 不一致。请选择对应的服务器版本后重试。"
+    signInRedirected: "服务器将登录请求转到了 ${origin}，登录已停止。如果该地址是你的服务器，请将它填为服务器地址后重试。"
     invalidServerUrl: "服务器地址无效"
     serverUrlNormalized: "已规范化服务器地址（移除多余路径）"
 settings:
