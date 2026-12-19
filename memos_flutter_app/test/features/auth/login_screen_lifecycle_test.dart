@@ -137,10 +137,12 @@ class _TestSessionController extends AppSessionController {
     Account? existingAccount,
     List<Object>? passwordErrors,
     List<Object>? passwordStateErrors,
+    List<Object>? patStateErrors,
   }) : _passwordErrors = List<Object>.from(passwordErrors ?? const []),
        _passwordStateErrors = List<Object>.from(
          passwordStateErrors ?? const [],
        ),
+       _patStateErrors = List<Object>.from(patStateErrors ?? const []),
        super(
          AsyncValue.data(
            AppSessionState(
@@ -158,10 +160,20 @@ class _TestSessionController extends AppSessionController {
   final String detectedVersion;
   final List<Object> _passwordErrors;
   final List<Object> _passwordStateErrors;
+  final List<Object> _patStateErrors;
   int addPasswordCalls = 0;
   int accountWriteStarts = 0;
   bool Function()? firstPasswordAttemptIsActive;
   int addPatCalls = 0;
+
+  /// The selection of every attempt, in order; null is automatic detection.
+  final versionOverrides = <String?>[];
+  String? lastVersionFallback;
+  String? lastPassword;
+  int noticesAsked = 0;
+
+  /// Attempts that went past discovery and used the credential.
+  int credentialSteps = 0;
   Uri? lastPasswordBaseUrl;
   String? lastPasswordVersionOverride;
   Uri? lastPatBaseUrl;
@@ -177,8 +189,13 @@ class _TestSessionController extends AppSessionController {
     bool Function()? isLoginActive,
     void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
+    String? undetectedVersionFallback,
+    Future<bool> Function(String reportedVersion)? confirmUnverifiedVersion,
   }) async {
     final previous = state;
+    versionOverrides.add(serverVersionOverride);
+    lastVersionFallback = undetectedVersionFallback;
+    lastPassword = passwordCredentials?.password;
     if (passwordCredentials != null) {
       addPasswordCalls += 1;
       if (addPasswordCalls == 1) firstPasswordAttemptIsActive = isLoginActive;
@@ -194,9 +211,22 @@ class _TestSessionController extends AppSessionController {
         return false;
       }
       if (passwordError != null) throw passwordError!;
+    } else if (_patStateErrors.isNotEmpty) {
+      lastPatVersionOverride = serverVersionOverride;
+      state = AsyncValue.error(_patStateErrors.removeAt(0), StackTrace.empty);
+      return false;
     }
     final version = parseMemoApiVersion(detectedVersion);
     if (version != null) onVersionResolved?.call(version);
+    if (confirmUnverifiedVersion != null &&
+        matchMemoServerVersion(detectedVersion)?.isUnverifiedNewer == true) {
+      noticesAsked += 1;
+      if (!await confirmUnverifiedVersion(detectedVersion)) {
+        state = previous;
+        return false;
+      }
+    }
+    credentialSteps += 1;
     final account = _buildAccount(
       baseUrl: baseUrl,
       username: passwordCredentials?.username ?? 'token-user',
@@ -421,7 +451,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  testWidgets('PAT mode submits the exact manual v0.31.0 selection', (
+  testWidgets('PAT mode submits a manual v0.31.0 selection as chosen', (
     tester,
   ) async {
     prepareViewport(tester);
@@ -441,10 +471,12 @@ void main() {
     final context = tester.element(find.byType(LoginScreen));
     await tester.tap(find.text(context.t.strings.login.mode.token));
     await tester.pumpAndSettle();
-    expect(find.text('v0.29.0'), findsOneWidget);
-    await tester.tap(find.text('v0.29.0'));
+    // Auto is the default in PAT mode too; the manual list is still there.
+    expect(find.text(context.t.strings.common.auto), findsOneWidget);
+    expect(find.text('v0.29.0'), findsNothing);
+    await tester.tap(find.text(context.t.strings.common.auto));
     await tester.pumpAndSettle();
-    expect(find.text(context.t.strings.common.auto), findsNothing);
+    expect(find.text('v0.29.0'), findsOneWidget);
     expect(find.text('v0.31.0'), findsOneWidget);
     await tester.tap(find.text('v0.31.0'));
     await tester.pumpAndSettle();
@@ -459,6 +491,237 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });
+
+  Future<({_TestSessionController session, _FakeLoginController login})>
+  pumpLogin(WidgetTester tester, _TestSessionController session) async {
+    prepareViewport(tester);
+    late _FakeLoginController login;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSessionProvider.overrideWith((ref) => session),
+          loginControllerProvider.overrideWith(
+            (ref) => login = _FakeLoginController(ref),
+          ),
+        ],
+        child: _LoginTestHost(observer: _RecordingNavigatorObserver()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return (session: session, login: login);
+  }
+
+  for (final (label, family) in [
+    ('26.11.x', '26.11.3'),
+    ('26.10.x', '26.10.0'),
+  ]) {
+    testWidgets('PAT mode offers $label and submits the $family family', (
+      tester,
+    ) async {
+      final session = _TestSessionController(detectedVersion: family);
+      await pumpLogin(tester, session);
+      final context = tester.element(find.byType(LoginScreen));
+      await tester.tap(find.text(context.t.strings.login.mode.token));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(context.t.strings.common.auto));
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'fixture.invalid');
+      await tester.enterText(fields.at(1), 'synthetic-pat');
+      await tester.tap(connectButtonFinder(context));
+      await tester.pumpAndSettle();
+      expect(session.addPatCalls, 1);
+      expect(session.lastPatVersionOverride, family);
+      expect(session.lastVersionFallback, isNull, reason: 'a manual choice');
+      expect(session.addPasswordCalls, 0);
+      // A verified release needs no notice.
+      expect(session.noticesAsked, 0);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
+  }
+
+  for (final detected in ['26.11.3', '0.31.0', '0.24.0']) {
+    testWidgets('PAT mode detects $detected automatically', (tester) async {
+      final session = _TestSessionController(detectedVersion: detected);
+      await pumpLogin(tester, session);
+      final context = tester.element(find.byType(LoginScreen));
+      await tester.tap(find.text(context.t.strings.login.mode.token));
+      await tester.pumpAndSettle();
+      // Auto is the default; no family has to be picked first.
+      expect(find.text(context.t.strings.common.auto), findsOneWidget);
+      expect(find.text('v0.29.0'), findsNothing);
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'fixture.invalid');
+      await tester.enterText(fields.at(1), 'synthetic-pat');
+      await tester.tap(connectButtonFinder(context));
+      await tester.pumpAndSettle();
+      expect(session.addPatCalls, 1);
+      expect(session.lastPatVersionOverride, isNull);
+      // Only a server that discloses no version gets the previous default.
+      expect(session.lastVersionFallback, '0.29.0');
+      expect(find.byType(SnackBar), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
+  }
+
+  testWidgets('password mode Auto passes no fallback version', (tester) async {
+    final session = _TestSessionController(detectedVersion: '0.30.0');
+    await pumpLogin(tester, session);
+    final context = tester.element(find.byType(LoginScreen));
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'fixture.invalid');
+    await tester.enterText(fields.at(1), 'fixture-user');
+    await tester.enterText(fields.at(2), 'fixture-password');
+    await tester.tap(connectButtonFinder(context));
+    await tester.pumpAndSettle();
+    expect(session.addPasswordCalls, 1);
+    expect(session.lastPasswordVersionOverride, isNull);
+    expect(session.lastVersionFallback, isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  for (final tokenMode in [false, true]) {
+    for (final useDetected in [true, false]) {
+      testWidgets('a selection the server contradicts is explained and the '
+          'detected family is offered (${tokenMode ? 'PAT' : 'password'}, '
+          '${useDetected ? 'accepted' : 'declined'})', (tester) async {
+        final mismatch = MemoServerVersionMismatchException(
+          reportedVersion: '26.11.1',
+          detected: MemoApiVersion.v26113,
+          selected: MemoApiVersion.v2610,
+        );
+        final session = _TestSessionController(
+          detectedVersion: '26.11.1',
+          passwordStateErrors: [if (!tokenMode) mismatch],
+          patStateErrors: [if (tokenMode) mismatch],
+        );
+        await pumpLogin(tester, session);
+        final context = tester.element(find.byType(LoginScreen));
+        final strings = context.t.strings;
+        if (tokenMode) {
+          await tester.tap(find.text(strings.login.mode.token));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.text(strings.common.auto));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('26.10.x'));
+        await tester.pumpAndSettle();
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'fixture.invalid');
+        await tester.enterText(fields.at(1), 'fixture-user-or-pat');
+        if (!tokenMode) {
+          await tester.enterText(fields.at(2), 'fixture-password');
+        }
+        await tester.tap(connectButtonFinder(context));
+        await tester.pumpAndSettle();
+        expect(session.versionOverrides, ['26.10.0']);
+        expect(
+          find.text(
+            strings.login.errors.serverVersionMismatch(
+              reported: '26.11.1',
+              selected: '26.10.x',
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(session.accountWriteStarts, 0);
+        final offer = find.text(
+          strings.login.dialogs.useDetectedVersion(version: '26.11.x'),
+        );
+        expect(offer, findsOneWidget);
+        await tester.tap(
+          useDetected ? offer : find.text(strings.common.cancel),
+        );
+        await tester.pumpAndSettle();
+        if (!useDetected) {
+          expect(session.versionOverrides, ['26.10.0'], reason: 'no retry');
+          expect(find.text('26.10.x'), findsOneWidget);
+          expect(session.accountWriteStarts, 0);
+          return;
+        }
+        // One tap retries with the family the server reported, with the
+        // credential that was already in the form.
+        expect(session.versionOverrides, ['26.10.0', '26.11.3']);
+        expect(session.accountWriteStarts, 1);
+        if (!tokenMode) expect(session.lastPassword, 'fixture-password');
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      });
+    }
+  }
+
+  for (final tokenMode in [false, true]) {
+    for (final answer in ['continue', 'cancel', 'system Back']) {
+      testWidgets('26.12.0 asks about the unverified version before any '
+          'credential (${tokenMode ? 'PAT' : 'password'}, $answer)', (
+        tester,
+      ) async {
+        final session = _TestSessionController(detectedVersion: '26.12.0');
+        final login = (await pumpLogin(tester, session)).login;
+        final context = tester.element(find.byType(LoginScreen));
+        final container = ProviderScope.containerOf(context);
+        final strings = context.t.strings;
+        if (tokenMode) {
+          await tester.tap(find.text(strings.login.mode.token));
+          await tester.pumpAndSettle();
+        }
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'example.com');
+        await tester.enterText(fields.at(1), 'fixture-user');
+        if (!tokenMode) {
+          await tester.enterText(fields.at(2), 'fixture-password');
+        }
+        await tester.tap(connectButtonFinder(context));
+        await tester.pumpAndSettle();
+        expect(session.versionOverrides, [null]);
+        expect(
+          find.text(strings.login.dialogs.unverifiedVersionTitle),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            strings.login.dialogs.unverifiedVersionMessage(version: '26.12.0'),
+          ),
+          findsOneWidget,
+        );
+        // The session is still waiting: nothing was signed in or validated.
+        expect(session.noticesAsked, 1);
+        expect(session.credentialSteps, 0);
+        expect(login.probeCalls, 0);
+        expect(session.accountWriteStarts, 0);
+        if (answer == 'system Back') {
+          await tester.binding.handlePopRoute();
+        } else {
+          await tester.tap(
+            find.text(
+              answer == 'continue'
+                  ? strings.login.dialogs.unverifiedVersionContinue
+                  : strings.common.cancel,
+            ),
+          );
+        }
+        await tester.pumpAndSettle();
+        final proceed = answer == 'continue';
+        expect(session.credentialSteps, proceed ? 1 : 0);
+        expect(session.accountWriteStarts, proceed ? 1 : 0);
+        expect(login.probeCalls, proceed ? 1 : 0);
+        expect(
+          container.read(appSessionProvider).valueOrNull?.currentAccount,
+          proceed ? isNotNull : isNull,
+        );
+        expect(find.byType(SnackBar), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      });
+    }
+  }
 
   testWidgets('probe cleanup diagnostics survive a secondary session error', (
     tester,
@@ -545,7 +808,13 @@ void main() {
       );
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [appSessionProvider.overrideWith((ref) => session)],
+          overrides: [
+            appSessionProvider.overrideWith((ref) => session),
+            // 26.x runs the non-release probe like every other family.
+            loginControllerProvider.overrideWith(
+              (ref) => _FakeLoginController(ref),
+            ),
+          ],
           child: _LoginTestHost(observer: _RecordingNavigatorObserver()),
         ),
       );
@@ -591,7 +860,13 @@ void main() {
     final observer = _RecordingNavigatorObserver();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [appSessionProvider.overrideWith((ref) => session)],
+        overrides: [
+          appSessionProvider.overrideWith((ref) => session),
+          // 26.x runs the non-release probe like every other family.
+          loginControllerProvider.overrideWith(
+            (ref) => _FakeLoginController(ref),
+          ),
+        ],
         child: _LoginTestHost(observer: observer, showLogin: false),
       ),
     );
@@ -657,6 +932,10 @@ void main() {
             ),
           currentLocalLibraryProvider.overrideWith((ref) => null),
           devicePreferencesRepositoryProvider.overrideWithValue(prefs),
+          // 26.x runs the non-release probe like every other family.
+          loginControllerProvider.overrideWith(
+            (ref) => _FakeLoginController(ref),
+          ),
         ],
         child: TranslationProvider(
           child: MaterialApp(
@@ -774,6 +1053,140 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
 
+  // The real session behind the real screen, against a local server.
+  for (final tokenMode in [true, false]) {
+    for (final proceed in [false, true]) {
+      testWidgets(
+        '26.12.0 real session: the notice is shown after anonymous discovery '
+        'only (${tokenMode ? 'PAT' : 'password'}, '
+        '${proceed ? 'continue' : 'cancel'})',
+        (tester) => HttpOverrides.runWithHttpOverrides(() async {
+          final requests = <(String, String?)>[];
+          final credentialed = Completer<void>.sync();
+          final server = (await tester.runAsync(() async {
+            final server = await HttpServer.bind(
+              InternetAddress.loopbackIPv4,
+              0,
+            );
+            server.listen((request) async {
+              final auth = request.headers.value(
+                HttpHeaders.authorizationHeader,
+              );
+              final route = '${request.method} ${request.uri.path}';
+              requests.add((route, auth));
+              await request.drain<void>();
+              final response = request.response;
+              if (route == 'GET /api/instance/profile') {
+                response.headers.contentType = ContentType.json;
+                response.write('{"version":"26.12.0","aiFeatures":[]}');
+              } else {
+                // The first request that carries the credential.
+                if (!credentialed.isCompleted) credentialed.complete();
+                response.statusCode = HttpStatus.unauthorized;
+              }
+              await response.close();
+            });
+            return server;
+          }))!;
+          Future<void> settle(bool Function() done) async {
+            for (var i = 0; i < 100 && !done(); i++) {
+              await tester.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 20)),
+              );
+              await tester.pump();
+            }
+            expect(done(), isTrue);
+          }
+
+          try {
+            final root = await openRootLogin(
+              tester,
+              baseUrl: 'http://127.0.0.1:${server.port}',
+            );
+            final strings = root.login.t.strings;
+            final container = ProviderScope.containerOf(
+              root.login,
+              listen: false,
+            );
+            if (tokenMode) {
+              await tester.tap(find.text(strings.login.mode.token));
+              await tester.pumpAndSettle();
+            }
+            final fields = find.byType(TextFormField);
+            await tester.enterText(fields.at(1), 'fixture-user-or-pat');
+            if (!tokenMode) {
+              await tester.enterText(fields.at(2), 'synthetic-value');
+            }
+            final submit = tester
+                .widget<PlatformPrimaryAction>(
+                  find.ancestor(
+                    of: connectButtonFinder(root.login),
+                    matching: find.byType(PlatformPrimaryAction),
+                  ),
+                )
+                .onPressed!;
+            // Real I/O must start outside the test's fake clock.
+            await tester.runAsync(() async {
+              submit();
+              await Future<void>.delayed(const Duration(milliseconds: 20));
+            });
+            final notice = find.text(
+              strings.login.dialogs.unverifiedVersionTitle,
+            );
+            await settle(() => notice.evaluate().isNotEmpty);
+            // Let anything already under way reach the server.
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 100)),
+            );
+            expect(requests, [('GET /api/instance/profile', null)]);
+            expect(container.read(appSessionProvider).isLoading, isTrue);
+
+            await tester.tap(
+              find.text(
+                proceed
+                    ? strings.login.dialogs.unverifiedVersionContinue
+                    : strings.common.cancel,
+              ),
+            );
+            await tester.pump();
+            await settle(() => !container.read(appSessionProvider).isLoading);
+            final state = container.read(appSessionProvider);
+            if (!proceed) {
+              expect(requests, [('GET /api/instance/profile', null)]);
+              expect(state.hasError, isFalse);
+              expect(state.valueOrNull?.accounts, isEmpty);
+              expect(find.byType(SnackBar), findsNothing);
+              return;
+            }
+            // The attempt went on with the same form, on the 26.x routes.
+            expect(credentialed.isCompleted, isTrue);
+            expect(requests, [
+              ('GET /api/instance/profile', null),
+              tokenMode
+                  ? ('GET /api/auth/me', 'Bearer fixture-user-or-pat')
+                  : ('POST /api/auth/signin', null),
+            ]);
+            expect(
+              state.error,
+              isA<DioException>().having(
+                (e) => e.response?.statusCode,
+                'status',
+                401,
+              ),
+            );
+          } finally {
+            await tester.runAsync(() => server.close(force: true));
+            await tester.pumpWidget(const SizedBox.shrink());
+          }
+        }, _RootLoginHttpOverrides()),
+        variant: const TargetPlatformVariant({
+          TargetPlatform.android,
+          TargetPlatform.windows,
+        }),
+      );
+    }
+  }
+
   for (final holdValidation in [true, false]) {
     final phase = holdValidation
         ? 'before version resolution'
@@ -874,6 +1287,42 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.android),
     );
   }
+
+  testWidgets(
+    '26.10.0 root manual selection: system Back cancels only that attempt',
+    (tester) async {
+      final validation = Completer<void>();
+      final session = _TestSessionController(
+        detectedVersion: '26.10.0',
+        passwordCompleter: validation,
+        accountWriteCompleter: Completer<void>(),
+      );
+      final root = await openRootLogin(tester, session: session);
+      await tester.tap(find.text(root.login.t.strings.common.auto));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('26.10.x'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'example.invalid');
+      await tester.enterText(fields.at(1), 'synthetic-user');
+      await tester.enterText(fields.at(2), 'synthetic-value');
+      await tester.tap(connectButtonFinder(root.login));
+      await tester.idle();
+      expect(session.addPasswordCalls, 1);
+      expect(session.lastPasswordVersionOverride, '26.10.0');
+      expect(session.firstPasswordAttemptIsActive!(), isTrue);
+      await tester.binding.handlePopRoute();
+      expect(root.exits(), 1, reason: 'cancelling does not swallow root exit');
+      validation.complete();
+      await tester.pump();
+      expect(root.route.isCurrent, isTrue);
+      expect(session.firstPasswordAttemptIsActive!(), isFalse);
+      expect(session.accountWriteStarts, 0);
+      expect(savingText, findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   for (final toolbarBack in [true, false]) {
     final backPath = toolbarBack ? 'toolbar Back' : 'system Back';
@@ -985,11 +1434,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(session.addPasswordCalls, 1);
       expect(session.lastPasswordVersionOverride, isNull);
-      if (version == '0.30.0') {
-        expect(login.lastProbeVersion, '0.30.0');
-        expect(login.loginReadsValidated, isTrue);
-      } else {
+      if (version == '0.23.0') {
+        // The 0.23 password bypass.
         expect(login.probeCalls, 0);
+      } else {
+        // 26.x runs the same non-release probe as every other family.
+        expect(login.probeCalls, 1);
+        expect(login.lastProbeVersion, version);
+        expect(login.loginReadsValidated, isTrue);
       }
     });
   }

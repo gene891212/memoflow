@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
 
 import '../models/instance_profile.dart';
+import '../models/memo.dart';
 import 'memo_api_discovery.dart';
 import 'memo_api_facade.dart';
 import 'memo_api_version.dart';
+import 'memos_api.dart';
 
 class MemoApiProbeFailure {
   const MemoApiProbeFailure({
@@ -131,21 +133,6 @@ class MemoApiProbeService {
     bool deferCleanup = false,
     bool v030LoginReadsValidated = false,
   }) async {
-    if (version.isCalendarTextPilot) {
-      return MemoApiVersionProbeReport(
-        version: version,
-        passed: false,
-        failures: [
-          MemoApiProbeFailure(
-            version: version,
-            step: 'unsupported_probe',
-            endpoint: '',
-            statusCode: null,
-            reason: '${version.versionString} supports Android password login only.',
-          ),
-        ],
-      );
-    }
     // The discovery step below still reports a failed discovery.
     final reportedVersion = await discovery
         .then<String?>((profile) => profile.version)
@@ -163,7 +150,7 @@ class MemoApiProbeService {
     var deferredCleanup = const MemoApiProbeDeferredCleanup();
     final forceDeleteMemo = _supportsForceDeleteMemo(version);
     final seed = DateTime.now().toUtc().microsecondsSinceEpoch;
-    final memoId = 'memoflow-probe-$seed';
+    final memoId = '$kMemoApiProbeMemoIdPrefix$seed';
     final contentPrefix = '[MemoFlow Probe ${version.versionString}]';
     final normalizedProbeMemoNotice = probeMemoNotice.trim();
     final createContent = normalizedProbeMemoNotice.isEmpty
@@ -173,6 +160,14 @@ class MemoApiProbeService {
         ? '$contentPrefix update'
         : '$contentPrefix update\n$normalizedProbeMemoNotice';
     final plainTextOnly = version.requiresVerifiedLogin;
+    // The calendar pilot creates private text and never edits: its probe
+    // creates one private memo, reads it back and removes it.
+    final createOnly = version.isCalendarTextPilot;
+    // The calendar memo id is chosen here, so a memo the server may have
+    // stored without a usable answer can still be removed.
+    var createOutcomeUnknown = false;
+    // Set when the server stored the memo under a name of its own choosing.
+    String? strayMemoName;
 
     Future<void> deleteProbeMemo(String memoUid) => _runStep(
       failures: failures,
@@ -180,7 +175,11 @@ class MemoApiProbeService {
       step: 'delete_memo',
       endpointHint: _endpointHint(version: version, step: 'delete_memo'),
       action: () async {
-        await api.deleteMemo(memoUid: memoUid, force: forceDeleteMemo);
+        if (createOnly) {
+          await api.deleteProbeMemo(memoUid: memoUid);
+        } else {
+          await api.deleteMemo(memoUid: memoUid, force: forceDeleteMemo);
+        }
         createdMemoUid = null;
       },
     );
@@ -190,7 +189,9 @@ class MemoApiProbeService {
         failures: failures,
         version: version,
         step: 'discover_version',
-        endpointHint: 'api/v1/instance/profile or api/v1/status',
+        endpointHint: createOnly
+            ? 'api/instance/profile'
+            : 'api/v1/instance/profile or api/v1/status',
         action: () async {
           resolveDiscoveredMemoApiVersion(
             await discovery,
@@ -242,12 +243,24 @@ class MemoApiProbeService {
         step: 'create_memo',
         endpointHint: _endpointHint(version: version, step: 'create_memo'),
         action: () async {
-          final memo = await api.createMemo(
-            memoId: memoId,
-            content: createContent,
-            visibility: 'PRIVATE',
-            pinned: false,
-          );
+          final Memo memo;
+          try {
+            memo = await api.createMemo(
+              memoId: memoId,
+              content: createContent,
+              visibility: 'PRIVATE',
+              pinned: false,
+            );
+          } catch (error) {
+            createOutcomeUnknown = createOnly && !_isDefiniteRefusal(error);
+            if (createOnly && error is UnconfirmedMemoCreateException) {
+              final stored = error.storedName?.trim() ?? '';
+              if (stored.isNotEmpty && stored != 'memos/$memoId') {
+                strayMemoName = stored;
+              }
+            }
+            rethrow;
+          }
           createdMemoUid = memo.uid;
           if (createdMemoUid == null || createdMemoUid!.trim().isEmpty) {
             throw const FormatException('create_memo returned empty uid');
@@ -256,27 +269,32 @@ class MemoApiProbeService {
       );
 
       final memoUid = createdMemoUid!;
-      await _runStep(
-        failures: failures,
-        version: version,
-        step: 'update_memo',
-        endpointHint: _endpointHint(version: version, step: 'update_memo'),
-        action: () async {
-          await api.updateMemo(memoUid: memoUid, content: updateContent);
-        },
-      );
+      if (!createOnly) {
+        await _runStep(
+          failures: failures,
+          version: version,
+          step: 'update_memo',
+          endpointHint: _endpointHint(version: version, step: 'update_memo'),
+          action: () async {
+            await api.updateMemo(memoUid: memoUid, content: updateContent);
+          },
+        );
+      }
 
       if (plainTextOnly) {
+        final expectedContent = createOnly ? createContent : updateContent;
         await _runStep(
           failures: failures,
           version: version,
           step: 'read_memo',
-          endpointHint: 'api/v1/memos/{uid}',
+          endpointHint: _endpointHint(version: version, step: 'read_memo'),
           action: () async {
             final memo = await api.getMemo(memoUid: memoUid);
-            if (memo.uid != memoUid || memo.content != updateContent) {
-              throw const FormatException(
-                'Memo readback did not match the update',
+            if (memo.uid != memoUid || memo.content != expectedContent) {
+              throw FormatException(
+                createOnly
+                    ? 'Memo readback did not match the created memo'
+                    : 'Memo readback did not match the update',
               );
             }
           },
@@ -427,6 +445,45 @@ class MemoApiProbeService {
           } on _ProbeStop {
             // The delete failure is already in the report.
           }
+        } else if (createOutcomeUnknown) {
+          try {
+            await api.deleteProbeMemo(memoUid: memoId);
+            // The memo was under the requested id after all.
+            strayMemoName = null;
+          } catch (error) {
+            // Not found: the server stored nothing.
+            if (!(error is DioException && error.response?.statusCode == 404)) {
+              failures.add(
+                _failureFromError(
+                  version: version,
+                  step: 'delete_memo',
+                  endpointHint: _endpointHint(
+                    version: version,
+                    step: 'delete_memo',
+                  ),
+                  error: error,
+                ),
+              );
+            }
+          }
+        }
+        final stray = strayMemoName;
+        if (stray != null) {
+          // Outside the probe prefix: never deleted from here, only named.
+          final shown = stray.replaceAll(RegExp(r'[\x00-\x1f\x7f]'), ' ');
+          failures.add(
+            MemoApiProbeFailure(
+              version: version,
+              step: 'delete_memo',
+              endpoint: _endpointHint(version: version, step: 'delete_memo'),
+              statusCode: null,
+              reason:
+                  'The server stored the probe memo as '
+                  '"${shown.length > 120 ? shown.substring(0, 120) : shown}" '
+                  'instead of the requested id. It was not deleted and may '
+                  'remain on the server as a private memo.',
+            ),
+          );
         }
       } else if (deferCleanup) {
         deferredCleanup = MemoApiProbeDeferredCleanup(
@@ -457,6 +514,20 @@ class MemoApiProbeService {
       failures: failures,
       deferredCleanup: deferredCleanup,
     );
+  }
+
+  /// The server answered with a 4xx status that says it stored nothing.
+  /// 408, 409 and 429 can follow a stored memo (a timeout, a repeated
+  /// request, a limiter behind the write), so they are not definite.
+  bool _isDefiniteRefusal(Object error) {
+    if (error is! DioException) return false;
+    final status = error.response?.statusCode;
+    return status != null &&
+        status >= 400 &&
+        status < 500 &&
+        status != 408 &&
+        status != 409 &&
+        status != 429;
   }
 
   Future<void> _runStep({
@@ -530,6 +601,17 @@ class MemoApiProbeService {
     required MemoApiVersion version,
     required String step,
   }) {
+    if (version.isCalendarTextPilot) {
+      // 26.x serves the unversioned prefix (upstream-facts.md §5).
+      return switch (step) {
+        'current_user' => 'api/auth/me',
+        'list_memos_normal' ||
+        'list_memos_archived' ||
+        'create_memo' => 'api/memos',
+        'read_memo' || 'delete_memo' => 'api/memos/{uid}',
+        _ => 'api',
+      };
+    }
     switch (step) {
       case 'current_user':
         return switch (version) {
@@ -552,6 +634,7 @@ class MemoApiProbeService {
         return version == MemoApiVersion.v021 ? 'api/v1/memo' : 'api/v1/memos';
       case 'update_memo':
       case 'archive_memo':
+      case 'read_memo':
       case 'delete_memo':
         return version == MemoApiVersion.v021
             ? 'api/v1/memo/{id}'

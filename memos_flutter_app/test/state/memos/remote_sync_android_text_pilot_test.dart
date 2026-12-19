@@ -18,13 +18,19 @@ import 'package:memos_flutter_app/data/db/workspace_write_host.dart';
 import 'package:memos_flutter_app/data/logs/sync_queue_progress_tracker.dart';
 import 'package:memos_flutter_app/data/logs/sync_status_tracker.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
+import 'package:memos_flutter_app/data/models/app_preferences.dart';
 import 'package:memos_flutter_app/data/models/instance_profile.dart';
 import 'package:memos_flutter_app/data/models/local_memo.dart';
 import 'package:memos_flutter_app/data/models/memo_location.dart';
+import 'package:memos_flutter_app/data/models/memo_version.dart';
 import 'package:memos_flutter_app/data/models/user.dart';
 import 'package:memos_flutter_app/data/repositories/accounts_repository.dart';
 import 'package:memos_flutter_app/data/repositories/image_bed_settings_repository.dart';
+import 'package:memos_flutter_app/state/memos/flomo_import_controller.dart';
 import 'package:memos_flutter_app/state/memos/memo_mutation_service.dart';
+import 'package:memos_flutter_app/state/memos/swashbuckler_diary_import_controller.dart';
+import 'package:memos_flutter_app/state/memos/sync_queue_models.dart';
+import 'package:memos_flutter_app/state/memos/memo_sync_constraints.dart';
 import 'package:memos_flutter_app/state/memos/memo_delete_service.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/memos/note_input_providers.dart';
@@ -39,18 +45,37 @@ const first = MemoLocation(placeholder: 'existing', latitude: 1, longitude: 2);
 const second = MemoLocation(placeholder: 'edited', latitude: 3, longitude: 4);
 const heldCode = 'v031_android_location_write_paused';
 
+const _calendarPilotPlatforms = [
+  TargetPlatform.android,
+  TargetPlatform.windows,
+  TargetPlatform.macOS,
+  TargetPlatform.linux,
+  TargetPlatform.iOS,
+];
+
 void main() {
   late TestSupport support;
   setUpAll(() async => support = await initializeTestSupport());
   tearDownAll(() async => support.dispose());
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
+  // The calendar (26.x) pilot is write-restricted on every platform that can
+  // sign in. 0.31 keeps its Android-only pilot rules.
+  for (final platform in _calendarPilotPlatforms) {
+    group('calendar pilot on ${platform.name}:', () {
+      _calendarPilotTests(platform);
+    });
+  }
+  _v031PilotTests();
+}
+
+void _calendarPilotTests(TargetPlatform platform) {
   for (final tag in ['26.10.0', '26.11.1', '26.11.2', '26.11.3']) {
     final listsComments = const {'26.11.2', '26.11.3'}.contains(tag);
     test(
       '$tag paginated pull keeps ordinary SQLite timeline top-level',
       () async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        debugDefaultTargetPlatformOverride = platform;
         final f = await _Fixture.start(
           version: parseMemoApiVersion(tag)!,
           reportedVersion: tag,
@@ -85,7 +110,7 @@ void main() {
   test(
     '26.11.3 retains a queued edit and absent cache after restart',
     () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(
         version: parseMemoApiVersion('26.11.3')!,
         useWorkspaceProviders: true,
@@ -136,6 +161,108 @@ void main() {
     },
   );
 
+  for (final tag in ['26.10.0', '26.11.1', '26.11.3', '26.12.0']) {
+    test(
+      '$tag refuses imports, queue retry/delete and timeline writes',
+      () async {
+        debugDefaultTargetPlatformOverride = platform;
+        final f = await _Fixture.start(
+          version: parseMemoApiVersion(tag)!,
+          reportedVersion: tag,
+          useWorkspaceProviders: true,
+        );
+        expect(isCalendarAndroidPilot(tag), isTrue);
+        expect(isV031AndroidTextPilot(tag), isTrue);
+        expect(f.container.read(calendarAndroidReadOnlyProvider), isTrue);
+        expect(
+          f.container.read(v031AndroidLocationWritesPausedProvider),
+          isTrue,
+        );
+        expect(f.container.read(memoTimelineRestorePausedProvider), isTrue);
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        await f.seedOldEdit('held draft');
+        final held = (await f.db.listOutboxByMemoUid('note')).single;
+        final memosBefore = await f.db.listMemos(limit: 100);
+        final account = f.container
+            .read(appSessionProvider)
+            .requireValue
+            .currentAccount!;
+
+        final readOnly = throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            calendarReadOnlyError().message,
+          ),
+        );
+        // Imports are refused before the archive is opened.
+        await expectLater(
+          const FlomoImportController().importFlomo(
+            db: f.db,
+            language: AppLanguage.en,
+            account: account,
+            filePath: 'fixture-does-not-exist.zip',
+            onProgress: (_) {},
+            isCancelled: () => false,
+          ),
+          readOnly,
+        );
+        await expectLater(
+          const SwashbucklerDiaryImportController().importArchive(
+            db: f.db,
+            language: AppLanguage.en,
+            account: account,
+            filePath: 'fixture-does-not-exist.zip',
+            onProgress: (_) {},
+            isCancelled: () => false,
+          ),
+          readOnly,
+        );
+        // The queue screen's retry and delete.
+        final item = SyncQueueItem(
+          id: held['id'] as int,
+          type: held['type'] as String,
+          state: held['state'] as int,
+          attempts: 0,
+          createdAt: DateTime.utc(2026),
+          preview: null,
+          filename: null,
+          lastError: null,
+          memoUid: 'note',
+          attachmentUid: null,
+          retryAt: null,
+        );
+        final queue = f.container.read(syncQueueControllerProvider);
+        await expectLater(queue.retryItem(item), readOnly);
+        await expectLater(queue.deleteItem(item), readOnly);
+        // Timeline restore and the recycle bin.
+        final timeline = f.container.read(memoTimelineServiceProvider);
+        await expectLater(
+          timeline.restoreMemoVersion(
+            MemoVersion(
+              id: 1,
+              memoUid: 'note',
+              snapshotTime: DateTime.utc(2026),
+              summary: '',
+              payload: const {'content': 'restored'},
+            ),
+          ),
+          readOnly,
+        );
+        await expectLater(timeline.clearRecycleBin(), readOnly);
+
+        expect((await f.db.listOutboxByMemoUid('note')).single, held);
+        expect(await f.db.listMemos(limit: 100), memosBefore);
+        expect(f.writes, isEmpty);
+        expect(
+          f.routes.where((r) => !r.startsWith('GET ')),
+          isEmpty,
+          reason: 'no write request of any kind',
+        );
+      },
+    );
+  }
+
   for (final (version, useWriter) in [
     (MemoApiVersion.v2610, true),
     (MemoApiVersion.v2610, false),
@@ -144,7 +271,7 @@ void main() {
     test(
       '${version.versionString} normal editor commits one private create (proxy: $useWriter)',
       () async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        debugDefaultTargetPlatformOverride = platform;
         final f = await _Fixture.start(
           version: version,
           useWorkspaceProviders: useWriter,
@@ -199,7 +326,7 @@ void main() {
   test(
     '26.10.0 normal editor rolls back and reports a safe writer failure',
     () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(
         version: MemoApiVersion.v2610,
         useWorkspaceProviders: true,
@@ -271,7 +398,7 @@ void main() {
 
   test(
     '26.10.0 normal editor retains an unconfirmed create on writer restart',
-    () async => _expectUnconfirmedCreateOnRestart(useWriter: true),
+    () async => _expectUnconfirmedCreateOnRestart(platform, useWriter: true),
   );
 
   test(
@@ -299,9 +426,9 @@ void main() {
   );
 
   test(
-    'Android 26.10.0 rejects editing a pulled memo before local write',
+    'Pilot 26.10.0 rejects editing a pulled memo before local write',
     () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
       expect(await f.sync(), isA<MemoSyncSuccess>());
       await expectLater(f.edit('note', 'not a new memo'), throwsStateError);
@@ -311,9 +438,9 @@ void main() {
   );
 
   test(
-    'Android 26.10.0 retains a queued old edit across restart and pull',
+    'Pilot 26.10.0 retains a queued old edit across restart and pull',
     () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
       expect(await f.sync(), isA<MemoSyncSuccess>());
       await f.seedOldEdit('pending text');
@@ -354,7 +481,7 @@ void main() {
   test(
     '26.10.0 rejects public or duplicate local creation before queue changes',
     () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
       expect(await f.sync(), isA<MemoSyncSuccess>());
       final mutations = f.container.read(memoMutationServiceProvider);
@@ -384,7 +511,7 @@ void main() {
   test(
     '26.10.0 pulls and creates private text without subsequent edits or deletes',
     () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
       expect(await f.sync(), isA<MemoSyncSuccess>());
       expect((await f.db.getMemoByUid('note'))!['visibility'], 'PRIVATE');
@@ -435,7 +562,7 @@ void main() {
     test(
       '26.10.0 keeps the draft when create ACK omits $missingField',
       () async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        debugDefaultTargetPlatformOverride = platform;
         final f = await _Fixture.start(version: MemoApiVersion.v2610);
         final original = await f.createPrivateText();
         f.createAck = (ack) async {
@@ -450,13 +577,13 @@ void main() {
 
   test(
     '26.10.0 cold recovery does not send a create already dispatched',
-    () async => _expectUnconfirmedCreateOnRestart(useWriter: false),
+    () async => _expectUnconfirmedCreateOnRestart(platform, useWriter: false),
   );
 
   test(
     '26.10.0 duplicate create remains recoverable without follow-up write',
     () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
       await f.container
           .read(memoMutationServiceProvider)
@@ -491,7 +618,7 @@ void main() {
   test(
     '26.10.0 keeps queued location draft and absent cache while pulling other notes',
     () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
       f.addRemote('absent', 'cached');
       f.remote['note']!['location'] = first.toJson();
@@ -524,7 +651,7 @@ void main() {
   test(
     '26.10.0 leaves an attachment-dependent edit pending without sending text',
     () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
       expect(await f.sync(), isA<MemoSyncSuccess>());
       await f.seedOldEdit('text depending on attachment');
@@ -547,7 +674,10 @@ void main() {
       );
     },
   );
+}
 
+/// The v0.31 text pilot: Android only, as before.
+void _v031PilotTests() {
   for (final mode in [
     'set',
     'clear',
@@ -913,10 +1043,11 @@ void main() {
   );
 }
 
-Future<void> _expectUnconfirmedCreateOnRestart({
+Future<void> _expectUnconfirmedCreateOnRestart(
+  TargetPlatform platform, {
   required bool useWriter,
 }) async {
-  debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  debugDefaultTargetPlatformOverride = platform;
   final f = await _Fixture.start(
     version: MemoApiVersion.v2610,
     useWorkspaceProviders: useWriter,
@@ -1090,7 +1221,7 @@ class _Fixture {
         overrides: [
           databaseProvider.overrideWithValue(db),
           calendarAndroidReadOnlyProvider.overrideWithValue(
-            calendar && defaultTargetPlatform == TargetPlatform.android,
+            isCalendarAndroidPilot(reportedVersion),
           ),
         ],
       );

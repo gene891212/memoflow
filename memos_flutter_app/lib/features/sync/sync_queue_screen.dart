@@ -651,8 +651,8 @@ String? _friendlyFailureText(BuildContext context, SyncQueueItem item) {
   }
   if (item.isAndroidLocationWritePaused) {
     return context.tr(
-      zh: 'Android 文字试用版暂停同步位置变更。这项任务和正文已保留，尚未同步。',
-      en: 'Location changes are paused in the Android text trial. This task and its draft have not been synced.',
+      zh: '文字试用版暂停同步位置变更。这项任务和正文已保留，尚未同步。',
+      en: 'Location changes are paused in the text trial. This task and its draft have not been synced.',
     );
   }
   final failureCode = item.failureCode?.trim();

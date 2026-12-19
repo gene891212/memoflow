@@ -82,6 +82,11 @@ login:
     httpsHandshakeFailedTitle: "HTTPS \u8fde\u63a5\u5931\u8d25"
     httpsHandshakeFailedMessage: "\u5f53\u524d\u6b63\u5728\u4f7f\u7528 HTTPS \u8fde\u63a5\u3002\u5982\u679c\u4f60\u7684\u670d\u52a1\u5668\u53ea\u652f\u6301 HTTP\uff0c\u53ef\u4ee5\u4f7f\u7528 HTTP \u518d\u8bd5\u4e00\u6b21\u3002\u5982\u679c\u670d\u52a1\u5668\u672c\u5e94\u652f\u6301 HTTPS\uff0c\u8bf7\u68c0\u67e5\u8bc1\u4e66\u6216\u53cd\u5411\u4ee3\u7406\u914d\u7f6e\u3002"
     switchToHttp: "\u4f7f\u7528 HTTP \u518d\u8bd5\u4e00\u6b21"
+    unverifiedVersionTitle: "服务器版本较新"
+    unverifiedVersionMessage: "此服务器运行 Memos ${version}，比 MemoFlow 已验证的版本更新。可以继续登录，但部分功能可能无法正常使用。"
+    unverifiedVersionContinue: "继续"
+    versionMismatchTitle: "服务器版本不一致"
+    useDetectedVersion: "改用 ${version} 并重试"
   protocol:
     selectorTitle: "选择连接协议"
     httpsTitle: "HTTPS"
@@ -105,6 +110,7 @@ login:
     signInFailed: "登录失败，请检查账号和密码"
     signInFailedWithMessage: "登录失败：$message"
     issuedTokenMayRemain: "服务器的版本路由已变更，登录已停止。本次尝试创建的登录令牌无法安全删除，可能仍保留在服务器上，可在服务器的访问令牌设置中删除。"
+    serverVersionMismatch: "服务器报告的版本是 ${reported}，与所选的 ${selected} 不一致。请选择对应的服务器版本后重试。"
     invalidServerUrl: "服务器地址无效"
     serverUrlNormalized: "已规范化服务器地址（移除多余路径）"
 settings:

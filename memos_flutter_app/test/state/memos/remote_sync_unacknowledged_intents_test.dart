@@ -428,6 +428,17 @@ void main() {
         );
         final row = (await f.db.listOutboxByMemoUid('note')).first;
 
+        if (v.api.isCalendarTextPilot) {
+          // The 26.x pilot is read-only on every platform, desktop included:
+          // the queue keeps both tasks.
+          await expectLater(
+            f.queue.deleteItem(f.queueItem(row)),
+            throwsStateError,
+          );
+          final rows = await f.db.listOutboxByMemoUid('note');
+          expect(rows.map(_payloadOf), [failed, later]);
+          return;
+        }
         await f.queue.deleteItem(f.queueItem(row));
 
         final rows = await f.db.listOutboxByMemoUid('note');
@@ -439,6 +450,17 @@ void main() {
         final f = await _Fixture.start(v.api, v.server);
         await f.makeLocalOnlyChange(content: 'local only body');
 
+        if (v.api.isCalendarTextPilot) {
+          // The 26.x pilot is read-only on every platform, desktop included:
+          // the save is refused before anything is queued.
+          await expectLater(
+            f.editBody('note', 'local only body', visibility: 'PUBLIC'),
+            throwsStateError,
+          );
+          expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+          expect((await f.db.getMemoByUid('note'))!['visibility'], 'PRIVATE');
+          return;
+        }
         await f.editBody('note', 'local only body', visibility: 'PUBLIC');
 
         final payload = _payloadOf(

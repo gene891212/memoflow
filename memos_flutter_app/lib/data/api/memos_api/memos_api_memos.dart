@@ -743,8 +743,10 @@ mixin _MemosApiMemos on _MemosApiBase {
             body['name'] != 'memos/$memoId' ||
             body['visibility'] != 'PRIVATE' ||
             body['content'] != content)) {
-      throw FormatException(
+      final storedName = body['name'];
+      throw UnconfirmedMemoCreateException(
         'Unconfirmed $effectiveServerVersion private text create.',
+        storedName: storedName is String ? storedName : null,
       );
     }
     final memo = _memoFromJson(body);
@@ -1394,6 +1396,22 @@ mixin _MemosApiMemos on _MemosApiBase {
       return rowStatusClause;
     }
     return '($normalizedFilter) && ($rowStatusClause)';
+  }
+
+  /// Removes the memo a login probe created moments ago on a calendar-family
+  /// server. The calendar write lock stays in force for every other memo:
+  /// only an id with [kMemoApiProbeMemoIdPrefix] is accepted, which no memo
+  /// of the app's library has. Other families delete through [deleteMemo].
+  Future<void> deleteProbeMemo({required String memoUid}) async {
+    final normalized = _normalizeMemoUid(memoUid);
+    if (!_usesCalendarRest ||
+        !normalized.startsWith(kMemoApiProbeMemoIdPrefix)) {
+      throw UnsupportedError(
+        'Only a calendar login probe memo can be removed.',
+      );
+    }
+    await _ensureServerHints();
+    await _deleteMemoModern(memoUid: normalized, force: false);
   }
 
   Future<void> deleteMemo({required String memoUid, bool force = false}) async {

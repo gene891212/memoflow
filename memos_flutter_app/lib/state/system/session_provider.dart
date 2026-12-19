@@ -162,6 +162,13 @@ abstract class AppSessionController
   /// Verify the candidate with the discovery from this attempt before it is
   /// written to storage or exposed to session consumers.
   /// [onVersionResolved] observes the admitted route before authentication.
+  /// [confirmUnverifiedVersion] is asked next, and only when discovery reports
+  /// a release newer than every verified one; false ends the attempt before
+  /// any credential is sent. [undetectedVersionFallback] is the family to use
+  /// when nothing was selected and the server discloses no version.
+  /// [passwordCredentials] and [personalAccessToken] are accepted for every
+  /// family on every platform; a PAT the caller supplies is used as is and is
+  /// never revoked by a failed attempt.
   /// For the calendar pilot, [onCommitStarted] runs synchronously under the storage lease
   /// after the last cancellation check. The caller must no longer offer cancel
   /// until this future completes; that attempt now owns the write.
@@ -174,6 +181,8 @@ abstract class AppSessionController
     bool Function()? isLoginActive,
     void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
+    String? undetectedVersionFallback,
+    Future<bool> Function(String reportedVersion)? confirmUnverifiedVersion,
   }) => throw UnsupportedError('Interactive account connection is unavailable');
 
   Future<void> addAccountWithPat({
@@ -805,6 +814,8 @@ class AppSessionNotifier extends AppSessionController {
     bool Function()? isLoginActive,
     void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
+    String? undetectedVersionFallback,
+    Future<bool> Function(String reportedVersion)? confirmUnverifiedVersion,
   }) => _connectAccount(
     baseUrl: baseUrl,
     serverVersionOverride: serverVersionOverride,
@@ -814,6 +825,8 @@ class AppSessionNotifier extends AppSessionController {
     isLoginActive: isLoginActive,
     onVersionResolved: onVersionResolved,
     onCommitStarted: onCommitStarted,
+    undetectedVersionFallback: undetectedVersionFallback,
+    confirmUnverifiedVersion: confirmUnverifiedVersion,
   );
 
   Future<bool> _connectAccount({
@@ -826,6 +839,8 @@ class AppSessionNotifier extends AppSessionController {
     bool Function()? isLoginActive,
     void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
+    String? undetectedVersionFallback,
+    Future<bool> Function(String reportedVersion)? confirmUnverifiedVersion,
   }) async {
     if (_connecting) return false;
     _connecting = true;
@@ -858,7 +873,7 @@ class AppSessionNotifier extends AppSessionController {
       if ((passwordCredentials == null) == (personalAccessToken == null)) {
         throw ArgumentError('Provide exactly one type of login credentials');
       }
-      final selected = parseMemoApiVersion(
+      final requested = parseMemoApiVersion(
         _normalizeVersionOverride(serverVersionOverride),
       );
       final beforeDiscovery = await _readRoutingSnapshot(
@@ -867,6 +882,16 @@ class AppSessionNotifier extends AppSessionController {
       requireCurrent();
       final profile = await discoverMemoApiProfile(baseUrl);
       requireCurrent();
+      // Automatic detection takes the family from discovery. Only a server
+      // that discloses no version is treated as if the fallback had been
+      // selected, with every rule of a manual selection.
+      final selected =
+          requested ??
+          (profile.version.trim().isEmpty
+              ? parseMemoApiVersion(
+                  _normalizeVersionOverride(undetectedVersionFallback),
+                )
+              : null);
       final current = state.valueOrNull ?? previous;
       final routing = await _persistVersionConflict(
         checkCurrent: requireCurrent,
@@ -945,18 +970,29 @@ class AppSessionNotifier extends AppSessionController {
         return allowed;
       }
 
+      // Any platform and either credential may sign in to a calendar family,
+      // with or without a manual selection ([resolveDiscoveredMemoApiVersion]
+      // has already refused a selection the server contradicts). The family
+      // must still come from this attempt's discovery, never from saved
+      // metadata or the selection alone.
       if (version.isCalendarTextPilot &&
-          (kIsWeb ||
-              defaultTargetPlatform != TargetPlatform.android ||
-              selected != null ||
-              // Fresh discovery of this family, not saved metadata.
-              parseMemoApiVersion(profile.version) != version ||
-              passwordCredentials == null)) {
+          parseMemoApiVersion(profile.version) != version) {
         throw FormatException(
-          '${version.versionString} requires Android Auto password login.',
+          '${version.versionString} requires fresh server version metadata.',
         );
       }
       onVersionResolved?.call(version);
+      if (confirmUnverifiedVersion != null &&
+          describeDiscoveredMemoServerVersion(profile)?.isUnverifiedNewer ==
+              true) {
+        // Asked while only anonymous discovery has run: declining leaves no
+        // credential on the wire and nothing to clean up.
+        if (!await confirmUnverifiedVersion(profile.version.trim())) {
+          throw const _LoginSuperseded();
+        }
+        // The answer may have taken any time.
+        await checkCurrent();
+      }
       var token = personalAccessToken;
       String? expectedUserName;
       if (passwordCredentials != null) {
@@ -1242,14 +1278,7 @@ class AppSessionNotifier extends AppSessionController {
         )) {
       throw const FormatException('Account API version requires validation.');
     }
-    final version = _resolveStoredAccountVersion(account);
-    if (version.isCalendarTextPilot &&
-        (kIsWeb || defaultTargetPlatform != TargetPlatform.android)) {
-      throw FormatException(
-        '${version.versionString} requires Android password login.',
-      );
-    }
-    return version;
+    return _resolveStoredAccountVersion(account);
   }
 
   @override

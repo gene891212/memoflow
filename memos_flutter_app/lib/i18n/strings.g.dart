@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 14899 (2128 per locale)
+/// Strings: 14917 (2131 per locale)
 ///
-/// Built on 2026-12-19 at 06:18 UTC
+/// Built on 2026-12-19 at 18:16 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -2077,6 +2077,11 @@ class _StringsStringsLoginDialogsEn {
 	String get httpsHandshakeFailedTitle => 'HTTPS connection failed';
 	String get httpsHandshakeFailedMessage => 'You are currently using HTTPS. If your server only supports HTTP, you can use HTTP and try again. If the server should support HTTPS, check its certificate or reverse proxy configuration.';
 	String get switchToHttp => 'Use HTTP and try again';
+	String get unverifiedVersionTitle => 'Newer server version';
+	String unverifiedVersionMessage({required Object version}) => 'This server runs Memos ${version}, which is newer than the versions MemoFlow has been verified with. You can continue, but some features may not work as expected.';
+	String get unverifiedVersionContinue => 'Continue';
+	String get versionMismatchTitle => 'Server version does not match';
+	String useDetectedVersion({required Object version}) => 'Use ${version} and try again';
 }
 
 // Path: strings.login.protocol
@@ -2132,6 +2137,7 @@ class _StringsStringsLoginErrorsEn {
 	String get signInFailed => 'Sign-in failed. Check username and password.';
 	String signInFailedWithMessage({required Object message}) => 'Sign-in failed: ${message}';
 	String get issuedTokenMayRemain => 'Sign-in was stopped because the server\'s version routing changed. A login token created for this attempt could not be safely removed and may remain on the server. You can delete it in the server\'s access token settings.';
+	String serverVersionMismatch({required Object reported, required Object selected}) => 'The server reports version ${reported}, which does not match the selected ${selected}. Select the matching server version and try again.';
 	String get invalidServerUrl => 'Invalid server URL';
 	String get serverUrlNormalized => 'Server URL normalized (removed extra path segments)';
 }
@@ -15708,6 +15714,11 @@ class _StringsStringsLoginDialogsZhHans extends _StringsStringsLoginDialogsEn {
 	@override String get httpsHandshakeFailedTitle => 'HTTPS 连接失败';
 	@override String get httpsHandshakeFailedMessage => '当前正在使用 HTTPS 连接。如果你的服务器只支持 HTTP，可以使用 HTTP 再试一次。如果服务器本应支持 HTTPS，请检查证书或反向代理配置。';
 	@override String get switchToHttp => '使用 HTTP 再试一次';
+	@override String get unverifiedVersionTitle => '服务器版本较新';
+	@override String unverifiedVersionMessage({required Object version}) => '此服务器运行 Memos ${version}，比 MemoFlow 已验证的版本更新。可以继续登录，但部分功能可能无法正常使用。';
+	@override String get unverifiedVersionContinue => '继续';
+	@override String get versionMismatchTitle => '服务器版本不一致';
+	@override String useDetectedVersion({required Object version}) => '改用 ${version} 并重试';
 }
 
 // Path: strings.login.protocol
@@ -15763,6 +15774,7 @@ class _StringsStringsLoginErrorsZhHans extends _StringsStringsLoginErrorsEn {
 	@override String get signInFailed => '登录失败，请检查账号和密码';
 	@override String signInFailedWithMessage({required Object message}) => '登录失败：${message}';
 	@override String get issuedTokenMayRemain => '服务器的版本路由已变更，登录已停止。本次尝试创建的登录令牌无法安全删除，可能仍保留在服务器上，可在服务器的访问令牌设置中删除。';
+	@override String serverVersionMismatch({required Object reported, required Object selected}) => '服务器报告的版本是 ${reported}，与所选的 ${selected} 不一致。请选择对应的服务器版本后重试。';
 	@override String get invalidServerUrl => '服务器地址无效';
 	@override String get serverUrlNormalized => '已规范化服务器地址（移除多余路径）';
 }
@@ -18452,6 +18464,11 @@ class _StringsStringsLoginDialogsZhHantTw extends _StringsStringsLoginDialogsEn 
 	@override String get httpsHandshakeFailedTitle => 'HTTPS 連線失敗';
 	@override String get httpsHandshakeFailedMessage => '目前正在使用 HTTPS 連線。如果你的伺服器只支援 HTTP，可以使用 HTTP 再試一次。如果伺服器本來應該支援 HTTPS，請檢查憑證或反向代理設定。';
 	@override String get switchToHttp => '使用 HTTP 再試一次';
+	@override String get unverifiedVersionTitle => '伺服器版本較新';
+	@override String unverifiedVersionMessage({required Object version}) => '此伺服器執行 Memos ${version}，比 MemoFlow 已驗證的版本更新。可以繼續登入，但部分功能可能無法正常使用。';
+	@override String get unverifiedVersionContinue => '繼續';
+	@override String get versionMismatchTitle => '伺服器版本不符';
+	@override String useDetectedVersion({required Object version}) => '改用 ${version} 並重試';
 }
 
 // Path: strings.login.protocol
@@ -18507,6 +18524,7 @@ class _StringsStringsLoginErrorsZhHantTw extends _StringsStringsLoginErrorsEn {
 	@override String get signInFailed => '登入失敗，請檢查帳號與密碼';
 	@override String signInFailedWithMessage({required Object message}) => '登入失敗：${message}';
 	@override String get issuedTokenMayRemain => '伺服器的版本路由已變更，登入已停止。本次嘗試建立的登入權杖無法安全移除，可能仍留在伺服器上，可在伺服器的存取權杖設定中刪除。';
+	@override String serverVersionMismatch({required Object reported, required Object selected}) => '伺服器回報的版本是 ${reported}，與所選的 ${selected} 不符。請選擇對應的伺服器版本後再試一次。';
 	@override String get invalidServerUrl => '伺服器位址無效';
 	@override String get serverUrlNormalized => '已正規化伺服器位址（移除多餘路徑）';
 }
@@ -19332,6 +19350,11 @@ extension on Translations {
 			case 'strings.login.dialogs.httpsHandshakeFailedTitle': return 'HTTPS connection failed';
 			case 'strings.login.dialogs.httpsHandshakeFailedMessage': return 'You are currently using HTTPS. If your server only supports HTTP, you can use HTTP and try again. If the server should support HTTPS, check its certificate or reverse proxy configuration.';
 			case 'strings.login.dialogs.switchToHttp': return 'Use HTTP and try again';
+			case 'strings.login.dialogs.unverifiedVersionTitle': return 'Newer server version';
+			case 'strings.login.dialogs.unverifiedVersionMessage': return ({required Object version}) => 'This server runs Memos ${version}, which is newer than the versions MemoFlow has been verified with. You can continue, but some features may not work as expected.';
+			case 'strings.login.dialogs.unverifiedVersionContinue': return 'Continue';
+			case 'strings.login.dialogs.versionMismatchTitle': return 'Server version does not match';
+			case 'strings.login.dialogs.useDetectedVersion': return ({required Object version}) => 'Use ${version} and try again';
 			case 'strings.login.protocol.selectorTitle': return 'Choose connection protocol';
 			case 'strings.login.protocol.httpsTitle': return 'HTTPS';
 			case 'strings.login.protocol.httpsDescription': return 'Encrypted connection, recommended';
@@ -19351,6 +19374,7 @@ extension on Translations {
 			case 'strings.login.errors.signInFailed': return 'Sign-in failed. Check username and password.';
 			case 'strings.login.errors.signInFailedWithMessage': return ({required Object message}) => 'Sign-in failed: ${message}';
 			case 'strings.login.errors.issuedTokenMayRemain': return 'Sign-in was stopped because the server\'s version routing changed. A login token created for this attempt could not be safely removed and may remain on the server. You can delete it in the server\'s access token settings.';
+			case 'strings.login.errors.serverVersionMismatch': return ({required Object reported, required Object selected}) => 'The server reports version ${reported}, which does not match the selected ${selected}. Select the matching server version and try again.';
 			case 'strings.login.errors.invalidServerUrl': return 'Invalid server URL';
 			case 'strings.login.errors.serverUrlNormalized': return 'Server URL normalized (removed extra path segments)';
 			case 'strings.settings.preferences.title': return 'Preferences';
@@ -29983,6 +30007,11 @@ extension on _StringsZhHans {
 			case 'strings.login.dialogs.httpsHandshakeFailedTitle': return 'HTTPS 连接失败';
 			case 'strings.login.dialogs.httpsHandshakeFailedMessage': return '当前正在使用 HTTPS 连接。如果你的服务器只支持 HTTP，可以使用 HTTP 再试一次。如果服务器本应支持 HTTPS，请检查证书或反向代理配置。';
 			case 'strings.login.dialogs.switchToHttp': return '使用 HTTP 再试一次';
+			case 'strings.login.dialogs.unverifiedVersionTitle': return '服务器版本较新';
+			case 'strings.login.dialogs.unverifiedVersionMessage': return ({required Object version}) => '此服务器运行 Memos ${version}，比 MemoFlow 已验证的版本更新。可以继续登录，但部分功能可能无法正常使用。';
+			case 'strings.login.dialogs.unverifiedVersionContinue': return '继续';
+			case 'strings.login.dialogs.versionMismatchTitle': return '服务器版本不一致';
+			case 'strings.login.dialogs.useDetectedVersion': return ({required Object version}) => '改用 ${version} 并重试';
 			case 'strings.login.protocol.selectorTitle': return '选择连接协议';
 			case 'strings.login.protocol.httpsTitle': return 'HTTPS';
 			case 'strings.login.protocol.httpsDescription': return '加密连接，推荐使用';
@@ -30002,6 +30031,7 @@ extension on _StringsZhHans {
 			case 'strings.login.errors.signInFailed': return '登录失败，请检查账号和密码';
 			case 'strings.login.errors.signInFailedWithMessage': return ({required Object message}) => '登录失败：${message}';
 			case 'strings.login.errors.issuedTokenMayRemain': return '服务器的版本路由已变更，登录已停止。本次尝试创建的登录令牌无法安全删除，可能仍保留在服务器上，可在服务器的访问令牌设置中删除。';
+			case 'strings.login.errors.serverVersionMismatch': return ({required Object reported, required Object selected}) => '服务器报告的版本是 ${reported}，与所选的 ${selected} 不一致。请选择对应的服务器版本后重试。';
 			case 'strings.login.errors.invalidServerUrl': return '服务器地址无效';
 			case 'strings.login.errors.serverUrlNormalized': return '已规范化服务器地址（移除多余路径）';
 			case 'strings.settings.preferences.title': return '偏好设置';
@@ -32158,6 +32188,11 @@ extension on _StringsZhHantTw {
 			case 'strings.login.dialogs.httpsHandshakeFailedTitle': return 'HTTPS 連線失敗';
 			case 'strings.login.dialogs.httpsHandshakeFailedMessage': return '目前正在使用 HTTPS 連線。如果你的伺服器只支援 HTTP，可以使用 HTTP 再試一次。如果伺服器本來應該支援 HTTPS，請檢查憑證或反向代理設定。';
 			case 'strings.login.dialogs.switchToHttp': return '使用 HTTP 再試一次';
+			case 'strings.login.dialogs.unverifiedVersionTitle': return '伺服器版本較新';
+			case 'strings.login.dialogs.unverifiedVersionMessage': return ({required Object version}) => '此伺服器執行 Memos ${version}，比 MemoFlow 已驗證的版本更新。可以繼續登入，但部分功能可能無法正常使用。';
+			case 'strings.login.dialogs.unverifiedVersionContinue': return '繼續';
+			case 'strings.login.dialogs.versionMismatchTitle': return '伺服器版本不符';
+			case 'strings.login.dialogs.useDetectedVersion': return ({required Object version}) => '改用 ${version} 並重試';
 			case 'strings.login.protocol.selectorTitle': return '選擇連線協定';
 			case 'strings.login.protocol.httpsTitle': return 'HTTPS';
 			case 'strings.login.protocol.httpsDescription': return '加密連線，建議使用';
@@ -32177,6 +32212,7 @@ extension on _StringsZhHantTw {
 			case 'strings.login.errors.signInFailed': return '登入失敗，請檢查帳號與密碼';
 			case 'strings.login.errors.signInFailedWithMessage': return ({required Object message}) => '登入失敗：${message}';
 			case 'strings.login.errors.issuedTokenMayRemain': return '伺服器的版本路由已變更，登入已停止。本次嘗試建立的登入權杖無法安全移除，可能仍留在伺服器上，可在伺服器的存取權杖設定中刪除。';
+			case 'strings.login.errors.serverVersionMismatch': return ({required Object reported, required Object selected}) => '伺服器回報的版本是 ${reported}，與所選的 ${selected} 不符。請選擇對應的伺服器版本後再試一次。';
 			case 'strings.login.errors.invalidServerUrl': return '伺服器位址無效';
 			case 'strings.login.errors.serverUrlNormalized': return '已正規化伺服器位址（移除多餘路徑）';
 			case 'strings.settings.preferences.title': return '偏好設定';

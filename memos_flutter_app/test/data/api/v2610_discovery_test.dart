@@ -109,6 +109,46 @@ void main() {
     });
   }
 
+  test('a contradicted manual selection is a typed mismatch', () {
+    for (final (reported, selected, detected) in [
+      ('26.11.1', MemoApiVersion.v2610, MemoApiVersion.v26113),
+      ('26.12.0', MemoApiVersion.v2610, MemoApiVersion.v26113),
+      ('26.10.0', MemoApiVersion.v26113, MemoApiVersion.v2610),
+      ('26.11.3', MemoApiVersion.v031, MemoApiVersion.v26113),
+      ('0.31.0', MemoApiVersion.v26113, MemoApiVersion.v031),
+      ('0.29.0', MemoApiVersion.v028, MemoApiVersion.v029),
+    ]) {
+      final profile = InstanceProfile(
+        version: ' $reported ',
+        mode: '',
+        instanceUrl: '',
+        owner: '',
+      );
+      expect(
+        () =>
+            resolveDiscoveredMemoApiVersion(profile, selectedVersion: selected),
+        throwsA(
+          isA<MemoServerVersionMismatchException>()
+              .having((e) => e.reportedVersion, 'reported', reported)
+              .having((e) => e.detected, 'detected', detected)
+              .having((e) => e.selected, 'selected', selected)
+              .having(
+                (e) => e.message,
+                'message',
+                'Server reports ${detected.versionString}, '
+                    'not ${selected.versionString}.',
+              ),
+        ),
+        reason: reported,
+      );
+      // A matching selection of the same family is accepted as before.
+      expect(
+        resolveDiscoveredMemoApiVersion(profile, selectedVersion: detected),
+        detected,
+      );
+    }
+  });
+
   test('a newer unknown calendar release is admitted but flagged', () async {
     final requests = <String>[];
     final url = await fixture('26.12.0', requests);
@@ -142,12 +182,7 @@ void main() {
 
   test('calendar release matching is by range', () {
     expect(parseMemoApiVersion('26.10.0')?.versionString, '26.10.0');
-    for (final raw in [
-      '26.10',
-      'v26.10.0',
-      '26.10.0-rc.2',
-      '26.10.1',
-    ]) {
+    for (final raw in ['26.10', 'v26.10.0', '26.10.0-rc.2', '26.10.1']) {
       expect(parseMemoApiVersion(raw), MemoApiVersion.v2610, reason: raw);
     }
     for (final raw in [

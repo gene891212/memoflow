@@ -11,8 +11,10 @@ const int remoteMemoMaxCharsDefault = 8192;
 bool get isNativeAndroidMemoClient =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+/// The calendar (26.x) pilot and its write restrictions apply on every
+/// platform that can sign in to those servers, not only Android (the name
+/// predates sign-in on the other platforms).
 bool isCalendarAndroidPilot(String? serverVersion) =>
-    isNativeAndroidMemoClient &&
     parseMemoApiVersion(serverVersion)?.isCalendarTextPilot == true;
 
 StateError calendarReadOnlyError() => StateError(
@@ -34,9 +36,15 @@ bool isCalendarPrivateText(String content) =>
       caseSensitive: false,
     ).hasMatch(content);
 
-bool isV031AndroidTextPilot(String? serverVersion) =>
-    isNativeAndroidMemoClient &&
-    parseMemoApiVersion(serverVersion)?.usesGuardedTextWrites == true;
+/// The guarded text pilot rules (paused location writes, no inferred cleanup,
+/// view-only restore). On 0.31 they apply to the Android client only, as
+/// before. On the calendar (26.x) families they apply on every platform, so
+/// no platform is less restricted there than Android.
+bool isV031AndroidTextPilot(String? serverVersion) {
+  final family = parseMemoApiVersion(serverVersion);
+  if (family == null || !family.usesGuardedTextWrites) return false;
+  return family.isCalendarTextPilot || isNativeAndroidMemoClient;
+}
 
 /// Queued text may only be sent to the known audience saved in that task.
 /// Metadata-only tasks may omit an audience, but cannot target Space memos.

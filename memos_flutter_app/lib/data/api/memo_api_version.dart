@@ -70,6 +70,33 @@ extension MemoApiVersionX on MemoApiVersion {
   String get label => isCalendarTextPilot ? versionString : 'v$versionString';
 }
 
+/// The server reports a release of another route family than the one that
+/// was selected manually. It stays a [FormatException] with the established
+/// message; the feature layer builds a localized message from the fields.
+class MemoServerVersionMismatchException extends FormatException {
+  MemoServerVersionMismatchException({
+    required this.reportedVersion,
+    required this.detected,
+    required this.selected,
+  }) : super(
+         'Server reports ${detected.versionString}, '
+         'not ${selected.versionString}.',
+       );
+
+  /// The exact version the server reported, for example `26.11.1`.
+  final String reportedVersion;
+
+  /// The route family that serves [reportedVersion].
+  final MemoApiVersion detected;
+
+  /// The route family the user selected.
+  final MemoApiVersion selected;
+}
+
+/// The resource id prefix of the memo a login probe creates and removes.
+/// Ordinary memo ids are generated uids and never start with it.
+const String kMemoApiProbeMemoIdPrefix = 'memoflow-probe-';
+
 /// A version string as reported by a server: `major.minor[.patch]`, tolerant
 /// of surrounding whitespace, a leading `v`, and a `-pre-release` or `+build`
 /// suffix (for example `26.12.0-rc.1` or `26.11.19-dev.abc1234`).
@@ -77,7 +104,12 @@ extension MemoApiVersionX on MemoApiVersion {
 /// [compareTo] orders by the numeric part only; the suffix is kept for display
 /// and equality.
 class MemoServerVersion implements Comparable<MemoServerVersion> {
-  const MemoServerVersion(this.major, this.minor, this.patch, {this.suffix = ''});
+  const MemoServerVersion(
+    this.major,
+    this.minor,
+    this.patch, {
+    this.suffix = '',
+  });
 
   final int major;
   final int minor;
@@ -97,12 +129,7 @@ class MemoServerVersion implements Comparable<MemoServerVersion> {
     final minor = int.tryParse(match.group(2)!);
     final patch = int.tryParse(match.group(3) ?? '0');
     if (major == null || minor == null || patch == null) return null;
-    return MemoServerVersion(
-      major,
-      minor,
-      patch,
-      suffix: match.group(4) ?? '',
-    );
+    return MemoServerVersion(major, minor, patch, suffix: match.group(4) ?? '');
   }
 
   @override

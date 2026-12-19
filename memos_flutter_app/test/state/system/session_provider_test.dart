@@ -177,15 +177,15 @@ void main() {
     'rejects a missing bearer expiry',
     'rejects a different PAT owner',
     'rejects an invalid memo page',
-    'rejects an entered PAT',
-    'rejects non-Android login',
+    'accepts an entered PAT and never revokes it',
+    'accepts non-Android login and stays read-only',
     'stops after sign-in when workspace changes',
     'cancels after PAT issue and only cleans up its own PAT',
     'blocks PAT cleanup after a fresh rejection of this deployment',
     'cleans up its PAT despite a rejection of another deployment',
     'cleans up its PAT when account persistence fails',
     'cancels after current user before memo verification',
-    'rejects manual version selection',
+    'accepts a matching manual version selection',
     'does not commit a cancelled attempt after the presentation wait',
     'finishes the already-started account commit exactly once',
   ];
@@ -197,7 +197,7 @@ void main() {
   ]) {
     test('$version $scenario', () async {
       debugDefaultTargetPlatformOverride =
-          scenario == 'rejects non-Android login'
+          scenario == 'accepts non-Android login and stays read-only'
           ? TargetPlatform.windows
           : TargetPlatform.android;
       final previousOverrides = HttpOverrides.current;
@@ -377,10 +377,12 @@ void main() {
         };
       }
       changeWorkspace = () => controller.switchWorkspace('local-fixture');
-      final enteredPat = scenario == 'rejects an entered PAT';
+      final enteredPat =
+          scenario == 'accepts an entered PAT and never revokes it';
       final attempt = controller.connectAccount(
         baseUrl: url,
-        serverVersionOverride: scenario == 'rejects manual version selection'
+        serverVersionOverride:
+            scenario == 'accepts a matching manual version selection'
             ? version
             : null,
         beforePublish: (_, _) async {
@@ -393,7 +395,7 @@ void main() {
         },
         isLoginActive: () => active,
         onCommitStarted: () => commitStarts += 1,
-        personalAccessToken: enteredPat ? 'fixture-entered' : null,
+        personalAccessToken: enteredPat ? 'fixture-persistent' : null,
         passwordCredentials: enteredPat
             ? null
             : (username: 'demo', password: 'synthetic-password'),
@@ -541,6 +543,34 @@ void main() {
           'GET /subpath/api/instance/profile',
           'GET /subpath/api/auth/me',
         ]);
+      } else if (scenario.startsWith('accepts ')) {
+        // These three were refused while 26.x sign-in was limited to Android
+        // Auto password login; every platform and credential may sign in now.
+        expect(
+          added,
+          isTrue,
+          reason: '${session.read(appSessionProvider).error}',
+        );
+        final account = repository.persisted.currentAccount;
+        expect(account?.personalAccessToken, 'fixture-persistent');
+        expect(account?.instanceProfile.version, version);
+        expect(
+          account?.serverVersionOverride,
+          version.startsWith('26.11.') ? '26.11.3' : '26.10.0',
+        );
+        expect(routes, [
+          'GET /subpath/api/instance/profile',
+          if (!enteredPat) ...[
+            'POST /subpath/api/auth/signin',
+            'POST $patPath',
+          ],
+          'GET /subpath/api/auth/me',
+          'GET /subpath/api/memos',
+        ], reason: 'a PAT is never revoked after a successful sign-in');
+        // The pilot write restrictions hold on the platform that signed in.
+        final reopened = await open();
+        expect(reopened.read(calendarAndroidReadOnlyProvider), isTrue);
+        expect(reopened.read(memosApiProvider).effectiveServerVersion, version);
       } else {
         expect(added, isFalse);
         expect(repository.persisted.accounts, isEmpty);
@@ -549,10 +579,7 @@ void main() {
         }
         expect(routes, [
           'GET /subpath/api/instance/profile',
-          if (!enteredPat &&
-              scenario != 'rejects non-Android login' &&
-              scenario != 'rejects manual version selection')
-            'POST /subpath/api/auth/signin',
+          'POST /subpath/api/auth/signin',
           if (scenario == 'rejects a different PAT owner' ||
               scenario == 'rejects an invalid memo page' ||
               scenario.startsWith('cancels after')) ...[
@@ -2779,7 +2806,11 @@ void main() {
               password: 'synthetic-password',
             ),
           );
-      expect(added, isTrue, reason: '${container.read(appSessionProvider).error}');
+      expect(
+        added,
+        isTrue,
+        reason: '${container.read(appSessionProvider).error}',
+      );
       final accounts = repository.persisted.accounts;
       expect(accounts, hasLength(2));
       for (final account in accounts) {
