@@ -1003,17 +1003,20 @@ class SettingsHomeProfileEntry extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Larger than the 16sp list rows below, smaller than the
+                    // 22sp page title; without it the name inherits 14sp.
                     SettingsRowTitle(
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      fontSize: 18,
                     ),
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: tokens.textMuted),
+                      style: TextStyle(fontSize: 13, color: tokens.textMuted),
                     ),
                   ],
                 ),
@@ -1444,12 +1447,16 @@ class SettingsRowTitle extends StatelessWidget {
     this.color,
     this.maxLines,
     this.overflow,
+    this.fontSize,
   });
 
   final String label;
   final Color? color;
   final int? maxLines;
   final TextOverflow? overflow;
+
+  /// Overrides the inherited font size; null keeps the surrounding default.
+  final double? fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -1459,6 +1466,7 @@ class SettingsRowTitle extends StatelessWidget {
       maxLines: maxLines,
       overflow: overflow,
       style: TextStyle(
+        fontSize: fontSize,
         fontWeight: FontWeight.w600,
         color: color ?? tokens.textMain,
       ),
