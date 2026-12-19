@@ -48,6 +48,7 @@ final memosApiProvider = Provider<MemosApi>((ref) {
     baseUrl: account.baseUrl,
     personalAccessToken: account.personalAccessToken,
     version: parsedVersion,
+    serverVersion: account.instanceProfile.version,
     logStore: logStore,
     logBuffer: logBuffer,
     breadcrumbStore: breadcrumbStore,

@@ -123,13 +123,14 @@ void main() {
       expect(MemoApiVersion.v030.label, 'v0.30.0');
       expect(parseMemoApiVersion('0.30.1'), isNull);
     });
-    test('recognizes exactly the approved 0.31.0 release', () {
+    test('recognizes the 0.31.x series as the 0.31 route family', () {
       final version = parseMemoApiVersion('0.31.0');
       expect(version?.versionString, '0.31.0');
       expect(version?.label, 'v0.31.0');
-      for (final raw in ['0.31', '0.31.1', '0.31.0-rc.1', '0.32.0']) {
-        expect(parseMemoApiVersion(raw), isNull, reason: raw);
+      for (final raw in ['0.31', '0.31.1', '0.31.0-rc.1', 'v0.31.0']) {
+        expect(parseMemoApiVersion(raw), MemoApiVersion.v031, reason: raw);
       }
+      expect(parseMemoApiVersion('0.32.0'), isNull);
     });
     test('parses and normalizes 0.28 versions', () {
       expect(parseMemoApiVersion('0.28'), MemoApiVersion.v028);

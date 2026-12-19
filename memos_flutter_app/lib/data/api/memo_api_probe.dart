@@ -146,10 +146,15 @@ class MemoApiProbeService {
         ],
       );
     }
+    // The discovery step below still reports a failed discovery.
+    final reportedVersion = await discovery
+        .then<String?>((profile) => profile.version)
+        .catchError((Object _) => null);
     final api = MemoApiFacade.authenticated(
       baseUrl: baseUrl,
       personalAccessToken: personalAccessToken,
       version: version,
+      serverVersion: reportedVersion,
     );
 
     final failures = <MemoApiProbeFailure>[];

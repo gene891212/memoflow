@@ -101,6 +101,7 @@ class LaboratoryController {
       baseUrl: account.baseUrl,
       personalAccessToken: account.personalAccessToken,
       version: version._value,
+      serverVersion: account.instanceProfile.version,
     );
 
     final attachmentName = cleanup.attachmentName?.trim() ?? '';

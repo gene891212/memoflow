@@ -17,9 +17,13 @@ import 'memos_api.dart';
 import 'password_sign_in_api.dart';
 
 class MemoApiFacade {
+  // `serverVersion` is the exact version the server reported (for example
+  // `InstanceProfile.version`). Only the 0.30+ strict clients use it, and only
+  // when it belongs to `version`'s route family.
   static MemosApi unauthenticated({
     required Uri baseUrl,
     required MemoApiVersion version,
+    String? serverVersion,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
     BreadcrumbStore? breadcrumbStore,
@@ -95,6 +99,7 @@ class MemoApiFacade {
       MemoApiVersion.v26113 => MemoApi030.unauthenticated(
         baseUrl,
         apiVersion: version,
+        serverVersion: serverVersion,
         logStore: logStore,
         logBuffer: logBuffer,
         breadcrumbStore: breadcrumbStore,
@@ -107,6 +112,7 @@ class MemoApiFacade {
     required Uri baseUrl,
     required String personalAccessToken,
     required MemoApiVersion version,
+    String? serverVersion,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
     BreadcrumbStore? breadcrumbStore,
@@ -191,6 +197,7 @@ class MemoApiFacade {
       MemoApiVersion.v26113 => MemoApi030.authenticated(
         baseUrl: baseUrl,
         apiVersion: version,
+        serverVersion: serverVersion,
         personalAccessToken: personalAccessToken,
         logStore: logStore,
         logBuffer: logBuffer,
@@ -204,6 +211,7 @@ class MemoApiFacade {
     required Uri baseUrl,
     required String sessionCookie,
     required MemoApiVersion version,
+    String? serverVersion,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
     BreadcrumbStore? breadcrumbStore,
@@ -288,6 +296,7 @@ class MemoApiFacade {
       MemoApiVersion.v26113 => MemoApi030.sessionAuthenticated(
         baseUrl: baseUrl,
         apiVersion: version,
+        serverVersion: serverVersion,
         sessionCookie: sessionCookie,
         logStore: logStore,
         logBuffer: logBuffer,

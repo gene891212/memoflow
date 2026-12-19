@@ -524,6 +524,9 @@ void main() {
         'draft',
       ),
       ('legacy UID cache', '0.30.0', {'parent': 'memos/top'}, 'cache'),
+      // 26.11.0/.1 GetMemo also returns comments with `parent` set.
+      ('26.11.1 reply', '26.11.1', {'parent': 'memos/top'}, 'skip'),
+      ('26.11.1 top-level', '26.11.1', <String, Object?>{}, 'cache'),
     ]) {
       test('${fromDetail ? 'detail' : 'timeline'} UID open: $label', () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -532,7 +535,7 @@ void main() {
         final db = AppDatabase(dbName: dbName);
         const uid = 'requested-uid';
         final server = await _FakeSearchServer.start(
-          calendarDateFilter: version == '26.11.3'
+          calendarDateFilter: version.startsWith('26.11.')
               ? 'not a list request'
               : null,
           memos: [

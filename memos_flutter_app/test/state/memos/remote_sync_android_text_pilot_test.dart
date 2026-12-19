@@ -45,14 +45,18 @@ void main() {
   tearDownAll(() async => support.dispose());
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
-  for (final tag in ['26.10.0', '26.11.3']) {
+  for (final tag in ['26.10.0', '26.11.1', '26.11.2', '26.11.3']) {
+    final listsComments = const {'26.11.2', '26.11.3'}.contains(tag);
     test(
       '$tag paginated pull keeps ordinary SQLite timeline top-level',
       () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
-        final f = await _Fixture.start(version: parseMemoApiVersion(tag)!);
+        final f = await _Fixture.start(
+          version: parseMemoApiVersion(tag)!,
+          reportedVersion: tag,
+        );
         f.paginate = true;
-        if (tag == '26.11.3') {
+        if (listsComments) {
           f.addRemote('same-author-comment', 'this is a reply');
           f.remote['same-author-comment']!['parent'] = 'memos/note';
         }
@@ -70,7 +74,7 @@ void main() {
         expect(pages.map((q) => q['pageToken']), [null, 'second', 'last']);
         for (final q in pages) {
           expect(q['pageSize'], '300');
-          expect(q['filter'], tag == '26.11.3' ? 'parent == null' : null);
+          expect(q['filter'], listsComments ? 'parent == null' : null);
           expect(q.keys, isNot(contains('page_token')));
           expect(q.keys, isNot(contains('parent')));
         }
@@ -976,8 +980,12 @@ class _Fixture {
     this.server,
     this.workspaceKey,
     this.version,
-    this.useWorkspaceProviders,
-  );
+    this.useWorkspaceProviders, [
+    String? reportedVersion,
+  ]) : reportedVersion = reportedVersion ?? version.versionString;
+
+  /// The exact version the fake server reports (defaults to the family's).
+  final String reportedVersion;
 
   final HttpServer server;
   final String workspaceKey;
@@ -1005,6 +1013,7 @@ class _Fixture {
   static Future<_Fixture> start({
     MemoApiVersion version = MemoApiVersion.v031,
     bool useWorkspaceProviders = false,
+    String? reportedVersion,
   }) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final f = _Fixture(
@@ -1012,6 +1021,7 @@ class _Fixture {
       uniqueDbName('v031_android_text'),
       version,
       useWorkspaceProviders,
+      reportedVersion,
     );
     f.addRemote('note', 'seed body');
     f.addRemote('control', 'before pull');
@@ -1028,7 +1038,7 @@ class _Fixture {
               personalAccessToken: 'fixture-only',
               user: const User.empty(),
               instanceProfile: InstanceProfile(
-                version: f.version.versionString,
+                version: f.reportedVersion,
                 mode: '',
                 instanceUrl: '',
                 owner: '',
@@ -1091,6 +1101,7 @@ class _Fixture {
         baseUrl: baseUrl,
         personalAccessToken: 'fixture-only',
         version: version,
+        serverVersion: reportedVersion,
       ),
       currentUserName: userName,
       syncStatusTracker: SyncStatusTracker(),

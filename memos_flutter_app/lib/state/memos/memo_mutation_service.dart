@@ -1079,7 +1079,7 @@ class MemoMutationService {
     required String fallbackUid,
     required String remoteVersion,
   }) async {
-    if (remoteVersion == MemoApiVersion.v26113.versionString &&
+    if (parseMemoApiVersion(remoteVersion) == MemoApiVersion.v26113 &&
         !remoteMemo.isTopLevel) {
       return;
     }

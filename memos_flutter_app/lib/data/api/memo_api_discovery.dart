@@ -23,6 +23,13 @@ Future<InstanceProfile> discoverMemoApiProfile(Uri baseUrl) async {
   }
 }
 
+/// The exact discovered version, its route family, and whether it is newer
+/// than every verified release. Null when the metadata is missing or
+/// unsupported; [resolveDiscoveredMemoApiVersion] decides admission.
+MemoServerVersionMatch? describeDiscoveredMemoServerVersion(
+  InstanceProfile profile,
+) => matchMemoServerVersion(profile.version);
+
 MemoApiVersion resolveDiscoveredMemoApiVersion(
   InstanceProfile profile, {
   MemoApiVersion? selectedVersion,
@@ -31,7 +38,7 @@ MemoApiVersion resolveDiscoveredMemoApiVersion(
   final detected = parseMemoApiVersion(raw);
   if (raw.isNotEmpty && detected == null) {
     throw FormatException(
-      'Unsupported server version "$raw". Supported: 0.21.0–0.31.0, 26.10.0, 26.11.3.',
+      'Unsupported server version "$raw". Supported: 0.21.0–0.30.0, 0.31.x, 26.10.x, 26.11.x and newer.',
     );
   }
   if (detected == null &&

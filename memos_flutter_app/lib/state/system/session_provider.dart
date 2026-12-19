@@ -557,6 +557,7 @@ class AppSessionNotifier extends AppSessionController {
       baseUrl: baseUrl,
       personalAccessToken: personalAccessToken,
       version: resolvedVersion,
+      serverVersion: instanceProfile.version,
       logManager: LogManager.instance,
     );
     await checkCurrent();
@@ -613,9 +614,24 @@ class AppSessionNotifier extends AppSessionController {
               parseMemoApiVersion(account.serverVersionOverride) ??
               parseMemoApiVersion(saved);
           if (fixed == null) return account;
-          if (saved == raw ||
-              (reported != null && reported == parseMemoApiVersion(saved))) {
-            return account;
+          if (saved == raw) return account;
+          if (reported != null && reported == parseMemoApiVersion(saved)) {
+            // Same route family, another release (upgrade, rollback, or a
+            // sibling account saved earlier): keep the route and refresh only
+            // the exact version that capabilities are derived from.
+            changed = true;
+            return Account(
+              key: account.key,
+              baseUrl: account.baseUrl,
+              personalAccessToken: account.personalAccessToken,
+              user: account.user,
+              instanceProfile: _mergeInstanceProfile(
+                oldProfile: account.instanceProfile,
+                newProfile: profile,
+              ),
+              useLegacyApiOverride: account.useLegacyApiOverride,
+              serverVersionOverride: account.serverVersionOverride,
+            );
           }
           changed = true;
           return Account(
@@ -933,7 +949,8 @@ class AppSessionNotifier extends AppSessionController {
           (kIsWeb ||
               defaultTargetPlatform != TargetPlatform.android ||
               selected != null ||
-              profile.version.trim() != version.versionString ||
+              // Fresh discovery of this family, not saved metadata.
+              parseMemoApiVersion(profile.version) != version ||
               passwordCredentials == null)) {
         throw FormatException(
           '${version.versionString} requires Android Auto password login.',
@@ -1164,6 +1181,7 @@ class AppSessionNotifier extends AppSessionController {
         baseUrl: account.baseUrl,
         personalAccessToken: account.personalAccessToken,
         version: parsedVersion,
+        serverVersion: account.instanceProfile.version,
         logManager: LogManager.instance,
       );
       final user = await api.getCurrentUser();
@@ -1172,6 +1190,22 @@ class AppSessionNotifier extends AppSessionController {
       if (instanceProfile.version.trim().isEmpty) {
         try {
           instanceProfile = await api.getInstanceProfile();
+        } catch (_) {}
+      } else if (parsedVersion.isCalendarTextPilot) {
+        // Calendar families span releases whose capabilities differ (26.11.1
+        // vs 26.11.2). Re-read the anonymous metadata and follow a release
+        // change inside the family; a different family keeps today's
+        // behaviour (the saved route stays until a fresh login validates it).
+        // Older families have no such split and keep today's requests.
+        try {
+          final fresh = await discoverMemoApiProfile(account.baseUrl);
+          if (fresh.version.trim() != instanceProfile.version.trim() &&
+              parseMemoApiVersion(fresh.version) == parsedVersion) {
+            instanceProfile = _mergeInstanceProfile(
+              oldProfile: instanceProfile,
+              newProfile: fresh,
+            );
+          }
         } catch (_) {}
       }
 
@@ -1423,7 +1457,7 @@ class AppSessionNotifier extends AppSessionController {
     final normalized = normalizeMemoApiVersion(trimmed);
     if (normalized.isEmpty) {
       throw const FormatException(
-        'Supported API versions: 0.21.0–0.31.0, 26.10.0, 26.11.3',
+        'Supported API versions: 0.21.0–0.30.0, 0.31.x, 26.10.x, 26.11.x',
       );
     }
     return normalized;

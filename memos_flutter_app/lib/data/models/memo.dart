@@ -22,6 +22,7 @@ class Memo {
     this.relations = const [],
     this.reactions = const [],
     this.isTopLevel = true,
+    this.isReply = false,
   });
 
   final String name;
@@ -39,7 +40,14 @@ class Memo {
   final List<Attachment> attachments;
   final List<MemoRelation> relations;
   final List<Reaction> reactions;
+  /// False whenever the server sent a `parent` key at all, even null, empty
+  /// or malformed: callers use it to avoid caching a possible reply.
   final bool isTopLevel;
+
+  /// True only when `parent` names a memo (a non-empty string): callers use
+  /// it to drop replies without ever dropping a top-level memo serialised
+  /// with `"parent": ""` or `null`.
+  final bool isReply;
 
   String get uid => name.startsWith('memos/') ? name.substring('memos/'.length) : name;
 
@@ -65,6 +73,8 @@ class Memo {
       // The tagged gateway omits the optional parent for top-level memos.
       // A present but malformed parent is not evidence of a top-level memo.
       isTopLevel: !json.containsKey('parent'),
+      isReply: json['parent'] is String &&
+          (json['parent'] as String).trim().isNotEmpty,
     );
   }
 

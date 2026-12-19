@@ -117,7 +117,7 @@ void main() {
   test(
     'probe batch keeps one unsupported discovery decision before auth',
     () async {
-      final fixture = await _ProbeFixture.start(reportedVersion: '0.31.1');
+      final fixture = await _ProbeFixture.start(reportedVersion: '0.32.0');
       addTearDown(fixture.close);
       final summary = await const MemoApiProbeService().probeAll(
         baseUrl: fixture.url,
@@ -133,7 +133,7 @@ void main() {
       expect(summary.hasSuccess, isFalse);
       expect(
         summary.reports.map((report) => report.failures.single.reason),
-        everyElement(contains('Unsupported server version "0.31.1"')),
+        everyElement(contains('Unsupported server version "0.32.0"')),
       );
       expect(fixture.requests, [
         'GET /api/instance/profile',

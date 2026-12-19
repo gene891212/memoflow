@@ -85,6 +85,19 @@ abstract class _MemosApiBase {
     }
   }
 
+  /// The route family of [effectiveServerVersion] (for example 0.31.x).
+  MemoApiVersion? get _effectiveApiFamily =>
+      parseMemoApiVersion(effectiveServerVersion);
+
+  /// Capability flags for the exact server version this client routes with.
+  MemosRouteAdapter get routeAdapter => _routeAdapter;
+
+  /// The server reported a version newer than every verified release and is
+  /// served by the newest known route family.
+  bool get isUnverifiedNewerServerVersion =>
+      matchMemoServerVersion(effectiveServerVersion)?.isUnverifiedNewer ??
+      false;
+
   String _restPath(String resource) => '${_routeAdapter.apiPrefix}/$resource';
   String get effectiveServerVersion {
     if (_serverVersionRaw.trim().isNotEmpty) return _serverVersionRaw.trim();
@@ -204,15 +217,14 @@ abstract class _MemosApiBase {
   void _applyServerHints(_ServerApiFlavor flavor) {
     _serverFlavor = flavor;
     final parsed = _serverVersion;
+    // Calendar-family routes are only taken by a strict client locked to
+    // that family; 26.x and newer stay on the generic adapter otherwise.
     _routeAdapter = _buildRouteAdapter(
       flavor: flavor,
       version:
-          parsed?.major == 26 &&
-              (!strictRouteLock ||
-                  parseMemoApiVersion(
-                        effectiveServerVersion,
-                      )?.isCalendarTextPilot !=
-                      true)
+          parsed != null &&
+              parsed.major >= 26 &&
+              (!strictRouteLock || _effectiveApiFamily?.isCalendarTextPilot != true)
           ? null
           : parsed,
     );

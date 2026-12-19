@@ -381,7 +381,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required Future<bool> Function() canDispatch,
   }) async {
     if (!strictRouteLock ||
-        (effectiveServerVersion != '0.31.0' && !_usesCalendarRest)) {
+        (_effectiveApiFamily != MemoApiVersion.v031 && !_usesCalendarRest)) {
       return false;
     }
     final owner = _usesCalendarRest

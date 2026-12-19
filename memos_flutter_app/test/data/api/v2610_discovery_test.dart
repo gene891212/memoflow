@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/data/api/memo_api_discovery.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
+import 'package:memos_flutter_app/data/models/instance_profile.dart';
 
 void main() {
   Future<Uri> fixture(
@@ -81,13 +82,75 @@ void main() {
     },
   );
 
-  test('calendar release matching is exact', () {
+  for (final (reported, family) in [
+    ('26.11.0', MemoApiVersion.v26113),
+    ('26.11.1', MemoApiVersion.v26113),
+    ('26.11.2', MemoApiVersion.v26113),
+    ('26.10.1', MemoApiVersion.v2610),
+  ]) {
+    test('Auto discovers $reported anonymously as its route family', () async {
+      final requests = <String>[];
+      final url = await fixture(reported, requests);
+      final profile = await discoverMemoApiProfile(url);
+      expect(profile.version, reported);
+      expect(resolveDiscoveredMemoApiVersion(profile), family);
+      final match = describeDiscoveredMemoServerVersion(profile)!;
+      expect(match.family, family);
+      expect(match.version.toString(), reported);
+      expect(match.isUnverifiedNewer, isFalse);
+      expect(
+        () => resolveDiscoveredMemoApiVersion(
+          profile,
+          selectedVersion: MemoApiVersion.v029,
+        ),
+        throwsFormatException,
+      );
+      expect(requests, ['/nested/api/instance/profile']);
+    });
+  }
+
+  test('a newer unknown calendar release is admitted but flagged', () async {
+    final requests = <String>[];
+    final url = await fixture('26.12.0', requests);
+    final profile = await discoverMemoApiProfile(url);
+    expect(resolveDiscoveredMemoApiVersion(profile), MemoApiVersion.v26113);
+    final match = describeDiscoveredMemoServerVersion(profile)!;
+    expect(match.isUnverifiedNewer, isTrue);
+    expect(match.version.toString(), '26.12.0');
+  });
+
+  test('unsupported and junk metadata keep failing discovery', () {
+    for (final raw in ['26.9.0', '25.12.0', '0.32.0', '0.30.1', 'dev']) {
+      final profile = InstanceProfile(
+        version: raw,
+        mode: '',
+        instanceUrl: '',
+        owner: '',
+      );
+      expect(
+        () => resolveDiscoveredMemoApiVersion(profile),
+        throwsFormatException,
+        reason: raw,
+      );
+      expect(describeDiscoveredMemoServerVersion(profile), isNull);
+    }
+    expect(
+      describeDiscoveredMemoServerVersion(const InstanceProfile.empty()),
+      isNull,
+    );
+  });
+
+  test('calendar release matching is by range', () {
     expect(parseMemoApiVersion('26.10.0')?.versionString, '26.10.0');
-    for (final unsupported in [
+    for (final raw in [
       '26.10',
       'v26.10.0',
       '26.10.0-rc.2',
       '26.10.1',
+    ]) {
+      expect(parseMemoApiVersion(raw), MemoApiVersion.v2610, reason: raw);
+    }
+    for (final raw in [
       '26.11.0',
       '26.11.1',
       '26.11.2',
@@ -96,7 +159,7 @@ void main() {
       'v26.11.3',
       '26.11.3-rc.1',
     ]) {
-      expect(parseMemoApiVersion(unsupported), isNull);
+      expect(parseMemoApiVersion(raw), MemoApiVersion.v26113, reason: raw);
     }
   });
 }

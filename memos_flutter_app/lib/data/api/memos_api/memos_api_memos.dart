@@ -67,7 +67,7 @@ mixin _MemosApiMemos on _MemosApiBase {
   }) async {
     if (onV031HistoryPrunePage != null) {
       await _ensureServerHints();
-      if (effectiveServerVersion == '0.31.0' && !_useLegacyMemos) {
+      if (_effectiveApiFamily == MemoApiVersion.v031 && !_useLegacyMemos) {
         return _listMemosModern(
           pageSize: pageSize,
           pageToken: pageToken,
@@ -229,10 +229,11 @@ mixin _MemosApiMemos on _MemosApiBase {
         : filterIsServerCel
         ? effectiveFilter
         : _memoFilterForServer(effectiveFilter);
-    // This release includes comments in ListMemos by default. Keep ordinary
+    // 26.11.2+ includes comments in ListMemos by default. Keep ordinary
     // lists top-level without changing what a saved server View selects.
+    // 26.11.0/.1 exclude comments and reject a `parent` filter.
     if (_usesCalendarRest &&
-        effectiveServerVersion == MemoApiVersion.v26113.versionString &&
+        _routeAdapter.listMemosIncludesComments == true &&
         !filterIsServerCel) {
       wireFilter = wireFilter == null || wireFilter.trim().isEmpty
           ? 'parent == null'
@@ -275,7 +276,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     final list = body['memos'];
     if (onV031HistoryPrunePage != null) {
       onV031HistoryPrunePage(
-        effectiveServerVersion == '0.31.0' &&
+        _effectiveApiFamily == MemoApiVersion.v031 &&
             response.statusCode == 200 &&
             _isDirectJsonResponse(response) &&
             _validV031HistoryListPage(body, state, pageSize),
@@ -297,11 +298,23 @@ mixin _MemosApiMemos on _MemosApiBase {
             ))) {
       throw const FormatException('Invalid authenticated memo page.');
     }
+    // A 26.11 route resolved before a server upgrade to 26.11.2+ sends no
+    // `parent` filter; drop replies here so they never read as top-level
+    // memos. Only a non-empty `parent` counts as a reply, so a top-level memo
+    // serialised with `"parent": ""` or `null` is never dropped. On a real
+    // 26.11.0/.1 (ListMemos excludes comments) this is a no-op.
+    final dropsReplies =
+        _usesCalendarRest &&
+        _effectiveApiFamily == MemoApiVersion.v26113 &&
+        _routeAdapter.listMemosIncludesComments != true &&
+        !filterIsServerCel;
     final memos = <Memo>[];
     if (list is List) {
       for (final item in list) {
         if (item is Map) {
-          memos.add(_memoFromJson(item.cast<String, dynamic>()));
+          final memo = _memoFromJson(item.cast<String, dynamic>());
+          if (dropsReplies && memo.isReply) continue;
+          memos.add(memo);
         }
       }
     }
@@ -390,7 +403,7 @@ mixin _MemosApiMemos on _MemosApiBase {
 
   /// Require the tagged auth envelope, not a name synthesized by User.fromJson.
   Future<bool> verifyV031HistoryPruneAccount(String expectedName) async {
-    if (effectiveServerVersion != '0.31.0' ||
+    if (_effectiveApiFamily != MemoApiVersion.v031 ||
         _useLegacyMemos ||
         !_v031UserName.hasMatch(expectedName)) {
       return false;
@@ -415,7 +428,7 @@ mixin _MemosApiMemos on _MemosApiBase {
   /// unmatched routes as "Not Found". This is resource absence for this
   /// account, not proof of physical deletion (the server can mask resources).
   Future<bool> confirmsV031MemoMissingForHistoryPrune(String memoUid) async {
-    if (effectiveServerVersion != '0.31.0' ||
+    if (_effectiveApiFamily != MemoApiVersion.v031 ||
         _useLegacyMemos ||
         !_v031MemoUid.hasMatch(memoUid)) {
       return false;
@@ -539,7 +552,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     required MemoLocation? location,
   }) async {
     _ensureCalendarMemoWriteAllowed();
-    if (effectiveServerVersion != '0.31.0' || _useLegacyMemos) {
+    if (_effectiveApiFamily != MemoApiVersion.v031 || _useLegacyMemos) {
       throw const FormatException('Queued location update is unsupported');
     }
     final response = await _dio.patch(
@@ -926,7 +939,7 @@ mixin _MemosApiMemos on _MemosApiBase {
       data: data,
     );
     final body = _expectJsonMap(response.data);
-    if (onV031QueuedLocationAck != null && effectiveServerVersion == '0.31.0') {
+    if (onV031QueuedLocationAck != null && _effectiveApiFamily == MemoApiVersion.v031) {
       final confirmed =
           locationRequested &&
           supportsLocation &&
@@ -1455,8 +1468,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     int pageSize = 50,
     String? pageToken,
   }) async {
-    final usesTaggedRoute =
-        effectiveServerVersion == MemoApiVersion.v26113.versionString;
+    final usesTaggedRoute = _effectiveApiFamily == MemoApiVersion.v26113;
     try {
       final response = await _dio.get(
         usesTaggedRoute

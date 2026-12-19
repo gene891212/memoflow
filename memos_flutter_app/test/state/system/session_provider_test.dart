@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:memos_flutter_app/core/desktop_runtime_role.dart';
 import 'package:memos_flutter_app/core/url.dart';
+import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/instance_profile.dart';
 import 'package:memos_flutter_app/data/models/user.dart';
@@ -190,6 +191,8 @@ void main() {
   ];
   for (final (version, scenario) in [
     for (final scenario in scenarios) ('26.10.0', scenario),
+    for (final scenario in scenarios) ('26.11.1', scenario),
+    for (final scenario in scenarios) ('26.11.2', scenario),
     for (final scenario in scenarios) ('26.11.3', scenario),
   ]) {
     test('$version $scenario', () async {
@@ -226,12 +229,12 @@ void main() {
             expect(auth, isNull);
             expect(request.headers.value('cookie'), isNull);
             data = {
-              'version': rejectingSameDeployment ? '99.0.0' : version,
+              'version': rejectingSameDeployment ? '25.0.0' : version,
               if (version == '26.11.3') 'aiFeatures': <String>[],
             };
           case 'GET /other/api/instance/profile':
             expect(auth == null, isTrue);
-            data = {'version': '99.0.0', 'aiFeatures': <String>[]};
+            data = {'version': '25.0.0', 'aiFeatures': <String>[]};
           case 'POST /subpath/api/auth/signin':
             expect(auth, isNull);
             expect(request.uri.query, isEmpty);
@@ -286,6 +289,14 @@ void main() {
           case 'GET /subpath/api/memos':
             expect(auth, 'Bearer fixture-persistent');
             expect(request.uri.queryParameters['pageSize'], '1');
+            // 26.11.2+ lists comments unless filtered; earlier releases have
+            // no `parent` filter field (upstream-facts §4, §8).
+            expect(
+              request.uri.queryParameters['filter'],
+              const {'26.11.2', '26.11.3'}.contains(version)
+                  ? 'parent == null'
+                  : isNull,
+            );
             data = {
               'memos': scenario == 'rejects an invalid memo page' ? [{}] : [],
             };
@@ -494,6 +505,15 @@ void main() {
           repository.persisted.currentAccount?.personalAccessToken,
           'fixture-persistent',
         );
+        // The exact release is kept; the override stores the route family.
+        expect(
+          repository.persisted.currentAccount?.instanceProfile.version,
+          version,
+        );
+        expect(
+          repository.persisted.currentAccount?.serverVersionOverride,
+          version.startsWith('26.11.') ? '26.11.3' : '26.10.0',
+        );
         final reopened = await open();
         final restored = reopened.read(appSessionProvider.notifier);
         expect(reopened.read(calendarAndroidReadOnlyProvider), isTrue);
@@ -517,6 +537,8 @@ void main() {
           'GET /subpath/api/auth/me',
           'GET /subpath/api/memos',
           'GET /subpath/api/auth/me',
+          // The refresh re-reads anonymous metadata for the same family.
+          'GET /subpath/api/instance/profile',
           'GET /subpath/api/auth/me',
         ]);
       } else {
@@ -692,7 +714,7 @@ void main() {
       var active = true;
       var observedSharedRead = false;
       Future<void> reject() async {
-        reportedVersion = '99.0.0';
+        reportedVersion = '25.0.0';
         expect(
           await second.connectAccount(
             baseUrl: url,
@@ -1247,7 +1269,7 @@ void main() {
       await repository.write(
         AccountsState(accounts: [saved, sibling], currentKey: saved.key),
       );
-      var reportedVersion = '0.31.1';
+      var reportedVersion = '0.32.0';
       server.listen((request) async {
         final response = request.response;
         response.headers.contentType = ContentType.json;
@@ -1351,7 +1373,7 @@ void main() {
         },
       );
       await validationEntered.future;
-      reportedVersion = '0.31.1';
+      reportedVersion = '0.32.0';
       final concurrent = open();
       addTearDown(concurrent.dispose);
       expect(await connect(concurrent, '0.29.0'), isFalse);
@@ -1509,7 +1531,7 @@ void main() {
 
         repository.failBeforeUpdate = failBeforeUpdate;
         repository.failingWrites = failBeforeUpdate ? 0 : 1;
-        reportedVersion = '0.31.1';
+        reportedVersion = '0.32.0';
         expect(await tryWrongSelection(), isFalse);
         expect(container.read(currentAccountApiRoutingBlockedProvider), isTrue);
         expect((await repository.read()).apiRoutingRejections, committed);
@@ -1526,7 +1548,14 @@ void main() {
     );
   }
 
-  for (final reportedVersion in ['0.31.1', '0.31.0-rc.1', '0.31.0', '0.30.0']) {
+  for (final reportedVersion in [
+    '0.32.0',
+    '0.30.1',
+    '0.31.0-rc.1',
+    '0.31.1',
+    '0.31.0',
+    '0.30.0',
+  ]) {
     test('empty discovery cannot bypass confirmed $reportedVersion', () async {
       final previousOverrides = HttpOverrides.current;
       HttpOverrides.global = null;
@@ -1595,8 +1624,8 @@ void main() {
   }
 
   for (final (savedVersion, selectedVersion, usePassword) in [
-    ('0.31.1', '0.23.0', false),
-    ('0.31.1', '0.23.0', true),
+    ('0.32.0', '0.23.0', false),
+    ('0.32.0', '0.23.0', true),
     ('0.31.0', '0.23.0', false),
     ('0.31.0', '0.23.0', true),
     ('0.30.0', '0.29.0', false),
@@ -2537,4 +2566,229 @@ void main() {
       },
     );
   }
+
+  group('exact version within a route family', () {
+    const patId = '13b4ef8d-204d-4aa9-a01a-2081d1d3a654';
+    const user = {'name': 'users/demo', 'username': 'demo'};
+
+    /// A 26.11 server: 26.11.0/.1 reject a `parent` filter (no such CEL
+    /// field); 26.11.2+ accept it.
+    Future<({Uri url, List<String> routes, List<String?> filters})> server(
+      String Function() reported,
+    ) async {
+      final previousOverrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previousOverrides);
+      final http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => http.close(force: true));
+      final routes = <String>[];
+      final filters = <String?>[];
+      http.listen((request) async {
+        final route = '${request.method} ${request.uri.path}';
+        routes.add(route);
+        final auth = request.headers.value('authorization');
+        final response = request.response;
+        response.headers.contentType = ContentType.json;
+        Object data = {};
+        final version = reported();
+        final listsComments = !const {'26.11.0', '26.11.1'}.contains(version);
+        switch (route) {
+          case 'GET /api/instance/profile':
+            expect(auth, isNull);
+            data = {'version': version};
+          case 'POST /api/auth/signin':
+            data = {
+              'user': user,
+              'accessToken': 'fixture-short-lived',
+              'accessTokenExpireTime': '2099-01-01T00:00:00Z',
+            };
+          case 'POST /api/users/demo/personalAccessTokens':
+            data = {
+              'token': 'fixture-persistent',
+              'personalAccessToken': {
+                'name': 'users/demo/personalAccessTokens/$patId',
+              },
+            };
+          case 'GET /api/auth/me':
+            expect(auth, 'Bearer fixture-persistent');
+            data = {'user': user};
+          case 'GET /api/memos':
+            final filter = request.uri.queryParameters['filter'];
+            filters.add(filter);
+            if (!listsComments && (filter ?? '').contains('parent')) {
+              response.statusCode = HttpStatus.badRequest;
+              data = {'code': 3, 'message': 'undeclared reference to parent'};
+            } else {
+              data = {'memos': []};
+            }
+          default:
+            response.statusCode = HttpStatus.gone;
+        }
+        response.write(jsonEncode(data));
+        await response.close();
+      });
+      return (
+        url: Uri.parse('http://127.0.0.1:${http.port}'),
+        routes: routes,
+        filters: filters,
+      );
+    }
+
+    Account stored(Uri url, String version, {String name = 'users/demo'}) =>
+        Account(
+          key: '${canonicalBaseUrlString(url)}|$name',
+          baseUrl: url,
+          personalAccessToken: 'fixture-persistent',
+          user: User(
+            name: name,
+            username: name.substring('users/'.length),
+            displayName: '',
+            avatarUrl: '',
+            description: '',
+          ),
+          instanceProfile: InstanceProfile(
+            version: version,
+            mode: '',
+            instanceUrl: '',
+            owner: '',
+          ),
+          useLegacyApiOverride: false,
+          serverVersionOverride: normalizeMemoApiVersion(version),
+        );
+
+    for (final (savedVersion, serverVersion, filter) in [
+      ('26.11.2', '26.11.1', null),
+      ('26.11.1', '26.11.2', 'parent == null'),
+    ]) {
+      test(
+        'refresh moves a saved $savedVersion route to the reported $serverVersion',
+        () async {
+          debugDefaultTargetPlatformOverride = TargetPlatform.android;
+          final fake = await server(() => serverVersion);
+          final account = stored(fake.url, savedVersion);
+          final repository = _FakeAccountsRepository(
+            initialState: AccountsState(
+              accounts: [account],
+              currentKey: account.key,
+            ),
+          );
+          final container = ProviderContainer(
+            overrides: [
+              accountsRepositoryProvider.overrideWith((ref) => repository),
+            ],
+          );
+          addTearDown(container.dispose);
+          container.read(appSessionProvider);
+          await _settleProviderLoads();
+
+          final before = container.read(memosApiProvider);
+          expect(before.effectiveServerVersion, savedVersion);
+          if (savedVersion == '26.11.2') {
+            // A rolled-back server rejects the stale route's filter.
+            await expectLater(
+              before.listMemos(pageSize: 50, state: 'NORMAL'),
+              throwsA(isA<DioException>()),
+            );
+          }
+
+          await container
+              .read(appSessionProvider.notifier)
+              .refreshCurrentUser(ignoreErrors: false);
+
+          final saved = repository.persisted.currentAccount!;
+          expect(saved.instanceProfile.version, serverVersion);
+          expect(saved.serverVersionOverride, '26.11.3');
+          expect(repository.persisted.apiRoutingRejections, isEmpty);
+          expect(
+            container.read(currentAccountApiRoutingBlockedProvider),
+            isFalse,
+          );
+          final after = container.read(memosApiProvider);
+          expect(after.effectiveServerVersion, serverVersion);
+          fake.filters.clear();
+          await after.listMemos(pageSize: 50, state: 'NORMAL');
+          await after.verifyLoginMemoPage();
+          expect(fake.filters, [filter, filter]);
+          expect(
+            fake.routes.where((r) => r == 'GET /api/instance/profile'),
+            hasLength(1),
+          );
+        },
+      );
+    }
+
+    test('refresh keeps the saved route when the family changed', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      for (final serverVersion in ['26.10.0', '25.0.0', '']) {
+        final fake = await server(() => serverVersion);
+        final account = stored(fake.url, '26.11.3');
+        final repository = _FakeAccountsRepository(
+          initialState: AccountsState(
+            accounts: [account],
+            currentKey: account.key,
+          ),
+        );
+        final container = ProviderContainer(
+          overrides: [
+            accountsRepositoryProvider.overrideWith((ref) => repository),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.read(appSessionProvider);
+        await _settleProviderLoads();
+        await container
+            .read(appSessionProvider.notifier)
+            .refreshCurrentUser(ignoreErrors: false);
+        final saved = repository.persisted.currentAccount!;
+        expect(saved.instanceProfile.version, '26.11.3', reason: serverVersion);
+        expect(saved.serverVersionOverride, '26.11.3');
+        expect(repository.persisted.apiRoutingRejections, isEmpty);
+        expect(
+          container.read(memosApiProvider).effectiveServerVersion,
+          '26.11.3',
+        );
+      }
+    });
+
+    test('a login refreshes a sibling account of the same family', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final fake = await server(() => '26.11.1');
+      final sibling = stored(fake.url, '26.11.2', name: 'users/other');
+      final repository = _FakeAccountsRepository(
+        initialState: AccountsState(
+          accounts: [sibling],
+          currentKey: sibling.key,
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          accountsRepositoryProvider.overrideWith((ref) => repository),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(appSessionProvider);
+      await _settleProviderLoads();
+      final added = await container
+          .read(appSessionProvider.notifier)
+          .connectAccount(
+            baseUrl: fake.url,
+            serverVersionOverride: null,
+            beforePublish: (_, _) async => true,
+            passwordCredentials: (
+              username: 'demo',
+              password: 'synthetic-password',
+            ),
+          );
+      expect(added, isTrue, reason: '${container.read(appSessionProvider).error}');
+      final accounts = repository.persisted.accounts;
+      expect(accounts, hasLength(2));
+      for (final account in accounts) {
+        expect(account.instanceProfile.version, '26.11.1', reason: account.key);
+        expect(account.serverVersionOverride, '26.11.3', reason: account.key);
+      }
+      expect(repository.persisted.apiRoutingRejections, isEmpty);
+      expect(fake.filters, [null]);
+      expect(fake.routes.where((r) => r.startsWith('DELETE')), isEmpty);
+    });
+  });
 }
