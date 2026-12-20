@@ -752,6 +752,7 @@ legacy:
   msg_restored_missing_attachments: "Restored, but these attachments could not be restored: $names"
   msg_sync_remote_deleted_moved: "$count memo(s) deleted on the server were moved to the recycle bin."
   msg_sync_many_missing_nothing_removed: "Many memos are missing on the server; nothing was removed. Check the server address and account."
+  msg_sync_edit_conflicts_copied: "$count memo(s) were changed on another device while your edit waited. The other text was kept, and yours was saved as a separate memo."
   action_sync_confirm_remote_deleted: "These were deleted"
   msg_sync_mass_missing_checking: "Checking with the server…"
   msg_sync_mass_missing_confirm_title: "Move to the recycle bin?"

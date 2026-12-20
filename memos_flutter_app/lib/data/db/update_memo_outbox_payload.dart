@@ -22,6 +22,10 @@ import '../models/memo_location.dart';
 ///   explicit clear; an absent key leaves the remote location untouched.
 /// * `sync_attachments` rebinds the attachment list after the memo write;
 ///   `has_pending_attachments` defers that to the queued uploads.
+/// * `content_before_edit` accompanies a body the user changed: the text the
+///   edit started from. A body is not sent over a text the server changed
+///   since (another device edited it); a task without it was queued by an
+///   earlier build or by a path that knows no such text.
 ///
 /// `update_time` is the local edit time of an accompanying change. It is never
 /// a reason to send a request by itself.
@@ -33,6 +37,7 @@ final class UpdateMemoOutboxPayload {
   static const int intentFormat = 1;
   static const String contentKey = 'content';
   static const String contentChangedKey = 'content_changed';
+  static const String contentBeforeEditKey = 'content_before_edit';
   static const String visibilityKey = 'visibility';
   static const String visibilityChangedKey = 'visibility_changed';
   static const String pinnedKey = 'pinned';
@@ -66,6 +71,7 @@ final class UpdateMemoOutboxPayload {
     required String uid,
     String? content,
     bool contentChanged = false,
+    String? contentBeforeEdit,
     String? visibility,
     bool visibilityChanged = false,
     bool? pinned,
@@ -89,6 +95,8 @@ final class UpdateMemoOutboxPayload {
         intentFormatKey: intentFormat,
       if (content != null) contentKey: content,
       if (content != null) contentChangedKey: contentChanged,
+      if (content != null && contentChanged && contentBeforeEdit != null)
+        contentBeforeEditKey: contentBeforeEdit,
       if (visibility != null) visibilityKey: visibility,
       if (visibility != null) visibilityChangedKey: visibilityChanged,
       if (pinned != null) pinnedKey: pinned,
@@ -321,6 +329,9 @@ final class UpdateMemoOutboxPayload {
           field.valueKey: payload[field.valueKey],
           field.flagKey: fields.contains(field),
         },
+      if (fields.contains(UpdateMemoSnapshotField.content) &&
+          payload[contentBeforeEditKey] is String)
+        contentBeforeEditKey: payload[contentBeforeEditKey],
       if (acknowledged.isNotEmpty) acknowledgedFieldsKey: acknowledged,
     };
   }
@@ -422,7 +433,10 @@ final class UpdateMemoOutboxPayload {
 enum UpdateMemoField {
   content(
     [UpdateMemoOutboxPayload.contentKey],
-    otherKeys: [UpdateMemoOutboxPayload.contentChangedKey],
+    otherKeys: [
+      UpdateMemoOutboxPayload.contentChangedKey,
+      UpdateMemoOutboxPayload.contentBeforeEditKey,
+    ],
   ),
   visibility(
     [UpdateMemoOutboxPayload.visibilityKey],

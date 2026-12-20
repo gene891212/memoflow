@@ -761,6 +761,7 @@ legacy:
   msg_restored_missing_attachments: "已恢复，但以下附件无法恢复：$names"
   msg_sync_remote_deleted_moved: "有 $count 条笔记已在服务器上被删除，已移至回收站。"
   msg_sync_many_missing_nothing_removed: "服务器上缺少大量笔记，未移除任何内容。请检查服务器地址和账号。"
+  msg_sync_edit_conflicts_copied: "有 $count 条笔记在你的修改等待同步时被其他设备改过。已保留对方的内容，你的内容另存为一条新笔记。"
   action_sync_confirm_remote_deleted: "这些笔记确实已删除"
   msg_sync_mass_missing_checking: "正在向服务器确认…"
   msg_sync_mass_missing_confirm_title: "移至回收站？"

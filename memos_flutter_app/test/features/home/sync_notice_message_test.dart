@@ -9,6 +9,7 @@ void main() {
     code: SyncNotice.remoteDeletesHeldMassMissing,
     count: 40,
   );
+  const copied = SyncNotice(code: SyncNotice.editConflictsCopied, count: 2);
 
   test('a notice of a memo sync is worded in the language of the app', () {
     final en = AppLocale.en.build();
@@ -21,10 +22,15 @@ void main() {
       'Many memos are missing on the server; nothing was removed. '
       'Check the server address and account.',
     );
+    expect(
+      syncNoticeMessage(en, copied),
+      '2 memo(s) were changed on another device while your edit waited. '
+      'The other text was kept, and yours was saved as a separate memo.',
+    );
 
     for (final locale in [AppLocale.zhHans, AppLocale.zhHantTw]) {
       final t = locale.build();
-      for (final notice in [moved, held]) {
+      for (final notice in [moved, held, copied]) {
         final message = syncNoticeMessage(t, notice);
         expect(message, isNotEmpty, reason: '$locale ${notice.code}');
         expect(
@@ -34,6 +40,7 @@ void main() {
         );
       }
       expect(syncNoticeMessage(t, moved), contains('3'));
+      expect(syncNoticeMessage(t, copied), contains('2'));
     }
   });
 

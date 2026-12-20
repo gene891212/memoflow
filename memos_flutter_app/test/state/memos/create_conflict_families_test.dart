@@ -324,7 +324,10 @@ void main() {
       }
       expect(result, isA<MemoSyncSuccess>());
       // The text is written as an edit of the memo, and nothing else is.
-      expect(f.touches, ['POST', 'GET', 'PATCH content']);
+      // The body is sent after a read of the memo (phase 7d): the retried
+      // edit names no text it started from, and the server's memo is older
+      // than the edit, so the user's retry is not kept as a copy.
+      expect(f.touches, ['POST', 'GET', 'GET', 'PATCH content']);
       expect(f.remote['content'], 'MY UNSENT EDIT');
       expect(f.remote['visibility'], 'PUBLIC');
       expect((await f.local(_uid))?.content, 'MY UNSENT EDIT');

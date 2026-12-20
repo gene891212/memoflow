@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 15085 (2155 per locale)
+/// Strings: 15088 (2155 per locale)
 ///
-/// Built on 2026-12-20 at 11:55 UTC
+/// Built on 2026-12-20 at 15:38 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -812,6 +812,7 @@ class _StringsStringsLegacyEn {
 	String msg_restored_missing_attachments({required Object names}) => 'Restored, but these attachments could not be restored: ${names}';
 	String msg_sync_remote_deleted_moved({required Object count}) => '${count} memo(s) deleted on the server were moved to the recycle bin.';
 	String get msg_sync_many_missing_nothing_removed => 'Many memos are missing on the server; nothing was removed. Check the server address and account.';
+	String msg_sync_edit_conflicts_copied({required Object count}) => '${count} memo(s) were changed on another device while your edit waited. The other text was kept, and yours was saved as a separate memo.';
 	String get action_sync_confirm_remote_deleted => 'These were deleted';
 	String get msg_sync_mass_missing_checking => 'Checking with the server…';
 	String get msg_sync_mass_missing_confirm_title => 'Move to the recycle bin?';
@@ -14515,6 +14516,7 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String msg_restored_missing_attachments({required Object names}) => '已恢复，但以下附件无法恢复：${names}';
 	@override String msg_sync_remote_deleted_moved({required Object count}) => '有 ${count} 条笔记已在服务器上被删除，已移至回收站。';
 	@override String get msg_sync_many_missing_nothing_removed => '服务器上缺少大量笔记，未移除任何内容。请检查服务器地址和账号。';
+	@override String msg_sync_edit_conflicts_copied({required Object count}) => '有 ${count} 条笔记在你的修改等待同步时被其他设备改过。已保留对方的内容，你的内容另存为一条新笔记。';
 	@override String get action_sync_confirm_remote_deleted => '这些笔记确实已删除';
 	@override String get msg_sync_mass_missing_checking => '正在向服务器确认…';
 	@override String get msg_sync_mass_missing_confirm_title => '移至回收站？';
@@ -17351,6 +17353,7 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String msg_restored_missing_attachments({required Object names}) => '已恢復，但以下附件無法恢復：${names}';
 	@override String msg_sync_remote_deleted_moved({required Object count}) => '有 ${count} 則筆記已在伺服器上被刪除，已移至回收站。';
 	@override String get msg_sync_many_missing_nothing_removed => '伺服器上缺少大量筆記，未移除任何內容。請檢查伺服器位址與帳號。';
+	@override String msg_sync_edit_conflicts_copied({required Object count}) => '有 ${count} 則筆記在你的修改等待同步時被其他裝置改過。已保留對方的內容，你的內容另存為一則新筆記。';
 	@override String get action_sync_confirm_remote_deleted => '這些筆記確實已刪除';
 	@override String get msg_sync_mass_missing_checking => '正在向伺服器確認…';
 	@override String get msg_sync_mass_missing_confirm_title => '移至回收站？';
@@ -20156,6 +20159,7 @@ extension on Translations {
 			case 'strings.legacy.msg_restored_missing_attachments': return ({required Object names}) => 'Restored, but these attachments could not be restored: ${names}';
 			case 'strings.legacy.msg_sync_remote_deleted_moved': return ({required Object count}) => '${count} memo(s) deleted on the server were moved to the recycle bin.';
 			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return 'Many memos are missing on the server; nothing was removed. Check the server address and account.';
+			case 'strings.legacy.msg_sync_edit_conflicts_copied': return ({required Object count}) => '${count} memo(s) were changed on another device while your edit waited. The other text was kept, and yours was saved as a separate memo.';
 			case 'strings.legacy.action_sync_confirm_remote_deleted': return 'These were deleted';
 			case 'strings.legacy.msg_sync_mass_missing_checking': return 'Checking with the server…';
 			case 'strings.legacy.msg_sync_mass_missing_confirm_title': return 'Move to the recycle bin?';
@@ -30879,6 +30883,7 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_restored_missing_attachments': return ({required Object names}) => '已恢复，但以下附件无法恢复：${names}';
 			case 'strings.legacy.msg_sync_remote_deleted_moved': return ({required Object count}) => '有 ${count} 条笔记已在服务器上被删除，已移至回收站。';
 			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return '服务器上缺少大量笔记，未移除任何内容。请检查服务器地址和账号。';
+			case 'strings.legacy.msg_sync_edit_conflicts_copied': return ({required Object count}) => '有 ${count} 条笔记在你的修改等待同步时被其他设备改过。已保留对方的内容，你的内容另存为一条新笔记。';
 			case 'strings.legacy.action_sync_confirm_remote_deleted': return '这些笔记确实已删除';
 			case 'strings.legacy.msg_sync_mass_missing_checking': return '正在向服务器确认…';
 			case 'strings.legacy.msg_sync_mass_missing_confirm_title': return '移至回收站？';
@@ -33100,6 +33105,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_restored_missing_attachments': return ({required Object names}) => '已恢復，但以下附件無法恢復：${names}';
 			case 'strings.legacy.msg_sync_remote_deleted_moved': return ({required Object count}) => '有 ${count} 則筆記已在伺服器上被刪除，已移至回收站。';
 			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return '伺服器上缺少大量筆記，未移除任何內容。請檢查伺服器位址與帳號。';
+			case 'strings.legacy.msg_sync_edit_conflicts_copied': return ({required Object count}) => '有 ${count} 則筆記在你的修改等待同步時被其他裝置改過。已保留對方的內容，你的內容另存為一則新筆記。';
 			case 'strings.legacy.action_sync_confirm_remote_deleted': return '這些筆記確實已刪除';
 			case 'strings.legacy.msg_sync_mass_missing_checking': return '正在向伺服器確認…';
 			case 'strings.legacy.msg_sync_mass_missing_confirm_title': return '移至回收站？';

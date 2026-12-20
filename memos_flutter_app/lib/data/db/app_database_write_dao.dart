@@ -1332,6 +1332,69 @@ class AppDatabaseWriteDao {
     if (changed) _db.notifyDataChanged();
   }
 
+  /// In one transaction: stores [copy] (a memo row, see
+  /// [AppDatabase.keepQueuedMemoBodiesAsCopy]) with [createPayload], the task
+  /// that creates it on the server, and gives up the bodies queued for
+  /// [memoUid] ([OutboxDbPersistence.giveUpQueuedMemoBodies]). Returns the
+  /// running task's payload as it now is.
+  Future<Map<String, dynamic>?> keepQueuedMemoBodiesAsCopy({
+    required String memoUid,
+    required int runningOutboxId,
+    required String serverContent,
+    required Map<String, dynamic> copy,
+    Map<String, dynamic>? createPayload,
+    bool leaveEarlierBuildFlags = false,
+  }) async {
+    final sqlite = await _db.db;
+    final running = await sqlite.transaction((txn) async {
+      final location = copy['location'];
+      final displayTimeSec = copy['display_time'];
+      await _upsertMemo(
+        txn,
+        uid: copy['uid'] as String,
+        content: copy['content'] as String,
+        visibility: copy['visibility'] as String,
+        pinned: copy['pinned'] == true,
+        state: copy['state'] as String,
+        createTimeSec: copy['create_time'] as int,
+        displayTimeSec: displayTimeSec,
+        preserveDisplayTime: false,
+        updateTimeSec: copy['update_time'] as int,
+        tags: [
+          for (final tag in (copy['tags'] as List? ?? const []))
+            if (tag is String) tag,
+        ],
+        attachments: [
+          for (final attachment in (copy['attachments'] as List? ?? const []))
+            if (attachment is Map) attachment.cast<String, dynamic>(),
+        ],
+        location: location is Map
+            ? MemoLocation.fromJson(location.cast<String, dynamic>())
+            : null,
+        relationCount: copy['relation_count'] as int? ?? 0,
+        syncState: 1,
+      );
+      if (createPayload != null) {
+        await OutboxDbPersistence.enqueueBatch(
+          txn,
+          items: [
+            {'type': 'create_memo', 'payload': createPayload},
+          ],
+          createdTimeMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+        );
+      }
+      return OutboxDbPersistence.giveUpQueuedMemoBodies(
+        txn,
+        memoUid: memoUid,
+        runningId: runningOutboxId,
+        serverContent: serverContent,
+        leaveEarlierBuildFlags: leaveEarlierBuildFlags,
+      );
+    });
+    _db.notifyDataChanged();
+    return running;
+  }
+
   Future<int> rewriteRunningOutboxPayload(
     int id,
     Map<String, dynamic> payload,

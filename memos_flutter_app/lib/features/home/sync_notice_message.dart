@@ -11,6 +11,9 @@ String? syncNoticeMessage(Translations t, SyncNotice notice) {
     ),
     SyncNotice.remoteDeletesHeldMassMissing =>
       strings.msg_sync_many_missing_nothing_removed,
+    SyncNotice.editConflictsCopied => strings.msg_sync_edit_conflicts_copied(
+      count: notice.count,
+    ),
     _ => null,
   };
 }

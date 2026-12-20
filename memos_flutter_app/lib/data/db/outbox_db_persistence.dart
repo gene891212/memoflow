@@ -52,6 +52,7 @@ final class OutboxDbPersistence {
       UpdateMemoOutboxPayload.intentFormatKey,
       UpdateMemoOutboxPayload.contentKey,
       UpdateMemoOutboxPayload.contentChangedKey,
+      UpdateMemoOutboxPayload.contentBeforeEditKey,
       UpdateMemoOutboxPayload.visibilityKey,
       UpdateMemoOutboxPayload.visibilityChangedKey,
       UpdateMemoOutboxPayload.pinnedKey,
@@ -1058,6 +1059,71 @@ WHERE id = ?
       );
     }
     return changed;
+  }
+
+  /// Called in a write transaction once the text of [memoUid] on the server
+  /// ([serverContent]) was found changed since the text a queued edit
+  /// started from, and the device's text was kept as a memo of its own. No
+  /// task of the memo sends a body any more: sent, it would replace the
+  /// server's text unnoticed.
+  ///
+  /// A body given up stays as a snapshot that is not to be sent, as after a
+  /// newer edit was acknowledged ([UpdateMemoOutboxPayload.supersededBy]); a
+  /// task left with nothing to send is removed, since the copy holds its
+  /// text. The running task [runningId] is rewritten and never removed:
+  /// its worker finishes it. Returns that task's payload as it now is, or
+  /// null when it sends no body.
+  ///
+  /// With [leaveEarlierBuildFlags], a payload that names no intent format
+  /// only stops sending its body: it is still sent by the guarded rules,
+  /// which read nothing else from its flags.
+  static Future<Map<String, dynamic>?> giveUpQueuedMemoBodies(
+    DatabaseExecutor executor, {
+    required String memoUid,
+    required int runningId,
+    required String serverContent,
+    bool leaveEarlierBuildFlags = false,
+  }) async {
+    final rows = await executor.query(
+      'outbox',
+      columns: const ['id', 'payload', 'failure_code'],
+      where: "type = 'update_memo' AND state IN (?, ?, ?, ?, ?)",
+      whereArgs: activeStates,
+      orderBy: 'id ASC',
+    );
+    Map<String, dynamic>? running;
+    for (final row in rows) {
+      if (isNonRetryableReviewCode(row['failure_code'])) continue;
+      final payload = decodePayload(row['payload'] as String);
+      if (payload == null ||
+          extractMemoUid('update_memo', payload)?.trim() != memoUid ||
+          payload.containsKey(recoveredLocationSourceKey) ||
+          !UpdateMemoOutboxPayload.intendsContent(payload)) {
+        continue;
+      }
+      final id = row['id'] as int;
+      if (leaveEarlierBuildFlags &&
+          UpdateMemoOutboxPayload.isSnapshotWithoutFormat(payload)) {
+        final remaining = Map<String, dynamic>.from(payload)
+          ..[UpdateMemoOutboxPayload.contentChangedKey] = false;
+        await rewritePayload(executor, id, remaining);
+        if (id == runningId) running = remaining;
+        continue;
+      }
+      final superseded = UpdateMemoOutboxPayload.supersededBy(payload, {
+        UpdateMemoOutboxPayload.contentKey: serverContent,
+      });
+      if (superseded == null || superseded.unreadable) continue;
+      if (id == runningId) {
+        await rewritePayload(executor, id, superseded.remaining);
+        running = superseded.remaining;
+      } else if (superseded.sendsNothing) {
+        await completeTask(executor, id);
+      } else {
+        await rewritePayload(executor, id, superseded.remaining);
+      }
+    }
+    return running;
   }
 
   static bool _canRecoverLocation(Map<String, dynamic> payload) =>

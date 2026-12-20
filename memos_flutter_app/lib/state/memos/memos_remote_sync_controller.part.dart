@@ -39,6 +39,10 @@ class RemoteSyncController extends SyncControllerBase {
   /// The user was told that much of the library is missing on the server,
   /// and no sync since found it otherwise.
   bool _massMissingNoticeGiven = false;
+
+  /// Queued edits this run kept as memos of their own, because the server's
+  /// text had changed since they started.
+  int _editConflictsCopied = 0;
   int _syncRunSeq = 0;
   bool _isDisposed = false;
   final String _controllerId =
@@ -213,6 +217,7 @@ class RemoteSyncController extends SyncControllerBase {
     // Any request of this run that the server answers with 401 or 403: the
     // session may not be the account's, so no memo is taken for deleted.
     var authRefused = false;
+    _editConflictsCopied = 0;
     Future<void> run() async {
       await api.ensureServerHintsLoaded();
       if (_isDisposed) {
@@ -315,6 +320,15 @@ class RemoteSyncController extends SyncControllerBase {
       );
     }
     syncQueueProgressTracker.markSyncFinished();
+    if (_editConflictsCopied > 0) {
+      notices = [
+        SyncNotice(
+          code: SyncNotice.editConflictsCopied,
+          count: _editConflictsCopied,
+        ),
+        ...notices,
+      ];
+    }
     if (next.hasError) {
       return MemoSyncFailure(_buildSyncError(next.error!));
     }

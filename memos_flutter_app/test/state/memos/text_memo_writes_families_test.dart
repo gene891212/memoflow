@@ -820,19 +820,26 @@ void main() {
       expect(local.content, 'edited on this device');
     });
 
-    _everywhere('the later of two edits of the text wins, on the server and '
-        'on the device', (family) async {
+    _everywhere('an edit of the text does not replace the text another '
+        'device wrote since; it is kept as a memo of its own', (family) async {
       final f = await _synced(family);
       await f.edit(_uid, content: 'edited on this device');
       f.remote['content'] = 'edited on the other device';
 
       expect(await f.sync(), isA<MemoSyncSuccess>());
 
-      // No release checks what a write replaces: the write that arrives
-      // last is the memo.
-      expect(f.remote['content'], 'edited on this device');
+      // No release checks what a write replaces: the app reads the memo
+      // before it sends a body, and keeps both texts (phase 7d, 2b).
+      expect(f.remote['content'], 'edited on the other device');
       await f.expectSettled(_uid);
-      expect((await f.local(_uid))?.content, 'edited on this device');
+      expect((await f.local(_uid))?.content, 'edited on the other device');
+      expect(
+        [
+          for (final memo in f.server.memos.values)
+            if (memo['uid'] != _uid) memo['content'],
+        ],
+        contains('edited on this device'),
+      );
     });
 
     _everywhere('an edit of a memo the server deleted meanwhile is kept for '

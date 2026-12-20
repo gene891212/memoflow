@@ -73,6 +73,24 @@ class RemoteSyncMutationService {
     );
   }
 
+  Future<Map<String, dynamic>?> keepQueuedMemoBodiesAsCopy({
+    required String memoUid,
+    required int runningOutboxId,
+    required String serverContent,
+    required Map<String, dynamic> copy,
+    Map<String, dynamic>? createPayload,
+    bool leaveEarlierBuildFlags = false,
+  }) {
+    return db.keepQueuedMemoBodiesAsCopy(
+      memoUid: memoUid,
+      runningOutboxId: runningOutboxId,
+      serverContent: serverContent,
+      copy: copy,
+      createPayload: createPayload,
+      leaveEarlierBuildFlags: leaveEarlierBuildFlags,
+    );
+  }
+
   Future<int> rewriteRunningOutboxPayload(
     int outboxId,
     Map<String, dynamic> payload,

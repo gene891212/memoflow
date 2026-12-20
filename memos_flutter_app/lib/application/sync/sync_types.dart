@@ -40,6 +40,11 @@ class SyncNotice {
   static const String remoteDeletesHeldMassMissing =
       'remote_deletes_held_mass_missing';
 
+  /// The text of [count] memos changed on the server after the version an
+  /// edit queued on this device started from. The server's text was left
+  /// as it is, and each edited text was kept as a memo of its own.
+  static const String editConflictsCopied = 'edit_conflicts_copied';
+
   final String code;
   final int count;
 

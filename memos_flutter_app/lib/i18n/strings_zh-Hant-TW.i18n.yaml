@@ -744,6 +744,7 @@ legacy:
   msg_restored_missing_attachments: "已恢復，但以下附件無法恢復：$names"
   msg_sync_remote_deleted_moved: "有 $count 則筆記已在伺服器上被刪除，已移至回收站。"
   msg_sync_many_missing_nothing_removed: "伺服器上缺少大量筆記，未移除任何內容。請檢查伺服器位址與帳號。"
+  msg_sync_edit_conflicts_copied: "有 $count 則筆記在你的修改等待同步時被其他裝置改過。已保留對方的內容，你的內容另存為一則新筆記。"
   action_sync_confirm_remote_deleted: "這些筆記確實已刪除"
   msg_sync_mass_missing_checking: "正在向伺服器確認…"
   msg_sync_mass_missing_confirm_title: "移至回收站？"

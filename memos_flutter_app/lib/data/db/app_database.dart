@@ -719,6 +719,26 @@ class AppDatabase {
           ),
         );
         return null;
+      case 'keepQueuedMemoBodiesAsCopy':
+        final createPayload = payload['createPayload'];
+        return _runLocalWrite(
+          () => keepQueuedMemoBodiesAsCopy(
+            memoUid: _requiredString(payload, 'memoUid'),
+            runningOutboxId: _requiredInt(payload, 'runningOutboxId'),
+            serverContent: payload['serverContent'] as String? ?? '',
+            copy: _readObjectMapPayload(
+              payload,
+              'copy',
+            ).cast<String, dynamic>(),
+            createPayload: createPayload is Map
+                ? _readObjectMapPayload(
+                    payload,
+                    'createPayload',
+                  ).cast<String, dynamic>()
+                : null,
+            leaveEarlierBuildFlags: payload['leaveEarlierBuildFlags'] == true,
+          ),
+        );
       case 'rewriteRunningOutboxPayload':
         return _runLocalWrite(
           () => rewriteRunningOutboxPayload(
@@ -2425,6 +2445,47 @@ class AppDatabase {
       memoUid,
       delivered: delivered,
       leaveEarlierBuildPayloads: leaveEarlierBuildPayloads,
+    );
+  }
+
+  /// The text of [memoUid] on the server ([serverContent]) changed since the
+  /// text a queued edit of it started from. In one transaction, the device's
+  /// text is stored as the memo [copy] (keys `uid`, `content`, `visibility`,
+  /// `pinned`, `state`, `create_time`, `display_time`, `update_time` in
+  /// seconds, `tags`, `attachments`, `location` as JSON, `relation_count`),
+  /// queued with [createPayload] when it is to be created on the server, and
+  /// no task of [memoUid] sends a body any more. Returns the payload of the
+  /// running task [runningOutboxId] as it now is, or null when it sends no
+  /// body. See [OutboxDbPersistence.giveUpQueuedMemoBodies].
+  Future<Map<String, dynamic>?> keepQueuedMemoBodiesAsCopy({
+    required String memoUid,
+    required int runningOutboxId,
+    required String serverContent,
+    required Map<String, dynamic> copy,
+    Map<String, dynamic>? createPayload,
+    bool leaveEarlierBuildFlags = false,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<Map<String, dynamic>?>(
+        operation: 'keepQueuedMemoBodiesAsCopy',
+        payload: <String, dynamic>{
+          'memoUid': memoUid,
+          'runningOutboxId': runningOutboxId,
+          'serverContent': serverContent,
+          'copy': copy,
+          'createPayload': createPayload,
+          'leaveEarlierBuildFlags': leaveEarlierBuildFlags,
+        },
+        decode: _decodeMapResult,
+      );
+    }
+    return _writeDao.keepQueuedMemoBodiesAsCopy(
+      memoUid: memoUid,
+      runningOutboxId: runningOutboxId,
+      serverContent: serverContent,
+      copy: copy,
+      createPayload: createPayload,
+      leaveEarlierBuildFlags: leaveEarlierBuildFlags,
     );
   }
 

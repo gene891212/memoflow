@@ -177,9 +177,11 @@ void main() {
           'content': 'app edited',
           if (!v031) 'visibility': 'PRIVATE',
         });
+        // A body is sent after one read of the memo: a text another device
+        // wrote since is not replaced.
         expect(
           server.requests.where((r) => r.method == 'GET' && r.path == path),
-          hasLength(v031 ? 1 : 0),
+          hasLength(1),
         );
         expect(server.createdMemo?['content'], 'app edited');
         expect(server.createdMemo?['visibility'], 'PRIVATE');

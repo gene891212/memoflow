@@ -597,8 +597,18 @@ mixin _MemosApiMemos on _MemosApiBase {
   }
 
   /// Reads the tagged v0.31 fields without the display model's PRIVATE default.
-  /// This check does not make the subsequent PATCH conditional.
-  Future<({String visibility, bool? pinned, MemoLocation? location})>
+  /// This check does not make the subsequent PATCH conditional. [content] and
+  /// [updateTime] are the memo's text and edit time as the server has them,
+  /// null when it does not name them.
+  Future<
+    ({
+      String visibility,
+      bool? pinned,
+      MemoLocation? location,
+      String? content,
+      DateTime? updateTime,
+    })
+  >
   readMemoFieldsForQueuedUpdate({
     required String memoUid,
     bool includeLocation = false,
@@ -620,10 +630,16 @@ mixin _MemosApiMemos on _MemosApiBase {
       );
     }
     final pinned = body['pinned'];
+    final content = body['content'];
+    final updateTime = body['updateTime'];
     return (
       visibility: space is String && space.isNotEmpty ? 'SPACE' : visibility,
       pinned: pinned is bool ? pinned : null,
       location: includeLocation ? _decodeV031Location(body) : null,
+      content: content is String ? content : null,
+      updateTime: updateTime is String
+          ? DateTime.tryParse(updateTime.trim())?.toUtc()
+          : null,
     );
   }
 

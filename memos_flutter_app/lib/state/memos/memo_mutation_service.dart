@@ -690,6 +690,7 @@ class MemoMutationService {
         uid: memo.uid,
         content: content,
         contentChanged: true,
+        contentBeforeEdit: memo.content,
         visibility: memo.visibility,
         visibilityChanged: wholeMemo,
         updateTimeSec: preserveUpdateTime
@@ -747,6 +748,7 @@ class MemoMutationService {
         uid: memo.uid,
         content: content,
         contentChanged: wholeMemo || content != memo.content,
+        contentBeforeEdit: content != memo.content ? memo.content : null,
         visibility: memo.visibility,
         visibilityChanged: wholeMemo,
       ),
@@ -1095,6 +1097,11 @@ class MemoMutationService {
                 content: content,
                 contentChanged:
                     wholeMemo || bodyUnsent || existing.content != content,
+                // A body the user did not change here, or one whose last
+                // change was never queued, names no text it started from.
+                contentBeforeEdit: existing.content != content && !bodyUnsent
+                    ? existing.content
+                    : null,
                 visibility: visibility,
                 visibilityChanged:
                     wholeMemo || existing.visibility != visibility,
@@ -1197,6 +1204,7 @@ class MemoMutationService {
             uid: memo.uid,
             content: updatedContent,
             contentChanged: wholeMemo || contentChanged,
+            contentBeforeEdit: contentChanged ? memo.content : null,
             visibility: memo.visibility,
             visibilityChanged: wholeMemo,
             hasPendingAttachments: true,
