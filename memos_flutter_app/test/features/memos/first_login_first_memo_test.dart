@@ -47,6 +47,7 @@ import 'package:memos_flutter_app/features/memos/memos_list_screen.dart';
 import 'package:memos_flutter_app/features/memos/widgets/memos_list_memo_card.dart';
 import 'package:memos_flutter_app/features/memos/widgets/memos_list_screen_body.dart';
 import 'package:memos_flutter_app/i18n/strings.g.dart';
+import 'package:memos_flutter_app/state/memos/login_provider.dart';
 import 'package:memos_flutter_app/state/memos/memo_clip_card_providers.dart';
 import 'package:memos_flutter_app/state/memos/memos_list_providers.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
@@ -233,12 +234,25 @@ void main() {
             FocusManager.instance.primaryFocus?.unfocus();
             await pump();
             final connect = find.text(ctx.t.strings.login.connect.action);
+            // Read before the login screen leaves the tree.
+            final probeDone = find.text(
+              ctx.t.strings.legacy.msg_version_probe_complete,
+            );
+            final confirmProbe = find.text(ctx.t.strings.common.confirm);
             await tester.ensureVisible(connect);
             await tester.tap(connect);
             for (var i = 0; i < 30; i++) {
               await pump();
             }
             expect(session.passwordCalls, 1);
+            // Non-release builds report the login probe, as for every other
+            // family; the workspace is already rendered behind the dialog.
+            expect(probeDone, findsOneWidget);
+            await tester.tap(confirmProbe);
+            for (var i = 0; i < 5; i++) {
+              await pump();
+            }
+            expect(probeDone, findsNothing);
           }
           expect(
             root.read(appSessionProvider).requireValue.currentKey,
@@ -466,6 +480,8 @@ final class _OfflineSession extends AppSessionController {
     bool Function()? isLoginActive,
     void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
+    String? undetectedVersionFallback,
+    Future<bool> Function(String reportedVersion)? confirmUnverifiedVersion,
   }) async {
     expect(serverVersionOverride, isNull, reason: 'Auto, not a manual version');
     expect(baseUrl, _account.baseUrl);
@@ -593,6 +609,24 @@ class _SettingsWire {
   }
 }
 
+class _PassingProbeLoginController extends LoginController {
+  _PassingProbeLoginController(super.ref);
+
+  @override
+  Future<LoginProbeReport> probeSingleVersion({
+    required Uri baseUrl,
+    required String personalAccessToken,
+    required LoginApiVersion version,
+    required String probeMemoNotice,
+    InstanceProfile? discoveredProfile,
+    bool v030LoginReadsValidated = false,
+  }) async => const LoginProbeReport(
+    passed: true,
+    diagnostics: '',
+    cleanup: LoginProbeCleanup(hasPending: false),
+  );
+}
+
 Widget _buildHarness(AppDatabase db, _OfflineSession session) {
   final prefs = _TestDevicePreferencesRepository(
     DevicePreferences.defaultsForLanguage(AppLanguage.en).copyWith(
@@ -604,6 +638,11 @@ Widget _buildHarness(AppDatabase db, _OfflineSession session) {
     overrides: [
       databaseProvider.overrideWithValue(db),
       appSessionProvider.overrideWith((ref) => session),
+      // 26.x runs the non-release login probe like every other family; this
+      // wire fixture serves no memo writes, so the probe is stood in for.
+      loginControllerProvider.overrideWith(
+        (ref) => _PassingProbeLoginController(ref),
+      ),
       currentWorkspacePreferencesProvider.overrideWith(
         (ref) => _TestWorkspacePreferencesController(
           ref,

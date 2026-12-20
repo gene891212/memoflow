@@ -359,7 +359,7 @@ class MemoTimelineService {
   void _ensureTimelineRestoreAvailable() {
     if (_isMemoTimelineRestorePaused(account)) {
       throw UnsupportedError(
-        'Restoring saved snapshots is unavailable in the Android text trial.',
+        'Restoring saved snapshots is unavailable in the text trial.',
       );
     }
   }

@@ -1,5 +1,14 @@
 part of '../memos_api.dart';
 
+/// A calendar-family create that the server answered with 2xx, but not with
+/// the memo that was asked for. Still a [FormatException] with the
+/// established message; [storedName] is the resource name in the answer.
+class UnconfirmedMemoCreateException extends FormatException {
+  const UnconfirmedMemoCreateException(super.message, {this.storedName});
+
+  final String? storedName;
+}
+
 enum _NotificationApiMode { modern, legacyV1, legacyV2 }
 
 enum _UserStatsApiMode {

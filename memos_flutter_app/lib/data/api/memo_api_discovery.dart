@@ -50,8 +50,10 @@ MemoApiVersion resolveDiscoveredMemoApiVersion(
   if (detected != null &&
       selectedVersion != null &&
       detected != selectedVersion) {
-    throw FormatException(
-      'Server reports ${detected.versionString}, not ${selectedVersion.versionString}.',
+    throw MemoServerVersionMismatchException(
+      reportedVersion: raw,
+      detected: detected,
+      selected: selectedVersion,
     );
   }
   return selectedVersion ?? detected!;

@@ -82,6 +82,11 @@ login:
     httpsHandshakeFailedTitle: "HTTPS connection failed"
     httpsHandshakeFailedMessage: "You are currently using HTTPS. If your server only supports HTTP, you can use HTTP and try again. If the server should support HTTPS, check its certificate or reverse proxy configuration."
     switchToHttp: "Use HTTP and try again"
+    unverifiedVersionTitle: "Newer server version"
+    unverifiedVersionMessage: "This server runs Memos ${version}, which is newer than the versions MemoFlow has been verified with. You can continue, but some features may not work as expected."
+    unverifiedVersionContinue: "Continue"
+    versionMismatchTitle: "Server version does not match"
+    useDetectedVersion: "Use ${version} and try again"
   protocol:
     selectorTitle: "Choose connection protocol"
     httpsTitle: "HTTPS"
@@ -105,6 +110,8 @@ login:
     signInFailed: "Sign-in failed. Check username and password."
     signInFailedWithMessage: "Sign-in failed: $message"
     issuedTokenMayRemain: "Sign-in was stopped because the server's version routing changed. A login token created for this attempt could not be safely removed and may remain on the server. You can delete it in the server's access token settings."
+    serverVersionMismatch: "The server reports version ${reported}, which does not match the selected ${selected}. Select the matching server version and try again."
+    signInRedirected: "Sign-in was stopped because the server redirected it to ${origin}. If that address is your server, enter it as the server URL and try again."
     invalidServerUrl: "Invalid server URL"
     serverUrlNormalized: "Server URL normalized (removed extra path segments)"
 settings:

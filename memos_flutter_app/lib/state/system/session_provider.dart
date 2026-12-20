@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -10,6 +11,7 @@ import '../../core/storage_read.dart';
 import '../../data/api/memo_api_discovery.dart';
 import '../../data/api/memo_api_facade.dart';
 import '../../data/api/memo_api_version.dart';
+import '../../data/api/memo_login_dispatch.dart';
 import '../../data/api/memos_api.dart';
 import '../../data/api/password_sign_in_api.dart';
 import '../../data/logs/log_manager.dart';
@@ -72,6 +74,56 @@ final appSessionProvider =
     });
 
 typedef _AccountRoute = ({String endpoint, String accountKey});
+
+/// A rejection this window decided but could not store yet. It blocks this
+/// window until it is stored or a newer answer of the server retracts it.
+/// [basis] is the stored state it was decided on; null once that state has
+/// changed, after which only a fresh discovery of [baseUrl] settles it.
+typedef _PendingRoutingRejection = ({
+  AccountsState? basis,
+  ApiRoutingRejection rejection,
+  Uri baseUrl,
+});
+
+/// What a discovered server version means for the routes saved for one
+/// endpoint. [selected] is the manual selection of the attempt, if any.
+class _VersionEvidence {
+  _VersionEvidence(InstanceProfile profile, this.selected)
+    : raw = profile.version.trim(),
+      version = parseMemoApiVersion(profile.version.trim());
+
+  final String raw;
+  final MemoApiVersion? version;
+  final MemoApiVersion? selected;
+
+  bool conflicts(Iterable<Account> accounts) =>
+      raw.isNotEmpty &&
+      (version == null ||
+          accounts.any(
+            (account) => !_accountMatchesVersion(account, version!),
+          ) ||
+          (accounts.isEmpty && selected != null && selected != version));
+
+  bool keepExisting(ApiRoutingRejection? existing) =>
+      existing != null &&
+      version != null &&
+      (existing.compatibleVersion == version!.versionString ||
+          (existing.compatibleVersion.isEmpty &&
+              (selected == null || selected == version)));
+
+  ApiRoutingRejection newRejection(
+    ApiRoutingRejection? existing,
+    Iterable<Account> accounts,
+  ) => (
+    revision: generateUid(),
+    // Earlier incompatible evidence cannot be weakened by discovery alone.
+    compatibleVersion: existing == null && accounts.isNotEmpty
+        ? version?.versionString ?? ''
+        : '',
+  );
+}
+
+const _emptyAccountsState = AccountsState(accounts: [], currentKey: null);
 
 String _routingEndpoint(Uri baseUrl) =>
     canonicalBaseUrlString(sanitizeUserBaseUrl(baseUrl).replace(userInfo: ''));
@@ -162,6 +214,13 @@ abstract class AppSessionController
   /// Verify the candidate with the discovery from this attempt before it is
   /// written to storage or exposed to session consumers.
   /// [onVersionResolved] observes the admitted route before authentication.
+  /// [confirmUnverifiedVersion] is asked next, and only when discovery reports
+  /// a release newer than every verified one; false ends the attempt before
+  /// any credential is sent. [undetectedVersionFallback] is the family to use
+  /// when nothing was selected and the server discloses no version.
+  /// [passwordCredentials] and [personalAccessToken] are accepted for every
+  /// family on every platform; a PAT the caller supplies is used as is and is
+  /// never revoked by a failed attempt.
   /// For the calendar pilot, [onCommitStarted] runs synchronously under the storage lease
   /// after the last cancellation check. The caller must no longer offer cancel
   /// until this future completes; that attempt now owns the write.
@@ -174,6 +233,8 @@ abstract class AppSessionController
     bool Function()? isLoginActive,
     void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
+    String? undetectedVersionFallback,
+    Future<bool> Function(String reportedVersion)? confirmUnverifiedVersion,
   }) => throw UnsupportedError('Interactive account connection is unavailable');
 
   Future<void> addAccountWithPat({
@@ -270,14 +331,27 @@ class AppSessionNotifier extends AppSessionController {
   final AccountsRepository _accountsRepository;
   final Ref _ref;
   late final Future<void> _initialLoad;
-  final _pendingRejections = <String, ApiRoutingRejection>{};
+  final _pendingRejections = <String, _PendingRoutingRejection>{};
+  Timer? _pendingRejectionRetry;
+  int _pendingRejectionRetryFailures = 0;
+  bool _settlingPendingRejections = false;
+  bool _settlePendingRejectionsAgain = false;
   bool _connecting = false;
+
+  @override
+  void dispose() {
+    _pendingRejectionRetry?.cancel();
+    super.dispose();
+  }
 
   Map<String, ApiRoutingRejection> get _rejections =>
       _ref.read(_apiRoutingRejectionsProvider);
 
   void _adoptRejections(Map<String, ApiRoutingRejection> stored) {
-    final combined = _combineRejections(stored, _pendingRejections);
+    final combined = _combineRejections(stored, {
+      for (final entry in _pendingRejections.entries)
+        entry.key: entry.value.rejection,
+    });
     if (!mapEquals(combined, _rejections)) {
       _ref.read(_apiRoutingRejectionsProvider.notifier).state =
           Map.unmodifiable(combined);
@@ -303,12 +377,190 @@ class AppSessionNotifier extends AppSessionController {
   void _primeRejections(Map<String, ApiRoutingRejection> stored) =>
       _adoptRejections(_combineRejections(_rejections, stored));
 
+  /// Every fresh read of the shared state passes here. A rejection this
+  /// window could not store keeps blocking it when the endpoint's stored
+  /// accounts or rejection have changed meanwhile: whether another window
+  /// verified a login or only changed an unrelated field cannot be told from
+  /// the stored state, so the server is asked again.
+  void _observeRoutingSnapshot(AccountsState? stored) {
+    final latest = stored ?? _emptyAccountsState;
+    var overtaken = false;
+    for (final endpoint in _pendingRejections.keys.toList()) {
+      final pending = _pendingRejections[endpoint]!;
+      if (latest.apiRoutingRejections[endpoint] == pending.rejection) {
+        _pendingRejections.remove(endpoint);
+        continue;
+      }
+      final basis = pending.basis;
+      if (basis != null && !_sameEndpointRouting(endpoint, basis, latest)) {
+        _pendingRejections[endpoint] = (
+          basis: null,
+          rejection: pending.rejection,
+          baseUrl: pending.baseUrl,
+        );
+        overtaken = true;
+      }
+    }
+    _primeRejections(latest.apiRoutingRejections);
+    if (overtaken) _schedulePendingRejectionRetry(now: true);
+  }
+
   void _markRoutingCommitted() {
     _ref.read(sessionApiRoutingCommitProvider.notifier).state++;
   }
 
+  // Other windows learn of a rejection only from storage. One that is not
+  // stored is settled without waiting for this window to be used: at once
+  // when its basis was overtaken, otherwise at a growing interval.
+  void _schedulePendingRejectionRetry({bool now = false}) {
+    if (!mounted || _pendingRejections.isEmpty) return;
+    if (_settlingPendingRejections) {
+      _settlePendingRejectionsAgain |= now;
+      return;
+    }
+    if (_pendingRejectionRetry != null) {
+      if (!now) return;
+      _pendingRejectionRetry!.cancel();
+    }
+    final delay = now
+        ? Duration.zero
+        : Duration(seconds: 1 << _pendingRejectionRetryFailures.clamp(0, 6));
+    _pendingRejectionRetry = Timer(delay, () async {
+      _pendingRejectionRetry = null;
+      if (!mounted) return;
+      _settlingPendingRejections = true;
+      _settlePendingRejectionsAgain = false;
+      var settled = false;
+      try {
+        settled = await _settlePendingRejections();
+        if (settled) _pendingRejectionRetryFailures = 0;
+      } catch (_) {
+        // Storage, the network or the server's answer was of no use: the
+        // window stays blocked and tries again later.
+        _pendingRejectionRetryFailures++;
+      } finally {
+        _settlingPendingRejections = false;
+      }
+      _schedulePendingRejectionRetry(
+        now: settled && _settlePendingRejectionsAgain,
+      );
+    });
+  }
+
+  /// Stores each pending rejection whose basis still stands and decides the
+  /// others anew, each endpoint on its own. Throws, after trying them all,
+  /// when one could not be settled; false when a login of this window has to
+  /// finish first.
+  Future<bool> _settlePendingRejections() async {
+    (Object, StackTrace)? failure;
+    for (final endpoint in _pendingRejections.keys.toList()) {
+      final pending = _pendingRejections[endpoint];
+      if (pending == null) continue;
+      if (_connecting) return false;
+      try {
+        final basis = pending.basis;
+        if (basis != null) {
+          var written = false;
+          final snapshot = await _accountsRepository.update((latest) {
+            final stored = latest ?? _emptyAccountsState;
+            written = _sameEndpointRouting(endpoint, basis, stored);
+            return written
+                ? stored.withApiRoutingRejections({
+                    ...stored.apiRoutingRejections,
+                    endpoint: pending.rejection,
+                  })
+                : latest;
+          });
+          if (!mounted) return true;
+          // An overtaken basis is marked here and decided anew below.
+          _observeRoutingSnapshot(snapshot);
+          if (written) {
+            _markRoutingCommitted();
+            continue;
+          }
+        }
+        await _redecidePendingRejection(endpoint);
+      } catch (error, stackTrace) {
+        failure ??= (error, stackTrace);
+      }
+      if (!mounted) return true;
+    }
+    if (failure != null) Error.throwWithStackTrace(failure.$1, failure.$2);
+    return true;
+  }
+
+  /// The stored state changed after [endpoint] was rejected. Asks the server
+  /// again, without credentials, and judges its answer against what is stored
+  /// now: the rejection is stored, or it gives way.
+  Future<void> _redecidePendingRejection(String endpoint) async {
+    final pending = _pendingRejections[endpoint];
+    if (pending == null) return;
+    final startingState = state;
+    final read = await _accountsRepository.readWithStatus();
+    if (read.isError) {
+      Error.throwWithStackTrace(
+        read.error!,
+        read.stackTrace ?? StackTrace.current,
+      );
+    }
+    final before = read.data ?? _emptyAccountsState;
+    final evidence = _VersionEvidence(
+      await discoverMemoApiProfile(pending.baseUrl),
+      null,
+    );
+    if (!mounted) return;
+    if (evidence.raw.isEmpty) {
+      throw const FormatException('Fresh server version metadata is required.');
+    }
+
+    var overtaken = false;
+    ApiRoutingRejection? rejection;
+    final snapshot =
+        await _accountsRepository.update((latest) {
+          final stored = latest ?? _emptyAccountsState;
+          // A login of this window decides its endpoint itself.
+          overtaken =
+              _connecting || !_sameEndpointRouting(endpoint, before, stored);
+          if (overtaken) return latest;
+          final accounts = _accountsAt(stored, endpoint);
+          final existing = stored.apiRoutingRejections[endpoint];
+          if (!evidence.conflicts(accounts) ||
+              evidence.keepExisting(existing)) {
+            return latest;
+          }
+          rejection = evidence.newRejection(existing, accounts);
+          return stored.withApiRoutingRejections({
+            ...stored.apiRoutingRejections,
+            endpoint: rejection!,
+          });
+        }) ??
+        _emptyAccountsState;
+    if (!mounted) return;
+    if (overtaken) {
+      throw StateError('Server routing changed during discovery.');
+    }
+    if (rejection != null) {
+      if (identical(_pendingRejections[endpoint], pending)) {
+        _pendingRejections.remove(endpoint);
+      }
+      _observeRoutingSnapshot(snapshot);
+      _markRoutingCommitted();
+      return;
+    }
+    // The server no longer contradicts what is stored, or the stored
+    // rejection already says so. Release this window only together with the
+    // stored accounts it will route with.
+    if (_connecting ||
+        !identical(state, startingState) ||
+        !identical(_pendingRejections[endpoint], pending)) {
+      throw StateError('This window moved on; decide again.');
+    }
+    _pendingRejections.remove(endpoint);
+    _publishSnapshot(snapshot);
+  }
+
   void _publishSnapshot(AccountsState stored) {
-    _primeRejections(stored.apiRoutingRejections);
+    _observeRoutingSnapshot(stored);
     state = AsyncValue.data(
       AppSessionState(accounts: stored.accounts, currentKey: stored.currentKey),
     );
@@ -321,6 +573,23 @@ class AppSessionNotifier extends AppSessionController {
   bool _sameAccounts(Iterable<Account> before, Iterable<Account> after) =>
       jsonEncode(before.map((a) => a.toJson()).toList()) ==
       jsonEncode(after.map((a) => a.toJson()).toList());
+
+  Iterable<Account> _accountsAt(AccountsState snapshot, String endpoint) =>
+      snapshot.accounts.where(
+        (account) => _accountRoute(account).endpoint == endpoint,
+      );
+
+  bool _sameEndpointRouting(
+    String endpoint,
+    AccountsState before,
+    AccountsState after,
+  ) =>
+      before.apiRoutingRejections[endpoint]?.revision ==
+          after.apiRoutingRejections[endpoint]?.revision &&
+      _sameAccounts(
+        _accountsAt(before, endpoint),
+        _accountsAt(after, endpoint),
+      );
 
   Future<void> _writeSession(
     AppSessionState previous,
@@ -343,7 +612,7 @@ class AppSessionNotifier extends AppSessionController {
       );
     }))!;
     if (!mounted) return;
-    _primeRejections(stored.apiRoutingRejections);
+    _observeRoutingSnapshot(stored);
     if (identical(state, request)) _publishSnapshot(stored);
   }
 
@@ -362,7 +631,7 @@ class AppSessionNotifier extends AppSessionController {
           ),
         );
       } else {
-        _primeRejections(result.data?.apiRoutingRejections ?? const {});
+        _observeRoutingSnapshot(result.data);
       }
     }
     if (result.isError) {
@@ -374,20 +643,25 @@ class AppSessionNotifier extends AppSessionController {
     return result.data;
   }
 
+  /// [routing] is the shared state this attempt read and, where it had to,
+  /// wrote. What this window remembers from before plays no part: another
+  /// window may have removed an account or cleared a rejection since.
   MemoApiVersion _resolveLoginVersion(
     Uri baseUrl,
     InstanceProfile profile,
     MemoApiVersion? selected,
-    List<Account> persistedAccounts,
+    AccountsState routing,
   ) {
     final endpoint = _routingEndpoint(baseUrl);
     if (profile.version.trim().isEmpty) {
-      if (_rejections.containsKey(endpoint)) {
+      // A rejection of this window that is not stored yet counts as well.
+      if (routing.apiRoutingRejections.containsKey(endpoint) ||
+          _pendingRejections.containsKey(endpoint)) {
         throw const FormatException(
           'Fresh server version metadata is required.',
         );
       }
-      for (final account in persistedAccounts) {
+      for (final account in routing.accounts) {
         final savedVersion = account.instanceProfile.version.trim();
         if (savedVersion.isEmpty ||
             _routingEndpoint(account.baseUrl) != endpoint) {
@@ -425,7 +699,7 @@ class AppSessionNotifier extends AppSessionController {
       final result = await _accountsRepository.readWithStatus();
       if (!mounted) return;
       if (!result.isError) {
-        _primeRejections(result.data?.apiRoutingRejections ?? const {});
+        _observeRoutingSnapshot(result.data);
       }
       if (!identical(state, stateBeforeLoad)) return;
       if (result.isError) {
@@ -511,7 +785,7 @@ class AppSessionNotifier extends AppSessionController {
         ),
       ))!;
       if (!mounted) return;
-      _primeRejections(stored.apiRoutingRejections);
+      _observeRoutingSnapshot(stored);
       if (!identical(state, request)) return;
       _publishSnapshot(stored);
     } catch (error, stack) {
@@ -653,49 +927,36 @@ class AppSessionNotifier extends AppSessionController {
         : current;
   }
 
+  /// [onSuperseded] receives the stored state when another window changed
+  /// this endpoint while discovery ran; the caller adopts it instead of
+  /// keeping what it remembered.
   Future<AccountsState> _persistVersionConflict({
     void Function()? checkCurrent,
+    required void Function(AccountsState latest) onSuperseded,
     required Uri baseUrl,
     required InstanceProfile profile,
     required MemoApiVersion? selected,
     required AccountsState? beforeDiscovery,
     required AppSessionState current,
   }) async {
-    final raw = profile.version.trim();
-    final version = parseMemoApiVersion(raw);
+    final evidence = _VersionEvidence(profile, selected);
+    final conflicts = evidence.conflicts;
+    final keepExisting = evidence.keepExisting;
+    final newRejection = evidence.newRejection;
     final endpoint = _routingEndpoint(baseUrl);
     final fallback = AccountsState(
       accounts: current.accounts,
       currentKey: current.currentKey,
     );
     final previous = beforeDiscovery?.apiRoutingRejections[endpoint];
-    Iterable<Account> accountsAt(AccountsState snapshot) => snapshot.accounts
-        .where((account) => _accountRoute(account).endpoint == endpoint);
-    bool conflicts(Iterable<Account> accounts) =>
-        raw.isNotEmpty &&
-        (version == null ||
-            accounts.any(
-              (account) => !_accountMatchesVersion(account, version),
-            ) ||
-            (accounts.isEmpty && selected != null && selected != version));
-    bool keepExisting(ApiRoutingRejection? existing) =>
-        existing != null &&
-        version != null &&
-        (existing.compatibleVersion == version.versionString ||
-            (existing.compatibleVersion.isEmpty &&
-                (selected == null || selected == version)));
-    ApiRoutingRejection newRejection(
-      ApiRoutingRejection? existing,
-      Iterable<Account> accounts,
-    ) => (
-      revision: generateUid(),
-      // Earlier incompatible evidence cannot be weakened by discovery alone.
-      compatibleVersion: existing == null && accounts.isNotEmpty
-          ? version?.versionString ?? ''
-          : '',
-    );
+    Iterable<Account> accountsAt(AccountsState snapshot) =>
+        _accountsAt(snapshot, endpoint);
     void rememberPending(ApiRoutingRejection next, AccountsState stored) {
-      _pendingRejections[endpoint] = next;
+      _pendingRejections[endpoint] = (
+        basis: stored,
+        rejection: next,
+        baseUrl: baseUrl,
+      );
       if (mounted) _primeRejections(stored.apiRoutingRejections);
     }
 
@@ -716,11 +977,18 @@ class AppSessionNotifier extends AppSessionController {
                   accountsAt(stored),
                 )) {
               if (mounted) _primeRejections(stored.apiRoutingRejections);
-              throw const _DiscoverySuperseded();
+              throw _DiscoverySuperseded(stored);
             }
             final accounts = accountsAt(stored);
             final hasConflict = conflicts(accounts);
-            final pending = _pendingRejections[endpoint];
+            // One whose basis was overtaken is not written from here: it is
+            // decided anew by [_redecidePendingRejection].
+            final unstored = _pendingRejections[endpoint];
+            final basis = unstored?.basis;
+            final pending =
+                basis != null && _sameEndpointRouting(endpoint, basis, stored)
+                ? unstored!.rejection
+                : null;
             if (pending == null && (!hasConflict || keepExisting(existing))) {
               return latest;
             }
@@ -737,29 +1005,37 @@ class AppSessionNotifier extends AppSessionController {
             });
           }) ??
           fallback;
-    } on _DiscoverySuperseded {
+    } on _DiscoverySuperseded catch (superseded) {
+      onSuperseded(superseded.latest);
       throw const FormatException(
         'Server routing changed during discovery; retry.',
       );
     } on _LoginSuperseded {
       rethrow;
     } catch (_) {
-      checkCurrent?.call();
-      // A failed transaction may not even have reached its transform. Retain
-      // confirmed evidence in this session, without claiming it reached disk.
-      final known = beforeDiscovery ?? fallback;
-      final accounts = accountsAt(known);
-      if (!wroteRejection && conflicts(accounts) && !keepExisting(previous)) {
-        rememberPending(newRejection(previous, accounts), known);
+      // The rejection stays in this window only; keep trying to store it,
+      // also when this attempt has since been cancelled.
+      try {
+        checkCurrent?.call();
+        // A failed transaction may not even have reached its transform.
+        // Retain confirmed evidence in this session, without claiming it
+        // reached disk.
+        final known = beforeDiscovery ?? fallback;
+        final accounts = accountsAt(known);
+        if (!wroteRejection && conflicts(accounts) && !keepExisting(previous)) {
+          rememberPending(newRejection(previous, accounts), known);
+        }
+      } finally {
+        _schedulePendingRejectionRetry();
       }
       rethrow;
     }
-    if (_pendingRejections[endpoint] ==
+    if (_pendingRejections[endpoint]?.rejection ==
         snapshot.apiRoutingRejections[endpoint]) {
       _pendingRejections.remove(endpoint);
     }
     if (mounted) {
-      _primeRejections(snapshot.apiRoutingRejections);
+      _observeRoutingSnapshot(snapshot);
       if (wroteRejection) _markRoutingCommitted();
     }
     return snapshot;
@@ -805,6 +1081,8 @@ class AppSessionNotifier extends AppSessionController {
     bool Function()? isLoginActive,
     void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
+    String? undetectedVersionFallback,
+    Future<bool> Function(String reportedVersion)? confirmUnverifiedVersion,
   }) => _connectAccount(
     baseUrl: baseUrl,
     serverVersionOverride: serverVersionOverride,
@@ -814,6 +1092,8 @@ class AppSessionNotifier extends AppSessionController {
     isLoginActive: isLoginActive,
     onVersionResolved: onVersionResolved,
     onCommitStarted: onCommitStarted,
+    undetectedVersionFallback: undetectedVersionFallback,
+    confirmUnverifiedVersion: confirmUnverifiedVersion,
   );
 
   Future<bool> _connectAccount({
@@ -826,6 +1106,8 @@ class AppSessionNotifier extends AppSessionController {
     bool Function()? isLoginActive,
     void Function(MemoApiVersion)? onVersionResolved,
     void Function()? onCommitStarted,
+    String? undetectedVersionFallback,
+    Future<bool> Function(String reportedVersion)? confirmUnverifiedVersion,
   }) async {
     if (_connecting) return false;
     _connecting = true;
@@ -858,7 +1140,7 @@ class AppSessionNotifier extends AppSessionController {
       if ((passwordCredentials == null) == (personalAccessToken == null)) {
         throw ArgumentError('Provide exactly one type of login credentials');
       }
-      final selected = parseMemoApiVersion(
+      final requested = parseMemoApiVersion(
         _normalizeVersionOverride(serverVersionOverride),
       );
       final beforeDiscovery = await _readRoutingSnapshot(
@@ -867,9 +1149,21 @@ class AppSessionNotifier extends AppSessionController {
       requireCurrent();
       final profile = await discoverMemoApiProfile(baseUrl);
       requireCurrent();
+      // Automatic detection takes the family from discovery. Only a server
+      // that discloses no version is treated as if the fallback had been
+      // selected, with every rule of a manual selection.
+      final selected =
+          requested ??
+          (profile.version.trim().isEmpty
+              ? parseMemoApiVersion(
+                  _normalizeVersionOverride(undetectedVersionFallback),
+                )
+              : null);
       final current = state.valueOrNull ?? previous;
       final routing = await _persistVersionConflict(
         checkCurrent: requireCurrent,
+        // Published with the failure below, once this attempt has ended.
+        onSuperseded: (latest) => supersedingSnapshot = latest,
         baseUrl: baseUrl,
         profile: profile,
         selected: selected,
@@ -879,7 +1173,7 @@ class AppSessionNotifier extends AppSessionController {
       requireCurrent();
       final endpoint = _routingEndpoint(baseUrl);
       Iterable<Account> accountsAt(AccountsState snapshot) =>
-          snapshot.accounts.where((a) => _accountRoute(a).endpoint == endpoint);
+          _accountsAt(snapshot, endpoint);
       Future<void> checkCurrent() async {
         requireCurrent();
         final latest = await _accountsRepository.readWithStatus();
@@ -903,13 +1197,42 @@ class AppSessionNotifier extends AppSessionController {
         }
       }
 
-      final knownAccounts = [...routing.accounts, ...current.accounts];
-      final version = _resolveLoginVersion(
-        baseUrl,
-        profile,
-        selected,
-        knownAccounts,
-      );
+      // Every request a step sends to this server, each redirect hop
+      // included, is preceded by a fresh read of the shared state. Once one
+      // read refuses, nothing further is sent, and that refusal is what the
+      // attempt reports, whatever the API layer made of the unsent request.
+      Object? refusal;
+      StackTrace? refusalStack;
+      Future<void> dispatchGate() async {
+        if (refusal != null) {
+          Error.throwWithStackTrace(refusal!, refusalStack!);
+        }
+        try {
+          await checkCurrent();
+        } catch (error, stack) {
+          refusal = error;
+          refusalStack = stack;
+          rethrow;
+        }
+      }
+
+      Future<T> guarded<T>(Future<T> Function() step) async {
+        final T result;
+        try {
+          result = await withMemoLoginDispatchGate(baseUrl, dispatchGate, step);
+        } catch (_) {
+          if (refusal != null) {
+            Error.throwWithStackTrace(refusal!, refusalStack!);
+          }
+          rethrow;
+        }
+        if (refusal != null) {
+          Error.throwWithStackTrace(refusal!, refusalStack!);
+        }
+        return result;
+      }
+
+      final version = _resolveLoginVersion(baseUrl, profile, selected, routing);
       Future<bool> routeAllowsRevocation() async {
         final original = routing.apiRoutingRejections[endpoint];
         bool newlyRejects(ApiRoutingRejection? rejection) =>
@@ -936,7 +1259,7 @@ class AppSessionNotifier extends AppSessionController {
                 ).any((effective) => effective != version));
         return !blocksCleanup(latest.data) &&
             !blocksCleanup(supersedingSnapshot) &&
-            !newlyRejects(_pendingRejections[endpoint]);
+            !newlyRejects(_pendingRejections[endpoint]?.rejection);
       }
 
       Future<bool> canRevokeIssuedPat() async {
@@ -945,51 +1268,71 @@ class AppSessionNotifier extends AppSessionController {
         return allowed;
       }
 
+      // Any platform and either credential may sign in to a calendar family,
+      // with or without a manual selection ([resolveDiscoveredMemoApiVersion]
+      // has already refused a selection the server contradicts). The family
+      // must still come from this attempt's discovery, never from saved
+      // metadata or the selection alone.
       if (version.isCalendarTextPilot &&
-          (kIsWeb ||
-              defaultTargetPlatform != TargetPlatform.android ||
-              selected != null ||
-              // Fresh discovery of this family, not saved metadata.
-              parseMemoApiVersion(profile.version) != version ||
-              passwordCredentials == null)) {
+          parseMemoApiVersion(profile.version) != version) {
         throw FormatException(
-          '${version.versionString} requires Android Auto password login.',
+          '${version.versionString} requires fresh server version metadata.',
         );
       }
       onVersionResolved?.call(version);
+      if (confirmUnverifiedVersion != null &&
+          describeDiscoveredMemoServerVersion(profile)?.isUnverifiedNewer ==
+              true) {
+        // Asked while only anonymous discovery has run: declining leaves no
+        // credential on the wire and nothing to clean up.
+        if (!await confirmUnverifiedVersion(profile.version.trim())) {
+          throw const _LoginSuperseded();
+        }
+        // The answer may have taken any time.
+        await checkCurrent();
+      }
       var token = personalAccessToken;
       String? expectedUserName;
       if (passwordCredentials != null) {
-        final signIn = await _signInWithPassword(
-          checkCurrent: checkCurrent,
-          baseUrl: baseUrl,
-          username: passwordCredentials.username,
-          password: passwordCredentials.password,
-          version: version,
+        final signIn = await guarded(
+          () => _signInWithPassword(
+            checkCurrent: checkCurrent,
+            baseUrl: baseUrl,
+            username: passwordCredentials.username,
+            password: passwordCredentials.password,
+            version: version,
+          ),
         );
         if (version.isCalendarTextPilot) {
           expectedUserName = signIn.user.name;
         }
-        token = await _createTokenFromPasswordSignIn(
-          checkCurrent: checkCurrent,
-          canRevokeIssuedPat: canRevokeIssuedPat,
-          baseUrl: baseUrl,
-          signIn: signIn,
-          version: version,
-          onV031PatIssued: (revoke) => revokeIssuedPat = revoke,
+        token = await guarded(
+          () => _createTokenFromPasswordSignIn(
+            checkCurrent: checkCurrent,
+            canRevokeIssuedPat: canRevokeIssuedPat,
+            baseUrl: baseUrl,
+            signIn: signIn,
+            version: version,
+            onV031PatIssued: (revoke) => revokeIssuedPat = revoke,
+          ),
         );
       }
-      final candidate = await _prepareAccount(
-        checkCurrent: checkCurrent,
-        expectedUserName: expectedUserName,
-        baseUrl: baseUrl,
-        personalAccessToken: token!,
-        useLegacyApiOverride: useLegacyApiOverride,
-        resolvedVersion: version,
-        detectedProfile: profile,
+      final candidate = await guarded(
+        () => _prepareAccount(
+          checkCurrent: checkCurrent,
+          expectedUserName: expectedUserName,
+          baseUrl: baseUrl,
+          personalAccessToken: token!,
+          useLegacyApiOverride: useLegacyApiOverride,
+          resolvedVersion: version,
+          detectedProfile: profile,
+        ),
       );
       await checkCurrent();
-      if (beforePublish == null || await beforePublish(candidate, profile)) {
+      // The caller's own checks (the login screen's diagnostic probe) send
+      // requests with the candidate's credentials.
+      if (beforePublish == null ||
+          await guarded(() => beforePublish(candidate, profile))) {
         requireCurrent();
         final observedRejection = routing.apiRoutingRejections[endpoint];
         final committed = await _accountsRepository.update((latest) {
@@ -1049,6 +1392,9 @@ class AppSessionNotifier extends AppSessionController {
           return next;
         });
         storedCandidate = true;
+        // A verified login of this window is the newest answer for the
+        // endpoint: a rejection it could not store earlier is settled.
+        _pendingRejections.remove(endpoint);
         if (isCurrent()) {
           _publishSnapshot(committed!);
           if (observedRejection != committed.apiRoutingRejections[endpoint]) {
@@ -1104,6 +1450,10 @@ class AppSessionNotifier extends AppSessionController {
         }
       }
       _connecting = false;
+      // A rejection that was overtaken waited for this attempt to end.
+      if (_pendingRejections.values.any((pending) => pending.basis == null)) {
+        _schedulePendingRejectionRetry(now: true);
+      }
     }
     if (mounted && identical(state, request)) state = AsyncValue.data(previous);
     return false;
@@ -1242,14 +1592,7 @@ class AppSessionNotifier extends AppSessionController {
         )) {
       throw const FormatException('Account API version requires validation.');
     }
-    final version = _resolveStoredAccountVersion(account);
-    if (version.isCalendarTextPilot &&
-        (kIsWeb || defaultTargetPlatform != TargetPlatform.android)) {
-      throw FormatException(
-        '${version.versionString} requires Android password login.',
-      );
-    }
-    return version;
+    return _resolveStoredAccountVersion(account);
   }
 
   @override
@@ -1391,6 +1734,13 @@ class AppSessionNotifier extends AppSessionController {
     final profile = await discoverMemoApiProfile(account.baseUrl);
     if (!mounted) return profile;
     await _persistVersionConflict(
+      // Follow what the other window stored, unless this window has itself
+      // moved on to another operation in the meantime.
+      onSuperseded: (latest) {
+        if (mounted && identical(state, startingState) && !_connecting) {
+          _publishSnapshot(latest);
+        }
+      },
       baseUrl: account.baseUrl,
       profile: profile,
       selected: parseMemoApiVersion(account.serverVersionOverride),
@@ -1645,10 +1995,15 @@ class AppSessionNotifier extends AppSessionController {
         expiresInDays: 0,
       );
       onV031PatIssued(
-        () => api.revokeV031IssuedPat(
-          issuedName: issued.personalAccessToken.name,
-          signedInUser: userName,
-          canDispatch: canRevokeIssuedPat,
+        // Cleanup follows [canRevokeIssuedPat] alone. It runs after the
+        // attempt's steps, normally outside any login scope; leaving the
+        // scope here only keeps that true wherever it is called from.
+        () => withoutMemoLoginDispatchGate(
+          () => api.revokeV031IssuedPat(
+            issuedName: issued.personalAccessToken.name,
+            signedInUser: userName,
+            canDispatch: canRevokeIssuedPat,
+          ),
         ),
       );
       return issued.token;
@@ -1674,7 +2029,10 @@ class _LoginSuperseded implements Exception {
 }
 
 class _DiscoverySuperseded implements Exception {
-  const _DiscoverySuperseded();
+  const _DiscoverySuperseded(this.latest);
+
+  /// What another window stored while discovery ran.
+  final AccountsState latest;
 }
 
 extension _FirstOrNullAccountExt<T> on List<T> {

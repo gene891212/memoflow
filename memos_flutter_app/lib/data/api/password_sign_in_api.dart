@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 
 import '../../core/url.dart';
 import '../models/user.dart';
+import 'memo_login_dispatch.dart';
 
 enum MemoPasswordSignInEndpoint {
   signinV1,
@@ -385,12 +386,14 @@ const Duration _kLoginConnectTimeout = Duration(seconds: 20);
 const Duration _kLoginReceiveTimeout = Duration(seconds: 30);
 
 Dio _newDio(Uri baseUrl, {Map<String, Object?>? headers}) {
-  return Dio(
-    BaseOptions(
-      baseUrl: dioBaseUrlString(baseUrl),
-      connectTimeout: _kLoginConnectTimeout,
-      receiveTimeout: _kLoginReceiveTimeout,
-      headers: headers,
+  return guardMemoLoginDio(
+    Dio(
+      BaseOptions(
+        baseUrl: dioBaseUrlString(baseUrl),
+        connectTimeout: _kLoginConnectTimeout,
+        receiveTimeout: _kLoginReceiveTimeout,
+        headers: headers,
+      ),
     ),
   );
 }

@@ -2,7 +2,7 @@ part of 'memos_providers.dart';
 
 /// UI affordances only. The remote worker uses the actual routed API version.
 final v031AndroidLocationWritesPausedProvider = Provider<bool>((ref) {
-  if (!isNativeAndroidMemoClient) return false;
+  // [isV031AndroidTextPilot] decides per family whether the platform matters.
   final account = ref.watch(appSessionProvider).valueOrNull?.currentAccount;
   if (account == null || ref.watch(currentLocalLibraryProvider) != null) {
     return false;
@@ -24,7 +24,7 @@ class _V031AndroidLocationWritePaused implements Exception {
 
   @override
   String toString() =>
-      'Location changes are paused in the Android text trial. '
+      'Location changes are paused in the text trial. '
       'This sync task and its draft are retained for review.';
 }
 

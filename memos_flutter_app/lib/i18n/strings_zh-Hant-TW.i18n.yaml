@@ -82,6 +82,11 @@ login:
     httpsHandshakeFailedTitle: "HTTPS \u9023\u7dda\u5931\u6557"
     httpsHandshakeFailedMessage: "\u76ee\u524d\u6b63\u5728\u4f7f\u7528 HTTPS \u9023\u7dda\u3002\u5982\u679c\u4f60\u7684\u4f3a\u670d\u5668\u53ea\u652f\u63f4 HTTP\uff0c\u53ef\u4ee5\u4f7f\u7528 HTTP \u518d\u8a66\u4e00\u6b21\u3002\u5982\u679c\u4f3a\u670d\u5668\u672c\u4f86\u61c9\u8a72\u652f\u63f4 HTTPS\uff0c\u8acb\u6aa2\u67e5\u6191\u8b49\u6216\u53cd\u5411\u4ee3\u7406\u8a2d\u5b9a\u3002"
     switchToHttp: "\u4f7f\u7528 HTTP \u518d\u8a66\u4e00\u6b21"
+    unverifiedVersionTitle: "伺服器版本較新"
+    unverifiedVersionMessage: "此伺服器執行 Memos ${version}，比 MemoFlow 已驗證的版本更新。可以繼續登入，但部分功能可能無法正常使用。"
+    unverifiedVersionContinue: "繼續"
+    versionMismatchTitle: "伺服器版本不符"
+    useDetectedVersion: "改用 ${version} 並重試"
   protocol:
     selectorTitle: "選擇連線協定"
     httpsTitle: "HTTPS"
@@ -105,6 +110,8 @@ login:
     signInFailed: "登入失敗，請檢查帳號與密碼"
     signInFailedWithMessage: "登入失敗：$message"
     issuedTokenMayRemain: "伺服器的版本路由已變更，登入已停止。本次嘗試建立的登入權杖無法安全移除，可能仍留在伺服器上，可在伺服器的存取權杖設定中刪除。"
+    serverVersionMismatch: "伺服器回報的版本是 ${reported}，與所選的 ${selected} 不符。請選擇對應的伺服器版本後再試一次。"
+    signInRedirected: "伺服器將登入請求轉到了 ${origin}，登入已停止。如果該位址是你的伺服器，請改填它作為伺服器位址後再試一次。"
     invalidServerUrl: "伺服器位址無效"
     serverUrlNormalized: "已正規化伺服器位址（移除多餘路徑）"
 settings:

@@ -87,8 +87,8 @@ void main() {
       final where = _platformsOf(family).length == 1
           ? '$family'
           : '$family $platform';
-      // The calendar pilot on Android changes nothing a synced memo has.
-      final readOnly = family.calendar && platform == TargetPlatform.android;
+      // The calendar pilot changes nothing a synced memo has, on any platform.
+      final readOnly = family.calendar;
       final masks = family.masksUnreadableArchive;
 
       group(where, () {

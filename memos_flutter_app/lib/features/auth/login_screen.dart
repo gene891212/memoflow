@@ -13,6 +13,7 @@ import '../../core/top_toast.dart';
 import '../../core/url.dart';
 import '../../core/version_probe_gate.dart';
 import '../../data/api/memo_api_version.dart';
+import '../../data/api/memo_login_dispatch.dart';
 import '../../data/models/account.dart';
 import '../../data/models/instance_profile.dart';
 import '../../i18n/strings.g.dart';
@@ -56,8 +57,13 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   static const _automaticVersion = 'auto';
-  static const _defaultTokenVersion = '0.29.0';
+
+  /// What automatic detection uses for a PAT when the server discloses no
+  /// version: the family the PAT form preselected before it had Auto.
+  static const _undetectedTokenVersion = '0.29.0';
   static const List<String> _serverVersionOptions = <String>[
+    '26.11.3',
+    '26.10.0',
     '0.31.0',
     '0.30.0',
     '0.29.0',
@@ -70,6 +76,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     '0.22.0',
     '0.21.0',
   ];
+
+  // A calendar entry selects its whole route family, whichever release of it
+  // the server reports.
+  static const Map<String, String> _calendarFamilyLabels = <String, String>{
+    '26.11.3': '26.11.x',
+    '26.10.0': '26.10.x',
+  };
 
   final _formKey = GlobalKey<FormState>();
   final _baseUrlController = TextEditingController();
@@ -222,7 +235,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return '';
   }
 
+  String? _formatVersionMismatch(Object error) {
+    if (error is! MemoServerVersionMismatchException) return null;
+    return context.t.strings.login.errors.serverVersionMismatch(
+      reported: error.reportedVersion,
+      selected: _serverVersionLabel(context, error.selected.versionString),
+    );
+  }
+
+  /// The server sent a sign-in request on to another address, which is never
+  /// followed. Says where, so that the user can enter that address instead.
+  String? _formatRefusedRedirect(Object error) {
+    final cause = error is DioException ? error.error : error;
+    if (cause is! MemoLoginRedirectRefusedException) return null;
+    final origin = cause.targetOrigin;
+    if (origin == null) return null;
+    return context.t.strings.login.errors.signInRedirected(origin: origin);
+  }
+
   String _formatLoginError(Object error, {required String token}) {
+    final versionMismatch = _formatVersionMismatch(error);
+    if (versionMismatch != null) return versionMismatch;
+    final refusedRedirect = _formatRefusedRedirect(error);
+    if (refusedRedirect != null) return refusedRedirect;
     if (error is DioException) {
       final status = error.response?.statusCode;
       if (status == 401) {
@@ -254,6 +289,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (error is IssuedPatCleanupWithheldException) {
       return context.t.strings.login.errors.issuedTokenMayRemain;
     }
+    final versionMismatch = _formatVersionMismatch(error);
+    if (versionMismatch != null) return versionMismatch;
+    final refusedRedirect = _formatRefusedRedirect(error);
+    if (refusedRedirect != null) return refusedRedirect;
     if (error is DioException) {
       final status = error.response?.statusCode;
       if (status == 401 || status == 403) {
@@ -280,6 +319,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   bool _isLikelyHttpsHandshakeFailure(Object error) {
     if (error is! DioException) return false;
+    // Its text names an address, which must not be searched for "ssl".
+    if (error.error is MemoLoginRedirectRefusedException) return false;
 
     if (error.type == DioExceptionType.badCertificate) {
       return true;
@@ -541,12 +582,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final opId = _beginLoginOp();
     if (widget._embeddedInHome &&
         defaultTargetPlatform == TargetPlatform.android &&
-        _loginMode == _LoginMode.password &&
-        _selectedServerVersion == _automaticVersion &&
+        _attemptMayUseCalendarFamily() &&
         _commitRoute?.isCurrent == true &&
         _commitRoute?.popDisposition == RoutePopDisposition.bubble) {
       // A bubbling root Back does not notify PopEntry. Ask Flutter to handle
-      // Back during this attempt even before Auto has resolved the version.
+      // Back during this attempt even before the version has been resolved.
       _cancelOnRootBack = true;
       _updatePopEntry();
     }
@@ -564,6 +604,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return _connectWithPassword(opId);
     }
     return _connectWithToken(opId);
+  }
+
+  /// Auto can resolve to a calendar family; a manual entry may name one.
+  bool _attemptMayUseCalendarFamily() {
+    if (_selectedServerVersion == _automaticVersion) return true;
+    return _selectedProbeVersion()?.isCalendarTextPilot ?? false;
   }
 
   String _resolveInitialServerVersion() {
@@ -588,16 +634,78 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  String get _displayedServerVersion =>
-      _loginMode == _LoginMode.token &&
-          _selectedServerVersion == _automaticVersion
-      ? _defaultTokenVersion
-      : _selectedServerVersion;
+  String get _displayedServerVersion => _selectedServerVersion;
 
   String _serverVersionLabel(BuildContext context, String version) =>
       version == _automaticVersion
       ? context.t.strings.common.auto
-      : 'v$version';
+      : _calendarFamilyLabels[version] ?? 'v$version';
+
+  /// The server reports another family than the selected one. Offer to
+  /// retry with the reported family. True when the error was handled here.
+  Future<bool> _maybeOfferDetectedVersion(int opId, Object error) async {
+    final message = _formatVersionMismatch(error);
+    if (error is! MemoServerVersionMismatchException || message == null) {
+      return false;
+    }
+    final detected = error.detected.versionString;
+    if (!_serverVersionOptions.contains(detected)) return false;
+    final useDetected = await _showDialogIfActive<bool>(
+      opId,
+      builder: (context) => AlertDialog(
+        title: Text(context.t.strings.login.dialogs.versionMismatchTitle),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.t.strings.common.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(
+              context.t.strings.login.dialogs.useDetectedVersion(
+                version: _serverVersionLabel(context, detected),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (useDetected != true || !_isLoginOpActive(opId)) return true;
+    setState(() => _selectedServerVersion = detected);
+    await _submitLogin(opId);
+    return true;
+  }
+
+  /// The server is newer than every verified release. Say so and let the user
+  /// decide. Only anonymous discovery has run: no credential has been sent.
+  Future<bool> _confirmUnverifiedServerVersion(int opId, String version) async {
+    final proceed = await _showDialogIfActive<bool>(
+      opId,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(context.t.strings.login.dialogs.unverifiedVersionTitle),
+        content: Text(
+          context.t.strings.login.dialogs.unverifiedVersionMessage(
+            version: version,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.t.strings.common.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(
+              context.t.strings.login.dialogs.unverifiedVersionContinue,
+            ),
+          ),
+        ],
+      ),
+    );
+    return proceed == true && _isLoginOpActive(opId);
+  }
 
   Future<void> _showProbeSuccessDialog(
     int opId,
@@ -675,7 +783,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         discoveredProfile: discoveredProfile,
         v030LoginReadsValidated: true,
       );
-      if (!_isLoginOpActive(opId)) return null;
+      // Also for an attempt that was left meanwhile: the caller still has to
+      // remove what the probe created.
       return report;
     } catch (error) {
       _showSnackIfActive(opId, legacyStrings.msg_probe_failed(error: error));
@@ -745,7 +854,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return;
     }
     final selectedVersion = _selectedProbeVersion();
-    if (selectedVersion == null) {
+    if (selectedVersion == null &&
+        _selectedServerVersion != _automaticVersion) {
       _showSnackIfActive(
         opId,
         context.t.strings.common.selectValidServerVersion,
@@ -758,6 +868,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       baseUrl: baseUrl,
       token: token,
       requestedVersion: selectedVersion,
+      undetectedVersionFallback: selectedVersion == null
+          ? _undetectedTokenVersion
+          : null,
     );
   }
 
@@ -794,6 +907,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     required LoginApiVersion? requestedVersion,
     ({String username, String password})? passwordCredentials,
     String? token,
+    String? undetectedVersionFallback,
   }) async {
     final openingRoute = ModalRoute.of(context);
     bool isLoginActive() =>
@@ -805,6 +919,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     LoginProbeReport? probeReport;
 
     Future<void> showConnectError(Object error) async {
+      if (!_isLoginOpActive(opId)) return;
+      // Refused before any credential was sent: the form is kept for a retry.
+      if (await _maybeOfferDetectedVersion(opId, error)) return;
       if (!_isLoginOpActive(opId)) return;
       final handled = await _maybeHandleHttpsHandshakeFailure(opId, error);
       if (!_isLoginOpActive(opId) || handled) return;
@@ -835,6 +952,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return true;
     }
 
+    // Without an account nothing will sync and then remove what the debug
+    // probe left on the server (releases before 0.30): remove it now, also
+    // when the attempt was cancelled or the screen is gone.
+    void discardProbeArtifacts() {
+      final report = probeReport;
+      final account = candidate;
+      final resolved = version;
+      if (report == null || account == null || resolved == null) return;
+      unawaited(
+        loginController.discardProbeArtifacts(
+          version: resolved,
+          cleanup: report.cleanup,
+          baseUrl: account.baseUrl,
+          personalAccessToken: account.personalAccessToken,
+        ),
+      );
+    }
+
     final bool added;
     try {
       added = await sessionController.connectAccount(
@@ -843,6 +978,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         passwordCredentials: passwordCredentials,
         personalAccessToken: token,
         isLoginActive: isLoginActive,
+        undetectedVersionFallback: undetectedVersionFallback,
+        confirmUnverifiedVersion: (reported) =>
+            _confirmUnverifiedServerVersion(opId, reported),
         onVersionResolved: (version) {
           if (_cancelOnRootBack &&
               !version.isCalendarTextPilot &&
@@ -867,30 +1005,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             return false;
           }
           version = resolved;
+          // The session already performed the required text memo reads. Only debug
+          // diagnostics are optional; retain the 0.23 password bypass. The
+          // calendar families run the same probe under the same gate.
+          if (isVersionProbeEnabled &&
+              !(passwordCredentials != null && resolved.isV023)) {
+            final report = await _probeSingleVersion(
+              opId: opId,
+              baseUrl: account.baseUrl,
+              personalAccessToken: account.personalAccessToken,
+              version: resolved,
+              loginController: loginController,
+              discoveredProfile: profile,
+            );
+            probeReport = report;
+            if (report?.passed != true || !_isLoginOpActive(opId)) {
+              return false;
+            }
+          }
           if (resolved.isCalendarTextPilot) {
             // Stay cancellable until the status has been drawn. The session
             // rechecks this attempt again under the lease before locking Back.
             return await _showSavingAccount() && isLoginActive();
           }
-          // The session already performed the required text memo reads. Only debug
-          // diagnostics are optional; retain the 0.23 password bypass.
-          if (!isVersionProbeEnabled ||
-              (passwordCredentials != null && resolved.isV023)) {
-            return true;
-          }
-          final report = await _probeSingleVersion(
-            opId: opId,
-            baseUrl: account.baseUrl,
-            personalAccessToken: account.personalAccessToken,
-            version: resolved,
-            loginController: loginController,
-            discoveredProfile: profile,
-          );
-          probeReport = report;
-          return report?.passed == true && _isLoginOpActive(opId);
+          return true;
         },
       );
     } catch (error) {
+      discardProbeArtifacts();
       if (!await showRejectedProbe(error)) await showConnectError(error);
       return;
     } finally {
@@ -899,6 +1041,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _clearSavingAccount();
       }
     }
+    if (!added) discardProbeArtifacts();
     if (!_isLoginOpActive(opId)) return;
     final session = ref.read(appSessionProvider);
     if (!added && await showRejectedProbe(session.error)) return;
@@ -1319,10 +1462,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             });
           },
           itemBuilder: (context) {
-            return [
-                  if (_loginMode == _LoginMode.password) _automaticVersion,
-                  ..._serverVersionOptions,
-                ]
+            return [_automaticVersion, ..._serverVersionOptions]
                 .map(
                   (version) => PopupMenuItem<String>(
                     value: version,
