@@ -1,6 +1,9 @@
 part of 'memos_providers.dart';
 
-final calendarAndroidReadOnlyProvider = Provider<bool>((ref) {
+/// Whether the saved views the current account's server keeps are read-only
+/// in this build: the app does not send view writes to the calendar (26.x)
+/// servers yet. Views kept on the device are not affected.
+final serverViewsReadOnlyProvider = Provider<bool>((ref) {
   final version = ref.watch(
     appSessionProvider.select(
       (session) =>
@@ -8,14 +11,23 @@ final calendarAndroidReadOnlyProvider = Provider<bool>((ref) {
     ),
   );
   // Use discovered workspace metadata even if API routing is currently blocked.
-  return isCalendarAndroidPilot(version);
+  return !releasedAppSendsMemoWrite(version, MemosPilotWrite.views);
 });
 
-void ensureCalendarMemoMutationAllowed(Ref ref) {
-  if (ref.read(calendarAndroidReadOnlyProvider)) {
-    throw calendarReadOnlyError();
+/// What deleting a memo on the current account's server removes besides the
+/// memo. Unverified without an account or a route: nothing is claimed then.
+final memoDeleteCommentCascadeProvider = Provider<MemoDeleteCommentCascade>((
+  ref,
+) {
+  if (ref.watch(currentLocalLibraryProvider) != null) {
+    return MemoDeleteCommentCascade.unverified;
   }
-}
+  try {
+    return ref.watch(memosApiProvider).deleteCascadesComments;
+  } catch (_) {
+    return MemoDeleteCommentCascade.unverified; // No account, or no route.
+  }
+});
 
 final memosApiProvider = Provider<MemosApi>((ref) {
   final authContext = ref.watch(

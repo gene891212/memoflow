@@ -12,7 +12,7 @@ import '../../core/drawer_navigation.dart';
 import '../../core/platform_layout.dart';
 import '../../data/models/recycle_bin_item.dart';
 import '../../state/memos/memo_timeline_provider.dart';
-import '../../state/memos/memos_providers.dart';
+import 'memo_write_notice.dart';
 import '../../i18n/strings.g.dart';
 import '../home/app_drawer.dart';
 import '../home/app_drawer_destination_builder.dart';
@@ -114,8 +114,6 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
   @override
   Widget build(BuildContext context) {
     final service = ref.read(memoTimelineServiceProvider);
-    final restorePaused = ref.watch(memoTimelineRestorePausedProvider);
-    final preserveRecycleBin = ref.watch(calendarAndroidReadOnlyProvider);
     final asyncItems = ref.watch(recycleBinItemsProvider);
     final formatter = DateFormat('yyyy-MM-dd HH:mm');
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -182,7 +180,10 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(context.t.strings.legacy.msg_restore_failed(e: e)),
+            content: Text(
+              memoRestoreNotAvailableNotice(context, e) ??
+                  context.t.strings.legacy.msg_restore_failed(e: e),
+            ),
           ),
         );
       } finally {
@@ -271,10 +272,15 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
             final item = items[index];
             final deletedLabel = formatter.format(item.deletedTime);
             // An entry sync made for a memo the server deleted has no
-            // expiry: it stays until the user removes it.
-            final expireLabel = item.keptUntilRemoved
-                ? context.t.strings.legacy.msg_recycle_bin_deleted_on_server
-                : formatter.format(item.expireTime);
+            // expiry, and one that cannot be restored on this server yet
+            // does not expire meanwhile: each says so in place of a date.
+            final expireLabel =
+                recycleBinEntryKeptNotice(
+                  context,
+                  item,
+                  restoreNotSent: service.restoreNotSent(item),
+                ) ??
+                formatter.format(item.expireTime);
             return ListTile(
               onTap: () => openPreview(item),
               leading: Icon(
@@ -292,24 +298,21 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
               subtitle: Text('$deletedLabel  |  $expireLabel'),
               trailing: PopupMenuButton<String>(
                 onSelected: (value) {
-                  if (value == 'restore' &&
-                      !ref.read(memoTimelineRestorePausedProvider)) {
+                  if (value == 'restore') {
                     unawaited(handleRestore(item));
                   } else if (value == 'delete') {
-                    if (!preserveRecycleBin) unawaited(handleDelete(item));
+                    unawaited(handleDelete(item));
                   }
                 },
                 itemBuilder: (context) => [
-                  if (!restorePaused)
-                    PopupMenuItem<String>(
-                      value: 'restore',
-                      child: Text(context.t.strings.legacy.msg_restore),
-                    ),
-                  if (!preserveRecycleBin)
-                    PopupMenuItem<String>(
-                      value: 'delete',
-                      child: Text(context.t.strings.legacy.msg_delete),
-                    ),
+                  PopupMenuItem<String>(
+                    value: 'restore',
+                    child: Text(context.t.strings.legacy.msg_restore),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'delete',
+                    child: Text(context.t.strings.legacy.msg_delete),
+                  ),
                 ],
               ),
             );
@@ -321,24 +324,7 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
         child: Text(context.t.strings.legacy.msg_failed_load_4(e: error)),
       ),
     );
-    final pageBody = restorePaused
-        ? Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  prefersTraditionalFor(context.appLanguage)
-                      ? '此試用版無法從回收桶還原筆記或附件。'
-                      : context.tr(
-                          zh: '此试用版无法从回收站还原笔记或附件。',
-                          en: 'Notes and attachments in the recycle bin cannot be restored in this trial.',
-                        ),
-                ),
-              ),
-              Expanded(child: itemsBody),
-            ],
-          )
-        : itemsBody;
+    final pageBody = itemsBody;
 
     return PopScope(
       canPop: useEmbeddedBottomNav,
@@ -358,7 +344,7 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
           if ((asyncItems.valueOrNull ?? const <RecycleBinItem>[]).isNotEmpty)
             IconButton(
               tooltip: context.t.strings.legacy.msg_clear,
-              onPressed: preserveRecycleBin ? null : handleClearAll,
+              onPressed: handleClearAll,
               icon: const Icon(Icons.delete_sweep_outlined),
             ),
         ],
@@ -399,7 +385,7 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
                   .isNotEmpty)
                 IconButton(
                   tooltip: context.t.strings.legacy.msg_clear,
-                  onPressed: preserveRecycleBin ? null : handleClearAll,
+                  onPressed: handleClearAll,
                   icon: const Icon(Icons.delete_sweep_outlined),
                 ),
             ],

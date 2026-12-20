@@ -93,7 +93,8 @@ class MemosRouteAdapter {
 
   bool _atLeast(int major, int minor, int patch) {
     final version = serverVersion;
-    return version != null && version >= MemosVersionNumber(major, minor, patch);
+    return version != null &&
+        version >= MemosVersionNumber(major, minor, patch);
   }
 
   /// ListMemos returns comments unless filtered with `parent == null`
@@ -108,7 +109,9 @@ class MemosRouteAdapter {
 
   /// §2. [MemoDeleteCommentCascade.unverified] where not covered.
   MemoDeleteCommentCascade get deleteCascadesComments {
-    if (_isCalendarFamily) return MemoDeleteCommentCascade.subtreeAndAttachments;
+    if (_isCalendarFamily) {
+      return MemoDeleteCommentCascade.subtreeAndAttachments;
+    }
     return switch (apiFamily) {
       MemoApiVersion.v030 => MemoDeleteCommentCascade.directComments,
       MemoApiVersion.v031 => MemoDeleteCommentCascade.memoOnly,
@@ -149,6 +152,20 @@ class MemosRouteAdapter {
   /// `SPACE` visibility and `Memo.space` exist (v0.31 and later, §14).
   /// Null: unknown.
   bool? get supportsSpaces => _known(_isV031OrLater);
+
+  /// CreateMemo does not take the pin (`memo_create_helpers.go` at v0.31.0
+  /// and 26.11.3 never reads it; the 26.11.3 proto says "Ignored on
+  /// creation; change it with UpdateMemo"; the CreateMemo of v0.23.0,
+  /// v0.25.0, v0.29.0 and v0.30.0 does not read it either), so the app
+  /// writes it with an update of its own after the create. From 0.24, where
+  /// the pin is a field of the memo's body. 0.21 to 0.23 are left as they
+  /// were: 0.22 and 0.23 have no such field, and the create itself writes
+  /// the pin there through the organizer route. Null: unknown.
+  bool? get setsPinAfterCreate {
+    final family = apiFamily;
+    if (family == null) return null;
+    return family.index >= MemoApiVersion.v024.index;
+  }
 
   /// `views:reorder` exists (26.11.2 and later, §4). Views themselves are
   /// [usesMemoViews]; v0.30 has shortcuts instead. Null: unknown.

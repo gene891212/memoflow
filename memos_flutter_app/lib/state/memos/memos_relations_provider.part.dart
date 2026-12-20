@@ -66,8 +66,17 @@ Future<void> _refreshMemoRelationsCache(Ref ref, String memoUid) async {
       pageSize: 200,
     );
     if (!identical(db, ref.read(databaseProvider))) return;
-    if (ref.read(calendarAndroidReadOnlyProvider) &&
-        await hasCalendarDraft(db, normalized)) {
+    // The relations of a memo with unsent work are left as the device has
+    // them.
+    final version = ref
+        .read(appSessionProvider)
+        .valueOrNull
+        ?.currentAccount
+        ?.instanceProfile
+        .version
+        .trim();
+    if (keepsUnsentMemoOverFetched(version) &&
+        await hasUnsentMemoWork(db, normalized)) {
       return;
     }
     if (!identical(db, ref.read(databaseProvider))) return;

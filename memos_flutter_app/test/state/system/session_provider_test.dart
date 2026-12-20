@@ -518,7 +518,7 @@ void main() {
         );
         final reopened = await open();
         final restored = reopened.read(appSessionProvider.notifier);
-        expect(reopened.read(calendarAndroidReadOnlyProvider), isTrue);
+        expect(reopened.read(serverViewsReadOnlyProvider), isTrue);
         expect(reopened.read(memosApiProvider).effectiveServerVersion, version);
         await restored.refreshCurrentUser(ignoreErrors: false);
         revoked = true;
@@ -567,9 +567,10 @@ void main() {
           'GET /subpath/api/auth/me',
           'GET /subpath/api/memos',
         ], reason: 'a PAT is never revoked after a successful sign-in');
-        // The pilot write restrictions hold on the platform that signed in.
+        // What is still switched off on 26.x holds on the platform that
+        // signed in.
         final reopened = await open();
-        expect(reopened.read(calendarAndroidReadOnlyProvider), isTrue);
+        expect(reopened.read(serverViewsReadOnlyProvider), isTrue);
         expect(reopened.read(memosApiProvider).effectiveServerVersion, version);
       } else {
         expect(added, isFalse);

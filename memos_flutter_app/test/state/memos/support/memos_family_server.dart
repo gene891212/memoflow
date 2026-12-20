@@ -23,7 +23,14 @@ import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 ///   in (public memos only; no archive from 0.27, where a memo that is not
 ///   public answers 401, and 403 before), while the routes that say who is
 ///   signed in answer 401;
-/// * 26.x serves `/api`, and answers 410 under `/api/v1`.
+/// * 26.x serves `/api`, and answers 410 under `/api/v1`;
+/// * from 0.31 UpdateMemo refuses an update-mask path it does not know with
+///   400 `invalid update path`, and `display_time` with 400 (0.30 ignores an
+///   unknown path), CreateMemo never reads the pin of its body
+///   (`memo_create_helpers.go` at v0.31.0 and 26.11.3) and takes the create
+///   time of the body, and a memo may be placed in a Space, whose members
+///   alone may write it: anyone else is refused with a bare 403, and a Space
+///   that takes no writes with 400 `memo space is no longer writable`.
 class MemosFamily {
   const MemosFamily(this.api, this.server);
 
@@ -35,6 +42,15 @@ class MemosFamily {
   bool get namesMemosById => api.index <= MemoApiVersion.v023.index;
   bool get filtersByRowStatus => api.index <= MemoApiVersion.v023.index;
   bool get masksUnreadableArchive => api.index >= MemoApiVersion.v027.index;
+  bool get hasSpaces => api.index >= MemoApiVersion.v031.index;
+  bool get checksUpdateMask => api.index >= MemoApiVersion.v031.index;
+
+  /// CreateMemo reads no pin in any of these releases (v0.23.0, v0.25.0,
+  /// v0.29.0, v0.30.0, v0.31.0 and the calendar releases were read).
+  bool get ignoresPinOnCreate => true;
+
+  /// CreateMemo takes the create time of its body from 0.29.
+  bool get takesCreateTimeOnCreate => api.index >= MemoApiVersion.v029.index;
   bool get listsComments =>
       calendar &&
       (MemoServerVersion.tryParse(
@@ -57,6 +73,10 @@ const kMemosFamilies = <MemosFamily>[
   MemosFamily(MemoApiVersion.v2610, '26.10.0'),
   MemosFamily(MemoApiVersion.v26113, '26.11.3'),
 ];
+
+/// A 26.11 release before 26.11.3. Not in [kMemosFamilies]: the tests of
+/// text-memo writes add it to the families they run.
+const kMemosFamily26111 = MemosFamily(MemoApiVersion.v26113, '26.11.1');
 
 /// The account the app is signed in to, and another user of the server.
 const kOwnerId = 1;
@@ -111,6 +131,21 @@ class MemosFamilyServer {
 
   /// Memos no list returns although the server has them.
   final hiddenFromLists = <String>{};
+
+  /// How the server answers a write to a memo that is in a Space, an edit
+  /// or a delete: null takes it, 'not_member' refuses it with a bare 403
+  /// and 'not_writable' with the 400 a Space that takes no writes gives.
+  String? spaceWrites;
+
+  /// Memos whose delete is answered 400 `memo changed or no longer exists`,
+  /// as 0.31 and later answer a delete that found the memo and then removed
+  /// no row. The memo stays as it is.
+  final changedOnDelete = <String>{};
+
+  /// How many more creates the server takes before it answers 429, as the
+  /// write limit of 0.31 and later does (120 creates a minute by default);
+  /// null is no limit.
+  int? createsBeforeRateLimit;
 
   var _nextId = 1000;
 
@@ -178,6 +213,7 @@ class MemosFamilyServer {
       'displayTime': memo['createTime'],
       'tags': const <Object?>[],
       if (memo['location'] != null) 'location': memo['location'],
+      if (memo['space'] != null) 'space': memo['space'],
       'attachments': [
         for (final attachment in attachments.values)
           if (attachment['memo'] == uid) attachmentJson(attachment),
@@ -186,7 +222,7 @@ class MemosFamilyServer {
         for (final attachment in attachments.values)
           if (attachment['memo'] == uid) attachmentJson(attachment),
       ],
-      'relations': const <Object?>[],
+      'relations': memo['relations'] ?? const <Object?>[],
       'reactions': const <Object?>[],
       if (parent != null) 'parent': 'memos/$parent',
     };
@@ -309,17 +345,25 @@ class MemosFamilyServer {
       final uid = family.namesMemosById || asked == null || asked.isEmpty
           ? '${_nextId++}'
           : asked;
-      if (memos.containsKey(uid)) {
+      if (createsBeforeRateLimit == 0) {
+        fail(429, 8, 'rate limit exceeded');
+      } else if (memos.containsKey(uid)) {
         fail(409, 6, 'memo already exists');
       } else {
+        if (createsBeforeRateLimit case final left?) {
+          createsBeforeRateLimit = left - 1;
+        }
         final memo = addMemo(
           uid,
           content: (data['content'] as String?) ?? '',
           owner: viewerId,
           visibility: (data['visibility'] as String?) ?? 'PRIVATE',
-          pinned: data['pinned'] == true,
+          pinned: !family.ignoresPinOnCreate && data['pinned'] == true,
         );
         if (data['location'] != null) memo['location'] = data['location'];
+        if (family.takesCreateTimeOnCreate && data['createTime'] is String) {
+          memo['createTime'] = data['createTime'];
+        }
         body = memoJson(memo);
       }
     } else if (path.startsWith('$prefix/memos/')) {
@@ -346,13 +390,44 @@ class MemosFamilyServer {
         }
       } else if (memo['owner'] != viewerId) {
         fail(403, 7, 'permission denied');
+      } else if (memo['space'] != null && spaceWrites == 'not_member') {
+        fail(403, 7, 'permission denied');
+      } else if (memo['space'] != null && spaceWrites == 'not_writable') {
+        fail(400, 9, 'memo space is no longer writable');
+      } else if (rest.length == 1 &&
+          request.method == 'DELETE' &&
+          changedOnDelete.contains(uid)) {
+        fail(400, 9, 'memo changed or no longer exists');
       } else if (rest.length == 1 && request.method == 'PATCH') {
         final data = (requestBody as Map).cast<String, Object?>();
         final mask = (query['updateMask'] ?? query['update_mask'] ?? '')
             .split(',')
             .map((field) => field.trim())
-            .where((field) => field.isNotEmpty);
-        for (final field in mask) {
+            .where((field) => field.isNotEmpty)
+            .toList();
+        const known = {
+          'content',
+          'visibility',
+          'space',
+          'pinned',
+          'state',
+          'create_time',
+          'update_time',
+          'location',
+          'attachments',
+          'relations',
+        };
+        final unknown = family.checksUpdateMask
+            ? mask.where((field) => !known.contains(field)).toList()
+            : const <String>[];
+        if (family.checksUpdateMask && mask.isEmpty) {
+          fail(400, 3, 'update mask is required');
+        } else if (unknown.contains('display_time')) {
+          fail(400, 3, 'display_time is not supported');
+        } else if (unknown.isNotEmpty) {
+          fail(400, 3, 'invalid update path: ${unknown.first}');
+        }
+        for (final field in status == 200 ? mask : const <String>[]) {
           switch (field) {
             case 'content' || 'visibility' || 'pinned' || 'location':
               memo[field] = data[field];
@@ -366,9 +441,11 @@ class MemosFamilyServer {
               memo['updateTime'] = data['updateTime'];
             case 'create_time':
               memo['createTime'] = data['createTime'];
+            case 'relations':
+              memo['relations'] = data['relations'];
           }
         }
-        body = memoJson(memo);
+        if (status == 200) body = memoJson(memo);
       } else if (rest.length == 1 && request.method == 'DELETE') {
         deleteOnServer(uid);
       } else if (rest.length == 2 &&

@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/application/sync/sync_types.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/models/recycle_bin_item.dart';
-import 'package:memos_flutter_app/state/memos/memo_sync_constraints.dart';
 
 import '../../test_support.dart';
 import 'support/family_sync_fixture.dart';
@@ -26,8 +25,10 @@ const _v024 = MemosFamily(MemoApiVersion.v024, '0.24.0');
 /// included.
 const _families = <MemosFamily>[_v024, ...kMemosFamilies];
 
+/// 0.31 and the calendar releases differ by platform (location changes
+/// are held back on Android): they run on both.
 List<TargetPlatform> _platformsOf(MemosFamily family) =>
-    keepsGuardedMemoQueueRules(family.server)
+    family.api.index >= MemoApiVersion.v031.index
     ? const [TargetPlatform.android, TargetPlatform.windows]
     : const [TargetPlatform.windows];
 
@@ -87,8 +88,9 @@ void main() {
       final where = _platformsOf(family).length == 1
           ? '$family'
           : '$family $platform';
-      // The calendar pilot changes nothing a synced memo has, on any platform.
-      final readOnly = family.calendar;
+      // 0.31 and the calendar releases were a pilot that kept restore
+      // blocked and, on the calendar releases, the recycle bin read-only.
+      final wasPilot = family.api.index >= MemoApiVersion.v031.index;
       final masks = family.masksUnreadableArchive;
 
       group(where, () {
@@ -146,7 +148,7 @@ void main() {
             reason: 'never destroyed automatically',
           );
           // The retention of what the user deleted is as it was.
-          expect(await f.recycled('user-deleted'), readOnly ? isNotNull : null);
+          expect(await f.recycled('user-deleted'), isNull);
         });
 
         test('the entry leaves only when the user deletes it for good or '
@@ -157,16 +159,6 @@ void main() {
           expect(await f.sync(), isA<MemoSyncSuccess>());
           expect(await f.recycledMemos(), hasLength(2));
 
-          if (readOnly) {
-            // The calendar pilot on Android removes nothing at all.
-            await expectLater(
-              f.timeline.deleteRecycleBinItem(await _entryOf(f, '102')),
-              throwsStateError,
-            );
-            await expectLater(f.timeline.clearRecycleBin(), throwsStateError);
-            expect(await f.recycledMemos(), hasLength(2));
-            return;
-          }
           await f.timeline.deleteRecycleBinItem(await _entryOf(f, '102'));
           expect(await f.recycled('102'), isNull);
           expect(await f.recycled('103'), isNotNull);
@@ -175,10 +167,9 @@ void main() {
           expect(f.server.writes, isEmpty);
         });
 
-        if (keepsGuardedMemoQueueRules(family.server) &&
-            platform == TargetPlatform.android) {
-          test('the pilot keeps restore blocked as before, and the entry '
-              'still holds the whole memo', () async {
+        if (wasPilot) {
+          test('the entry still holds the whole memo, and restoring it puts '
+              'the whole memo on the server again', () async {
             final f = await _synced(family, ['101', '102', '103']);
             final long = 'a long body ${'x' * 4000} end';
             f.server.memos['102']!['content'] = long;
@@ -188,17 +179,16 @@ void main() {
             f.server.requests.clear();
 
             final entry = await _entryOf(f, '102');
-            await expectLater(
-              f.timeline.restoreRecycleBinItem(entry),
-              throwsA(readOnly ? isA<StateError>() : isA<UnsupportedError>()),
-            );
-
             expect((entry.payload['memo'] as Map)['content'], long);
-            expect(await f.local('102'), isNull);
-            expect(await f.recycled('102'), isNotNull);
-            expect(await f.db.listOutboxByMemoUid('102'), isEmpty);
+            final outcome = await f.timeline.restoreRecycleBinItem(entry);
+
+            expect(outcome.restored, isTrue);
+            expect((await f.local('102'))?.content, long);
+            expect(await f.recycled('102'), isNull);
             expect(await f.sync(), isA<MemoSyncSuccess>());
-            expect(f.server.writes, isEmpty, reason: 'no write is reachable');
+            expect(f.server.memos['102']?['content'], long);
+            expect(await f.db.listOutboxByMemoUid('102'), isEmpty);
+            expect((await f.db.getMemoByUid('102'))?['sync_state'], 0);
           });
         }
 
@@ -529,7 +519,6 @@ void main() {
 
         test('deleting the entry for good removes the history kept with '
             'it', () async {
-          if (readOnly) return;
           final f = await _synced(family, ['101', '102', '103']);
           await f.db.insertMemoVersion(
             memoUid: '102',

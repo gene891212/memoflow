@@ -119,6 +119,7 @@ import 'widgets/memos_list_screen_body.dart';
 import 'widgets/memos_list_search_header.dart';
 import 'widgets/memos_list_search_widgets.dart';
 import '../../i18n/strings.g.dart';
+import 'memo_delete_notice.dart';
 
 class MemosListScreen extends ConsumerStatefulWidget {
   const MemosListScreen({
@@ -1566,7 +1567,6 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     );
     _memoActionDelegate = MemosListMemoActionDelegate(
       contextResolver: () => context,
-      memoWritesBlocked: () => ref.read(calendarAndroidReadOnlyProvider),
       mutationCoordinator: _mutationCoordinator,
       onRetryOpenSyncQueue: (_) async => _routeDelegate.openSyncQueue(),
       confirmDelete: _confirmDeleteMemo,
@@ -3055,11 +3055,10 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     return await showPlatformAlertDialog<bool>(
           context: context,
           title: context.t.strings.legacy.msg_delete_memo,
-          message: context
-              .t
-              .strings
-              .legacy
-              .msg_removed_locally_now_deleted_server_when,
+          message: deleteMemoConfirmMessage(
+            context,
+            ref.read(memoDeleteCommentCascadeProvider),
+          ),
           actions: [
             PlatformDialogAction<bool>(
               value: false,
@@ -3080,16 +3079,6 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     LocalMemo memo, {
     ComposeDraftRecord? initialEditDraft,
   }) async {
-    if (ref.read(calendarAndroidReadOnlyProvider)) {
-      showTopToast(
-        context,
-        context.tr(
-          zh: '此服务器的现有笔记为只读。',
-          en: 'Existing notes are read-only on this server.',
-        ),
-      );
-      return;
-    }
     if (_openDesktopMemoEditor(
       DesktopMemoEditorIntent.edit(
         existing: memo,

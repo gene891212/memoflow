@@ -162,7 +162,7 @@ class _ShortcutsSettingsScreenState
     final visible = ref.watch(visibleShortcutsProvider);
     final deviceShortcuts =
         ref.watch(localViewShortcutsProvider(source)).valueOrNull ?? [];
-    final viewsReadOnly = ref.watch(calendarAndroidReadOnlyProvider);
+    final viewsReadOnly = ref.watch(serverViewsReadOnlyProvider);
     final rows = [
       for (final shortcut in visible)
         _ShortcutRow(

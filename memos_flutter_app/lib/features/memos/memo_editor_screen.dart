@@ -74,6 +74,7 @@ import 'widgets/attachment_processing_overlay.dart';
 import 'widgets/memo_compose_fullscreen_surface.dart';
 import '../location_picker/show_location_picker.dart';
 import '../../i18n/strings.g.dart';
+import 'memo_write_notice.dart';
 import 'android_memo_keyboard_resume_controller.dart';
 
 typedef _PendingAttachment = MemoComposerPendingAttachment;
@@ -191,11 +192,9 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   int get _tagAutocompleteIndex => _composer.tagAutocompleteIndex;
 
   late final bool _openedAsSpaceMemo;
-  late final bool _openedAsCalendarReadOnly;
-  Future<String>? _readOnlyBackup;
   bool get _isSpaceMemo =>
       _openedAsSpaceMemo || (widget.existing?.isSpaceMemo ?? false);
-  bool get _isReadOnlyMemo => _openedAsCalendarReadOnly || _isSpaceMemo;
+  bool get _isReadOnlyMemo => _isSpaceMemo;
 
   bool get _isDesktopModalPresentation =>
       widget.presentation == MemoEditorPresentation.desktopModal;
@@ -221,8 +220,6 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
     super.initState();
     final existing = widget.existing;
     _openedAsSpaceMemo = existing?.isSpaceMemo ?? false;
-    _openedAsCalendarReadOnly =
-        existing != null && ref.read(calendarAndroidReadOnlyProvider);
     _draftRepository = ref.read(memoEditorDraftRepositoryProvider);
     _composer = MemoComposerController(
       initialText: existing?.content ?? (widget.initialText ?? ''),
@@ -235,9 +232,6 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
       isRouteCurrent: _isKeyboardResumeRouteCurrent,
       isKeyboardVisible: _isKeyboardVisibleForResume,
     );
-    if (_openedAsCalendarReadOnly && existing != null) {
-      _readOnlyBackup = _draftRepository.read(memoUid: existing.uid);
-    }
     if (_isReadOnlyMemo) return;
     _contentController.addListener(_handleContentChanged);
     _contentController.addListener(_scheduleDraftSave);
@@ -1354,7 +1348,10 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_save_failed_3(e: e)),
+          content: Text(
+            memoWriteNotAvailableNotice(context, e) ??
+                context.t.strings.legacy.msg_save_failed_3(e: e),
+          ),
         ),
       );
     } finally {
@@ -3245,52 +3242,15 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
           onPressed: _performCloseEditor,
         ),
       ),
-      body: _openedAsCalendarReadOnly
-          ? ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                Text(
-                  context.tr(
-                    zh: '此伺服器的現有筆記為唯讀。',
-                    en: 'Existing notes are read-only on this server.',
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SelectableText(
-                  widget.initialEditDraft?.snapshot.content ??
-                      widget.existing!.content,
-                ),
-                FutureBuilder<String>(
-                  future: _readOnlyBackup,
-                  builder: (context, snapshot) {
-                    final raw = snapshot.data;
-                    if (raw == null || raw.isEmpty) {
-                      return const SizedBox.shrink();
-                    }
-                    final content = _decodeEditorDraftPayload(raw)?['content'];
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(context.tr(zh: '編輯備份', en: 'Editor backup')),
-                          SelectableText(content is String ? content : raw),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ],
-            )
-          : Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  spaceMemoEditNotice(context),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            spaceMemoEditNotice(context),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
     );
   }
 

@@ -63,6 +63,22 @@ class RemoteSyncController extends SyncControllerBase {
     return int.tryParse(lastSegment);
   }
 
+  /// Whether [creator], as a server names a memo's author, is the account
+  /// this controller syncs.
+  bool _isCurrentUserName(String creator) {
+    final c = creator.trim();
+    if (c.isEmpty) return false;
+    if (c == currentUserName) return true;
+    final currentId = _parseUserId(currentUserName);
+    final creatorId = _parseUserId(c);
+    if (currentId != null && creatorId != null) return currentId == creatorId;
+    if (currentId != null && c == 'users/$currentId') return true;
+    if (creatorId != null && currentUserName == 'users/$creatorId') {
+      return true;
+    }
+    return false;
+  }
+
   String? get _creatorFilter {
     final id = _parseUserId(currentUserName);
     if (id == null) return null;
@@ -138,9 +154,7 @@ class RemoteSyncController extends SyncControllerBase {
       },
     );
     syncStatusTracker.markSyncStarted();
-    // The calendar route cannot tell whether an older running create sent
-    // its POST before shutdown. Let the outbox hold it instead of replaying it.
-    if (!_usesCalendarTextOnly) await _mutations.recoverOutboxRunningTasks();
+    await _mutations.recoverOutboxRunningTasks();
     final totalPendingAtStart = await db.countOutboxPending();
     syncQueueProgressTracker.markSyncStarted(totalTasks: totalPendingAtStart);
     if (!_setStateSafely(

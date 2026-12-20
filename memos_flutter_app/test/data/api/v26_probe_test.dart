@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/data/api/memo_api_facade.dart';
 import 'package:memos_flutter_app/data/api/memo_api_probe.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
+import 'package:memos_flutter_app/data/models/memo_location.dart';
 
 /// Phase 5a: the login probe of the calendar (26.x) families is a real probe:
 /// current user, one page of each state, then one private text memo that is
@@ -236,7 +237,8 @@ void main() {
     expect(report.deferredCleanup.hasPending, isFalse);
   });
 
-  test('the calendar write lock stays shut outside the probe memo', () async {
+  test('the probe-only delete stays shut outside the probe memo, while a '
+      'memo of the library is edited and deleted as on 0.30', () async {
     final fixture = await _CalendarFixture.start('26.11.3');
     final api = MemoApiFacade.authenticated(
       baseUrl: fixture.url,
@@ -244,16 +246,18 @@ void main() {
       version: MemoApiVersion.v26113,
       serverVersion: '26.11.3',
     );
-    // A memo of the user's library: no edit, no delete, by either method.
+    // A memo of the user's library: the probe-only delete refuses it, by
+    // either spelling of its name, before any request.
     const libraryUid = 'a1b2c3d4e5f6';
-    await expectLater(
-      api.updateMemo(memoUid: libraryUid, content: 'edited'),
-      throwsUnsupportedError,
-    );
-    await expectLater(
-      api.deleteMemo(memoUid: libraryUid),
-      throwsUnsupportedError,
-    );
+    fixture.memos[libraryUid] = {
+      'name': 'memos/$libraryUid',
+      'creator': 'users/demo',
+      'state': 'NORMAL',
+      'visibility': 'PRIVATE',
+      'content': 'of the library',
+      'createTime': '2026-11-01T00:00:00Z',
+      'updateTime': '2026-11-01T00:00:00Z',
+    };
     await expectLater(
       api.deleteProbeMemo(memoUid: libraryUid),
       throwsUnsupportedError,
@@ -263,6 +267,35 @@ void main() {
       throwsUnsupportedError,
     );
     expect(fixture.requests, isEmpty, reason: 'refused before any request');
+    expect(fixture.memos[libraryUid]?['content'], 'of the library');
+
+    // The ordinary writes of a text memo are sent, naming what they change.
+    final edited = await api.updateMemo(memoUid: libraryUid, content: 'edited');
+    expect(edited.content, 'edited');
+    expect(fixture.requests, ['PATCH /api/memos/$libraryUid']);
+    expect(fixture.patchMasks.single, 'content');
+    expect(fixture.patchBodies.single.keys.toSet(), {'name', 'content'});
+    await api.updateMemo(memoUid: libraryUid, visibility: 'PUBLIC');
+    expect(fixture.patchMasks.last, 'visibility');
+    expect(fixture.memos[libraryUid]?['visibility'], 'PUBLIC');
+    expect(fixture.memos[libraryUid]?['content'], 'edited');
+    await api.deleteMemo(memoUid: libraryUid);
+    expect(fixture.requests.last, 'DELETE /api/memos/$libraryUid');
+    expect(fixture.memos, isEmpty);
+    // What the phase leaves switched off is still refused before a request.
+    fixture.requests.clear();
+    await expectLater(
+      api.updateMemo(
+        memoUid: libraryUid,
+        location: const MemoLocation(
+          placeholder: 'here',
+          latitude: 1,
+          longitude: 2,
+        ),
+      ),
+      throwsUnsupportedError,
+    );
+    expect(fixture.requests, isEmpty);
 
     // Other families have no probe-only delete; they keep deleteMemo.
     final legacy = MemoApiFacade.authenticated(
@@ -289,6 +322,8 @@ class _CalendarFixture {
   final listStates = <String?>[];
   final listPageSizes = <String?>[];
   final createBodies = <Map<String, Object?>>[];
+  final patchMasks = <String?>[];
+  final patchBodies = <Map<String, Object?>>[];
   final createdUids = <String>[];
   final memos = <String, Map<String, Object?>>{};
   bool failCreate = false;
@@ -386,8 +421,19 @@ class _CalendarFixture {
           // 26.10+ deletes the comment subtree with the memo (§2).
           payload = <String, Object?>{};
         }
+      } else if (request.method == 'PATCH' &&
+          memos[uid] != null &&
+          !uid.startsWith(kMemoApiProbeMemoIdPrefix)) {
+        final fields = (jsonDecode(body) as Map).cast<String, Object?>();
+        patchMasks.add(request.uri.queryParameters['updateMask']);
+        patchBodies.add(fields);
+        payload = memos[uid] = {
+          ...memos[uid]!,
+          for (final entry in fields.entries)
+            if (entry.key != 'name') entry.key: entry.value,
+        };
       } else {
-        // The pilot never edits: any PATCH here is a defect.
+        // The probe never edits its memo: such a PATCH is a defect.
         status = HttpStatus.methodNotAllowed;
       }
     } else {

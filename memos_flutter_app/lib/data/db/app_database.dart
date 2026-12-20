@@ -56,8 +56,28 @@ class AppDatabase {
       OutboxDbPersistence.supersededMemoBody;
   static const String outboxFailureRecoveredLocationReview =
       OutboxDbPersistence.heldRecoveredLocation;
+
+  /// Set by earlier builds, which held every task but a new private text
+  /// note on the calendar (26.x) servers. No task is given it any more; the
+  /// held ones stay for the user to retry or remove.
   static const String outboxFailureCalendarTextOnly =
       'calendar_text_only_write_paused';
+
+  /// The task needs a write the app does not send to its server yet.
+  static const String outboxFailureWriteNotEnabled = 'memo_write_not_enabled';
+
+  /// The server refused the write because of the memo's Space.
+  static const String outboxFailureSpaceWriteDenied = 'memo_space_write_denied';
+
+  /// The server answered a create with 409, and the memo it has under that
+  /// id is not the one the task creates: another text, or another author.
+  static const String outboxFailureCreateConflict =
+      'remote_memo_create_conflict';
+
+  /// The server answered a create with success, but not with the memo that
+  /// was asked for. Whether it stored the memo is not known.
+  static const String outboxFailureCreateUnconfirmed =
+      'memo_create_unconfirmed';
   static const String outboxFailureAndroidLocationWritePaused =
       OutboxDbPersistence.androidLocationWritePaused;
   static const String outboxRecoveredLocationSourceKey =
@@ -417,27 +437,11 @@ class AppDatabase {
             relationCount: _optionalInt(payload, 'relationCount') ?? 0,
             syncState: _requiredInt(payload, 'syncState'),
             lastError: payload['lastError'] as String?,
+            outboxItems: payload['outboxItems'] == null
+                ? const <Map<String, Object?>>[]
+                : _readObjectMapListPayload(payload, 'outboxItems'),
           ),
         );
-        return null;
-      case 'insertNewPrivateTextAndQueue':
-        try {
-          await _writeDao.insertNewPrivateTextAndQueue(
-            uid: payload['uid'] as String,
-            content: payload['content'] as String,
-            timeSec: _requiredInt(payload, 'timeSec'),
-            tags: List<String>.from(payload['tags'] as List),
-            payload: Map<String, dynamic>.from(payload['outboxPayload'] as Map),
-          );
-        } catch (_) {
-          // The DAO transaction has unwound. Do not let SQL or bound values
-          // reach the writer's diagnostics or the remote error response.
-          throw const DbWriteException(
-            code: 'private_note_create_failed',
-            message: 'Could not save the private note. Please try again.',
-            retryable: true,
-          );
-        }
         return null;
       case 'updateMemoMetadata':
         await _runLocalWrite(
@@ -615,6 +619,14 @@ class AppDatabase {
           () => deleteRecycleBinItemById(_requiredInt(payload, 'id')),
         );
         return null;
+      case 'setRecycleBinItemExpireTime':
+        await _runLocalWrite(
+          () => setRecycleBinItemExpireTime(
+            id: _requiredInt(payload, 'id'),
+            expireTimeMs: _requiredInt(payload, 'expireTimeMs'),
+          ),
+        );
+        return null;
       case 'clearRecycleBinItems':
         await _runLocalWrite(clearRecycleBinItems);
         return null;
@@ -681,6 +693,8 @@ class AppDatabase {
               payload,
               'pauseLocationRecovery',
             ),
+            onlySnapshotsWithoutFormat:
+                payload['onlySnapshotsWithoutFormat'] == true,
           ),
         );
         return null;
@@ -690,6 +704,8 @@ class AppDatabase {
             _requiredInt(payload, 'id'),
             _requiredString(payload, 'memoUid'),
             delivered: _readObjectMapPayload(payload, 'delivered'),
+            leaveEarlierBuildPayloads:
+                payload['leaveEarlierBuildPayloads'] == true,
           ),
         );
         return null;
@@ -1420,6 +1436,8 @@ class AppDatabase {
     return null;
   }
 
+  /// Writes a memo's row. [outboxItems] are queued in the same transaction:
+  /// the tasks that sync a new memo are stored with it or not at all.
   Future<void> upsertMemo({
     required String uid,
     required String content,
@@ -1435,6 +1453,7 @@ class AppDatabase {
     int relationCount = 0,
     required int syncState,
     String? lastError,
+    List<Map<String, Object?>> outboxItems = const <Map<String, Object?>>[],
   }) async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
@@ -1460,6 +1479,7 @@ class AppDatabase {
           'relationCount': relationCount,
           'syncState': syncState,
           'lastError': lastError,
+          if (outboxItems.isNotEmpty) 'outboxItems': outboxItems,
         },
         decode: (_) {},
       );
@@ -1480,37 +1500,7 @@ class AppDatabase {
       relationCount: relationCount,
       syncState: syncState,
       lastError: lastError,
-    );
-  }
-
-  Future<void> insertNewPrivateTextAndQueue({
-    required String uid,
-    required String content,
-    required int timeSec,
-    required List<String> tags,
-    required Map<String, dynamic> payload,
-  }) {
-    // The command handler owns the whole transaction. Always enter through
-    // the writer when configured, even while another local write is active.
-    if (_writeProxyEnabled) {
-      return _dispatchWriteCommand<void>(
-        operation: 'insertNewPrivateTextAndQueue',
-        payload: <String, dynamic>{
-          'uid': uid,
-          'content': content,
-          'timeSec': timeSec,
-          'tags': tags,
-          'outboxPayload': payload,
-        },
-        decode: (_) {},
-      );
-    }
-    return _writeDao.insertNewPrivateTextAndQueue(
-      uid: uid,
-      content: content,
-      timeSec: timeSec,
-      tags: tags,
-      payload: payload,
+      outboxItems: outboxItems,
     );
   }
 
@@ -2064,6 +2054,25 @@ class AppDatabase {
     await _writeDao.deleteRecycleBinItemById(id);
   }
 
+  /// Gives the recycle-bin entry [id] the expiry [expireTimeMs].
+  Future<void> setRecycleBinItemExpireTime({
+    required int id,
+    required int expireTimeMs,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      await _dispatchWriteCommand<void>(
+        operation: 'setRecycleBinItemExpireTime',
+        payload: <String, dynamic>{'id': id, 'expireTimeMs': expireTimeMs},
+        decode: (_) {},
+      );
+      return;
+    }
+    await _writeDao.setRecycleBinItemExpireTime(
+      id: id,
+      expireTimeMs: expireTimeMs,
+    );
+  }
+
   /// See [AppDatabaseWriteDao.deleteRecycleBinItemIfCurrent].
   Future<bool> deleteRecycleBinItemIfCurrent({
     required int id,
@@ -2323,6 +2332,7 @@ class AppDatabase {
     required bool wrotePin,
     required bool locationAcknowledged,
     bool pauseLocationRecovery = false,
+    bool onlySnapshotsWithoutFormat = false,
   }) async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
@@ -2335,6 +2345,7 @@ class AppDatabase {
           'wrotePin': wrotePin,
           'locationAcknowledged': locationAcknowledged,
           'pauseLocationRecovery': pauseLocationRecovery,
+          'onlySnapshotsWithoutFormat': onlySnapshotsWithoutFormat,
         },
         decode: (_) {},
       );
@@ -2348,6 +2359,7 @@ class AppDatabase {
       wrotePin: wrotePin,
       locationAcknowledged: locationAcknowledged,
       pauseLocationRecovery: pauseLocationRecovery,
+      onlySnapshotsWithoutFormat: onlySnapshotsWithoutFormat,
     );
   }
 
@@ -2355,10 +2367,16 @@ class AppDatabase {
   /// payload of task [id]) for [memoUid]: tasks of the memo queued before
   /// [id] stop owing those fields. See
   /// [OutboxDbPersistence.supersedeOlderFieldIntents].
+  ///
+  /// With [leaveEarlierBuildPayloads], a task whose payload is a snapshot
+  /// that names no intent format is left as it is: on 0.31 and the calendar
+  /// releases such a task was queued under the guarded rules, and is still
+  /// sent by them.
   Future<void> supersedeOlderOutboxFieldIntents(
     int id,
     String memoUid, {
     required Map<String, dynamic> delivered,
+    bool leaveEarlierBuildPayloads = false,
   }) async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
@@ -2367,6 +2385,7 @@ class AppDatabase {
           'id': id,
           'memoUid': memoUid,
           'delivered': delivered,
+          'leaveEarlierBuildPayloads': leaveEarlierBuildPayloads,
         },
         decode: (_) {},
       );
@@ -2376,6 +2395,7 @@ class AppDatabase {
       id,
       memoUid,
       delivered: delivered,
+      leaveEarlierBuildPayloads: leaveEarlierBuildPayloads,
     );
   }
 

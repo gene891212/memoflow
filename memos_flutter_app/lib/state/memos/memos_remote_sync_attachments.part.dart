@@ -67,7 +67,7 @@ extension _RemoteSyncAttachments on RemoteSyncController {
     }
 
     // Inline upload tasks have no snapshot of the body and its audience.
-    if (_usesV031QueuedWriteProtection && shareInlineImage) {
+    if (_pausesInlineAttachmentSync && shareInlineImage) {
       throw const _InlineAttachmentBodySyncPaused();
     }
 

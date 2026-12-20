@@ -62,6 +62,7 @@ import 'widgets/memo_detail_action_menu.dart';
 import 'widgets/memo_engagement_surface.dart';
 import 'widgets/memo_reader_content.dart';
 import '../../i18n/strings.g.dart';
+import 'memo_delete_notice.dart';
 
 const Key memoDetailActionMenuRegionKey = ValueKey<String>(
   'memo-detail-action-menu-region',
@@ -485,8 +486,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
     return (_memo?.state ?? widget.initialMemo.state) == 'ARCHIVED';
   }
 
-  bool get _writesBlocked =>
-      widget.readOnly || ref.read(calendarAndroidReadOnlyProvider);
+  bool get _writesBlocked => widget.readOnly;
 
   Future<void> _togglePinned() async {
     if (_writesBlocked || _isArchivedMemo()) return;
@@ -720,11 +720,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
         await showPlatformAlertDialog<bool>(
           context: context,
           title: context.t.strings.legacy.msg_delete_memo,
-          message: context
-              .t
-              .strings
-              .legacy
-              .msg_removed_locally_now_deleted_server_when,
+          message: deleteMemoConfirmMessage(
+            context,
+            ref.read(memoDeleteCommentCascadeProvider),
+          ),
           actions: [
             PlatformDialogAction<bool>(
               value: false,
@@ -1002,8 +1001,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
     }
 
     final isArchived = memo.state == 'ARCHIVED';
-    final calendarReadOnly = ref.watch(calendarAndroidReadOnlyProvider);
-    final readOnly = widget.readOnly || calendarReadOnly;
+    final readOnly = widget.readOnly;
     final canEditAttachments = !readOnly && !isArchived;
     final onDoubleTapEdit = readOnly || isArchived
         ? null
@@ -1101,14 +1099,6 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
         target == PlatformTarget.macOS;
     final detailActions = widget.readOnly
         ? null
-        : calendarReadOnly
-        ? [
-            IconButton(
-              tooltip: context.t.strings.settings.preferences.history,
-              onPressed: _openVersionHistory,
-              icon: const Icon(Icons.history),
-            ),
-          ]
         : usePlatformActionMenu
         ? [
             Builder(

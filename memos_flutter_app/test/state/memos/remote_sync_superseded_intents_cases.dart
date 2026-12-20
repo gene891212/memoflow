@@ -1000,29 +1000,49 @@ void _attachmentRetryCases() {
 void _serverFamilyCases() {
   group('which queue rules a server gets', () {
     test('a version that names no supported family gets the guarded '
-        'rules', () {
-      for (final unguarded in ['0.21.0', '0.25.0', '0.30.0', ' 0.30 ']) {
-        expect(
-          keepsGuardedMemoQueueRules(unguarded),
-          isFalse,
-          reason: unguarded,
-        );
-      }
-      for (final guarded in [
-        '0.31.0',
-        '0.31.4',
-        '26.10.2',
-        '26.11.3',
-        '27.1.0',
-        // No family: not evidence of an older server.
-        '0.30.1',
-        '0.20.0',
-        '26.11.19-dev.abc1234',
-        'unknown',
-        '',
-        null,
-      ]) {
-        expect(keepsGuardedMemoQueueRules(guarded), isTrue, reason: '$guarded');
+        'rules, and so does 0.31 where location changes are sent to it', () {
+      for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
+        debugDefaultTargetPlatformOverride = platform;
+        for (final recording in [
+          '0.21.0',
+          '0.25.0',
+          '0.30.0',
+          ' 0.30 ',
+          // The calendar releases record field intents on every platform.
+          '26.10.2',
+          '26.11.3',
+          '27.1.0',
+        ]) {
+          expect(
+            keepsGuardedMemoQueueRules(recording),
+            isFalse,
+            reason: '$recording on ${platform.name}',
+          );
+        }
+        // 0.31 keeps the guarded rules where location changes are sent to
+        // it: those rules confirm and recover a queued location.
+        for (final v031 in ['0.31.0', '0.31.4']) {
+          expect(
+            keepsGuardedMemoQueueRules(v031),
+            platform != TargetPlatform.android,
+            reason: '$v031 on ${platform.name}',
+          );
+        }
+        for (final guarded in [
+          // No family: not evidence of an older server.
+          '0.30.1',
+          '0.20.0',
+          '26.11.19-dev.abc1234',
+          'unknown',
+          '',
+          null,
+        ]) {
+          expect(
+            keepsGuardedMemoQueueRules(guarded),
+            isTrue,
+            reason: '$guarded on ${platform.name}',
+          );
+        }
       }
     });
 

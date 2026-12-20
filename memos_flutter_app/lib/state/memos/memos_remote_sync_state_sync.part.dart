@@ -299,19 +299,8 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     required String state,
     required bool allowPrivateVisibilityPrune,
   }) async {
-    bool creatorMatchesCurrentUser(String creator) {
-      final c = creator.trim();
-      if (c.isEmpty) return false;
-      if (c == currentUserName) return true;
-      final currentId = RemoteSyncController._parseUserId(currentUserName);
-      final creatorId = RemoteSyncController._parseUserId(c);
-      if (currentId != null && creatorId != null) return currentId == creatorId;
-      if (currentId != null && c == 'users/$currentId') return true;
-      if (creatorId != null && currentUserName == 'users/$creatorId') {
-        return true;
-      }
-      return false;
-    }
+    bool creatorMatchesCurrentUser(String creator) =>
+        _isCurrentUserName(creator);
 
     var pageToken = '';
     // 0.23 creator-scoped filters are much slower on some deployments.
@@ -339,15 +328,10 @@ extension _RemoteSyncStateSync on RemoteSyncController {
         needsCreatorScopedList && !useParent && creatorFilter != null;
     final remoteUids = <String, String>{};
     final requireArchivedOwner =
-        _usesV031QueuedWriteProtection &&
-        !_usesCalendarTextOnly &&
-        !legacyCompat &&
-        state == 'ARCHIVED';
+        _prunesReviewHistory && !legacyCompat && state == 'ARCHIVED';
     final trackHistoryPrune =
         requireArchivedOwner ||
-        (_usesV031QueuedWriteProtection &&
-            !_usesCalendarTextOnly &&
-            allowPrivateVisibilityPrune);
+        (_prunesReviewHistory && allowPrivateVisibilityPrune);
     var validHistoryPages = trackHistoryPrune;
     final historyPageNames = <String>{};
     final seenPageTokens = <String>{};
@@ -435,7 +419,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
         final pendingContentStates = memos.isEmpty
             ? const <String, int>{}
             : await db.listPendingMemoContentSyncStates(
-                includeLocations: _usesV031QueuedWriteProtection,
+                includeLocations: _protectsQueuedLocations,
               );
         for (final memo in memos) {
           if (_isDisposed) {
@@ -503,13 +487,6 @@ extension _RemoteSyncStateSync on RemoteSyncController {
 
           final local = await db.getMemoByUid(memo.uid);
           final localSync = (local?['sync_state'] as int?) ?? 0;
-          if (_usesCalendarTextOnly &&
-              (localSync != 0 ||
-                  pendingOutboxMemoUids.contains(memoUid) ||
-                  await db.hasPendingOutboxTaskForMemo(memo.uid))) {
-            preservedDraftCount++;
-            continue;
-          }
           final localMemo = local == null ? null : LocalMemo.fromDb(local);
           final pendingContentState = pendingContentStates[memoUid];
           var effectiveLocalSync = localSync == 0 && localMemo != null
@@ -527,10 +504,12 @@ extension _RemoteSyncStateSync on RemoteSyncController {
                 localMemo: localMemo,
                 remoteMemo: memo,
               ) &&
-              // Keep the original write target for guarded v0.31 body and
-              // attachment tasks. Pin/pull's queue-derived state also repairs
-              // persisted false-clean rows without copying or retargeting.
-              !(_usesV031QueuedWriteProtection &&
+              // Keep the original write target for body and attachment
+              // tasks of v0.31 and the calendar releases, as before their
+              // text writes were released. Pin/pull's queue-derived state
+              // also repairs persisted false-clean rows without copying or
+              // retargeting.
+              !(_protectsQueuedLocations &&
                   (pendingContentState != null ||
                       await db.hasPendingOutboxTaskForMemo(
                         localMemo.uid,
@@ -1021,8 +1000,8 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     if (trusted &&
         validHistoryPages &&
         missingWithQueuedRows.isNotEmpty &&
-        _usesV031QueuedWriteProtection &&
-        !isV031AndroidTextPilot(api.effectiveServerVersion) &&
+        _protectsQueuedLocations &&
+        !_pausesLocationWrites &&
         !_isDisposed) {
       final drafts = await db.listPendingOutboxMemoUids(
         includeReviewOnly: false,

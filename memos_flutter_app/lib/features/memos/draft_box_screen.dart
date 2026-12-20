@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/app_localization.dart';
 import '../../core/memoflow_palette.dart';
 import '../../core/platform_layout.dart';
 import '../../data/models/compose_draft.dart';
 import '../../i18n/strings.g.dart';
 import '../../state/memos/compose_draft_provider.dart';
-import '../../state/memos/memos_providers.dart';
 import '../../state/memos/note_draft_provider.dart';
 import '../home/app_drawer.dart';
 import '../home/app_drawer_destination_builder.dart';
@@ -80,7 +78,6 @@ class DraftBoxScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final draftsAsync = ref.watch(composeDraftsProvider);
-    final preserveDrafts = ref.watch(calendarAndroidReadOnlyProvider);
     final title = context.t.strings.legacy.msg_draft_box_title;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final desktopPlatform = Theme.of(context).platform;
@@ -157,12 +154,8 @@ class DraftBoxScreen extends ConsumerWidget {
               child: _DraftBoxCardSlot(
                 draft: draft,
                 selected: draft.uid == activeDraftId,
-                onTap: preserveDrafts
-                    ? () => _previewRetainedDraft(context, draft)
-                    : () => selectDraft(draft),
-                onDelete: preserveDrafts
-                    ? null
-                    : () => _handleDeleteDraft(context, ref, draft),
+                onTap: () => selectDraft(draft),
+                onDelete: () => _handleDeleteDraft(context, ref, draft),
               ),
             );
           },
@@ -330,27 +323,6 @@ class DraftBoxScreen extends ConsumerWidget {
       tooltip: context.t.strings.legacy.msg_back,
       icon: const Icon(Icons.arrow_back),
       onPressed: () => navigator.maybePop(),
-    );
-  }
-
-  Future<void> _previewRetainedDraft(
-    BuildContext context,
-    ComposeDraftRecord draft,
-  ) {
-    return showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.tr(zh: '已保留的草稿', en: 'Retained draft')),
-        content: SingleChildScrollView(
-          child: SelectableText(draft.snapshot.content),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.tr(zh: '关闭', en: 'Close')),
-          ),
-        ],
-      ),
     );
   }
 

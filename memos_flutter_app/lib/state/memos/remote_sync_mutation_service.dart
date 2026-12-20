@@ -45,6 +45,7 @@ class RemoteSyncMutationService {
     required bool wrotePin,
     required bool locationAcknowledged,
     bool pauseLocationRecovery = false,
+    bool onlySnapshotsWithoutFormat = false,
   }) {
     return db.acknowledgeOutboxMemoBody(
       outboxId,
@@ -54,6 +55,7 @@ class RemoteSyncMutationService {
       wrotePin: wrotePin,
       locationAcknowledged: locationAcknowledged,
       pauseLocationRecovery: pauseLocationRecovery,
+      onlySnapshotsWithoutFormat: onlySnapshotsWithoutFormat,
     );
   }
 
@@ -61,11 +63,13 @@ class RemoteSyncMutationService {
     int outboxId,
     String memoUid, {
     required Map<String, dynamic> delivered,
+    bool leaveEarlierBuildPayloads = false,
   }) {
     return db.supersedeOlderOutboxFieldIntents(
       outboxId,
       memoUid,
       delivered: delivered,
+      leaveEarlierBuildPayloads: leaveEarlierBuildPayloads,
     );
   }
 

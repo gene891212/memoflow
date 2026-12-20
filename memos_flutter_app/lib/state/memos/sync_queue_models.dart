@@ -43,6 +43,28 @@ class SyncQueueItem {
   bool get isQuarantined => state == SyncQueueOutboxState.quarantined;
   bool get needsAttention => isFailed || isQuarantined;
   bool get isRetrying => state == SyncQueueOutboxState.retry;
+
+  /// Held by an earlier build on a calendar (26.x) server, which sent
+  /// nothing but new private text notes there.
+  bool get isHeldByEarlierVersion =>
+      failureCode == AppDatabase.outboxFailureCalendarTextOnly;
+
+  /// Needs a write the app does not send to its server yet.
+  bool get needsWriteNotEnabled =>
+      failureCode == AppDatabase.outboxFailureWriteNotEnabled;
+
+  /// Refused by the server because of the memo's Space.
+  bool get isSpaceWriteDenied =>
+      failureCode == AppDatabase.outboxFailureSpaceWriteDenied;
+
+  /// The server has another memo under the id this task creates.
+  bool get isCreateConflict =>
+      failureCode == AppDatabase.outboxFailureCreateConflict;
+
+  /// The server's answer did not confirm the memo this task creates.
+  bool get isCreateUnconfirmed =>
+      failureCode == AppDatabase.outboxFailureCreateUnconfirmed;
+
   bool get isAndroidLocationWritePaused =>
       failureCode == AppDatabase.outboxFailureAndroidLocationWritePaused;
 }

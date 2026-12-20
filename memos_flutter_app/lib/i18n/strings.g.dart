@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 14935 (2133 per locale)
+/// Strings: 14983 (2140 per locale)
 ///
-/// Built on 2026-12-20 at 01:15 UTC
+/// Built on 2026-12-20 at 04:41 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -812,6 +812,22 @@ class _StringsStringsLegacyEn {
 	String get msg_sync_many_missing_nothing_removed => 'Many memos are missing on the server; nothing was removed. Check the server address and account.';
 	String get msg_recycle_bin_deleted_on_server => 'Deleted on the server · Kept until you delete it';
 	String get msg_recycle_bin_item_no_longer_available => 'This item is no longer in the recycle bin.';
+	String get msg_delete_memo_also_deletes_comments => 'Its comments on the server will be deleted with it.';
+	String get msg_delete_memo_also_deletes_comment_threads => 'Its comments on the server, with their replies and attachments, will be deleted with it.';
+	String msg_write_not_available_attachments({required Object version}) => 'Attachments cannot be added, removed or restored on Memos ${version} servers in this version of the app yet. Nothing was changed.';
+	String msg_write_not_available_relations({required Object version}) => 'Linked memos cannot be changed on Memos ${version} servers in this version of the app yet. Nothing was changed.';
+	String msg_write_not_available_location({required Object version}) => 'Locations cannot be changed or restored on Memos ${version} servers in this version of the app yet. Nothing was changed.';
+	String msg_restore_not_available_attachments({required Object version}) => 'This entry has attachments, and attachments cannot be restored on Memos ${version} servers in this version of the app yet. Nothing was changed. The entry stays in the recycle bin and does not expire while it cannot be restored.';
+	String msg_restore_not_available_location({required Object version}) => 'This entry has a location, and locations cannot be restored on Memos ${version} servers in this version of the app yet. Nothing was changed. The entry stays in the recycle bin and does not expire while it cannot be restored.';
+	String get msg_recycle_bin_kept_not_restorable => 'Cannot be restored on this server yet · Kept';
+	String get msg_sync_task_held_by_earlier_version => 'An earlier version of the app held this task instead of sending it. Retry to sync it now, or delete it.';
+	String get msg_sync_task_location_not_sent => 'Location changes are not sent to this server version yet. This task and its text are kept and have not been synced.';
+	String get msg_sync_task_write_not_enabled => 'This task needs attachment or linked-memo changes, which the app does not send to this server version yet. It is kept here and has not been synced.';
+	String get msg_sync_task_space_write_denied => 'The server refused this change: you can no longer write to the Space this memo is in. Your edit is kept here and has not been synced. Delete this task to keep the server\'s version.';
+	String get msg_sync_task_create_conflict => 'The server already has another memo under this ID, so this one was not created and nothing was written to that memo. Your text is kept on this device and has not been synced. Open the memo to copy it; delete this task to stop trying.';
+	String get msg_sync_task_create_unconfirmed => 'The server\'s answer did not confirm that this memo was created. It is not sent again unasked. Retry to check: a memo the server already has is not created twice.';
+	String get msg_sync_task_saved_text => 'Saved text';
+	String get msg_sync_task_view_saved_text => 'View saved text';
 	String get msg_no_contributors_yet => 'No contributors yet';
 	String get msg_no_record_yet => 'No record yet';
 	String get msg_reminder => 'Reminder';
@@ -14465,6 +14481,22 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_sync_many_missing_nothing_removed => '服务器上缺少大量笔记，未移除任何内容。请检查服务器地址和账号。';
 	@override String get msg_recycle_bin_deleted_on_server => '已在服务器上删除 · 保留至你手动删除';
 	@override String get msg_recycle_bin_item_no_longer_available => '此项目已不在回收站中。';
+	@override String get msg_delete_memo_also_deletes_comments => '服务器上这条笔记的评论也会一并删除。';
+	@override String get msg_delete_memo_also_deletes_comment_threads => '服务器上这条笔记的评论，连同其回复和附件，也会一并删除。';
+	@override String msg_write_not_available_attachments({required Object version}) => '此版本的 App 尚不支持在 Memos ${version} 服务器上新增、移除或恢复附件。未做任何更改。';
+	@override String msg_write_not_available_relations({required Object version}) => '此版本的 App 尚不支持在 Memos ${version} 服务器上更改关联笔记。未做任何更改。';
+	@override String msg_write_not_available_location({required Object version}) => '此版本的 App 尚不支持在 Memos ${version} 服务器上更改或恢复位置。未做任何更改。';
+	@override String msg_restore_not_available_attachments({required Object version}) => '这个项目带有附件，而此版本的 App 尚不支持在 Memos ${version} 服务器上恢复附件。未做任何更改。项目会保留在回收站，在无法恢复期间不会过期。';
+	@override String msg_restore_not_available_location({required Object version}) => '这个项目带有位置，而此版本的 App 尚不支持在 Memos ${version} 服务器上恢复位置。未做任何更改。项目会保留在回收站，在无法恢复期间不会过期。';
+	@override String get msg_recycle_bin_kept_not_restorable => '暂时无法在此服务器上恢复 · 保留中';
+	@override String get msg_sync_task_held_by_earlier_version => '旧版本的 App 保留了这项任务而没有发送。可以重试以立即同步，或删除它。';
+	@override String get msg_sync_task_location_not_sent => '位置变更尚未发送到此服务器版本。这项任务和正文已保留，尚未同步。';
+	@override String get msg_sync_task_write_not_enabled => '这项任务需要更改附件或关联笔记，App 尚未向此服务器版本发送这类更改。任务保留在此处，尚未同步。';
+	@override String get msg_sync_task_space_write_denied => '服务器拒绝了这项更改：你已无法写入这条笔记所在的空间。你的编辑保留在此处，尚未同步。删除这项任务即保留服务器上的版本。';
+	@override String get msg_sync_task_create_conflict => '服务器上已有另一条使用这个 ID 的笔记，因此没有创建这条笔记，也没有写入那条笔记。你的正文保留在这台设备上，尚未同步。可打开笔记复制正文；删除这项任务即不再尝试。';
+	@override String get msg_sync_task_create_unconfirmed => '服务器的响应无法确认这条笔记已创建，因此不会自动重发。可以重试以确认：服务器已有的笔记不会被重复创建。';
+	@override String get msg_sync_task_saved_text => '已保存的正文';
+	@override String get msg_sync_task_view_saved_text => '查看已保存的正文';
 	@override String get msg_no_contributors_yet => '暂无致谢名单';
 	@override String get msg_no_record_yet => '暂无记录';
 	@override String get msg_reminder => '提醒';
@@ -17251,6 +17283,22 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_sync_many_missing_nothing_removed => '伺服器上缺少大量筆記，未移除任何內容。請檢查伺服器位址與帳號。';
 	@override String get msg_recycle_bin_deleted_on_server => '已在伺服器上刪除 · 保留至你手動刪除';
 	@override String get msg_recycle_bin_item_no_longer_available => '此項目已不在回收站中。';
+	@override String get msg_delete_memo_also_deletes_comments => '伺服器上這則筆記的留言也會一併刪除。';
+	@override String get msg_delete_memo_also_deletes_comment_threads => '伺服器上這則筆記的留言，連同其回覆和附件，也會一併刪除。';
+	@override String msg_write_not_available_attachments({required Object version}) => '此版本的 App 尚不支援在 Memos ${version} 伺服器上新增、移除或還原附件。未做任何變更。';
+	@override String msg_write_not_available_relations({required Object version}) => '此版本的 App 尚不支援在 Memos ${version} 伺服器上變更關聯筆記。未做任何變更。';
+	@override String msg_write_not_available_location({required Object version}) => '此版本的 App 尚不支援在 Memos ${version} 伺服器上變更或還原位置。未做任何變更。';
+	@override String msg_restore_not_available_attachments({required Object version}) => '這個項目帶有附件，而此版本的 App 尚不支援在 Memos ${version} 伺服器上還原附件。未做任何變更。項目會保留在回收站，在無法還原期間不會過期。';
+	@override String msg_restore_not_available_location({required Object version}) => '這個項目帶有位置，而此版本的 App 尚不支援在 Memos ${version} 伺服器上還原位置。未做任何變更。項目會保留在回收站，在無法還原期間不會過期。';
+	@override String get msg_recycle_bin_kept_not_restorable => '暫時無法在此伺服器上還原 · 保留中';
+	@override String get msg_sync_task_held_by_earlier_version => '舊版本的 App 保留了這項任務而沒有送出。可以重試以立即同步，或刪除它。';
+	@override String get msg_sync_task_location_not_sent => '位置變更尚未送到此伺服器版本。這項任務和內文已保留，尚未同步。';
+	@override String get msg_sync_task_write_not_enabled => '這項任務需要變更附件或關聯筆記，App 尚未向此伺服器版本送出這類變更。任務保留在此處，尚未同步。';
+	@override String get msg_sync_task_space_write_denied => '伺服器拒絕了這項變更：你已無法寫入這則筆記所在的空間。你的編輯保留在此處，尚未同步。刪除這項任務即保留伺服器上的版本。';
+	@override String get msg_sync_task_create_conflict => '伺服器上已有另一則使用這個 ID 的筆記，因此沒有建立這則筆記，也沒有寫入那則筆記。你的內文保留在這台裝置上，尚未同步。可開啟筆記複製內文；刪除這項任務即不再嘗試。';
+	@override String get msg_sync_task_create_unconfirmed => '伺服器的回應無法確認這則筆記已建立，因此不會自動重送。可以重試以確認：伺服器已有的筆記不會被重複建立。';
+	@override String get msg_sync_task_saved_text => '已儲存的內文';
+	@override String get msg_sync_task_view_saved_text => '檢視已儲存的內文';
 	@override String get msg_no_contributors_yet => '暂无致谢名单';
 	@override String get msg_no_record_yet => '暂无记录';
 	@override String get msg_reminder => '提醒';
@@ -20006,6 +20054,22 @@ extension on Translations {
 			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return 'Many memos are missing on the server; nothing was removed. Check the server address and account.';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return 'Deleted on the server · Kept until you delete it';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return 'This item is no longer in the recycle bin.';
+			case 'strings.legacy.msg_delete_memo_also_deletes_comments': return 'Its comments on the server will be deleted with it.';
+			case 'strings.legacy.msg_delete_memo_also_deletes_comment_threads': return 'Its comments on the server, with their replies and attachments, will be deleted with it.';
+			case 'strings.legacy.msg_write_not_available_attachments': return ({required Object version}) => 'Attachments cannot be added, removed or restored on Memos ${version} servers in this version of the app yet. Nothing was changed.';
+			case 'strings.legacy.msg_write_not_available_relations': return ({required Object version}) => 'Linked memos cannot be changed on Memos ${version} servers in this version of the app yet. Nothing was changed.';
+			case 'strings.legacy.msg_write_not_available_location': return ({required Object version}) => 'Locations cannot be changed or restored on Memos ${version} servers in this version of the app yet. Nothing was changed.';
+			case 'strings.legacy.msg_restore_not_available_attachments': return ({required Object version}) => 'This entry has attachments, and attachments cannot be restored on Memos ${version} servers in this version of the app yet. Nothing was changed. The entry stays in the recycle bin and does not expire while it cannot be restored.';
+			case 'strings.legacy.msg_restore_not_available_location': return ({required Object version}) => 'This entry has a location, and locations cannot be restored on Memos ${version} servers in this version of the app yet. Nothing was changed. The entry stays in the recycle bin and does not expire while it cannot be restored.';
+			case 'strings.legacy.msg_recycle_bin_kept_not_restorable': return 'Cannot be restored on this server yet · Kept';
+			case 'strings.legacy.msg_sync_task_held_by_earlier_version': return 'An earlier version of the app held this task instead of sending it. Retry to sync it now, or delete it.';
+			case 'strings.legacy.msg_sync_task_location_not_sent': return 'Location changes are not sent to this server version yet. This task and its text are kept and have not been synced.';
+			case 'strings.legacy.msg_sync_task_write_not_enabled': return 'This task needs attachment or linked-memo changes, which the app does not send to this server version yet. It is kept here and has not been synced.';
+			case 'strings.legacy.msg_sync_task_space_write_denied': return 'The server refused this change: you can no longer write to the Space this memo is in. Your edit is kept here and has not been synced. Delete this task to keep the server\'s version.';
+			case 'strings.legacy.msg_sync_task_create_conflict': return 'The server already has another memo under this ID, so this one was not created and nothing was written to that memo. Your text is kept on this device and has not been synced. Open the memo to copy it; delete this task to stop trying.';
+			case 'strings.legacy.msg_sync_task_create_unconfirmed': return 'The server\'s answer did not confirm that this memo was created. It is not sent again unasked. Retry to check: a memo the server already has is not created twice.';
+			case 'strings.legacy.msg_sync_task_saved_text': return 'Saved text';
+			case 'strings.legacy.msg_sync_task_view_saved_text': return 'View saved text';
 			case 'strings.legacy.msg_no_contributors_yet': return 'No contributors yet';
 			case 'strings.legacy.msg_no_record_yet': return 'No record yet';
 			case 'strings.legacy.msg_reminder': return 'Reminder';
@@ -30679,6 +30743,22 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return '服务器上缺少大量笔记，未移除任何内容。请检查服务器地址和账号。';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return '已在服务器上删除 · 保留至你手动删除';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return '此项目已不在回收站中。';
+			case 'strings.legacy.msg_delete_memo_also_deletes_comments': return '服务器上这条笔记的评论也会一并删除。';
+			case 'strings.legacy.msg_delete_memo_also_deletes_comment_threads': return '服务器上这条笔记的评论，连同其回复和附件，也会一并删除。';
+			case 'strings.legacy.msg_write_not_available_attachments': return ({required Object version}) => '此版本的 App 尚不支持在 Memos ${version} 服务器上新增、移除或恢复附件。未做任何更改。';
+			case 'strings.legacy.msg_write_not_available_relations': return ({required Object version}) => '此版本的 App 尚不支持在 Memos ${version} 服务器上更改关联笔记。未做任何更改。';
+			case 'strings.legacy.msg_write_not_available_location': return ({required Object version}) => '此版本的 App 尚不支持在 Memos ${version} 服务器上更改或恢复位置。未做任何更改。';
+			case 'strings.legacy.msg_restore_not_available_attachments': return ({required Object version}) => '这个项目带有附件，而此版本的 App 尚不支持在 Memos ${version} 服务器上恢复附件。未做任何更改。项目会保留在回收站，在无法恢复期间不会过期。';
+			case 'strings.legacy.msg_restore_not_available_location': return ({required Object version}) => '这个项目带有位置，而此版本的 App 尚不支持在 Memos ${version} 服务器上恢复位置。未做任何更改。项目会保留在回收站，在无法恢复期间不会过期。';
+			case 'strings.legacy.msg_recycle_bin_kept_not_restorable': return '暂时无法在此服务器上恢复 · 保留中';
+			case 'strings.legacy.msg_sync_task_held_by_earlier_version': return '旧版本的 App 保留了这项任务而没有发送。可以重试以立即同步，或删除它。';
+			case 'strings.legacy.msg_sync_task_location_not_sent': return '位置变更尚未发送到此服务器版本。这项任务和正文已保留，尚未同步。';
+			case 'strings.legacy.msg_sync_task_write_not_enabled': return '这项任务需要更改附件或关联笔记，App 尚未向此服务器版本发送这类更改。任务保留在此处，尚未同步。';
+			case 'strings.legacy.msg_sync_task_space_write_denied': return '服务器拒绝了这项更改：你已无法写入这条笔记所在的空间。你的编辑保留在此处，尚未同步。删除这项任务即保留服务器上的版本。';
+			case 'strings.legacy.msg_sync_task_create_conflict': return '服务器上已有另一条使用这个 ID 的笔记，因此没有创建这条笔记，也没有写入那条笔记。你的正文保留在这台设备上，尚未同步。可打开笔记复制正文；删除这项任务即不再尝试。';
+			case 'strings.legacy.msg_sync_task_create_unconfirmed': return '服务器的响应无法确认这条笔记已创建，因此不会自动重发。可以重试以确认：服务器已有的笔记不会被重复创建。';
+			case 'strings.legacy.msg_sync_task_saved_text': return '已保存的正文';
+			case 'strings.legacy.msg_sync_task_view_saved_text': return '查看已保存的正文';
 			case 'strings.legacy.msg_no_contributors_yet': return '暂无致谢名单';
 			case 'strings.legacy.msg_no_record_yet': return '暂无记录';
 			case 'strings.legacy.msg_reminder': return '提醒';
@@ -32850,6 +32930,22 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return '伺服器上缺少大量筆記，未移除任何內容。請檢查伺服器位址與帳號。';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return '已在伺服器上刪除 · 保留至你手動刪除';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return '此項目已不在回收站中。';
+			case 'strings.legacy.msg_delete_memo_also_deletes_comments': return '伺服器上這則筆記的留言也會一併刪除。';
+			case 'strings.legacy.msg_delete_memo_also_deletes_comment_threads': return '伺服器上這則筆記的留言，連同其回覆和附件，也會一併刪除。';
+			case 'strings.legacy.msg_write_not_available_attachments': return ({required Object version}) => '此版本的 App 尚不支援在 Memos ${version} 伺服器上新增、移除或還原附件。未做任何變更。';
+			case 'strings.legacy.msg_write_not_available_relations': return ({required Object version}) => '此版本的 App 尚不支援在 Memos ${version} 伺服器上變更關聯筆記。未做任何變更。';
+			case 'strings.legacy.msg_write_not_available_location': return ({required Object version}) => '此版本的 App 尚不支援在 Memos ${version} 伺服器上變更或還原位置。未做任何變更。';
+			case 'strings.legacy.msg_restore_not_available_attachments': return ({required Object version}) => '這個項目帶有附件，而此版本的 App 尚不支援在 Memos ${version} 伺服器上還原附件。未做任何變更。項目會保留在回收站，在無法還原期間不會過期。';
+			case 'strings.legacy.msg_restore_not_available_location': return ({required Object version}) => '這個項目帶有位置，而此版本的 App 尚不支援在 Memos ${version} 伺服器上還原位置。未做任何變更。項目會保留在回收站，在無法還原期間不會過期。';
+			case 'strings.legacy.msg_recycle_bin_kept_not_restorable': return '暫時無法在此伺服器上還原 · 保留中';
+			case 'strings.legacy.msg_sync_task_held_by_earlier_version': return '舊版本的 App 保留了這項任務而沒有送出。可以重試以立即同步，或刪除它。';
+			case 'strings.legacy.msg_sync_task_location_not_sent': return '位置變更尚未送到此伺服器版本。這項任務和內文已保留，尚未同步。';
+			case 'strings.legacy.msg_sync_task_write_not_enabled': return '這項任務需要變更附件或關聯筆記，App 尚未向此伺服器版本送出這類變更。任務保留在此處，尚未同步。';
+			case 'strings.legacy.msg_sync_task_space_write_denied': return '伺服器拒絕了這項變更：你已無法寫入這則筆記所在的空間。你的編輯保留在此處，尚未同步。刪除這項任務即保留伺服器上的版本。';
+			case 'strings.legacy.msg_sync_task_create_conflict': return '伺服器上已有另一則使用這個 ID 的筆記，因此沒有建立這則筆記，也沒有寫入那則筆記。你的內文保留在這台裝置上，尚未同步。可開啟筆記複製內文；刪除這項任務即不再嘗試。';
+			case 'strings.legacy.msg_sync_task_create_unconfirmed': return '伺服器的回應無法確認這則筆記已建立，因此不會自動重送。可以重試以確認：伺服器已有的筆記不會被重複建立。';
+			case 'strings.legacy.msg_sync_task_saved_text': return '已儲存的內文';
+			case 'strings.legacy.msg_sync_task_view_saved_text': return '檢視已儲存的內文';
 			case 'strings.legacy.msg_no_contributors_yet': return '暂无致谢名单';
 			case 'strings.legacy.msg_no_record_yet': return '暂无记录';
 			case 'strings.legacy.msg_reminder': return '提醒';

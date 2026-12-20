@@ -145,6 +145,14 @@ class MemoTimelineMutationService {
     return db.deleteRecycleBinItemById(id);
   }
 
+  Future<void> setRecycleBinItemExpireTime({
+    required int id,
+    required DateTime expireTime,
+  }) => db.setRecycleBinItemExpireTime(
+    id: id,
+    expireTimeMs: expireTime.toUtc().millisecondsSinceEpoch,
+  );
+
   /// Removes the entry [id] if the bin still holds it under [memoUid].
   Future<bool> deleteRecycleBinItemIfCurrent({
     required int id,

@@ -541,16 +541,17 @@ void main() {
   });
 
   testWidgets(
-    '26.10.0 Draft Box opens a selectable copy without restoring or deleting',
+    '26.10.0 Draft Box hands a draft back for editing and offers its delete',
     (tester) async {
       final draft = _buildDraft(uid: 'held-draft', content: 'Exact held text');
       final repository = _FakeComposeDraftRepository([draft]);
       addTearDown(repository.dispose);
       final container = _buildNavigationContainer(
         repository,
-        calendarReadOnly: true,
+        serverVersion: '26.10.0',
       );
       addTearDown(container.dispose);
+      DraftBoxSelection? selected;
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -559,21 +560,24 @@ void main() {
               locale: AppLocale.en.flutterLocale,
               supportedLocales: AppLocaleUtils.supportedLocales,
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
-              home: const DraftBoxScreen(),
+              home: DraftBoxScreen(
+                onDraftSelected: (selection) => selected = selection,
+              ),
             ),
           ),
         ),
       );
       await _pumpRouteFrames(tester);
+      // The draft can be removed, as on every other server.
+      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey<String>('draft-box-card-held-draft')),
       );
       await tester.pumpAndSettle();
-      expect(
-        find.widgetWithText(SelectableText, 'Exact held text'),
-        findsOneWidget,
-      );
-      expect(find.byType(MemoEditorScreen), findsNothing);
+      // No read-only copy: the draft goes back to the editor.
+      expect(find.byType(SelectableText), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(selected?.draftUid, draft.uid);
       expect(
         (await repository.getByUid(draft.uid))?.snapshot.content,
         'Exact held text',
@@ -1027,12 +1031,10 @@ Future<void> _pumpRouteFrames(WidgetTester tester) async {
 ProviderContainer _buildNavigationContainer(
   _FakeComposeDraftRepository repository, {
   Map<String, LocalMemo> resolvedMemos = const <String, LocalMemo>{},
-  bool calendarReadOnly = false,
+  String? serverVersion,
 }) {
   return ProviderContainer(
     overrides: [
-      if (calendarReadOnly)
-        calendarAndroidReadOnlyProvider.overrideWithValue(true),
       composeDraftRepositoryProvider.overrideWith((ref) => repository),
       memosListControllerProvider.overrideWith(
         (ref) => _FakeMemosListController(resolvedMemos),
@@ -1065,7 +1067,9 @@ ProviderContainer _buildNavigationContainer(
         (ref) async => const UserGeneralSetting(),
       ),
       unreadNotificationCountProvider.overrideWith((ref) => 0),
-      appSessionProvider.overrideWith((ref) => _TestSessionController()),
+      appSessionProvider.overrideWith(
+        (ref) => _TestSessionController(serverVersion: serverVersion),
+      ),
       syncCoordinatorProvider.overrideWith((ref) => _NoopSyncFacade()),
     ],
   );
@@ -1517,11 +1521,27 @@ class _TestWorkspacePreferencesController
 }
 
 class _TestSessionController extends AppSessionController {
-  _TestSessionController()
+  _TestSessionController({String? serverVersion})
     : super(
         AsyncValue.data(
           AppSessionState(
-            accounts: [_testAccount],
+            accounts: [
+              serverVersion == null
+                  ? _testAccount
+                  : Account(
+                      key: _testAccountKey,
+                      baseUrl: Uri.parse('https://example.com'),
+                      personalAccessToken: 'token',
+                      user: User.empty(),
+                      instanceProfile: InstanceProfile(
+                        version: serverVersion,
+                        mode: '',
+                        instanceUrl: '',
+                        owner: '',
+                      ),
+                      serverVersionOverride: serverVersion,
+                    ),
+            ],
             currentKey: _testAccountKey,
           ),
         ),

@@ -840,6 +840,13 @@ WHERE id = ?
   /// Called in a write transaction after the newer body's PATCH. Validate
   /// the running task, then retire old bodies and queue any safe recovery
   /// work atomically without changing the retained payloads.
+  ///
+  /// With [onlySnapshotsWithoutFormat], only the older bodies an earlier
+  /// build queued under these rules are retired (see
+  /// [UpdateMemoOutboxPayload.isSnapshotWithoutFormat]), and no location is
+  /// recovered: the acknowledged task itself is one that records field
+  /// intents, and the other tasks that do are retired by
+  /// [supersedeOlderFieldIntents].
   static Future<bool> supersedeOlderMemoBodies(
     DatabaseExecutor executor, {
     required int acknowledgedId,
@@ -849,6 +856,7 @@ WHERE id = ?
     required bool wrotePin,
     required bool locationAcknowledged,
     bool pauseLocationRecovery = false,
+    bool onlySnapshotsWithoutFormat = false,
   }) async {
     final rows = await executor.query(
       'outbox',
@@ -902,7 +910,8 @@ WHERE id = ?
     }
     final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
     var superseded = false;
-    if (!pauseLocationRecovery &&
+    if (!onlySnapshotsWithoutFormat &&
+        !pauseLocationRecovery &&
         locationOrder == ack.id &&
         !locationAcknowledged &&
         !forMemo.any(
@@ -925,7 +934,9 @@ WHERE id = ?
               (row.code == androidLocationWritePaused ||
                   hasQueuedLocationField(payload))) ||
           payload[UpdateMemoOutboxPayload.contentKey] is! String ||
-          payload[UpdateMemoOutboxPayload.contentChangedKey] == false) {
+          payload[UpdateMemoOutboxPayload.contentChangedKey] == false ||
+          (onlySnapshotsWithoutFormat &&
+              !UpdateMemoOutboxPayload.isSnapshotWithoutFormat(payload))) {
         continue;
       }
       var needsReview = _hasOtherFieldIntent(
@@ -983,6 +994,7 @@ WHERE id = ?
     required int acknowledgedId,
     required String memoUid,
     required Map<String, dynamic> delivered,
+    bool leaveEarlierBuildPayloads = false,
   }) async {
     final rows = await executor.query(
       'outbox',
@@ -1014,6 +1026,12 @@ WHERE id = ?
       if (payload == null ||
           extractMemoUid('update_memo', payload)?.trim() != memoUid ||
           payload.containsKey(recoveredLocationSourceKey)) {
+        continue;
+      }
+      if (leaveEarlierBuildPayloads &&
+          UpdateMemoOutboxPayload.isSnapshotWithoutFormat(payload)) {
+        // Queued under the guarded rules, which still send it: its flags
+        // do not mean what this would read from them.
         continue;
       }
       final superseded = UpdateMemoOutboxPayload.supersededBy(

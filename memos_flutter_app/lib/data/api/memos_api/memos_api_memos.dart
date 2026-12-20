@@ -633,7 +633,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     required String memoUid,
     required MemoLocation? location,
   }) async {
-    _ensureCalendarMemoWriteAllowed();
+    _ensureNotSwitchedOffOnCalendar('Memo locations');
     if (_effectiveApiFamily != MemoApiVersion.v031 || _useLegacyMemos) {
       throw const FormatException('Queued location update is unsupported');
     }
@@ -785,15 +785,14 @@ mixin _MemosApiMemos on _MemosApiBase {
         .map((name) => name.trim())
         .where((name) => name.isNotEmpty)
         .toList(growable: false);
-    if (_usesCalendarRest &&
-        (visibility != 'PRIVATE' ||
-            pinned ||
-            location != null ||
-            normalizedAttachmentNames.isNotEmpty ||
-            relations.isNotEmpty)) {
-      throw FormatException(
-        '$effectiveServerVersion creates private text memos only.',
-      );
+    if (_usesCalendarRest) {
+      // The last guard of what is still switched off on these servers: no
+      // caller gets a create out that carries one of them.
+      if (location != null) _ensureNotSwitchedOffOnCalendar('Memo locations');
+      if (normalizedAttachmentNames.isNotEmpty) {
+        _ensureWriteEnabled(MemosPilotWrite.attachments);
+      }
+      if (relations.isNotEmpty) _ensureWriteEnabled(MemosPilotWrite.relations);
     }
     final response = await _dio.post(
       _restPath('memos'),
@@ -823,11 +822,11 @@ mixin _MemosApiMemos on _MemosApiBase {
     if (_usesCalendarRest &&
         (!_isDirectJsonResponse(response) ||
             body['name'] != 'memos/$memoId' ||
-            body['visibility'] != 'PRIVATE' ||
+            body['visibility'] != visibility ||
             body['content'] != content)) {
       final storedName = body['name'];
       throw UnconfirmedMemoCreateException(
-        'Unconfirmed $effectiveServerVersion private text create.',
+        'Unconfirmed $effectiveServerVersion memo create.',
         storedName: storedName is String ? storedName : null,
       );
     }
@@ -856,7 +855,6 @@ mixin _MemosApiMemos on _MemosApiBase {
     void Function(bool)? onV031QueuedLocationAck,
     void Function(Object error)? onPinnedNotWritten,
   }) async {
-    _ensureCalendarMemoWriteAllowed();
     await _ensureServerHints();
     final canUseLegacyUpdateEndpoint = _legacyMemoUpdateEndpointAllowed();
     if (_useLegacyMemos) {
@@ -948,13 +946,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     }
     final supportsLocation = _supportsMemoLocationField();
     final locationRequested = !identical(location, _unset);
-    if (_usesCalendarRest &&
-        (locationRequested ||
-            (visibility != null && visibility != 'PRIVATE'))) {
-      throw FormatException(
-        '$effectiveServerVersion does not support changing location or audience.',
-      );
-    }
+    if (locationRequested) _ensureNotSwitchedOffOnCalendar('Memo locations');
     if (locationRequested && supportsLocation) {
       updateMask.add('location');
       data['location'] = location == null
@@ -1499,9 +1491,9 @@ mixin _MemosApiMemos on _MemosApiBase {
   }
 
   /// Removes the memo a login probe created moments ago on a calendar-family
-  /// server. The calendar write lock stays in force for every other memo:
-  /// only an id with [kMemoApiProbeMemoIdPrefix] is accepted, which no memo
-  /// of the app's library has. Other families delete through [deleteMemo].
+  /// server. Only an id with [kMemoApiProbeMemoIdPrefix] is accepted, which
+  /// no memo of the app's library has: a probe never deletes a user's memo.
+  /// Other families delete through [deleteMemo].
   Future<void> deleteProbeMemo({required String memoUid}) async {
     final normalized = _normalizeMemoUid(memoUid);
     if (!_usesCalendarRest ||
@@ -1515,7 +1507,6 @@ mixin _MemosApiMemos on _MemosApiBase {
   }
 
   Future<void> deleteMemo({required String memoUid, bool force = false}) async {
-    _ensureCalendarMemoWriteAllowed();
     await _ensureServerHints();
     final normalized = _normalizeMemoUid(memoUid);
     if (_useLegacyMemos) {
@@ -1869,7 +1860,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     required String memoUid,
     required String reactionType,
   }) async {
-    _ensureCalendarMemoWriteAllowed();
+    _ensureNotSwitchedOffOnCalendar('Reactions');
     if (_useLegacyMemos) {
       return _upsertMemoReactionLegacyV2(
         memoUid: memoUid,
@@ -1921,7 +1912,7 @@ mixin _MemosApiMemos on _MemosApiBase {
   }
 
   Future<void> deleteMemoReaction({required Reaction reaction}) async {
-    _ensureCalendarMemoWriteAllowed();
+    _ensureNotSwitchedOffOnCalendar('Reactions');
     final rawName = reaction.name.trim();
     final contentId = reaction.contentId.trim();
     final parsedId = _parseReactionIdFromName(rawName);

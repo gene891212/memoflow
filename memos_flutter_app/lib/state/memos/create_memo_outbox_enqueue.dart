@@ -126,7 +126,21 @@ Future<void> enqueueCreateMemoWithAttachmentUploads({
   required List<Map<String, dynamic>> attachmentPayloads,
   required Future<void> Function(List<Map<String, Object?>> items)
   enqueueOutboxBatch,
-}) async {
+}) => enqueueOutboxBatch(
+  createMemoOutboxItems(
+    read: read,
+    createPayload: createPayload,
+    attachmentPayloads: attachmentPayloads,
+  ),
+);
+
+/// The tasks that create a memo on the server and upload its files, in the
+/// order the account's server takes them.
+List<Map<String, Object?>> createMemoOutboxItems({
+  required MemoProviderReader read,
+  required Map<String, dynamic> createPayload,
+  required List<Map<String, dynamic>> attachmentPayloads,
+}) {
   final uploadsFirst = shouldEnqueueCreateMemoAfterAttachmentUploads(read);
   final items = <Map<String, Object?>>[];
   if (uploadsFirst) {
@@ -149,5 +163,5 @@ Future<void> enqueueCreateMemoWithAttachmentUploads({
     }
   }
 
-  await enqueueOutboxBatch(items);
+  return items;
 }

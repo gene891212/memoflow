@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/application/sync/sync_types.dart';
+import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/models/memo_location.dart';
 import 'package:memos_flutter_app/data/models/memo_version.dart';
 import 'package:memos_flutter_app/data/models/recycle_bin_item.dart';
@@ -271,18 +272,34 @@ void main() {
   tearDownAll(() async => support.dispose());
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
-  final writable = [
+  // 0.31 and the calendar (26.x) releases were a pilot that paused
+  // restores; they restore through the queue like every older family now.
+  bool wasPilot(MemosFamily family) =>
+      family.api.index >= MemoApiVersion.v031.index;
+  // The queue of 0.31 keeps the guarded rules where location changes are
+  // sent to it (every platform but Android); everything else records field
+  // intents. The older families are run on desktop, the former pilot on
+  // both.
+  final writable = <(MemosFamily, TargetPlatform)>[
     for (final family in kMemosFamilies)
-      if (!keepsGuardedMemoQueueRules(family.server)) family,
+      if (family.api != MemoApiVersion.v031) (family, TargetPlatform.windows),
+    for (final family in kMemosFamilies)
+      if (wasPilot(family)) (family, TargetPlatform.android),
   ];
-  final guarded = [
+  final formerPilot = <(MemosFamily, TargetPlatform)>[
     for (final family in kMemosFamilies)
-      if (keepsGuardedMemoQueueRules(family.server)) family,
+      if (wasPilot(family)) ...[
+        (family, TargetPlatform.android),
+        (family, TargetPlatform.windows),
+      ],
   ];
 
-  for (final family in writable) {
-    group('$family', () {
-      setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.windows);
+  for (final (family, platform) in writable) {
+    group('$family on ${platform.name}', () {
+      setUp(() {
+        debugDefaultTargetPlatformOverride = platform;
+        expect(keepsGuardedMemoQueueRules(family.server), isFalse);
+      });
 
       test('restoring a version queues one edit that sends the body it '
           'changes and nothing else', () async {
@@ -447,46 +464,43 @@ void main() {
     });
   }
 
-  for (final family in guarded) {
-    group('$family on Android', () {
-      setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.android);
+  for (final (family, platform) in formerPilot) {
+    group('$family on ${platform.name}, once a pilot', () {
+      setUp(() => debugDefaultTargetPlatformOverride = platform);
 
-      test('restoring from the recycle bin stays unavailable: nothing is '
-          'queued and nothing is sent', () async {
+      test('restoring from the recycle bin is available: the memo the '
+          'server deleted is on the server again, once', () async {
         final f = await _synced(family);
         final item = await f.deleteOnServerAndSync();
         f.server.requests.clear();
 
-        await expectLater(
-          f.timeline.restoreRecycleBinItem(item),
-          throwsA(anything),
-        );
+        final outcome = await f.timeline.restoreRecycleBinItem(item);
 
-        expect(await f.queued(), isEmpty);
-        expect(await f.local(_uid), isNull);
-        expect(await f.recycledMemos(), hasLength(1));
-        expect(await f.sync(), isA<MemoSyncSuccess>());
-        expect(f.server.writes, isEmpty);
+        expect(outcome.restored, isTrue);
+        expect(await f.queuedTypes(), ['create_memo']);
+        expect((await f.local(_uid))?.content, 'first body');
+        expect(await f.recycledMemos(), isEmpty);
+        await f.expectOneSettledMemo('first body');
+        expect(f.serverNames.single, _uid);
       });
 
-      test('restoring a version stays unavailable: nothing is queued and '
-          'nothing is sent', () async {
+      test('restoring a version is available: the server gets the body of '
+          'the version', () async {
         final f = await _synced(family);
-        await f.timeline.captureMemoVersion((await f.local(_uid))!);
-        final versions = await f.db.listMemoVersionsByUid(_uid, limit: 50);
+        await f.edit(_uid, content: 'second body');
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(f.onServer('second body'), hasLength(1));
         f.server.requests.clear();
 
-        if (versions.isNotEmpty) {
-          await expectLater(
-            f.timeline.restoreMemoVersion(MemoVersion.fromDb(versions.last)),
-            throwsA(anything),
-          );
-        }
+        await f.timeline.restoreMemoVersion(await f.oldestVersion(_uid));
 
-        expect(await f.queued(), isEmpty);
+        expect(await f.queuedTypes(), ['update_memo']);
         expect((await f.local(_uid))?.content, 'first body');
         expect(await f.sync(), isA<MemoSyncSuccess>());
-        expect(f.server.writes, isEmpty);
+        expect(f.server.writes.map((request) => request.method).toSet(), {
+          'PATCH',
+        });
+        await f.expectOneSettledMemo('first body');
       });
     });
   }

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../application/sync/sync_error.dart';
 import '../../data/api/memo_api_version.dart';
+import '../../data/api/memos_pilot_writes.dart';
 import '../../data/db/app_database.dart';
 import '../../data/models/local_memo.dart';
 
@@ -11,52 +12,100 @@ const int remoteMemoMaxCharsDefault = 8192;
 bool get isNativeAndroidMemoClient =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-/// The calendar (26.x) pilot and its write restrictions apply on every
-/// platform that can sign in to those servers, not only Android (the name
-/// predates sign-in on the other platforms).
-bool isCalendarAndroidPilot(String? serverVersion) =>
+/// Whether a fetch of a single memo from a server that reports
+/// [serverVersion] must leave a memo with unsent work alone: the calendar
+/// (26.x) releases, where such a fetch can complete while a draft of the
+/// same memo arrives.
+bool keepsUnsentMemoOverFetched(String? serverVersion) =>
     parseMemoApiVersion(serverVersion)?.isCalendarTextPilot == true;
 
-StateError calendarReadOnlyError() => StateError(
-  'Only new private text notes sync to this server. Existing drafts are retained.',
-);
-
-Future<bool> hasCalendarDraft(AppDatabase db, String uid) async {
+/// Whether the memo [uid] has work the server has not taken yet: a row that
+/// is not synced, or a queued task.
+Future<bool> hasUnsentMemoWork(AppDatabase db, String uid) async {
   final row = await db.getMemoByUid(uid);
   return (row != null && row['sync_state'] != 0) ||
       await db.hasPendingOutboxTaskForMemo(uid);
 }
 
-const calendarPrivateCreateKey = 'calendar_private_create';
+/// A memo write the app does not send to a server family yet although the
+/// server would take it. Thrown before anything is saved or queued; the
+/// feature layer picks the message.
+enum MemoWriteNotAvailable { attachments, relations, location }
 
-bool isCalendarPrivateText(String content) =>
-    content.trim().isNotEmpty &&
-    !RegExp(
-      r'!\[|<\s*(img|video|audio|object|iframe)\b|(?:file|content|data):',
-      caseSensitive: false,
-    ).hasMatch(content);
+class MemoWriteNotAvailableError extends UnsupportedError {
+  MemoWriteNotAvailableError({required this.write, required this.serverVersion})
+    : super(
+        'This change is not available on Memos $serverVersion servers yet '
+        '(${write.name}).',
+      );
 
-/// The guarded text pilot rules (paused location writes, no inferred cleanup,
-/// view-only restore). On 0.31 they apply to the Android client only, as
-/// before. On the calendar (26.x) families they apply on every platform, so
-/// no platform is less restricted there than Android.
-bool isV031AndroidTextPilot(String? serverVersion) {
+  final MemoWriteNotAvailable write;
+  final String serverVersion;
+}
+
+/// Whether the released app sends [write] to a server that reports
+/// [serverVersion], for code that has no API client at hand. It says what
+/// `MemosApi.allowsWrite` says for a client built for that server with
+/// [MemosPilotWrites.released].
+bool releasedAppSendsMemoWrite(String? serverVersion, MemosPilotWrite write) {
+  final family = parseMemoApiVersion(serverVersion);
+  final switched =
+      family?.isCalendarTextPilot == true ||
+      write == MemosPilotWrite.chunkedUpload;
+  return !switched || MemosPilotWrites.released.allows(write);
+}
+
+/// Whether location writes are still switched off for a server that reports
+/// [serverVersion]: on 0.31 for the Android client only, as before, and on
+/// the calendar (26.x) families on every platform, so that no platform is
+/// less restricted there than Android. A task that would write a location is
+/// held for review instead of being sent.
+bool pausesMemoLocationWrites(String? serverVersion) {
   final family = parseMemoApiVersion(serverVersion);
   if (family == null || !family.usesGuardedTextWrites) return false;
   return family.isCalendarTextPilot || isNativeAndroidMemoClient;
 }
 
+/// Whether the body of a memo waits for its inline attachment uploads on a
+/// server that reports [serverVersion] instead of being rewritten from them
+/// automatically: 0.31, the calendar releases, and a version that names no
+/// supported family.
+bool pausesInlineAttachmentSync(String? serverVersion) {
+  final family = parseMemoApiVersion(serverVersion);
+  return family == null || family.usesGuardedTextWrites;
+}
+
+/// Whether the queue of a server that reports [serverVersion] kept the
+/// guarded rules until its text writes were released: 0.31 and the calendar
+/// releases. A task an earlier build queued there is still sent by those
+/// rules, and a queued location keeps their protection.
+bool hadGuardedMemoQueueRules(String? serverVersion) =>
+    parseMemoApiVersion(serverVersion)?.usesGuardedTextWrites == true;
+
 /// Whether the queue of a server that reports [serverVersion] keeps the rules
-/// of the guarded families (v0.31 and the calendar releases) instead of
-/// recording which fields a task still owes.
+/// of the build before field intents instead of recording which fields a
+/// task still owes.
 ///
-/// A version that names no supported family counts as guarded: nothing is
-/// known about what such a server accepts, and the guarded rules send less.
+/// Two kinds of server do:
+///
+/// * a version that names no supported family: nothing is known about what
+///   such a server accepts, and the guarded rules send less;
+/// * 0.31 on a client that sends location changes to it (every platform but
+///   Android): those rules are what confirms a queued location from the
+///   server's answer and recovers one that was not confirmed, and location
+///   writes are left as they are.
+///
+/// Where location writes are held back (0.31 on Android, the calendar
+/// releases everywhere) no location is ever sent, and the queue records
+/// field intents like every older family.
+///
 /// Every place that chooses between the two sets of rules asks here, so that
 /// the code that queues a task and the code that sends it cannot disagree.
 bool keepsGuardedMemoQueueRules(String? serverVersion) {
   final family = parseMemoApiVersion(serverVersion);
-  return family == null || family.usesGuardedTextWrites;
+  if (family == null) return true;
+  return family.usesGuardedTextWrites &&
+      !pausesMemoLocationWrites(serverVersion);
 }
 
 /// Whether a server that reports [serverVersion] changes a memo's creation

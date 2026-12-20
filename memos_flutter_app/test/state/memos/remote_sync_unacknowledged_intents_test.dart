@@ -79,8 +79,9 @@ const _both = <({MemoApiVersion api, String server})>[
   (api: MemoApiVersion.v031, server: '0.31.0'),
 ];
 
-/// Families whose queued writes are guarded. They keep the queue semantics
-/// of the build before field intents.
+/// Families whose queued writes were guarded while they were a pilot. On
+/// desktop 0.31 keeps the queue semantics of the build before field intents;
+/// the calendar releases record field intents like 0.30.
 const _guarded = <({MemoApiVersion api, String server})>[
   (api: MemoApiVersion.v031, server: '0.31.0'),
   (api: MemoApiVersion.v26113, server: '26.11.3'),
@@ -483,20 +484,17 @@ void main() {
         );
         final row = (await f.db.listOutboxByMemoUid('note')).first;
 
-        if (v.api.isCalendarTextPilot) {
-          // The 26.x pilot is read-only on every platform, desktop included:
-          // the queue keeps both tasks.
-          await expectLater(
-            f.queue.deleteItem(f.queueItem(row)),
-            throwsStateError,
-          );
-          final rows = await f.db.listOutboxByMemoUid('note');
-          expect(rows.map(_payloadOf), [failed, later]);
-          return;
-        }
         await f.queue.deleteItem(f.queueItem(row));
 
         final rows = await f.db.listOutboxByMemoUid('note');
+        if (!keepsGuardedMemoQueueRules(v.server)) {
+          // 26.x records field intents, as 0.30 does: the later task
+          // carries the body of the deleted one and still owes it.
+          expect(rows.map(_payloadOf), [
+            {...later, 'content_changed': true},
+          ]);
+          return;
+        }
         expect(rows.map(_payloadOf), [later]);
       });
 
@@ -505,22 +503,28 @@ void main() {
         final f = await _Fixture.start(v.api, v.server);
         await f.makeLocalOnlyChange(content: 'local only body');
 
-        if (v.api.isCalendarTextPilot) {
-          // The 26.x pilot is read-only on every platform, desktop included:
-          // the save is refused before anything is queued.
-          await expectLater(
-            f.editBody('note', 'local only body', visibility: 'PUBLIC'),
-            throwsStateError,
-          );
-          expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
-          expect((await f.db.getMemoByUid('note'))!['visibility'], 'PRIVATE');
-          return;
-        }
         await f.editBody('note', 'local only body', visibility: 'PUBLIC');
 
         final payload = _payloadOf(
           (await f.db.listOutboxByMemoUid('note')).single,
         );
+        if (!keepsGuardedMemoQueueRules(v.server)) {
+          // 26.x records field intents, as 0.30 does: no queued task
+          // carries the local change, so the save sends the memo's fields.
+          expect(payload['content_changed'], true);
+          expect(payload['visibility_changed'], true);
+          expect(payload['pinned_changed'], true);
+          expect(payload, isNot(contains('state')));
+          await f.sync();
+          expect(_maskOf(f.memoPatches.single)..remove('update_time'), {
+            'content',
+            'visibility',
+            'pinned',
+          });
+          expect(f.remote['note']!['visibility'], 'PUBLIC');
+          expect(f.remote['note']!['content'], 'local only body');
+          return;
+        }
         expect(payload['content_changed'], false);
         expect(payload['visibility_changed'], true);
         expect(payload['pinned_changed'], false);

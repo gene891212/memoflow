@@ -12,7 +12,6 @@ import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/repositories/accounts_repository.dart';
 import 'package:memos_flutter_app/state/memos/memo_sync_constraints.dart';
-import 'package:memos_flutter_app/state/memos/memo_timeline_provider.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/system/local_library_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
@@ -257,22 +256,33 @@ void main() {
         await reopened
             .read(appSessionProvider.notifier)
             .refreshCurrentUser(ignoreErrors: false);
-        expect(reopened.read(calendarAndroidReadOnlyProvider), calendar);
+        // What stays switched off on a calendar server, such as its saved
+        // views, is still read-only; its text memos are written like those
+        // of every other family.
+        expect(reopened.read(serverViewsReadOnlyProvider), calendar);
         expect(
-          isCalendarAndroidPilot(account.instanceProfile.version),
+          parseMemoApiVersion(
+            account.instanceProfile.version,
+          )?.isCalendarTextPilot,
           calendar,
         );
-        // 0.31 keeps its Android-only pilot rules; 26.x has them everywhere.
-        final guardedText = calendar || platform == TargetPlatform.android;
+        // Location changes stay held back: on 0.31 on Android only, on 26.x
+        // everywhere.
+        final locationHeld = calendar || platform == TargetPlatform.android;
         expect(
-          isV031AndroidTextPilot(account.instanceProfile.version),
-          guardedText,
+          pausesMemoLocationWrites(account.instanceProfile.version),
+          locationHeld,
         );
         expect(
           reopened.read(v031AndroidLocationWritesPausedProvider),
-          guardedText,
+          locationHeld,
         );
-        expect(reopened.read(memoTimelineRestorePausedProvider), guardedText);
+        // The queue records field intents like 0.30, except on 0.31 where
+        // location changes are sent and the guarded rules confirm them.
+        expect(
+          keepsGuardedMemoQueueRules(account.instanceProfile.version),
+          !locationHeld,
+        );
         expect(server.tokenWrites, isEmpty);
       });
     }
@@ -309,7 +319,7 @@ void main() {
         expect(account.personalAccessToken, _issuedPat);
         expect(account.instanceProfile.version, version);
         expect(
-          (await session.open()).read(calendarAndroidReadOnlyProvider),
+          (await session.open()).read(serverViewsReadOnlyProvider),
           calendar,
         );
       });
@@ -417,7 +427,7 @@ void main() {
           method == 'PAT' ? _typedPat : _issuedPat,
         );
         expect(
-          (await session.open()).read(calendarAndroidReadOnlyProvider),
+          (await session.open()).read(serverViewsReadOnlyProvider),
           calendar,
         );
       });
@@ -521,12 +531,12 @@ void main() {
           expect(account.serverVersionOverride, version);
           expect(account.personalAccessToken, _typedPat);
           final reopened = await session.open();
-          expect(reopened.read(calendarAndroidReadOnlyProvider), isFalse);
+          expect(reopened.read(serverViewsReadOnlyProvider), isFalse);
           expect(
             reopened.read(v031AndroidLocationWritesPausedProvider),
             isFalse,
           );
-          expect(reopened.read(memoTimelineRestorePausedProvider), isFalse);
+          expect(keepsGuardedMemoQueueRules(version), isFalse);
         });
       }
     }

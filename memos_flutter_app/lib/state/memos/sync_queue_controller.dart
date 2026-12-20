@@ -11,7 +11,6 @@ import '../system/database_provider.dart';
 import '../sync/sync_coordinator_provider.dart';
 import 'memo_mutation_service.dart';
 import 'memo_queue_rules.dart';
-import 'memos_providers.dart';
 import 'sync_queue_models.dart';
 
 final syncQueueControllerProvider = Provider<SyncQueueController>((ref) {
@@ -23,17 +22,6 @@ class SyncQueueController {
 
   final Ref _ref;
 
-  /// Read the original payload in this workspace, even for a task with no UID.
-  Future<String?> readCalendarDraftPayload(int outboxId) async {
-    if (!_ref.read(calendarAndroidReadOnlyProvider)) return null;
-    final db = _ref.read(databaseProvider);
-    final raw = await db.readOutboxPayload(outboxId);
-    return identical(db, _ref.read(databaseProvider)) &&
-            _ref.read(calendarAndroidReadOnlyProvider)
-        ? raw
-        : null;
-  }
-
   /// Read the exact saved body, not the current version of the local memo.
   Future<String?> readPausedLocationDraft(String memoUid, int outboxId) async {
     final db = _ref.read(databaseProvider);
@@ -42,8 +30,8 @@ class SyncQueueController {
     final row = rows.where((item) => item['id'] == outboxId).firstOrNull;
     if (row == null) return null;
     final code = row['failure_code'];
-    if (code == AppDatabase.outboxFailureCalendarTextOnly ||
-        _ref.read(calendarAndroidReadOnlyProvider)) {
+    // A task an earlier build held on a calendar (26.x) server.
+    if (code == AppDatabase.outboxFailureCalendarTextOnly) {
       final raw = row['payload'] as String?;
       if (raw == null) return null;
       try {
@@ -65,7 +53,6 @@ class SyncQueueController {
   }
 
   Future<void> deleteItem(SyncQueueItem item) async {
-    ensureCalendarMemoMutationAllowed(_ref);
     final db = _ref.read(databaseProvider);
     final memoUid = item.memoUid?.trim();
     if (memoUid != null && memoUid.isNotEmpty) {
@@ -104,7 +91,6 @@ class SyncQueueController {
   }
 
   Future<void> retryItem(SyncQueueItem item) async {
-    ensureCalendarMemoMutationAllowed(_ref);
     final memoUid = item.memoUid?.trim();
     if (item.needsAttention) {
       if (memoUid != null && memoUid.isNotEmpty) {
@@ -126,7 +112,10 @@ class SyncQueueController {
     }
     if (memoUid != null && memoUid.isNotEmpty) {
       final mutations = _ref.read(memoMutationServiceProvider);
-      if (_shouldRetryOriginalPayload(item)) {
+      final rows = await _ref
+          .read(databaseProvider)
+          .listOutboxByMemoUid(memoUid);
+      if (_shouldRetryOriginalPayload(item, rows)) {
         await mutations.retryOutboxItem(outboxId: item.id);
       } else {
         await mutations.retryOutboxErrors(memoUid: memoUid);
@@ -139,7 +128,6 @@ class SyncQueueController {
   }
 
   Future<bool> retryQuarantinedMemoItem(SyncQueueItem item) async {
-    ensureCalendarMemoMutationAllowed(_ref);
     final memoUid = item.memoUid?.trim();
     if (memoUid == null || memoUid.isEmpty) return false;
     // Card metadata can predate the ACK that retired this row.
@@ -148,7 +136,7 @@ class SyncQueueController {
     if (AppDatabase.isOutboxNonRetryableReview(current?['failure_code'])) {
       return true;
     }
-    if (_shouldRetryOriginalPayload(item)) {
+    if (_shouldRetryOriginalPayload(item, rows)) {
       // Retry just the selected task. A pin retry must not resend a held edit.
       await _ref
           .read(memoMutationServiceProvider)
@@ -165,7 +153,14 @@ class SyncQueueController {
     );
   }
 
-  bool _shouldRetryOriginalPayload(SyncQueueItem item) {
+  /// [memoRows] are the queued tasks of the item's memo. One of them that an
+  /// earlier build queued under the guarded rules keeps every retry of the
+  /// memo to the selected task: a rebuild would replace that task with the
+  /// local memo, audience included.
+  bool _shouldRetryOriginalPayload(
+    SyncQueueItem item,
+    List<Map<String, dynamic>> memoRows,
+  ) {
     if (AppDatabase.isOutboxNonRetryableReview(item.failureCode) ||
         item.failureCode == 'unverified_queued_memo_body_retry' ||
         item.failureCode == 'remote_memo_visibility_conflict' ||
@@ -174,7 +169,8 @@ class SyncQueueController {
         item.failureCode == 'ambiguous_queued_pin_intent') {
       return true;
     }
-    return requiresItemScopedOutboxRetry(_ref);
+    return requiresItemScopedOutboxRetry(_ref) ||
+        memoRows.any((row) => isUpdateQueuedUnderGuardedRules(_ref, row));
   }
 
   Future<bool> _rebuildMemoSyncTasks(

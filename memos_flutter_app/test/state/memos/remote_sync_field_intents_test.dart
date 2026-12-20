@@ -32,8 +32,9 @@ const _writable = <({MemoApiVersion api, String server})>[
   (api: MemoApiVersion.v031, server: '0.31.0'),
 ];
 
-/// Families on which queued edits of synced memos stay held (pilot).
-const _held = <({MemoApiVersion api, String server})>[
+/// The calendar releases: a pilot that held every queued edit of a synced
+/// memo once, and sends them like 0.30 now.
+const _calendar = <({MemoApiVersion api, String server})>[
   (api: MemoApiVersion.v2610, server: '26.10.0'),
   (api: MemoApiVersion.v26113, server: '26.11.1'),
   (api: MemoApiVersion.v26113, server: '26.11.2'),
@@ -247,18 +248,40 @@ void main() {
     });
   }
 
-  for (final v in _held) {
-    test('${v.server}: queued edit of a synced memo stays held, '
-        'no request is sent', () async {
+  for (final v in _calendar) {
+    test('${v.server}: queued edit of a synced memo is sent, and names only '
+        'the field it changes', () async {
       final f = await _Fixture.start(v.api, v.server);
       await f.service.updateMemo(await f.local('note'), pinned: true);
-      await f.sync();
-      expect(f.patches, isEmpty);
-      final rows = await f.db.listOutboxByMemoUid('note');
-      expect(rows, hasLength(1));
-      final payload = jsonDecode(rows.single['payload'] as String) as Map;
+      final queued = await f.db.listOutboxByMemoUid('note');
+      expect(queued, hasLength(1));
+      final payload = jsonDecode(queued.single['payload'] as String) as Map;
       expect(payload['pinned'], true);
       expect(payload, isNot(contains('content')));
+
+      await f.sync();
+
+      final patch = f.patches.single;
+      expect(_primary(_maskOf(patch)), {'pinned'});
+      expect(patch.body, isNot(contains('content')));
+      expect(patch.body, isNot(contains('visibility')));
+      expect(f.remote['note']!['pinned'], true);
+      expect(f.remote['note']!['content'], 'seed body');
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+      expect((await f.db.getMemoByUid('note'))!['sync_state'], 0);
+    });
+
+    test('${v.server}: text edit does not resend an audience changed on '
+        'another device', () async {
+      final f = await _Fixture.start(v.api, v.server);
+      f.remote['note']!['visibility'] = 'PUBLIC'; // another device
+      await f.editBody('note', 'new body');
+      await f.sync();
+      final patch = f.patches.single;
+      expect(_primary(_maskOf(patch)), {'content'});
+      expect(f.remote['note']!['visibility'], 'PUBLIC');
+      expect(f.remote['note']!['content'], 'new body');
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
     });
   }
 

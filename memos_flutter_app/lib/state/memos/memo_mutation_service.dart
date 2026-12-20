@@ -6,6 +6,7 @@ import '../../core/memo_relations.dart';
 import '../../core/tags.dart';
 import '../../application/sync/sync_error.dart';
 import '../../data/api/memo_api_version.dart';
+import '../../data/api/memos_pilot_writes.dart';
 import '../../data/db/app_database.dart';
 import '../../data/db/update_memo_outbox_payload.dart';
 import '../../data/models/attachment.dart';
@@ -25,7 +26,6 @@ import 'memo_composer_state.dart';
 import 'memo_queue_rules.dart';
 import 'memo_sync_constraints.dart';
 import 'memo_timeline_provider.dart';
-import 'memos_providers.dart';
 import 'memos_update_time_payload.dart';
 
 final memoMutationServiceProvider = Provider<MemoMutationService>((ref) {
@@ -38,41 +38,55 @@ class MemoMutationService {
   final Ref _ref;
   final AppDatabase db;
 
-  Future<void> _createCalendarText({
-    required String uid,
-    required String content,
-    required String visibility,
-    required int timeSec,
-    required List<String> tags,
-    bool hasExtras = false,
-  }) {
-    if (uid.trim().isEmpty ||
-        visibility != 'PRIVATE' ||
-        hasExtras ||
-        !isCalendarPrivateText(content)) {
-      throw calendarReadOnlyError();
+  /// The version the session routes the current account with, or null when
+  /// there is no account or no route.
+  String? get _routedServerVersion {
+    final account = _ref.read(appSessionProvider).valueOrNull?.currentAccount;
+    if (account == null) return null;
+    try {
+      return _ref
+          .read(appSessionProvider.notifier)
+          .resolveEffectiveServerVersionForAccount(account: account);
+    } on FormatException {
+      return null;
     }
-    return db.insertNewPrivateTextAndQueue(
-      uid: uid,
-      content: content,
-      timeSec: timeSec,
-      tags: tags,
-      payload: {
-        ...buildCreateMemoOutboxPayload(
-          uid: uid,
-          content: content,
-          visibility: visibility,
-          pinned: false,
-          createTimeSec: timeSec,
-          hasAttachments: false,
-        ),
-        calendarPrivateCreateKey: true,
-      },
-    );
+  }
+
+  /// Whether the app sends attachment writes to the current account's
+  /// server. Without an account nothing is sent, and nothing is held back.
+  bool get _sendsAttachmentWrites {
+    final version = _routedServerVersion;
+    return version == null ||
+        releasedAppSendsMemoWrite(version, MemosPilotWrite.attachments);
+  }
+
+  /// Refuses a save that needs a write the app does not send to the current
+  /// account's server yet, before anything is stored or staged: such a memo
+  /// could not leave the device. A memo's text, audience, pin, state and time are
+  /// never refused here.
+  void ensureMemoExtrasAreSent({
+    required bool attachmentWork,
+    required bool relationWork,
+  }) {
+    final version = _routedServerVersion;
+    if (version == null) return;
+    if (attachmentWork &&
+        !releasedAppSendsMemoWrite(version, MemosPilotWrite.attachments)) {
+      throw MemoWriteNotAvailableError(
+        write: MemoWriteNotAvailable.attachments,
+        serverVersion: version,
+      );
+    }
+    if (relationWork &&
+        !releasedAppSendsMemoWrite(version, MemosPilotWrite.relations)) {
+      throw MemoWriteNotAvailableError(
+        write: MemoWriteNotAvailable.relations,
+        serverVersion: version,
+      );
+    }
   }
 
   Future<void> _ensureMemoEditable(LocalMemo memo) async {
-    ensureCalendarMemoMutationAllowed(_ref);
     ensureMemoVisibilityEditable(memo.visibility);
     // The memo's visibility may have changed on sync since the UI opened it.
     final current = await db.getMemoByUid(memo.uid);
@@ -86,16 +100,14 @@ class MemoMutationService {
     required int nowSec,
     required List<String> tags,
   }) async {
-    if (_ref.read(calendarAndroidReadOnlyProvider)) {
-      return _createCalendarText(
-        uid: uid,
-        content: content,
-        visibility: visibility,
-        timeSec: nowSec,
-        tags: tags,
-      );
-    }
     final db = this.db;
+    final allowed = await guardMemoContentForCurrentSyncTarget(
+      read: _ref.read,
+      db: db,
+      memoUid: uid,
+      content: content,
+    );
+    // The memo and its create task are stored in one transaction.
     await db.upsertMemo(
       uid: uid,
       content: content,
@@ -109,25 +121,20 @@ class MemoMutationService {
       location: null,
       relationCount: 0,
       syncState: 1,
-    );
-
-    final allowed = await guardMemoContentForCurrentSyncTarget(
-      read: _ref.read,
-      db: db,
-      memoUid: uid,
-      content: content,
-    );
-    if (!allowed) return;
-    await db.enqueueOutbox(
-      type: 'create_memo',
-      payload: buildCreateMemoOutboxPayload(
-        uid: uid,
-        content: content,
-        visibility: visibility,
-        pinned: false,
-        createTimeSec: nowSec,
-        hasAttachments: false,
-      ),
+      outboxItems: [
+        if (allowed)
+          {
+            'type': 'create_memo',
+            'payload': buildCreateMemoOutboxPayload(
+              uid: uid,
+              content: content,
+              visibility: visibility,
+              pinned: false,
+              createTimeSec: nowSec,
+              hasAttachments: false,
+            ),
+          },
+      ],
     );
   }
 
@@ -136,7 +143,6 @@ class MemoMutationService {
   }
 
   Future<int> retryOutboxErrors({required String memoUid}) async {
-    ensureCalendarMemoMutationAllowed(_ref);
     return db.retryOutboxErrors(memoUid: memoUid);
   }
 
@@ -144,11 +150,15 @@ class MemoMutationService {
     // A card has a memo UID, not the ID of the task the user wants to retry.
     // Zero directs the caller to the existing task picker without requeueing.
     if (requiresItemScopedOutboxRetry(_ref)) return 0;
+    // So does a task an earlier build queued under the guarded rules: a
+    // retry of the whole memo would rebuild it from the local memo.
+    for (final row in await db.listOutboxByMemoUid(memoUid)) {
+      if (isUpdateQueuedUnderGuardedRules(_ref, row)) return 0;
+    }
     return retryOutboxErrors(memoUid: memoUid);
   }
 
   Future<void> retryOutboxItem({required int outboxId}) async {
-    ensureCalendarMemoMutationAllowed(_ref);
     await db.retryOutboxItem(outboxId);
   }
 
@@ -178,7 +188,6 @@ class MemoMutationService {
     required String memoUid,
     Map<String, dynamic>? existingRow,
   }) async {
-    ensureCalendarMemoMutationAllowed(_ref);
     final db = this.db;
     final normalizedUid = memoUid.trim();
     if (normalizedUid.isEmpty) return;
@@ -192,7 +201,6 @@ class MemoMutationService {
     String? attachmentUid,
     bool keepDeleteTombstoneLocalOnly = false,
   }) async {
-    ensureCalendarMemoMutationAllowed(_ref);
     final db = this.db;
     final normalizedUid = memoUid?.trim();
     if (normalizedUid != null &&
@@ -209,7 +217,8 @@ class MemoMutationService {
     // adopts the server's version.
     if (_recordsFieldIntents &&
         normalizedUid != null &&
-        normalizedUid.isNotEmpty) {
+        normalizedUid.isNotEmpty &&
+        !await _hasUpdateQueuedUnderGuardedRules(normalizedUid)) {
       await db.deleteOutboxItemsKeepingLaterSnapshots(
         memoUid: normalizedUid,
         ids: [outboxId],
@@ -244,12 +253,16 @@ class MemoMutationService {
     required List<Map<String, dynamic>> relations,
     required bool shouldSyncAttachments,
   }) async {
-    ensureCalendarMemoMutationAllowed(_ref);
     final db = this.db;
+    // Where attachment writes are not sent, a rebuilt edit must not ask for
+    // the attachment list to be written: the memo's files on the server are
+    // left as they are, and the rest of the edit goes through.
+    final syncsAttachments = shouldSyncAttachments && _sendsAttachmentWrites;
 
     if (hasActiveItems) {
       // The tasks still queued replace the failed ones.
-      if (_recordsFieldIntents) {
+      if (_recordsFieldIntents &&
+          !await _hasUpdateQueuedUnderGuardedRules(memo.uid)) {
         await db.deleteOutboxItemsKeepingLaterSnapshots(
           memoUid: memo.uid,
           ids: attentionIds,
@@ -276,6 +289,13 @@ class MemoMutationService {
           hasAttachments: memo.attachments.isNotEmpty,
           location: memo.location,
           relations: relations,
+          editIfMemoExists: await _editIfMemoExists(
+            memo,
+            attentionIds,
+            relations: relations,
+            syncsAttachments: syncsAttachments,
+            hasPendingAttachments: uploadPayloads.isNotEmpty,
+          ),
         ),
         attachmentPayloads: uploadPayloads,
         enqueueOutboxBatch: (items) => db.enqueueOutboxBatch(items: items),
@@ -311,33 +331,18 @@ class MemoMutationService {
                   if (memo.location != null)
                     'location': memo.location!.toJson(),
                   if (relations.isNotEmpty) 'relations': relations,
-                  if (shouldSyncAttachments) 'sync_attachments': true,
+                  if (syncsAttachments) 'sync_attachments': true,
                   if (uploadPayloads.isNotEmpty)
                     'has_pending_attachments': true,
                 }
               // Only what the replaced tasks had not delivered.
-              : UpdateMemoOutboxPayload.build(
-                  uid: memo.uid,
-                  content: memo.content,
-                  contentChanged: owed.fields.content,
-                  visibility: memo.visibility,
-                  visibilityChanged: owed.fields.visibility,
-                  pinned: memo.pinned,
-                  pinnedChanged: owed.fields.pinned,
-                  state: owed.fields.state ? memo.state : null,
+              : _updateOfOwedFields(
+                  memo,
+                  owed.fields,
                   // A server may refuse the time. It is sent only when no
                   // other task's work would be held back with it.
-                  createTimeSec: owed.everyTaskSetsTime
-                      ? memo.createTime.toUtc().millisecondsSinceEpoch ~/ 1000
-                      : null,
-                  locationChanged: owed.fields.location,
-                  location: memo.location,
-                  // The list the task carried. An empty list was not sent
-                  // by a rebuild before either.
-                  relations: owed.fields.relations?.isNotEmpty == true
-                      ? owed.fields.relations
-                      : null,
-                  syncAttachments: shouldSyncAttachments,
+                  withTime: owed.everyTaskSetsTime,
+                  syncsAttachments: syncsAttachments,
                   hasPendingAttachments: uploadPayloads.isNotEmpty,
                 ),
         },
@@ -389,20 +394,10 @@ class MemoMutationService {
     required List<Map<String, dynamic>> relations,
     required List<MemoComposerPendingAttachment> pendingAttachments,
   }) async {
-    if (_ref.read(calendarAndroidReadOnlyProvider)) {
-      return _createCalendarText(
-        uid: uid,
-        content: content,
-        visibility: visibility,
-        timeSec: nowSec,
-        tags: tags,
-        hasExtras:
-            attachments.isNotEmpty ||
-            pendingAttachments.isNotEmpty ||
-            location != null ||
-            relations.isNotEmpty,
-      );
-    }
+    ensureMemoExtrasAreSent(
+      attachmentWork: attachments.isNotEmpty || pendingAttachments.isNotEmpty,
+      relationWork: relations.isNotEmpty,
+    );
     final db = this.db;
     final attachmentPayloads = pendingAttachments
         .map(
@@ -431,6 +426,18 @@ class MemoMutationService {
       relations: cachedRelations,
     );
 
+    // What belongs to the memo is stored first; the memo and the tasks that
+    // create it follow in one transaction.
+    if (cachedRelations.isEmpty) {
+      await db.deleteMemoRelationsCache(uid);
+    } else {
+      await db.upsertMemoRelationsCache(
+        uid,
+        relationsJson: encodeMemoRelationsJson(cachedRelations),
+      );
+    }
+
+    final hasAttachments = pendingAttachments.isNotEmpty;
     await db.upsertMemo(
       uid: uid,
       content: content,
@@ -444,31 +451,20 @@ class MemoMutationService {
       location: location,
       relationCount: relationCount,
       syncState: 1,
-    );
-    if (cachedRelations.isEmpty) {
-      await db.deleteMemoRelationsCache(uid);
-    } else {
-      await db.upsertMemoRelationsCache(
-        uid,
-        relationsJson: encodeMemoRelationsJson(cachedRelations),
-      );
-    }
-
-    final hasAttachments = pendingAttachments.isNotEmpty;
-    await enqueueCreateMemoWithAttachmentUploads(
-      read: _ref.read,
-      createPayload: buildCreateMemoOutboxPayload(
-        uid: uid,
-        content: content,
-        visibility: visibility,
-        pinned: false,
-        createTimeSec: nowSec,
-        hasAttachments: hasAttachments,
-        location: location,
-        relations: relations,
+      outboxItems: createMemoOutboxItems(
+        read: _ref.read,
+        createPayload: buildCreateMemoOutboxPayload(
+          uid: uid,
+          content: content,
+          visibility: visibility,
+          pinned: false,
+          createTimeSec: nowSec,
+          hasAttachments: hasAttachments,
+          location: location,
+          relations: relations,
+        ),
+        attachmentPayloads: attachmentPayloads,
       ),
-      attachmentPayloads: attachmentPayloads,
-      enqueueOutboxBatch: (items) => db.enqueueOutboxBatch(items: items),
     );
   }
 
@@ -488,24 +484,14 @@ class MemoMutationService {
         const <Map<String, String>>[],
     ShareClipMetadataDraft? clipMetadataDraft,
   }) async {
-    if (_ref.read(calendarAndroidReadOnlyProvider)) {
-      return _createCalendarText(
-        uid: uid,
-        content: content,
-        visibility: visibility,
-        timeSec: now.toUtc().millisecondsSinceEpoch ~/ 1000,
-        tags: tags,
-        hasExtras:
-            attachments.isNotEmpty ||
-            hasAttachments ||
-            location != null ||
-            relations.isNotEmpty ||
-            attachmentPayloads.isNotEmpty ||
-            inlineImageSourceMappings.isNotEmpty ||
-            clipMetadataDraft != null ||
-            (syncContent != null && syncContent != content),
-      );
-    }
+    ensureMemoExtrasAreSent(
+      attachmentWork:
+          attachments.isNotEmpty ||
+          hasAttachments ||
+          attachmentPayloads.isNotEmpty ||
+          inlineImageSourceMappings.isNotEmpty,
+      relationWork: relations.isNotEmpty,
+    );
     final db = this.db;
     final localAttachments = mergePendingAttachmentPlaceholders(
       attachments: attachments,
@@ -522,20 +508,8 @@ class MemoMutationService {
       relations: cachedRelations,
     );
 
-    await db.upsertMemo(
-      uid: uid,
-      content: content,
-      visibility: visibility,
-      pinned: false,
-      state: 'NORMAL',
-      createTimeSec: now.toUtc().millisecondsSinceEpoch ~/ 1000,
-      updateTimeSec: now.toUtc().millisecondsSinceEpoch ~/ 1000,
-      tags: tags,
-      attachments: localAttachments,
-      location: location,
-      relationCount: relationCount,
-      syncState: 1,
-    );
+    // What belongs to the memo is stored first; the memo and the tasks that
+    // create it follow in one transaction.
     if (cachedRelations.isEmpty) {
       await db.deleteMemoRelationsCache(uid);
     } else {
@@ -562,25 +536,37 @@ class MemoMutationService {
       );
     }
 
-    await enqueueCreateMemoWithAttachmentUploads(
-      read: _ref.read,
-      createPayload: buildCreateMemoOutboxPayload(
-        uid: uid,
-        content: syncContent ?? content,
-        visibility: visibility,
-        pinned: false,
-        createTimeSec: now.toUtc().millisecondsSinceEpoch ~/ 1000,
-        hasAttachments: hasAttachments,
-        location: location,
-        relations: relations,
+    await db.upsertMemo(
+      uid: uid,
+      content: content,
+      visibility: visibility,
+      pinned: false,
+      state: 'NORMAL',
+      createTimeSec: now.toUtc().millisecondsSinceEpoch ~/ 1000,
+      updateTimeSec: now.toUtc().millisecondsSinceEpoch ~/ 1000,
+      tags: tags,
+      attachments: localAttachments,
+      location: location,
+      relationCount: relationCount,
+      syncState: 1,
+      outboxItems: createMemoOutboxItems(
+        read: _ref.read,
+        createPayload: buildCreateMemoOutboxPayload(
+          uid: uid,
+          content: syncContent ?? content,
+          visibility: visibility,
+          pinned: false,
+          createTimeSec: now.toUtc().millisecondsSinceEpoch ~/ 1000,
+          hasAttachments: hasAttachments,
+          location: location,
+          relations: relations,
+        ),
+        attachmentPayloads: attachmentPayloads,
       ),
-      attachmentPayloads: attachmentPayloads,
-      enqueueOutboxBatch: (items) => db.enqueueOutboxBatch(items: items),
     );
   }
 
   Future<void> updateMemo(LocalMemo memo, {bool? pinned, String? state}) async {
-    ensureCalendarMemoMutationAllowed(_ref);
     ensureMemoVisibilityEditable(memo.visibility);
     await db.updateMemoMetadata(
       uid: memo.uid,
@@ -594,7 +580,6 @@ class MemoMutationService {
     required LocalMemo memo,
     required DateTime selectedTime,
   }) async {
-    ensureCalendarMemoMutationAllowed(_ref);
     ensureMemoVisibilityEditable(memo.visibility);
     await db.updateMemoMetadata(
       uid: memo.uid,
@@ -859,27 +844,17 @@ class MemoMutationService {
     required bool hasPendingAttachments,
     required List<MemoComposerPendingAttachment> pendingAttachments,
   }) async {
-    if (_ref.read(calendarAndroidReadOnlyProvider)) {
-      if (existing != null) ensureCalendarMemoMutationAllowed(_ref);
-      return _createCalendarText(
-        uid: uid,
-        content: content,
-        visibility: visibility,
-        timeSec: createTime.toUtc().millisecondsSinceEpoch ~/ 1000,
-        tags: tags,
-        hasExtras:
-            pinned ||
-            state != 'NORMAL' ||
-            attachments.isNotEmpty ||
-            location != null ||
-            relationCount != 0 ||
-            relations.isNotEmpty ||
-            attachmentsToDelete.isNotEmpty ||
-            shouldSyncAttachments ||
-            hasPendingAttachments ||
-            pendingAttachments.isNotEmpty,
-      );
-    }
+    // The files and links a synced memo already has are not work: only a
+    // change of them is.
+    ensureMemoExtrasAreSent(
+      attachmentWork:
+          attachmentsToDelete.isNotEmpty ||
+          shouldSyncAttachments ||
+          hasPendingAttachments ||
+          pendingAttachments.isNotEmpty ||
+          (existing == null && attachments.isNotEmpty),
+      relationWork: includeRelations,
+    );
     ensureMemoVisibilityEditable(visibility);
     if (existing != null) await _ensureMemoEditable(existing);
     if (existing != null &&
@@ -990,6 +965,31 @@ class MemoMutationService {
       );
     }
 
+    final attachmentDeletes = <Map<String, Object?>>[
+      if (hasPendingAttachments && syncPolicy.allowRemoteSync)
+        for (final attachment in attachmentsToDelete)
+          if ((attachment.name.isNotEmpty ? attachment.name : attachment.uid)
+              case final name when name.isNotEmpty)
+            {
+              'type': 'delete_attachment',
+              'payload': {'attachment_name': name, 'memo_uid': uid},
+            },
+    ];
+    Future<void> storeRelations() async {
+      if (!includeRelations) return;
+      if (cachedRelations!.isEmpty) {
+        await db.deleteMemoRelationsCache(uid);
+      } else {
+        await db.upsertMemoRelationsCache(
+          uid,
+          relationsJson: encodeMemoRelationsJson(cachedRelations),
+        );
+      }
+    }
+
+    // A new memo: what belongs to it is stored first, and the memo follows
+    // with the tasks that create it, in one transaction.
+    if (existing == null) await storeRelations();
     await db.upsertMemo(
       uid: uid,
       content: content,
@@ -1004,46 +1004,29 @@ class MemoMutationService {
       relationCount: nextRelationCount,
       syncState: syncPolicy.syncState,
       lastError: syncPolicy.lastError,
+      outboxItems: existing != null
+          ? const <Map<String, Object?>>[]
+          : [
+              ...createMemoOutboxItems(
+                read: _ref.read,
+                createPayload: buildCreateMemoOutboxPayload(
+                  uid: uid,
+                  content: content,
+                  visibility: visibility,
+                  pinned: pinned,
+                  createTimeSec:
+                      createTime.toUtc().millisecondsSinceEpoch ~/ 1000,
+                  hasAttachments: localAttachments.isNotEmpty,
+                  location: location,
+                  relations: includeRelations ? relations : const [],
+                ),
+                attachmentPayloads: attachmentPayloads,
+              ),
+              ...attachmentDeletes,
+            ],
     );
-    if (includeRelations) {
-      if (cachedRelations!.isEmpty) {
-        await db.deleteMemoRelationsCache(uid);
-      } else {
-        await db.upsertMemoRelationsCache(
-          uid,
-          relationsJson: encodeMemoRelationsJson(cachedRelations),
-        );
-      }
-    }
-
-    final attachmentDeletes = <Map<String, Object?>>[
-      if (hasPendingAttachments && syncPolicy.allowRemoteSync)
-        for (final attachment in attachmentsToDelete)
-          if ((attachment.name.isNotEmpty ? attachment.name : attachment.uid)
-              case final name when name.isNotEmpty)
-            {
-              'type': 'delete_attachment',
-              'payload': {'attachment_name': name, 'memo_uid': uid},
-            },
-    ];
-    if (existing == null) {
-      await enqueueCreateMemoWithAttachmentUploads(
-        read: _ref.read,
-        createPayload: buildCreateMemoOutboxPayload(
-          uid: uid,
-          content: content,
-          visibility: visibility,
-          pinned: pinned,
-          createTimeSec: createTime.toUtc().millisecondsSinceEpoch ~/ 1000,
-          hasAttachments: localAttachments.isNotEmpty,
-          location: location,
-          relations: includeRelations ? relations : const [],
-        ),
-        attachmentPayloads: attachmentPayloads,
-        enqueueOutboxBatch: (items) => db.enqueueOutboxBatch(items: items),
-      );
-      await db.enqueueOutboxBatch(items: attachmentDeletes);
-    } else {
+    if (existing != null) {
+      await storeRelations();
       final allowed =
           syncPolicy.allowRemoteSync &&
           await guardMemoContentForCurrentSyncTarget(
@@ -1225,8 +1208,9 @@ class MemoMutationService {
     }
     final remoteUid = remoteMemo.uid.isNotEmpty ? remoteMemo.uid : fallbackUid;
     final db = this.db;
-    if (_ref.read(calendarAndroidReadOnlyProvider) &&
-        await hasCalendarDraft(db, remoteUid)) {
+    // A draft of the memo that arrived while it was fetched stays.
+    if (keepsUnsentMemoOverFetched(remoteVersion) &&
+        await hasUnsentMemoWork(db, remoteUid)) {
       return;
     }
     await db.upsertMemo(
@@ -1296,23 +1280,90 @@ class MemoMutationService {
     return (fields: owed, everyTaskSetsTime: everyTaskSetsTime);
   }
 
+  /// The update that writes the fields of [memo] that [owed] names.
+  Map<String, Object?> _updateOfOwedFields(
+    LocalMemo memo,
+    UpdateMemoUnsentFields owed, {
+    required bool withTime,
+    required bool syncsAttachments,
+    required bool hasPendingAttachments,
+  }) => UpdateMemoOutboxPayload.build(
+    uid: memo.uid,
+    content: memo.content,
+    contentChanged: owed.content,
+    visibility: memo.visibility,
+    visibilityChanged: owed.visibility,
+    pinned: memo.pinned,
+    pinnedChanged: owed.pinned,
+    state: owed.state ? memo.state : null,
+    createTimeSec: withTime
+        ? memo.createTime.toUtc().millisecondsSinceEpoch ~/ 1000
+        : null,
+    locationChanged: owed.location,
+    location: memo.location,
+    // The list the task carried. An empty list was not sent by a rebuild
+    // before either.
+    relations: owed.relations?.isNotEmpty == true ? owed.relations : null,
+    syncAttachments: syncsAttachments,
+    hasPendingAttachments: hasPendingAttachments,
+  );
+
+  /// What a create that replaces the tasks [ids] of [memo] carries under
+  /// [createMemoEditIfMemoExistsKey]: the edits those tasks had not
+  /// delivered when the server no longer had the memo, or what a create
+  /// among them already carried there. Null when they held no such edit.
+  Future<Map<String, Object?>?> _editIfMemoExists(
+    LocalMemo memo,
+    List<int> ids, {
+    required List<Map<String, dynamic>> relations,
+    required bool syncsAttachments,
+    required bool hasPendingAttachments,
+  }) async {
+    if (!_recordsFieldIntents) return null;
+    final owed = await _fieldsOwedByTasks(memo.uid, ids);
+    if (owed != null && !owed.fields.isEmpty) {
+      return _updateOfOwedFields(
+        memo,
+        owed.fields,
+        withTime: owed.fields.createTime,
+        syncsAttachments: syncsAttachments,
+        hasPendingAttachments: hasPendingAttachments,
+      );
+    }
+    for (final row in await db.listOutboxByMemoUid(
+      memo.uid,
+      types: const {'create_memo'},
+    )) {
+      if (!ids.contains(row['id'])) continue;
+      try {
+        final payload = jsonDecode(row['payload'] as String);
+        final edit = payload is Map
+            ? payload[createMemoEditIfMemoExistsKey]
+            : null;
+        if (edit is Map) return edit.cast<String, Object?>();
+      } on FormatException {
+        continue;
+      }
+    }
+    return null;
+  }
+
   /// The families whose queue keeps track of fields. The guarded families
   /// keep the queue rules of the build before field intents.
   bool get _recordsFieldIntents => !requiresItemScopedOutboxRetry(_ref);
 
-  bool get _serverTakesTimeAdjustment {
-    final account = _ref.read(appSessionProvider).valueOrNull?.currentAccount;
-    if (account == null) return false;
-    try {
-      return serverTakesMemoTimeAdjustment(
-        _ref
-            .read(appSessionProvider.notifier)
-            .resolveEffectiveServerVersionForAccount(account: account),
-      );
-    } on FormatException {
-      return false;
+  /// Whether a task of [memoUid] was queued by an earlier build under the
+  /// guarded rules. Such a task is still sent by them, and the queue of its
+  /// memo is deleted from as that build did: no other task is rewritten.
+  Future<bool> _hasUpdateQueuedUnderGuardedRules(String memoUid) async {
+    for (final row in await db.listOutboxByMemoUid(memoUid)) {
+      if (isUpdateQueuedUnderGuardedRules(_ref, row)) return true;
     }
+    return false;
   }
+
+  bool get _serverTakesTimeAdjustment =>
+      serverTakesMemoTimeAdjustment(_routedServerVersion);
 
   /// Whether a payload queued for [memoUid] sends every snapshot it carries,
   /// as before fields were tracked: the row is unsynced and nothing is

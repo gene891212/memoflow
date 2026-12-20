@@ -593,6 +593,20 @@ CREATE TABLE IF NOT EXISTS memo_inline_image_sources (
     );
   }
 
+  /// Gives the entry [id] the expiry [expireTimeMs].
+  static Future<void> setRecycleBinItemExpireTime(
+    DatabaseExecutor executor, {
+    required int id,
+    required int expireTimeMs,
+  }) async {
+    await executor.update(
+      'recycle_bin_items',
+      {'expire_time': expireTimeMs},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   static Future<void> clearRecycleBinItems(DatabaseExecutor executor) async {
     await executor.delete('recycle_bin_items');
   }

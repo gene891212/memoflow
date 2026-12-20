@@ -7,7 +7,6 @@ import 'package:memos_flutter_app/application/sync/sync_types.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/db/app_database.dart';
 import 'package:memos_flutter_app/data/models/recycle_bin_item.dart';
-import 'package:memos_flutter_app/state/memos/memo_sync_constraints.dart';
 
 import '../../test_support.dart';
 import 'support/family_sync_fixture.dart';
@@ -65,8 +64,9 @@ void main() {
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
   for (final family in kMemosFamilies) {
-    // The guarded families run their pilot on Android only.
-    final platforms = keepsGuardedMemoQueueRules(family.server)
+    // 0.31 and the calendar releases differ by platform (location changes
+    // are held back on Android): they run on both.
+    final platforms = family.api.index >= MemoApiVersion.v031.index
         ? const [TargetPlatform.android, TargetPlatform.windows]
         : const [TargetPlatform.windows];
     for (final platform in platforms) {

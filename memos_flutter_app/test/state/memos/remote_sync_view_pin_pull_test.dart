@@ -59,7 +59,7 @@ void main() {
     () => exercise(newerRemote: true),
   );
   test(
-    'metadata and unrelated attachment do not block normal pull',
+    'a queued pin keeps its memo unsynced; the pull of other memos goes on',
     () => exercise(metadataOnly: true),
   );
   test(
@@ -348,9 +348,12 @@ Future<void> exercise({
     expect(pinResponses, 1);
     expect(patches, hasLength(1));
     expect(targetPullResponses, 1);
-    expect(targetAtPull?['sync_state'], 0);
-    expect(after['content'], 'new server-only body');
-    expect(after['sync_state'], 0);
+    // A second pin of the memo is still queued: the memo stays unsynced, as
+    // on every other family, and the pull leaves it as the device has it
+    // until that task is settled. The other memo of the page still pulls.
+    expect(targetAtPull?['sync_state'], isNot(0));
+    expect(after['content'], saved);
+    expect(after['sync_state'], isNot(0));
     expect(after['pinned'], 1);
     expect(persistedControl['content'], controlAfter);
     expect(persistedControl['sync_state'], 0);

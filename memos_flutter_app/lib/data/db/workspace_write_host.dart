@@ -6,6 +6,23 @@ import '../logs/log_manager.dart';
 import 'db_write_protocol.dart';
 import 'serialized_workspace_write_runner.dart';
 
+/// What a failed write is logged as: the error's class, the database's
+/// message and the statement, without the values that were bound to the
+/// statement. Those are the user's data (the text of a memo, its id, file
+/// names), and the log is a file the user may export and send on.
+String describeDbWriteErrorForLog(Object error) {
+  final text = error.toString();
+  var end = text.length;
+  // The sqlite3 and sqflite drivers list the bound values after one of
+  // these; everything from the first of them on is left out.
+  for (final marker in const [', parameters: ', ' args [', ' arguments: ']) {
+    final at = text.indexOf(marker);
+    if (at >= 0 && at < end) end = at;
+  }
+  if (end == text.length) return text;
+  return '${text.substring(0, end)} [bound values omitted]';
+}
+
 abstract class WorkspaceWriteHost {
   Future<T> execute<T>({
     required DbWriteEnvelope envelope,
@@ -85,7 +102,7 @@ class SerializingWorkspaceWriteHost implements WorkspaceWriteHost {
     } catch (error, stackTrace) {
       LogManager.instance.warn(
         'Desktop DB write: failed',
-        error: error,
+        error: describeDbWriteErrorForLog(error),
         stackTrace: stackTrace,
         context: <String, Object?>{
           'requestId': envelope.requestId,

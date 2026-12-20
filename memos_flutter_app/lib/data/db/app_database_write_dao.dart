@@ -246,6 +246,7 @@ class AppDatabaseWriteDao {
     int relationCount = 0,
     required int syncState,
     String? lastError,
+    List<Map<String, Object?>> outboxItems = const <Map<String, Object?>>[],
   }) async {
     final sqlite = await _db.db;
     await sqlite.transaction((txn) async {
@@ -267,56 +268,15 @@ class AppDatabaseWriteDao {
         syncState: syncState,
         lastError: lastError,
       );
-    });
-    _db.notifyDataChanged();
-  }
-
-  Future<void> insertNewPrivateTextAndQueue({
-    required String uid,
-    required String content,
-    required int timeSec,
-    required List<String> tags,
-    required Map<String, dynamic> payload,
-  }) async {
-    final sqlite = await _db.db;
-    await sqlite.transaction((txn) async {
-      if (await MemoWriteDbPersistence.readMemoMetadataWriteState(txn, uid) !=
-              null ||
-          await OutboxDbPersistence.hasPendingTaskForMemo(txn, uid) ||
-          await MemoLifecycleDbPersistence.getMemoDeleteTombstoneState(
-                txn,
-                uid,
-              ) !=
-              null ||
-          await MemoLifecycleDbPersistence.hasRecycleBinMemoItem(txn, uid)) {
-        throw StateError(
-          'This note already exists. Its contents were not changed.',
+      // The memo and the tasks that sync it are stored together or not at
+      // all: a memo is never left waiting for a task that was not queued.
+      if (outboxItems.isNotEmpty) {
+        await OutboxDbPersistence.enqueueBatch(
+          txn,
+          items: outboxItems,
+          createdTimeMs: DateTime.now().toUtc().millisecondsSinceEpoch,
         );
       }
-      await _upsertMemo(
-        txn,
-        uid: uid,
-        content: content,
-        visibility: 'PRIVATE',
-        pinned: false,
-        state: 'NORMAL',
-        createTimeSec: timeSec,
-        displayTimeSec: null,
-        preserveDisplayTime: false,
-        updateTimeSec: timeSec,
-        tags: tags,
-        attachments: const [],
-        location: null,
-        relationCount: 0,
-        syncState: SyncState.pending.index,
-        lastError: null,
-      );
-      await OutboxDbPersistence.insertItem(
-        txn,
-        type: 'create_memo',
-        payload: payload,
-        createdTimeMs: DateTime.now().millisecondsSinceEpoch,
-      );
     });
     _db.notifyDataChanged();
   }
@@ -1155,6 +1115,19 @@ class AppDatabaseWriteDao {
     _db.notifyDataChanged();
   }
 
+  Future<void> setRecycleBinItemExpireTime({
+    required int id,
+    required int expireTimeMs,
+  }) async {
+    final sqlite = await _db.db;
+    await MemoLifecycleDbPersistence.setRecycleBinItemExpireTime(
+      sqlite,
+      id: id,
+      expireTimeMs: expireTimeMs,
+    );
+    _db.notifyDataChanged();
+  }
+
   /// Removes the entry [id] if the bin still holds it under [memoUid], the
   /// name a caller read on it. Returns whether it did.
   Future<bool> deleteRecycleBinItemIfCurrent({
@@ -1311,6 +1284,7 @@ class AppDatabaseWriteDao {
     required bool wrotePin,
     required bool locationAcknowledged,
     bool pauseLocationRecovery = false,
+    bool onlySnapshotsWithoutFormat = false,
   }) async {
     final uid = memoUid.trim();
     if (uid.isEmpty) return;
@@ -1325,6 +1299,7 @@ class AppDatabaseWriteDao {
         wrotePin: wrotePin,
         locationAcknowledged: locationAcknowledged,
         pauseLocationRecovery: pauseLocationRecovery,
+        onlySnapshotsWithoutFormat: onlySnapshotsWithoutFormat,
       ),
     );
     if (changed) _db.notifyDataChanged();
@@ -1334,6 +1309,7 @@ class AppDatabaseWriteDao {
     int id,
     String memoUid, {
     required Map<String, dynamic> delivered,
+    bool leaveEarlierBuildPayloads = false,
   }) async {
     final uid = memoUid.trim();
     if (uid.isEmpty || delivered.isEmpty) return;
@@ -1344,6 +1320,7 @@ class AppDatabaseWriteDao {
         acknowledgedId: id,
         memoUid: uid,
         delivered: delivered,
+        leaveEarlierBuildPayloads: leaveEarlierBuildPayloads,
       ),
     );
     if (changed) _db.notifyDataChanged();

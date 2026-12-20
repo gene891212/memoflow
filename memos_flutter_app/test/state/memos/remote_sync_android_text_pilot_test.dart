@@ -9,6 +9,7 @@ import 'package:memos_flutter_app/application/attachments/attachment_preprocesso
 import 'package:memos_flutter_app/application/sync/sync_types.dart';
 import 'package:memos_flutter_app/data/api/memo_api_facade.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
+import 'package:memos_flutter_app/data/api/memos_pilot_writes.dart';
 import 'package:memos_flutter_app/data/db/app_database.dart';
 import 'package:memos_flutter_app/data/db/database_registry.dart';
 import 'package:memos_flutter_app/data/db/db_write_protocol.dart';
@@ -30,13 +31,16 @@ import 'package:memos_flutter_app/state/memos/flomo_import_controller.dart';
 import 'package:memos_flutter_app/state/memos/memo_mutation_service.dart';
 import 'package:memos_flutter_app/state/memos/swashbuckler_diary_import_controller.dart';
 import 'package:memos_flutter_app/state/memos/sync_queue_models.dart';
+import 'package:memos_flutter_app/state/memos/memo_queue_rules.dart';
 import 'package:memos_flutter_app/state/memos/memo_sync_constraints.dart';
 import 'package:memos_flutter_app/state/memos/memo_delete_service.dart';
 import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/memos/note_input_providers.dart';
 import 'package:memos_flutter_app/state/system/database_provider.dart';
+import 'package:memos_flutter_app/state/system/logging_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
 import 'package:memos_flutter_app/state/memos/sync_queue_controller.dart';
+import 'package:memos_flutter_app/state/memos/memo_timeline_mutation_service.dart';
 import 'package:memos_flutter_app/state/memos/memo_timeline_provider.dart';
 
 import '../../test_support.dart';
@@ -59,10 +63,11 @@ void main() {
   tearDownAll(() async => support.dispose());
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
-  // The calendar (26.x) pilot is write-restricted on every platform that can
-  // sign in. 0.31 keeps its Android-only pilot rules.
+  // The calendar (26.x) releases write text memos like 0.30 on every
+  // platform that can sign in; what stays switched off there (locations,
+  // attachments) is held. 0.31 keeps holding locations on Android only.
   for (final platform in _calendarPilotPlatforms) {
-    group('calendar pilot on ${platform.name}:', () {
+    group('calendar releases on ${platform.name}:', () {
       _calendarPilotTests(platform);
     });
   }
@@ -108,7 +113,7 @@ void _calendarPilotTests(TargetPlatform platform) {
   }
 
   test(
-    '26.11.3 retains a queued edit after restart; a cached note the server deleted goes to the recycle bin',
+    '26.11.3 sends a queued edit after restart; an edit with a location stays held; a cached note the server deleted goes to the recycle bin',
     () async {
       debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(
@@ -117,39 +122,20 @@ void _calendarPilotTests(TargetPlatform platform) {
       );
       f.addRemote('absent', 'cached');
       expect(await f.sync(), isA<MemoSyncSuccess>());
-      await expectLater(f.edit('note', 'blocked local edit'), throwsStateError);
-      expect((await f.db.getMemoByUid('note'))!['content'], 'seed body');
-      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
-      await f.seedOldEdit(
-        'recoverable draft',
-        locationChanged: true,
-        location: second,
-      );
-      final original = (await f.db.listOutboxByMemoUid('note')).single;
+      // An edit of a synced memo is accepted and queued.
+      await f.edit('note', 'local edit');
+      expect((await f.db.getMemoByUid('note'))!['content'], 'local edit');
+      expect(await f.db.listOutboxByMemoUid('note'), hasLength(1));
       await f.restart();
       f.remote.remove('absent');
       f.remote['control']!['content'] = 'fresh after restart';
-      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-      final kept = (await f.db.listOutboxByMemoUid('note')).single;
-      expect(kept['failure_code'], 'calendar_text_only_write_paused');
-      expect(kept['payload'], original['payload']);
-      final id = kept['id'] as int;
-      final queue = f.container.read(syncQueueControllerProvider);
-      expect(await queue.readCalendarDraftPayload(id), original['payload']);
-      final mutations = f.container.read(memoMutationServiceProvider);
-      await expectLater(
-        mutations.retryOutboxItem(outboxId: id),
-        throwsStateError,
-      );
-      await expectLater(
-        mutations.deleteSyncQueueItem(outboxId: id, memoUid: 'note'),
-        throwsStateError,
-      );
-      expect((await f.db.listOutboxByMemoUid('note')).single, kept);
-      expect(
-        (await f.db.getMemoByUid('note'))!['content'],
-        'recoverable draft',
-      );
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.remote['note']!['content'], 'local edit');
+      expect(f.writes.single.mask.split(','), contains('content'));
+      expect(f.writes.single.mask.split(','), isNot(contains('visibility')));
+      expect(f.writes.single.mask.split(','), isNot(contains('location')));
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+      expect((await f.db.getMemoByUid('note'))!['sync_state'], 0);
       // The server no longer has the note: one exact read, then the recycle
       // bin. Nothing is written to the server for it.
       expect(await f.db.getMemoByUid('absent'), isNull);
@@ -159,112 +145,163 @@ void _calendarPilotTests(TargetPlatform platform) {
         (await f.db.getMemoByUid('control'))!['content'],
         'fresh after restart',
       );
-      expect(f.writes, isEmpty);
       expect(f.absenceReads, ['absent']);
       expect(f.routes.where((r) => r.startsWith('DELETE ')), isEmpty);
+
+      // Location changes are still not sent to this server: an edit that
+      // carries one is kept whole, for review, and nothing of it is sent.
+      f.writes.clear();
+      await f.edit(
+        'note',
+        'recoverable draft',
+        locationChanged: true,
+        location: second,
+      );
+      final original = (await f.db.listOutboxByMemoUid('note')).single;
+      await f.restart();
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      final kept = (await f.db.listOutboxByMemoUid('note')).single;
+      expect(kept['failure_code'], heldCode);
+      expect(kept['payload'], original['payload']);
+      expect(f.writes, isEmpty);
+      expect(f.remote['note']!['content'], 'local edit');
+      expect(f.remote['note'], isNot(contains('location')));
+      final id = kept['id'] as int;
+      expect(
+        await f.container
+            .read(syncQueueControllerProvider)
+            .readPausedLocationDraft('note', id),
+        'recoverable draft',
+      );
+      expect(
+        (await f.db.getMemoByUid('note'))!['content'],
+        'recoverable draft',
+      );
+      // The user removes the held task; the queue is no longer read-only.
+      await f.container
+          .read(memoMutationServiceProvider)
+          .deleteSyncQueueItem(outboxId: id, memoUid: 'note');
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+      expect(f.writes, isEmpty);
     },
   );
 
   for (final tag in ['26.10.0', '26.11.1', '26.11.3', '26.12.0']) {
-    test(
-      '$tag refuses imports, queue retry/delete and timeline writes',
-      () async {
-        debugDefaultTargetPlatformOverride = platform;
-        final f = await _Fixture.start(
-          version: parseMemoApiVersion(tag)!,
-          reportedVersion: tag,
-          useWorkspaceProviders: true,
-        );
-        expect(isCalendarAndroidPilot(tag), isTrue);
-        expect(isV031AndroidTextPilot(tag), isTrue);
-        expect(f.container.read(calendarAndroidReadOnlyProvider), isTrue);
-        expect(
-          f.container.read(v031AndroidLocationWritesPausedProvider),
-          isTrue,
-        );
-        expect(f.container.read(memoTimelineRestorePausedProvider), isTrue);
-        expect(await f.sync(), isA<MemoSyncSuccess>());
-        await f.seedOldEdit('held draft');
-        final held = (await f.db.listOutboxByMemoUid('note')).single;
-        final memosBefore = await f.db.listMemos(limit: 100);
-        final account = f.container
-            .read(appSessionProvider)
-            .requireValue
-            .currentAccount!;
+    test('$tag runs imports, queue retry/delete and timeline writes', () async {
+      debugDefaultTargetPlatformOverride = platform;
+      final f = await _Fixture.start(
+        version: parseMemoApiVersion(tag)!,
+        reportedVersion: tag,
+        useWorkspaceProviders: true,
+      );
+      // What stays switched off on these servers.
+      expect(pausesMemoLocationWrites(tag), isTrue);
+      expect(f.container.read(v031AndroidLocationWritesPausedProvider), isTrue);
+      expect(f.container.read(serverViewsReadOnlyProvider), isTrue);
+      expect(
+        releasedAppSendsMemoWrite(tag, MemosPilotWrite.attachments),
+        isFalse,
+      );
+      // Their text memos are queued by the rules of 0.30.
+      expect(keepsGuardedMemoQueueRules(tag), isFalse);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      final account = f.container
+          .read(appSessionProvider)
+          .requireValue
+          .currentAccount!;
 
-        final readOnly = throwsA(
+      // Imports are no longer refused before the archive is opened: what
+      // fails here is the archive, which does not exist.
+      final notRefused = throwsA(
+        isNot(
           isA<StateError>().having(
             (e) => e.message,
             'message',
-            calendarReadOnlyError().message,
+            contains('Only new private text notes'),
           ),
-        );
-        // Imports are refused before the archive is opened.
-        await expectLater(
-          const FlomoImportController().importFlomo(
-            db: f.db,
-            language: AppLanguage.en,
-            account: account,
-            filePath: 'fixture-does-not-exist.zip',
-            onProgress: (_) {},
-            isCancelled: () => false,
-          ),
-          readOnly,
-        );
-        await expectLater(
-          const SwashbucklerDiaryImportController().importArchive(
-            db: f.db,
-            language: AppLanguage.en,
-            account: account,
-            filePath: 'fixture-does-not-exist.zip',
-            onProgress: (_) {},
-            isCancelled: () => false,
-          ),
-          readOnly,
-        );
-        // The queue screen's retry and delete.
-        final item = SyncQueueItem(
-          id: held['id'] as int,
-          type: held['type'] as String,
-          state: held['state'] as int,
-          attempts: 0,
-          createdAt: DateTime.utc(2026),
-          preview: null,
-          filename: null,
-          lastError: null,
-          memoUid: 'note',
-          attachmentUid: null,
-          retryAt: null,
-        );
-        final queue = f.container.read(syncQueueControllerProvider);
-        await expectLater(queue.retryItem(item), readOnly);
-        await expectLater(queue.deleteItem(item), readOnly);
-        // Timeline restore and the recycle bin.
-        final timeline = f.container.read(memoTimelineServiceProvider);
-        await expectLater(
-          timeline.restoreMemoVersion(
-            MemoVersion(
-              id: 1,
-              memoUid: 'note',
-              snapshotTime: DateTime.utc(2026),
-              summary: '',
-              payload: const {'content': 'restored'},
-            ),
-          ),
-          readOnly,
-        );
-        await expectLater(timeline.clearRecycleBin(), readOnly);
+        ),
+      );
+      await expectLater(
+        const FlomoImportController().importFlomo(
+          db: f.db,
+          language: AppLanguage.en,
+          account: account,
+          filePath: 'fixture-does-not-exist.zip',
+          onProgress: (_) {},
+          isCancelled: () => false,
+        ),
+        notRefused,
+      );
+      await expectLater(
+        const SwashbucklerDiaryImportController().importArchive(
+          db: f.db,
+          language: AppLanguage.en,
+          account: account,
+          filePath: 'fixture-does-not-exist.zip',
+          onProgress: (_) {},
+          isCancelled: () => false,
+        ),
+        notRefused,
+      );
 
-        expect((await f.db.listOutboxByMemoUid('note')).single, held);
-        expect(await f.db.listMemos(limit: 100), memosBefore);
-        expect(f.writes, isEmpty);
-        expect(
-          f.routes.where((r) => !r.startsWith('GET ')),
-          isEmpty,
-          reason: 'no write request of any kind',
-        );
-      },
-    );
+      // The queue screen's retry: a refused edit is sent again.
+      SyncQueueItem itemOf(Map<String, dynamic> row) => SyncQueueItem(
+        id: row['id'] as int,
+        type: row['type'] as String,
+        state: row['state'] as int,
+        attempts: row['attempts'] as int,
+        createdAt: DateTime.utc(2026),
+        preview: null,
+        filename: null,
+        lastError: null,
+        memoUid: 'note',
+        attachmentUid: null,
+        retryAt: null,
+        failureCode: row['failure_code'] as String?,
+      );
+      final queue = f.container.read(syncQueueControllerProvider);
+      await f.edit('note', 'refused once');
+      f.failPatchStatus = 400;
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      var held = (await f.db.listOutboxByMemoUid('note')).single;
+      expect(held['state'], AppDatabase.outboxStateQuarantined);
+      f.failPatchStatus = null;
+      await queue.retryItem(itemOf(held));
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.remote['note']!['content'], 'refused once');
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+
+      // The queue screen's delete: the refused edit is given up.
+      await f.edit('note', 'refused and removed');
+      f.failPatchStatus = 400;
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      held = (await f.db.listOutboxByMemoUid('note')).single;
+      f.failPatchStatus = null;
+      await queue.deleteItem(itemOf(held));
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.remote['note']!['content'], 'refused once');
+      expect((await f.db.getMemoByUid('note'))!['content'], 'refused once');
+
+      // Timeline restore and the recycle bin.
+      final timeline = f.container.read(memoTimelineServiceProvider);
+      await timeline.captureMemoVersion(
+        LocalMemo.fromDb((await f.db.getMemoByUid('note'))!),
+      );
+      await f.edit('note', 'a later body');
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      final versions = await f.db.listMemoVersionsByUid('note', limit: 50);
+      expect(versions, isNotEmpty);
+      final oldest = MemoVersion.fromDb(versions.last);
+      await timeline.restoreMemoVersion(oldest);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      final restored = (await f.db.getMemoByUid('note'))!['content'];
+      expect(restored, 'refused once');
+      expect(f.remote['note']!['content'], restored);
+      await timeline.clearRecycleBin();
+      expect(await f.db.listRecycleBinItems(), isEmpty);
+      expect(f.routes.where((route) => route.contains('/api/v1/')), isEmpty);
+    });
   }
 
   for (final (version, useWriter) in [
@@ -273,7 +310,7 @@ void _calendarPilotTests(TargetPlatform platform) {
     (parseMemoApiVersion('26.11.3')!, true),
   ]) {
     test(
-      '${version.versionString} normal editor commits one private create (proxy: $useWriter)',
+      '${version.versionString} normal editor commits one private create and its edit (proxy: $useWriter)',
       () async {
         debugDefaultTargetPlatformOverride = platform;
         final f = await _Fixture.start(
@@ -286,11 +323,14 @@ void _calendarPilotTests(TargetPlatform platform) {
         expect(await f.db.listOutboxByMemoUid(uid), isEmpty);
         expect((await f.submitEditor(uid, content)).memoUid, uid);
         if (useWriter) {
-          final envelope = f.writer!.commands.single;
-          expect(envelope.commandType, appDatabaseWriteCommandType);
-          expect(envelope.operation, 'insertNewPrivateTextAndQueue');
-          expect(envelope.workspaceKey, f.workspaceKey);
-          expect(envelope.dbName, f.db.dbName);
+          // The ordinary create of every family, through the writer.
+          expect(f.writer!.commands, isNotEmpty);
+          for (final envelope in f.writer!.commands) {
+            expect(envelope.commandType, appDatabaseWriteCommandType);
+            expect(envelope.operation, isNot('insertNewPrivateTextAndQueue'));
+            expect(envelope.workspaceKey, f.workspaceKey);
+            expect(envelope.dbName, f.db.dbName);
+          }
         }
         final local = (await f.db.getMemoByUid(uid))!;
         expect(local['content'], content);
@@ -300,16 +340,11 @@ void _calendarPilotTests(TargetPlatform platform) {
         final task = (await f.db.listOutboxByMemoUid(uid)).single;
         expect(task['type'], 'create_memo');
         expect(task['state'], AppDatabase.outboxStatePending);
-        expect(jsonDecode(task['payload'] as String), {
-          'uid': uid,
-          'content': content,
-          'visibility': 'PRIVATE',
-          'pinned': false,
-          'has_attachments': false,
-          'create_time': local['create_time'],
-          'display_time': local['create_time'],
-          'calendar_private_create': true,
-        });
+        final payload = jsonDecode(task['payload'] as String) as Map;
+        expect(payload['uid'], uid);
+        expect(payload['content'], content);
+        expect(payload['visibility'], 'PRIVATE');
+        expect(payload, isNot(contains('calendar_private_create')));
         expect(f.writes, isEmpty);
         await f.restart();
         expect((await f.db.listOutboxByMemoUid(uid)).single, task);
@@ -318,90 +353,101 @@ void _calendarPilotTests(TargetPlatform platform) {
         expect(f.remote[uid], containsPair('visibility', 'PRIVATE'));
         expect(await f.db.listOutboxByMemoUid(uid), isEmpty);
         expect((await f.db.getMemoByUid(uid))!['sync_state'], 0);
-        await expectLater(f.edit(uid, 'not allowed'), throwsStateError);
+        // The memo is edited afterwards like any other.
+        await f.edit(uid, 'edited afterwards');
         expect(await f.sync(), isA<MemoSyncSuccess>());
-        expect(f.writes, hasLength(1));
         expect(f.routes.where((r) => r == 'POST /api/memos'), hasLength(1));
-        expect((await f.db.getMemoByUid(uid))!['content'], content);
+        expect(
+          f.routes.where((r) => r == 'PATCH /api/memos/$uid'),
+          hasLength(1),
+        );
+        expect(f.remote[uid], containsPair('content', 'edited afterwards'));
+        expect((await f.db.getMemoByUid(uid))!['content'], 'edited afterwards');
+        expect((await f.db.getMemoByUid(uid))!['sync_state'], 0);
       },
     );
   }
 
-  test(
-    '26.10.0 normal editor rolls back and reports a safe writer failure',
-    () async {
-      debugDefaultTargetPlatformOverride = platform;
-      final f = await _Fixture.start(
-        version: MemoApiVersion.v2610,
-        useWorkspaceProviders: true,
-      );
-      const uid = 'editor-rollback';
-      const content = 'Synthetic editor text for rollback #work';
-      const errorMarker = 'synthetic_enqueue_error_marker';
-      // Fail only after the new memo is visible inside the enqueue transaction.
-      await (await f.db.db).execute('''
+  // The desktop writer stores a new note and its create task in one
+  // transaction, on every release; what it logs of a failed write names
+  // the statement and never the values bound to it.
+  for (final (version, label) in const [
+    (MemoApiVersion.v2610, '26.10.0'),
+    (MemoApiVersion.v030, '0.30.0'),
+    (MemoApiVersion.v031, '0.31.0'),
+  ]) {
+    test(
+      '$label normal editor: a note whose task cannot be queued is not stored, and the writer logs no note data',
+      () async {
+        debugDefaultTargetPlatformOverride = platform;
+        final f = await _Fixture.start(
+          version: version,
+          useWorkspaceProviders: true,
+        );
+        const uid = 'editor-rollback';
+        const content = 'Synthetic editor text for rollback #work';
+        const errorMarker = 'synthetic_enqueue_error_marker';
+        // Fail only after the new memo is visible inside the transaction.
+        await (await f.db.db).execute('''
       CREATE TRIGGER fail_editor_enqueue BEFORE INSERT ON outbox
       WHEN NEW.type = 'create_memo' AND EXISTS (
         SELECT 1 FROM memos WHERE uid = 'editor-rollback'
       )
       BEGIN SELECT RAISE(ABORT, '$errorMarker'); END
     ''');
-      final diagnostics = <String>[];
-      final originalDebugPrint = debugPrint;
-      Object? failure;
-      // Capture the real LogManager sink in memory; never echo raw diagnostics.
-      debugPrint = (message, {wrapWidth}) {
-        if (message != null) diagnostics.add(message);
-      };
-      try {
-        await f.submitEditor(uid, content);
-      } catch (error) {
-        failure = error;
-      } finally {
-        debugPrint = originalDebugPrint;
-      }
-      await f.restart();
-      expect(await f.db.getMemoByUid(uid), isNull);
-      expect(await f.db.listOutboxByMemoUid(uid), isEmpty);
-      expect(await f.db.countOutboxPending(), 0);
-      expect(f.writes, isEmpty);
-      await (await f.db.db).execute('DROP TRIGGER fail_editor_enqueue');
-      await f.submitEditor(uid, content);
-      expect((await f.db.getMemoByUid(uid))!['content'], content);
-      expect(await f.db.listOutboxByMemoUid(uid), hasLength(1));
+        final diagnostics = <String>[];
+        final originalDebugPrint = debugPrint;
+        Object? failure;
+        // Capture the real LogManager sink in memory; never echo it.
+        debugPrint = (message, {wrapWidth}) {
+          if (message != null) diagnostics.add(message);
+        };
+        try {
+          await f.submitEditor(uid, content);
+        } catch (error) {
+          failure = error;
+        } finally {
+          debugPrint = originalDebugPrint;
+        }
+        await f.restart();
+        expect(failure, isNotNull);
+        // Rolled back whole: no note waits to be synced with nothing queued.
+        expect(await f.db.getMemoByUid(uid), isNull);
+        expect(await f.db.listOutboxByMemoUid(uid), isEmpty);
+        expect(await f.db.countOutboxPending(), 0);
+        expect(f.writes, isEmpty);
 
-      expect(
-        diagnostics.any(
-          (line) => [
-            errorMarker,
-            content,
-            uid,
-            'INSERT INTO outbox',
-          ].any(line.contains),
-        ),
-        isFalse,
-        reason: 'Writer diagnostics must not contain exception or note data.',
-      );
-      expect(failure is DbWriteException, isTrue);
-      final error = failure as DbWriteException;
-      expect(error.code, 'private_note_create_failed');
-      expect(
-        error.message,
-        'Could not save the private note. Please try again.',
-      );
-      expect(error.retryable, isTrue);
-      expect(
-        diagnostics
+        final failed = diagnostics
             .where((line) => line.contains('Desktop DB write: failed'))
-            .where((line) => line.contains(error.message))
-            .length,
-        1,
-      );
-    },
-  );
+            .toList();
+        expect(failed, hasLength(1));
+        // The failure stays diagnosable: which write, which kind of error,
+        // which statement.
+        expect(failed.single, contains('"operation":"upsertMemo"'));
+        expect(failed.single, contains('Exception'));
+        expect(failed.single, contains('INSERT INTO outbox'));
+        expect(
+          diagnostics.any((line) => [content, uid, '#work'].any(line.contains)),
+          isFalse,
+          reason: 'Writer diagnostics must not contain note data.',
+        );
+
+        await (await f.db.db).execute('DROP TRIGGER fail_editor_enqueue');
+        await f.submitEditor(uid, content);
+        expect((await f.db.getMemoByUid(uid))!['content'], content);
+        expect(await f.db.listOutboxByMemoUid(uid), hasLength(1));
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(f.remote[uid], containsPair('content', content));
+        expect(
+          f.routes.where((r) => r.startsWith('POST ') && r.endsWith('/memos')),
+          hasLength(1),
+        );
+      },
+    );
+  }
 
   test(
-    '26.10.0 normal editor retains an unconfirmed create on writer restart',
+    '26.10.0 normal editor: a create without a usable answer is settled by the next sync',
     () async => _expectUnconfirmedCreateOnRestart(platform, useWriter: true),
   );
 
@@ -429,28 +475,45 @@ void _calendarPilotTests(TargetPlatform platform) {
     },
   );
 
-  test(
-    'Pilot 26.10.0 rejects editing a pulled memo before local write',
-    () async {
-      debugDefaultTargetPlatformOverride = platform;
-      final f = await _Fixture.start(version: MemoApiVersion.v2610);
-      expect(await f.sync(), isA<MemoSyncSuccess>());
-      await expectLater(f.edit('note', 'not a new memo'), throwsStateError);
-      expect((await f.db.getMemoByUid('note'))!['content'], 'seed body');
-      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
-    },
-  );
+  test('26.10.0 edits a pulled memo: the text reaches the server', () async {
+    debugDefaultTargetPlatformOverride = platform;
+    final f = await _Fixture.start(version: MemoApiVersion.v2610);
+    expect(await f.sync(), isA<MemoSyncSuccess>());
+    await f.edit('note', 'edited on the device');
+    expect(
+      (await f.db.getMemoByUid('note'))!['content'],
+      'edited on the device',
+    );
+    expect(await f.db.listOutboxByMemoUid('note'), hasLength(1));
+    expect(await f.sync(), isA<MemoSyncSuccess>());
+    expect(f.remote['note']!['content'], 'edited on the device');
+    final mask = f.writes.single.mask.split(',');
+    expect(mask, contains('content'));
+    expect(mask, isNot(contains('visibility')));
+    expect(mask, isNot(contains('pinned')));
+    expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+    expect((await f.db.getMemoByUid('note'))!['sync_state'], 0);
+  });
 
   test(
-    'Pilot 26.10.0 retains a queued old edit across restart and pull',
+    '26.10.0 holds an edit an earlier build held until the user retries or deletes it',
     () async {
       debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
       expect(await f.sync(), isA<MemoSyncSuccess>());
       await f.seedOldEdit('pending text');
       final old = (await f.db.listOutboxByMemoUid('note')).single;
+      // An earlier build held every such edit on this server.
+      final id = old['id'] as int;
+      await f.db.markOutboxQuarantined(
+        id,
+        error: 'held by an earlier build',
+        failureCode: AppDatabase.outboxFailureCalendarTextOnly,
+        failureKind: 'remote_conflict',
+      );
       f.remote['control']!['content'] = 'new control';
       await f.restart();
+      // Held until the user decides: nothing is sent on its own.
       expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
       expect(f.writes, isEmpty);
       expect(
@@ -459,61 +522,97 @@ void _calendarPilotTests(TargetPlatform platform) {
       );
       expect((await f.db.getMemoByUid('note'))!['content'], 'pending text');
       expect((await f.db.getMemoByUid('control'))!['content'], 'new control');
-      final id = old['id'] as int;
       expect(
         await f.container
             .read(syncQueueControllerProvider)
             .readPausedLocationDraft('note', id),
         'pending text',
       );
+      // The user retries it: it is sent.
       final mutations = f.container.read(memoMutationServiceProvider);
-      await expectLater(
-        mutations.retryOutboxItem(outboxId: id),
-        throwsStateError,
+      await mutations.retryOutboxItem(outboxId: id);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.remote['note']!['content'], 'pending text');
+      expect(f.writes.single.mask.split(','), contains('content'));
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+
+      // Or deletes it: nothing is sent, and the memo follows the server.
+      await f.seedOldEdit('given up');
+      final second = (await f.db.listOutboxByMemoUid('note')).single;
+      await f.db.markOutboxQuarantined(
+        second['id'] as int,
+        error: 'held by an earlier build',
+        failureCode: AppDatabase.outboxFailureCalendarTextOnly,
+        failureKind: 'remote_conflict',
       );
-      await expectLater(
-        mutations.deleteSyncQueueItem(outboxId: id, memoUid: 'note'),
-        throwsStateError,
+      f.writes.clear();
+      await mutations.deleteSyncQueueItem(
+        outboxId: second['id'] as int,
+        memoUid: 'note',
       );
-      expect(
-        (await f.db.listOutboxByMemoUid('note')).single['payload'],
-        old['payload'],
-      );
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.writes, isEmpty);
+      expect(f.remote['note']!['content'], 'pending text');
+      expect((await f.db.getMemoByUid('note'))!['content'], 'pending text');
     },
   );
 
+  test('26.10.0 sends a queued old edit after restart and pull', () async {
+    debugDefaultTargetPlatformOverride = platform;
+    final f = await _Fixture.start(version: MemoApiVersion.v2610);
+    expect(await f.sync(), isA<MemoSyncSuccess>());
+    await f.seedOldEdit('pending text');
+    f.remote['control']!['content'] = 'new control';
+    await f.restart();
+    expect(await f.sync(), isA<MemoSyncSuccess>());
+    expect(f.remote['note']!['content'], 'pending text');
+    expect(f.writes.single.mask.split(','), contains('content'));
+    expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+    expect((await f.db.getMemoByUid('note'))!['content'], 'pending text');
+    expect((await f.db.getMemoByUid('note'))!['sync_state'], 0);
+    expect((await f.db.getMemoByUid('control'))!['content'], 'new control');
+  });
+
   test(
-    '26.10.0 rejects public or duplicate local creation before queue changes',
+    '26.10.0 creates public and protected memos, and deletes a memo',
     () async {
       debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
       expect(await f.sync(), isA<MemoSyncSuccess>());
       final mutations = f.container.read(memoMutationServiceProvider);
-      Future<void> create(String uid, String visibility) =>
-          mutations.createQuickInputMemo(
-            uid: uid,
-            visibility: visibility,
-            content: 'no mutation',
-            nowSec: 1794000000,
-            tags: [],
-          );
-      await expectLater(create('new-public', 'PUBLIC'), throwsStateError);
-      await expectLater(create('note', 'PRIVATE'), throwsStateError);
-      expect(await f.db.getMemoByUid('new-public'), isNull);
-      expect((await f.db.getMemoByUid('note'))!['content'], 'seed body');
-      expect(await f.db.countOutboxPending(), 0);
+      for (final visibility in ['PUBLIC', 'PROTECTED']) {
+        final uid = 'new-${visibility.toLowerCase()}';
+        await mutations.createQuickInputMemo(
+          uid: uid,
+          visibility: visibility,
+          content: 'for $visibility',
+          nowSec: 1794000000,
+          tags: [],
+        );
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(f.remote[uid]?['visibility'], visibility);
+        expect(f.remote[uid]?['content'], 'for $visibility');
+        expect(await f.db.listOutboxByMemoUid(uid), isEmpty);
+        expect((await f.db.getMemoByUid(uid))!['sync_state'], 0);
+      }
       final memo = LocalMemo.fromDb((await f.db.getMemoByUid('note'))!);
-      await expectLater(
-        f.container
-            .read(memoTimelineServiceProvider)
-            .moveMemoToRecycleBin(memo),
-        throwsStateError,
+      await f.container.read(memoDeleteServiceProvider).deleteMemo(memo);
+      expect(await f.db.getMemoByUid('note'), isNull);
+      expect((await f.db.listRecycleBinItems()).map((row) => row['memo_uid']), [
+        'note',
+      ]);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.remote['note'], isNull);
+      expect(
+        f.routes.where((r) => r == 'DELETE /api/memos/note'),
+        hasLength(1),
       );
     },
   );
 
   test(
-    '26.10.0 pulls and creates private text without subsequent edits or deletes',
+    '26.10.0 pulls and creates private text, then edits and deletes it; its location on the server is left alone',
     () async {
       debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
@@ -537,27 +636,27 @@ void _calendarPilotTests(TargetPlatform platform) {
       expect(f.remote['new-text']?['visibility'], 'PRIVATE');
       f.remote['new-text']!['location'] = first.toJson();
       expect(await f.sync(), isA<MemoSyncSuccess>());
-      await expectLater(
-        f.edit('new-text', 'changed private text'),
-        throwsStateError,
-      );
-      expect(f.remote['new-text']?['content'], 'private text');
-      expect(f.remote['new-text']?['location'], first.toJson());
-      final memo = LocalMemo.fromDb((await f.db.getMemoByUid('new-text'))!);
-      await expectLater(
-        f.container.read(memoDeleteServiceProvider).deleteMemo(memo),
-        throwsStateError,
-      );
+      f.writes.clear();
+      await f.edit('new-text', 'changed private text');
       expect(await f.sync(), isA<MemoSyncSuccess>());
-      expect(f.remote['new-text'], isNotNull);
-      expect(await f.db.getMemoByUid('new-text'), isNotNull);
+      expect(f.remote['new-text']?['content'], 'changed private text');
+      expect(f.remote['new-text']?['location'], first.toJson());
+      expect(f.writes.single.mask.split(','), isNot(contains('location')));
+      expect(f.writes.single.body, isNot(contains('location')));
+      final memo = LocalMemo.fromDb((await f.db.getMemoByUid('new-text'))!);
+      await f.container.read(memoDeleteServiceProvider).deleteMemo(memo);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.remote['new-text'], isNull);
+      expect(await f.db.getMemoByUid('new-text'), isNull);
       expect(f.routes, containsAllInOrder(['POST /api/memos']));
       expect(f.routes.where((route) => route.contains('/api/v1/')), isEmpty);
       expect(
-        f.routes.where(
-          (r) => r.startsWith('PATCH ') || r.startsWith('DELETE '),
-        ),
-        isEmpty,
+        f.routes.where((r) => r == 'PATCH /api/memos/new-text'),
+        hasLength(1),
+      );
+      expect(
+        f.routes.where((r) => r == 'DELETE /api/memos/new-text'),
+        hasLength(1),
       );
     },
   );
@@ -575,17 +674,38 @@ void _calendarPilotTests(TargetPlatform platform) {
         };
         expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
         await f.expectPrivateTextPending(original);
+        expect(f.routes.where((r) => r == 'POST /api/memos'), hasLength(1));
+        // Another sync does not send it again.
+        expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+        expect(f.routes.where((r) => r == 'POST /api/memos'), hasLength(1));
+        // The user retries it: the server has the memo already, which
+        // settles the task. One memo, with the draft's text.
+        f.createAck = null;
+        await f.container
+            .read(memoMutationServiceProvider)
+            .retryOutboxItem(outboxId: original['id'] as int);
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(f.routes.where((r) => r == 'POST /api/memos'), hasLength(2));
+        expect(await f.db.listOutboxByMemoUid('pending-create'), isEmpty);
+        expect(
+          f.remote.values.where((memo) => memo['content'] == 'local draft'),
+          hasLength(1),
+        );
+        expect(f.patchMasks, ['create_time']);
+        final local = (await f.db.getMemoByUid('pending-create'))!;
+        expect(local['content'], 'local draft');
+        expect(local['sync_state'], 0);
       },
     );
   }
 
   test(
-    '26.10.0 cold recovery does not send a create already dispatched',
+    '26.10.0 cold recovery: a create already dispatched is settled by the next sync',
     () async => _expectUnconfirmedCreateOnRestart(platform, useWriter: false),
   );
 
   test(
-    '26.10.0 duplicate create remains recoverable without follow-up write',
+    '26.10.0 a create the server already has is taken as done; its text is not sent again',
     () async {
       debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
@@ -598,24 +718,23 @@ void _calendarPilotTests(TargetPlatform platform) {
             nowSec: 1794000000,
             tags: [],
           );
-      final old = (await f.db.listOutboxByMemoUid('already-created')).single;
-      f.addRemote('already-created', 'server body');
-      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-      expect(f.routes, contains('POST /api/memos'));
+      f.addRemote('already-created', 'pending');
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.routes.where((r) => r == 'POST /api/memos'), hasLength(1));
+      // The one follow-up write names the memo's time and nothing else.
+      expect(f.patchMasks, ['create_time']);
       expect(
-        f.routes.where(
-          (r) => r.startsWith('PATCH ') || r.startsWith('DELETE '),
-        ),
-        isEmpty,
+        f.writes.where((write) => write.mask.isNotEmpty).single.body.keys,
+        isNot(contains('content')),
       );
-      expect(
-        (await f.db.listOutboxByMemoUid('already-created')).single['payload'],
-        old['payload'],
-      );
+      expect(f.routes.where((r) => r.startsWith('DELETE ')), isEmpty);
+      expect(await f.db.listOutboxByMemoUid('already-created'), isEmpty);
       expect(
         (await f.db.getMemoByUid('already-created'))!['content'],
         'pending',
       );
+      expect((await f.db.getMemoByUid('already-created'))!['sync_state'], 0);
+      expect(f.remote['already-created']!['content'], 'pending');
     },
   );
 
@@ -641,7 +760,8 @@ void _calendarPilotTests(TargetPlatform platform) {
       expect(f.absenceReads, ['absent']);
       expect(f.remote['note']!['location'], first.toJson());
       final kept = (await f.db.listOutboxByMemoUid('note')).single;
-      expect(kept['failure_code'], 'calendar_text_only_write_paused');
+      // Location changes are still not sent to this server.
+      expect(kept['failure_code'], heldCode);
       expect(kept['payload'], old['payload']);
       expect(
         (await f.db.getMemoByUid('note'))!['content'],
@@ -654,29 +774,34 @@ void _calendarPilotTests(TargetPlatform platform) {
   );
 
   test(
-    '26.10.0 leaves an attachment-dependent edit pending without sending text',
+    '26.10.0 sends the text of an edit that also asks for an attachment list, and holds the list',
     () async {
       debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
       expect(await f.sync(), isA<MemoSyncSuccess>());
       await f.seedOldEdit('text depending on attachment');
       await f.editPayload((payload) => payload['sync_attachments'] = true);
-      final old = (await f.db.listOutboxByMemoUid('note')).single;
       expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-      expect(f.writes, isEmpty);
-      expect(f.remote['note']!['content'], 'seed body');
-      expect(
-        (await f.db.listOutboxByMemoUid('note')).single['failure_code'],
-        'calendar_text_only_write_paused',
-      );
-      expect(
-        (await f.db.listOutboxByMemoUid('note')).single['payload'],
-        old['payload'],
-      );
+      // Attachment changes are not sent to this server yet: the text goes,
+      // the list is left as the server has it, and the task says so.
+      expect(f.remote['note']!['content'], 'text depending on attachment');
+      final write = f.writes.single;
+      expect(write.mask.split(','), contains('content'));
+      expect(write.mask.split(','), isNot(contains('attachments')));
+      expect(write.body, isNot(contains('attachments')));
+      final kept = (await f.db.listOutboxByMemoUid('note')).single;
+      expect(kept['failure_code'], AppDatabase.outboxFailureWriteNotEnabled);
+      final remaining = jsonDecode(kept['payload'] as String) as Map;
+      expect(remaining['sync_attachments'], true);
+      expect(remaining['content_changed'], false);
       expect(
         (await f.db.getMemoByUid('note'))!['content'],
         'text depending on attachment',
       );
+      // Another sync sends nothing more.
+      f.writes.clear();
+      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+      expect(f.writes, isEmpty);
     },
   );
 }
@@ -1098,11 +1223,21 @@ Future<void> _expectUnconfirmedCreateOnRestart(
   await f.db.updateMemoSyncState(uid, syncState: 1);
   await f.restart();
   f.createAck = null;
-  expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-  expect(f.routes.where((r) => r == 'POST /api/memos'), hasLength(1));
-  expect(f.writes, hasLength(1));
-  expect(atDispatch['attempts'], greaterThan(0));
-  await f.expectPrivateTextPending(original);
+  // The task was running when the app stopped: it is sent again, the server
+  // says it has the memo already, and that settles it. One memo, the draft.
+  expect(await f.sync(), isA<MemoSyncSuccess>());
+  expect(f.routes.where((r) => r == 'POST /api/memos'), hasLength(2));
+  // The one follow-up write names the memo's time and nothing else.
+  expect(f.patchMasks, ['create_time']);
+  expect(f.routes.where((r) => r.startsWith('DELETE ')), isEmpty);
+  expect(await f.db.listOutboxByMemoUid(uid), isEmpty);
+  expect(
+    f.remote.values.where((memo) => memo['content'] == 'local draft'),
+    hasLength(1),
+  );
+  final local = (await f.db.getMemoByUid(uid))!;
+  expect(local['content'], 'local draft');
+  expect(local['sync_state'], 0);
 }
 
 class _RecordingWriteHost extends SerializingWorkspaceWriteHost {
@@ -1159,6 +1294,13 @@ class _Fixture {
 
   /// Answers every read of a single memo with a server error.
   bool refuseMemoReads = false;
+
+  /// Answers every PATCH of a memo with this status, when set.
+  int? failPatchStatus;
+
+  /// The update masks of the PATCH requests received, in order.
+  Iterable<String> get patchMasks =>
+      writes.map((write) => write.mask).where((mask) => mask.isNotEmpty);
 
   /// Content by uid of the recycle-bin entries sync made for notes the
   /// server deleted.
@@ -1236,6 +1378,24 @@ class _Fixture {
         overrides: [
           secureStorageProvider.overrideWithValue(const FlutterSecureStorage()),
           workspaceWriteHostProvider.overrideWithValue(host),
+          // The provider's own notifier is disposed twice with its container.
+          syncQueueProgressTrackerProvider.overrideWith(
+            (_) => SyncQueueProgressTracker(),
+          ),
+          // As the app wires it, but without the app's own sync run: the
+          // fixture's controller is the one that talks to the server.
+          memoTimelineServiceProvider.overrideWith(
+            (ref) => MemoTimelineService(
+              db: ref.watch(databaseProvider),
+              account: ref
+                  .watch(appSessionProvider)
+                  .valueOrNull
+                  ?.currentAccount,
+              triggerSync: () async {},
+              mutations: ref.watch(memoTimelineMutationServiceProvider),
+              keepsGuardedQueueRules: () => requiresItemScopedOutboxRetry(ref),
+            ),
+          ),
         ],
       );
       await container
@@ -1245,7 +1405,6 @@ class _Fixture {
         container.read(appSessionProvider).requireValue.currentKey,
         workspaceKey,
       );
-      expect(container.read(calendarAndroidReadOnlyProvider), calendar);
       expect(
         container.read(desktopDbWriteGatewayProvider),
         isA<LocalDesktopDbWriteGateway>(),
@@ -1257,9 +1416,8 @@ class _Fixture {
       container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          calendarAndroidReadOnlyProvider.overrideWithValue(
-            isCalendarAndroidPilot(reportedVersion),
-          ),
+          if (calendar)
+            appSessionProvider.overrideWith((_) => _FixtureSession(this)),
         ],
       );
     }
@@ -1435,12 +1593,9 @@ class _Fixture {
     final local = (await db.getMemoByUid('pending-create'))!;
     expect(local['content'], 'local draft');
     expect(local['sync_state'], isNot(0));
-    expect(
-      await container
-          .read(syncQueueControllerProvider)
-          .readPausedLocationDraft('pending-create', original['id'] as int),
-      'local draft',
-    );
+    // Kept for the user to review: it is not sent again on its own.
+    expect(retained['state'], AppDatabase.outboxStateQuarantined);
+    expect(retained['id'], original['id']);
   }
 
   Future<void> handle(HttpRequest request) async {
@@ -1511,7 +1666,11 @@ class _Fixture {
       } else if (request.method == 'DELETE') {
         remote.remove(uid);
       } else {
-        if (request.method == 'PATCH') {
+        if (request.method == 'PATCH' && failPatchStatus != null) {
+          await utf8.decoder.bind(request).join();
+          status = failPatchStatus!;
+          body = {'code': 3, 'message': 'refused by the fixture'};
+        } else if (request.method == 'PATCH') {
           final patch =
               jsonDecode(await utf8.decoder.bind(request).join())
                   as Map<String, dynamic>;
@@ -1541,4 +1700,42 @@ class _NoAttachmentWork implements AttachmentPreprocessor {
   Future<AttachmentPreprocessResult> preprocess(
     AttachmentPreprocessRequest request,
   ) async => fail('No attachment work is expected');
+}
+
+/// The account of a fixture that has no stored accounts: the code that
+/// queues a task routes by its server's version, as the app does.
+class _FixtureSession extends AppSessionController {
+  _FixtureSession(_Fixture f)
+    : _version = f.reportedVersion,
+      super(
+        AsyncValue.data(
+          AppSessionState(
+            accounts: [
+              Account(
+                key: f.workspaceKey,
+                baseUrl: f.baseUrl,
+                personalAccessToken: 'fixture-only',
+                user: const User.empty(),
+                instanceProfile: InstanceProfile(
+                  version: f.reportedVersion,
+                  mode: '',
+                  instanceUrl: '',
+                  owner: '',
+                ),
+                serverVersionOverride: f.version.versionString,
+              ),
+            ],
+            currentKey: f.workspaceKey,
+          ),
+        ),
+      );
+
+  final String _version;
+
+  @override
+  String resolveEffectiveServerVersionForAccount({required Account account}) =>
+      _version;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

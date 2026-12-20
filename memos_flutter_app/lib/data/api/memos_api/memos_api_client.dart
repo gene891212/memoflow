@@ -99,6 +99,16 @@ abstract class _MemosApiBase {
   bool get usesLegacySearchFilterDialect =>
       _routeAdapter.usesRowStatusMemoStateField;
   bool get supportsMemoParentQuery => _routeAdapter.supportsMemoParentQuery;
+
+  /// Whether memos of this server can be placed in a Space.
+  bool get supportsSpaces => _routeAdapter.supportsSpaces == true;
+
+  /// Whether a new memo's pin has to be written after its create.
+  bool get setsPinAfterCreate => _routeAdapter.setsPinAfterCreate == true;
+
+  /// What deleting a memo removes besides the memo.
+  MemoDeleteCommentCascade get deleteCascadesComments =>
+      _routeAdapter.deleteCascadesComments;
   bool get requiresCreatorScopedListMemos =>
       _routeAdapter.requiresCreatorScopedListMemos;
   bool get isRouteProfileV024 =>
@@ -163,10 +173,14 @@ abstract class _MemosApiBase {
       usesMemoViews && _routeAdapter.supportsViewReorder == true;
   bool get isStrictRouteLocked => strictRouteLock;
   bool get _usesCalendarRest => _routeAdapter.apiPrefix == 'api';
-  void _ensureCalendarMemoWriteAllowed() {
+
+  /// Writes the app does not send to the calendar (26.x) servers yet and
+  /// that have no switch in [MemosPilotWrites]: reactions and locations.
+  /// [what] names the write for the message.
+  void _ensureNotSwitchedOffOnCalendar(String what) {
     if (_usesCalendarRest) {
       throw UnsupportedError(
-        '$effectiveServerVersion only supports creating new private text memos.',
+        '$what are not available on Memos $effectiveServerVersion servers yet.',
       );
     }
   }

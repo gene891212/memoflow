@@ -60,7 +60,7 @@ void main() {
 
   for (final fromDraft in [false, true]) {
     testWidgets(
-      'Android 26.10.0 opens existing memo read-only (draft: $fromDraft)',
+      'Android 26.10.0 opens existing memo for editing and saves it (draft: $fromDraft)',
       (tester) async {
         final draft = _buildEditDraft(content: 'Retained edit draft');
         const backup = '{"schema":1,"content":"Earlier editor backup"}';
@@ -68,20 +68,29 @@ void main() {
           tester,
           serverVersion: '26.10.0',
           initialEditDraft: fromDraft ? draft : null,
-          initialHiddenBackup: backup,
+          initialHiddenBackup: fromDraft ? backup : null,
         );
-        expect(find.byType(TextField), findsNothing);
-        expect(find.text('Earlier editor backup'), findsOneWidget);
+        // The editor is writable, as on every other server; the read-only
+        // view with its backup panel is gone.
+        expect(find.byType(TextField), findsWidgets);
+        expect(find.text('Editor backup'), findsNothing);
+        expect(
+          find.text('Existing notes are read-only on this server.'),
+          findsNothing,
+        );
         if (fromDraft) {
           expect(find.text('Retained edit draft'), findsOneWidget);
         }
-        await _requestEditorPop(tester);
+        await tester.enterText(find.byType(TextField).first, 'Edited on 26.10');
+        await tester.pump();
+        await tester.tap(find.byTooltip('Save'));
+        await _pumpRouteFrames(tester);
         expect(find.byType(MemoEditorScreen), findsNothing);
-        expect(context.composeDrafts.savedEditDrafts, isEmpty);
-        expect(context.composeDrafts.deletedDraftUids, isEmpty);
-        expect(context.hiddenDrafts.clearedMemoUids, isEmpty);
-        expect(await context.hiddenDrafts.read(memoUid: 'memo-1'), backup);
-        expect(context.editorController.savedContents, isEmpty);
+        expect(context.editorController.savedContents, ['Edited on 26.10']);
+        expect(context.hiddenDrafts.clearedMemoUids, contains('memo-1'));
+        if (fromDraft) {
+          expect(context.composeDrafts.deletedDraftUids, [draft.uid]);
+        }
       },
       variant: TargetPlatformVariant({TargetPlatform.android}),
     );

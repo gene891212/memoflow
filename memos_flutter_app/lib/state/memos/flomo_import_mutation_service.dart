@@ -77,7 +77,15 @@ class FlomoImportMutationService {
     required bool uploadBeforeCreate,
     required List<Map<String, dynamic>> attachmentPayloads,
   }) async {
-    await db.upsertMemo(
+    // What belongs to the memo is stored first; the memo and the tasks that
+    // create it follow in one transaction.
+    if (relationsJson != null && relationsJson.trim().isNotEmpty) {
+      await db.upsertMemoRelationsCache(memoUid, relationsJson: relationsJson);
+    }
+
+    final outboxItems = <Map<String, Object?>>[];
+    var queuedAttachmentCount = 0;
+    Future<void> store() => db.upsertMemo(
       uid: memoUid,
       content: content,
       visibility: visibility,
@@ -91,16 +99,14 @@ class FlomoImportMutationService {
       location: location,
       relationCount: relationCount,
       syncState: 1,
+      outboxItems: outboxItems,
     );
 
-    if (relationsJson != null && relationsJson.trim().isNotEmpty) {
-      await db.upsertMemoRelationsCache(memoUid, relationsJson: relationsJson);
+    if (!allowRemoteSync) {
+      await store();
+      return 0;
     }
 
-    if (!allowRemoteSync) return 0;
-
-    final outboxItems = <Map<String, Object?>>[];
-    var queuedAttachmentCount = 0;
     if (uploadBeforeCreate) {
       for (final payload in attachmentPayloads) {
         outboxItems.add(<String, Object?>{
@@ -143,7 +149,7 @@ class FlomoImportMutationService {
       }
     }
 
-    await db.enqueueOutboxBatch(items: outboxItems);
+    await store();
 
     return queuedAttachmentCount;
   }

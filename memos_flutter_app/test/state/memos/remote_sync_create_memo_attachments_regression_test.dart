@@ -1597,6 +1597,111 @@ void main() {
   );
 
   test(
+    'RemoteSyncController writes nothing to another memo that a create_memo 409 meets on 0.23',
+    () async {
+      final server = await _RemoteSyncAttachmentRegressionServer.start(
+        conflictOnCreate: true,
+        conflictingContent: 'another memo',
+      );
+      final dbName = uniqueDbName('remote_sync_other_memo_after_409_v023');
+      final db = AppDatabase(dbName: dbName);
+      final api = MemoApiFacade.authenticated(
+        baseUrl: server.baseUrl,
+        personalAccessToken: 'test-pat',
+        version: MemoApiVersion.v023,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          memosApiProvider.overrideWithValue(api),
+        ],
+      );
+      final noteInputController = container.read(noteInputControllerProvider);
+      final tempDir = await support.createTempDir(
+        'remote_sync_create_409_other_v023',
+      );
+      final attachmentFile = File(
+        '${tempDir.path}${Platform.pathSeparator}sample.png',
+      );
+      await attachmentFile.writeAsBytes(const <int>[
+        137,
+        80,
+        78,
+        71,
+        1,
+        2,
+        3,
+        4,
+      ]);
+
+      addTearDown(() async {
+        container.dispose();
+        await db.close();
+        await server.close();
+        await deleteTestDatabase(dbName);
+      });
+
+      await noteInputController.createMemo(
+        uid: 'memo-1',
+        content: 'memo with image',
+        visibility: 'PRIVATE',
+        now: DateTime.utc(2026, 3, 13, 18, 0),
+        tags: const <String>[],
+        attachments: const <Map<String, dynamic>>[],
+        location: null,
+        hasAttachments: true,
+        relations: const <Map<String, dynamic>>[],
+        pendingAttachments: [
+          NoteInputPendingAttachment(
+            uid: 'att-1',
+            filePath: attachmentFile.path,
+            filename: 'sample.png',
+            mimeType: 'image/png',
+            size: await attachmentFile.length(),
+          ),
+        ],
+      );
+
+      final controller = RemoteSyncController(
+        db: db,
+        api: api,
+        currentUserName: 'users/1',
+        syncStatusTracker: SyncStatusTracker(),
+        syncQueueProgressTracker: SyncQueueProgressTracker(),
+        imageBedRepository: _FakeImageBedSettingsRepository(),
+        attachmentPreprocessor: _PassThroughAttachmentPreprocessor(),
+      );
+      addTearDown(controller.dispose);
+
+      final result = await HttpOverrides.runWithHttpOverrides(
+        () => controller.syncNow(),
+        _PassthroughHttpOverrides(),
+      );
+
+      // The memo under that id is not the one this task creates: the task
+      // is held, and neither the memo nor its files are written.
+      expect(result, isA<MemoSyncSuccessWithAttention>());
+      final create = (await db.listOutboxByMemoUid(
+        'memo-1',
+        types: const {'create_memo'},
+      )).single;
+      expect(create['state'], AppDatabase.outboxStateQuarantined);
+      expect(create['failure_code'], AppDatabase.outboxFailureCreateConflict);
+      final row = await db.getMemoByUid('memo-1');
+      expect(row?['content'], 'memo with image');
+      expect(row?['sync_state'], isNot(0));
+      expect(
+        server.requests.where(
+          (request) => request.method == 'PATCH' || request.method == 'DELETE',
+        ),
+        isEmpty,
+      );
+      expect(server.createdMemo?['content'], 'another memo');
+      expect(server.createdMemo?['resources'], isEmpty);
+    },
+  );
+
+  test(
     'RemoteSyncController rewrites update_memo local inline image urls to source urls when no remote attachment url exists',
     () async {
       final server = await _RemoteSyncAttachmentRegressionServer.start();
@@ -2749,10 +2854,15 @@ class _RemoteSyncAttachmentRegressionServer {
     this._server, {
     required this.conflictOnCreate,
     required this.missingMemoIds,
+    this.conflictingContent,
   });
 
   final HttpServer _server;
   final bool conflictOnCreate;
+
+  /// The text of the memo a refused create meets, when it is not the text
+  /// the create sends.
+  final String? conflictingContent;
   final Set<String> missingMemoIds;
   final List<_CapturedRegressionRequest> requests =
       <_CapturedRegressionRequest>[];
@@ -2790,12 +2900,14 @@ class _RemoteSyncAttachmentRegressionServer {
   static Future<_RemoteSyncAttachmentRegressionServer> start({
     bool conflictOnCreate = false,
     Set<String> missingMemoIds = const <String>{},
+    String? conflictingContent,
   }) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final harness = _RemoteSyncAttachmentRegressionServer._(
       server,
       conflictOnCreate: conflictOnCreate,
       missingMemoIds: missingMemoIds,
+      conflictingContent: conflictingContent,
     );
     server.listen(harness._handleRequest);
     return harness;
@@ -2843,9 +2955,12 @@ class _RemoteSyncAttachmentRegressionServer {
     if (request.method == 'POST' && request.uri.path == '/api/v1/memos') {
       final memoId = request.uri.queryParameters['memoId'] ?? 'generated-memo';
       if (conflictOnCreate) {
+        // The memo is there from an earlier create whose answer was lost,
+        // unless a test names another text for it.
         _createdMemo ??= _buildMemo(
           memoId: memoId,
-          content: 'existing memo content',
+          content:
+              conflictingContent ?? (jsonBody?['content'] as String?) ?? '',
           resources: const <Object>[],
         );
         await _writeJson(request.response, <String, Object?>{

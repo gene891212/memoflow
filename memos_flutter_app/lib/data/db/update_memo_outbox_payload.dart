@@ -110,6 +110,14 @@ final class UpdateMemoOutboxPayload {
   static bool recordsIntents(Map<String, dynamic> payload) =>
       payload[intentFormatKey] == intentFormat;
 
+  /// Whether [payload] carries a body or an audience and names no intent
+  /// format: the snapshot of a build before field intents, or one written
+  /// for a queue that keeps the guarded rules. A metadata-only write (a
+  /// pin, a state, a time) never names a format and is not one.
+  static bool isSnapshotWithoutFormat(Map<String, dynamic> payload) =>
+      !payload.containsKey(intentFormatKey) &&
+      (payload.containsKey(contentKey) || payload.containsKey(visibilityKey));
+
   static bool _flagged(
     Map<String, dynamic> payload,
     String valueKey,

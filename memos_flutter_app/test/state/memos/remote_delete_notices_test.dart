@@ -15,8 +15,10 @@ import 'support/memos_family_server.dart';
 const _v024 = MemosFamily(MemoApiVersion.v024, '0.24.0');
 const _families = <MemosFamily>[_v024, ...kMemosFamilies];
 
+/// 0.31 and the calendar releases differ by platform (location changes
+/// are held back on Android): they run on both.
 List<TargetPlatform> _platformsOf(MemosFamily family) =>
-    keepsGuardedMemoQueueRules(family.server)
+    family.api.index >= MemoApiVersion.v031.index
     ? const [TargetPlatform.android, TargetPlatform.windows]
     : const [TargetPlatform.windows];
 
@@ -162,14 +164,17 @@ void main() {
     }
   }
 
-  // Restoring is not available on the guarded families on Android.
-  final restorable = [
+  // Restoring is available on every family. 0.31 and the calendar releases
+  // were a pilot that kept it blocked on Android: they run there too.
+  final restorable = <(MemosFamily, TargetPlatform)>[
+    for (final family in _families) (family, TargetPlatform.windows),
     for (final family in _families)
-      if (!keepsGuardedMemoQueueRules(family.server)) family,
+      if (family.api.index >= MemoApiVersion.v031.index)
+        (family, TargetPlatform.android),
   ];
-  for (final family in restorable) {
-    group('$family', () {
-      setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.windows);
+  for (final (family, platform) in restorable) {
+    group('$family on ${platform.name}', () {
+      setUp(() => debugDefaultTargetPlatformOverride = platform);
 
       test('restoring a memo whose attachment files can no longer be '
           'obtained names them, and brings the memo back without '
@@ -186,6 +191,24 @@ void main() {
         expect(await f.sync(), isA<MemoSyncSuccess>());
         final entry = await _entryOf(f, '102');
 
+        if (family.calendar) {
+          // Attachment changes are not sent to the calendar releases yet:
+          // an entry with files stays in the recycle bin, whole.
+          await expectLater(
+            f.timeline.restoreRecycleBinItem(entry),
+            throwsA(
+              isA<MemoWriteNotAvailableError>().having(
+                (error) => error.write,
+                'write',
+                MemoWriteNotAvailable.attachments,
+              ),
+            ),
+          );
+          expect(await f.local('102'), isNull);
+          expect(await f.recycledMemos(), hasLength(1));
+          expect(await f.db.listOutboxByMemoUid('102'), isEmpty);
+          return;
+        }
         final outcome = await f.timeline.restoreRecycleBinItem(entry);
 
         expect(outcome.missingAttachments, ['a.txt']);

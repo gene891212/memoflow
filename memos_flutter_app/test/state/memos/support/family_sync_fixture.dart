@@ -53,13 +53,19 @@ class FamilySyncFixture {
   MemoTimelineService get timeline =>
       container.read(memoTimelineServiceProvider);
 
+  /// Whether upload tasks get as far as the API: a test of attachments
+  /// asks for it; in every other test an upload that starts is a failure.
+  bool attachmentWork = false;
+
   static Future<FamilySyncFixture> start(
     MemosFamily family, {
     String? ownerUsername,
+    bool attachmentWork = false,
   }) async {
     final server = await MemosFamilyServer.start(family);
     if (ownerUsername != null) server.ownerUsername = ownerUsername;
-    final f = FamilySyncFixture._(server, uniqueDbName('family_sync'));
+    final f = FamilySyncFixture._(server, uniqueDbName('family_sync'))
+      ..attachmentWork = attachmentWork;
     f._open();
     addTearDown(() async {
       f.controller.dispose();
@@ -128,7 +134,9 @@ class FamilySyncFixture {
         const FlutterSecureStorage(),
         accountKey: 'fixture',
       ),
-      attachmentPreprocessor: _NoAttachmentWork(),
+      attachmentPreprocessor: attachmentWork
+          ? _UnchangedAttachment()
+          : _NoAttachmentWork(),
       clock: () => now,
     );
   }
@@ -184,6 +192,19 @@ class _Session extends AppSessionController {
   @override
   String resolveEffectiveServerVersionForAccount({required Account account}) =>
       _account.instanceProfile.version;
+}
+
+/// Hands the file on as it is.
+class _UnchangedAttachment implements AttachmentPreprocessor {
+  @override
+  Future<AttachmentPreprocessResult> preprocess(
+    AttachmentPreprocessRequest request,
+  ) async => AttachmentPreprocessResult(
+    filePath: request.filePath,
+    filename: request.filename,
+    mimeType: request.mimeType,
+    size: File(request.filePath).lengthSync(),
+  );
 }
 
 class _NoAttachmentWork implements AttachmentPreprocessor {

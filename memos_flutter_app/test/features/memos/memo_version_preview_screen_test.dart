@@ -36,8 +36,12 @@ void main() {
   tearDownAll(() async => support.dispose());
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
-  for (final (platform, version, readOnly) in [
+  // Where location changes are not sent, a restore leaves the location as
+  // it is and brings back the text.
+  for (final (platform, version, textOnly) in [
     (TargetPlatform.android, '0.31.0', true),
+    (TargetPlatform.android, '26.11.3', true),
+    (TargetPlatform.windows, '26.11.3', true),
     (TargetPlatform.windows, '0.31.0', false),
     (TargetPlatform.android, '0.30.0', false),
     (TargetPlatform.android, null, false),
@@ -92,26 +96,45 @@ void main() {
       final memo = await db.getMemoByUid(_uid);
       final queue = await db.listOutboxByMemoUid(_uid);
       final service = container.read(memoTimelineServiceProvider);
-      if (readOnly) {
-        Object? rejected;
-        try {
-          await service.restoreMemoVersion(versionFromHistory);
-        } on UnsupportedError catch (error) {
-          rejected = error;
+      if (textOnly) {
+        await service.restoreMemoVersion(versionFromHistory);
+        final restored = (await db.getMemoByUid(_uid))!;
+        expect(restored['content'], 'previous revision');
+        // The location is not part of what this server is sent.
+        for (final column in [
+          'location_placeholder',
+          'location_lat',
+          'location_lng',
+        ]) {
+          expect(restored[column], memo![column]);
+        }
+        expect(restored['sync_state'], isNot(0));
+        // A restore overwrites: as on every server, it takes the place of
+        // the memo's queued work, and the draft it replaces is a version.
+        expect(queue.single['id'], outboxId);
+        final added = (await db.listOutboxByMemoUid(_uid)).single;
+        expect(added['id'], isNot(outboxId));
+        expect(added['type'], 'update_memo');
+        final payload = jsonDecode(added['payload'] as String) as Map;
+        expect(payload['content'], 'previous revision');
+        expect(payload, isNot(contains('location')));
+        if (version != '0.31.0') {
+          // Attachment changes are not sent to the calendar releases.
+          expect(payload['sync_attachments'], isNot(true));
         }
         expect(
-          await db.getMemoByUid(_uid),
-          memo,
-          reason: 'no local memo mutation',
+          (await db.listMemoVersionsByUid(_uid, limit: 50)).map(
+            (row) =>
+                (jsonDecode(row['payload_json'] as String)
+                    as Map)['memo']['content'],
+          ),
+          contains('current draft'),
         );
         expect(
-          await db.listOutboxByMemoUid(_uid),
-          queue,
-          reason: 'no queue mutation',
+          await db.listMemoVersionsByUid(_uid, limit: 50),
+          hasLength(versions.length + 1),
         );
-        expect(await db.listMemoVersionsByUid(_uid, limit: 50), versions);
-        expect(sync.calls, 0);
-        expect(rejected, isA<UnsupportedError>());
+        expect(sync.calls, 1);
       } else {
         await service.restoreMemoVersion(versionFromHistory);
         expect((await db.getMemoByUid(_uid))?['content'], 'previous revision');
@@ -123,7 +146,7 @@ void main() {
 
   for (final itemType in ['memo', 'attachment']) {
     test(
-      'pilot keeps $itemType recycle snapshot and pending work intact',
+      'once a pilot: a $itemType recycle entry is restored through the queue',
       () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
         final db = AppDatabase(dbName: uniqueDbName('restore_recycle_scope'));
@@ -180,28 +203,50 @@ void main() {
         final queue = await db.listOutboxByMemoUid(_uid);
         final archived = await db.listRecycleBinItems();
         final service = container.read(memoTimelineServiceProvider);
-        Object? rejected;
-        try {
-          await service.restoreRecycleBinItem(
-            RecycleBinItem.fromDb(archived.single),
-          );
-        } on UnsupportedError catch (error) {
-          rejected = error;
-        }
-        expect(
-          await db.getMemoByUid(_uid),
-          memo,
-          reason: 'no local memo mutation',
+        await service.restoreRecycleBinItem(
+          RecycleBinItem.fromDb(archived.single),
         );
-        expect(await db.listOutboxByMemoUid(_uid), queue);
-        expect(await db.listRecycleBinItems(), archived);
-        expect(sync.calls, 0);
-        expect(rejected, isA<UnsupportedError>());
+        final restored = (await db.getMemoByUid(_uid))!;
+        final after = await db.listOutboxByMemoUid(_uid);
+        final added = after.where((row) => row['id'] != queue.single['id']);
+        // The location is not part of what this server is sent.
+        for (final column in [
+          'location_placeholder',
+          'location_lat',
+          'location_lng',
+        ]) {
+          expect(restored[column], memo![column]);
+        }
+        if (itemType == 'memo') {
+          // The entry overwrites the memo: as on every server, it takes the
+          // place of the memo's queued work.
+          expect(after, hasLength(1));
+          expect(restored['content'], 'previous revision');
+          final payload = jsonDecode(added.single['payload'] as String) as Map;
+          expect(added.single['type'], 'update_memo');
+          expect(payload['content'], 'previous revision');
+          expect(payload, isNot(contains('location')));
+        } else {
+          // The task queued before the restore is still there, as it was.
+          expect(
+            after.where((row) => row['id'] == queue.single['id']).single,
+            queue.single,
+          );
+          expect(restored['content'], 'current draft');
+          expect(restored['attachments_json'], contains('fixture.txt'));
+          expect(
+            added.map((row) => row['type']),
+            contains('upload_attachment'),
+          );
+        }
+        expect(restored['sync_state'], isNot(0));
+        expect(await db.listRecycleBinItems(), isEmpty);
+        expect(sync.calls, 1);
       },
     );
   }
 
-  for (final version in ['0.31.0', '0.30.0']) {
+  for (final version in ['26.11.3', '0.31.0', '0.30.0']) {
     testWidgets(
       'version preview on Android $version',
       (tester) async {
@@ -235,16 +280,10 @@ void main() {
           TextButton,
           t.strings.legacy.msg_restore,
         );
-        final notice = find.text(
-          'History is read-only in this trial. Versions cannot be restored.',
-        );
-        if (version == '0.31.0') {
-          expect(restore, findsNothing);
-          expect(notice, findsOneWidget);
-        } else {
-          expect(tester.widget<TextButton>(restore).onPressed, isNotNull);
-          expect(notice, findsNothing);
-        }
+        // Restore is offered on every server; no trial notice is left.
+        expect(tester.widget<TextButton>(restore).onPressed, isNotNull);
+        expect(find.textContaining('read-only'), findsNothing);
+        expect(find.textContaining('trial'), findsNothing);
       },
       variant: const TargetPlatformVariant({TargetPlatform.android}),
     );

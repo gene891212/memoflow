@@ -15,6 +15,7 @@ import '../../core/tags.dart';
 import '../../core/uid.dart';
 import '../../core/url.dart';
 import '../../data/api/memo_api_version.dart';
+import '../../data/api/memos_pilot_writes.dart';
 import '../../data/db/app_database.dart';
 import '../../data/db/update_memo_outbox_payload.dart';
 import '../../data/local_library/local_attachment_store.dart';
@@ -30,7 +31,6 @@ import 'memo_queue_rules.dart';
 import 'create_memo_outbox_payload.dart';
 import 'memo_timeline_mutation_service.dart';
 import 'memos_update_time_payload.dart';
-import 'memos_providers.dart';
 import '../attachments/queued_attachment_stager_provider.dart';
 import '../system/database_provider.dart';
 import '../system/session_provider.dart';
@@ -40,7 +40,6 @@ final memoTimelineServiceProvider = Provider<MemoTimelineService>((ref) {
   return MemoTimelineService(
     db: ref.watch(databaseProvider),
     account: account,
-    calendarReadOnly: ref.watch(calendarAndroidReadOnlyProvider),
     triggerSync: () async {
       await ref
           .read(syncCoordinatorProvider.notifier)
@@ -56,21 +55,6 @@ final memoTimelineServiceProvider = Provider<MemoTimelineService>((ref) {
     // The version the session routes with, as for every other queued write.
     keepsGuardedQueueRules: () => requiresItemScopedOutboxRetry(ref),
   );
-});
-
-// This is a local write, so use the workspace's discovered version even if
-// remote routing is temporarily blocked. A manual override cannot select v0.31
-// without that discovered version. Local libraries have no current account.
-bool _isMemoTimelineRestorePaused(Account? account) =>
-    isV031AndroidTextPilot(account?.instanceProfile.version.trim());
-
-final memoTimelineRestorePausedProvider = Provider<bool>((ref) {
-  return ref.watch(calendarAndroidReadOnlyProvider) ||
-      _isMemoTimelineRestorePaused(
-        ref.watch(
-          appSessionProvider.select((s) => s.valueOrNull?.currentAccount),
-        ),
-      );
 });
 
 final memoVersionsProvider = StreamProvider.family<List<MemoVersion>, String>((
@@ -136,15 +120,11 @@ class MemoTimelineService {
     required this.db,
     required this.account,
     required this.triggerSync,
-    bool calendarReadOnly = false,
     MemoTimelineMutationService? mutations,
     QueuedAttachmentStager? queuedAttachmentStager,
     Future<void> Function(Duration delay)? waitForRetry,
     bool Function()? keepsGuardedQueueRules,
   }) : _keepsGuardedQueueRules = keepsGuardedQueueRules,
-       _calendarReadOnly =
-           calendarReadOnly ||
-           isCalendarAndroidPilot(account?.instanceProfile.version.trim()),
        _mutations = mutations ?? MemoTimelineMutationService(db: db),
        _queuedAttachmentStager =
            queuedAttachmentStager ?? QueuedAttachmentStager(),
@@ -152,12 +132,7 @@ class MemoTimelineService {
 
   final AppDatabase db;
   final Account? account;
-  final bool _calendarReadOnly;
   final bool Function()? _keepsGuardedQueueRules;
-
-  void _ensureTimelineWritable() {
-    if (_calendarReadOnly) throw calendarReadOnlyError();
-  }
 
   final Future<void> Function() triggerSync;
   final MemoTimelineMutationService _mutations;
@@ -184,9 +159,33 @@ class MemoTimelineService {
   static const String _versionsRootName = 'versions';
   static const String _recycleRootName = 'recycle_bin';
 
-  /// Servers whose queued writes are guarded read a restore as before field
-  /// intents: a snapshot without flags, whose pin is compared with the
-  /// server's before it is sent. An unknown server is treated the same.
+  /// The version the account's server reports, as it routes the account.
+  String? get _serverVersion {
+    final account = this.account;
+    if (account == null) return null;
+    return (account.serverVersionOverride ?? account.instanceProfile.version)
+        .trim();
+  }
+
+  /// Whether the app sends attachment writes to the account's server. Where
+  /// it does not, a restore leaves the files the server has for the memo as
+  /// they are. Nothing is sent without an account, and nothing is held back.
+  bool get _sendsAttachmentWrites {
+    final version = _serverVersion;
+    return version == null ||
+        releasedAppSendsMemoWrite(version, MemosPilotWrite.attachments);
+  }
+
+  /// Whether a location change is held back for the account's server. A
+  /// restore then leaves the memo's location as it is.
+  bool get _pausesLocationWrites {
+    final version = _serverVersion;
+    return version != null && pausesMemoLocationWrites(version);
+  }
+
+  /// A server whose queue keeps the guarded rules reads a restore as before
+  /// field intents: a snapshot whose pin is compared with the server's
+  /// before it is sent. Its audience is sent when the restore changes it.
   bool get _keepsSnapshotRestorePayload {
     final account = this.account;
     if (account == null) return false;
@@ -239,6 +238,7 @@ class MemoTimelineService {
     required int createTimeSec,
     required MemoLocation? location,
     required List<Attachment> restoredAttachments,
+    bool fullEditFollows = false,
   }) async {
     final uploads = [
       for (final payload in await _queuedAttachmentStager.stageUploadPayloads(
@@ -271,6 +271,7 @@ class MemoTimelineService {
           createTimeSec: createTimeSec,
           hasAttachments: restoredAttachments.isNotEmpty,
           location: location,
+          fullEditFollows: fullEditFollows,
         ),
       },
       if (!uploadBeforeCreate) ...uploads,
@@ -310,7 +311,6 @@ class MemoTimelineService {
   ];
 
   Future<void> captureMemoVersion(LocalMemo memo) async {
-    if (_calendarReadOnly) return;
     final memoUid = memo.uid.trim();
     if (memoUid.isEmpty) return;
 
@@ -356,17 +356,11 @@ class MemoTimelineService {
     }
   }
 
-  void _ensureTimelineRestoreAvailable() {
-    if (_isMemoTimelineRestorePaused(account)) {
-      throw UnsupportedError(
-        'Restoring saved snapshots is unavailable in the text trial.',
-      );
-    }
-  }
-
+  /// Brings the text, audience and pin of [version] back. Its files and its
+  /// location come back with them where the app sends such changes to the
+  /// account's server; elsewhere the memo keeps the ones it has now, which
+  /// are the ones the server has.
   Future<void> restoreMemoVersion(MemoVersion version) async {
-    _ensureTimelineWritable();
-    _ensureTimelineRestoreAvailable();
     final memoUid = version.memoUid.trim();
     if (memoUid.isEmpty) {
       throw const FormatException('version memo uid missing');
@@ -399,11 +393,17 @@ class MemoTimelineService {
     final restoredVisibility =
         (payloadMemo['visibility'] as String?) ?? current.visibility;
     final restoredPinned = (payloadMemo['pinned'] as bool?) ?? current.pinned;
-    final restoredLocation = _parseLocation(payloadMemo['location']);
-    final (restoredAttachments, _) = await _materializeRestoredAttachments(
-      memoUid: current.uid,
-      rawAttachments: payloadMemo['attachments'],
-    );
+    final keepsLocation = _pausesLocationWrites;
+    final keepsAttachments = !_sendsAttachmentWrites;
+    final restoredLocation = keepsLocation
+        ? current.location
+        : _parseLocation(payloadMemo['location']);
+    final restoredAttachments = keepsAttachments
+        ? current.attachments
+        : (await _materializeRestoredAttachments(
+            memoUid: current.uid,
+            rawAttachments: payloadMemo['attachments'],
+          )).$1;
     final syncPolicy = resolveMemoSyncMutationPolicy(
       currentLastError: current.lastError,
     );
@@ -428,7 +428,8 @@ class MemoTimelineService {
       lastError: syncPolicy.lastError,
     );
 
-    final hasPendingAttachments = restoredAttachments.isNotEmpty;
+    final hasPendingAttachments =
+        !keepsAttachments && restoredAttachments.isNotEmpty;
     final allowed =
         syncPolicy.allowRemoteSync &&
         await guardMemoContentForRemoteSync(
@@ -443,10 +444,15 @@ class MemoTimelineService {
       // memo when work was queued or the row is unsynced: then every field
       // is, so the discarded edits are not lost.
       final all = current.syncState != SyncState.synced || discardsQueuedWork;
-      final deletes = _deleteAttachmentTasks(
-        memoUid: current.uid,
-        attachments: current.attachments,
-      );
+      final deletes = keepsAttachments
+          ? const <Map<String, Object?>>[]
+          : _deleteAttachmentTasks(
+              memoUid: current.uid,
+              attachments: current.attachments,
+            );
+      final uploadsOfRestore = keepsAttachments
+          ? const <Attachment>[]
+          : restoredAttachments;
       // Queued in one transaction: an edit that waits for uploads is queued
       // with them or not at all.
       await _mutations.enqueueOutboxBatch([
@@ -459,7 +465,7 @@ class MemoTimelineService {
             createTimeSec:
                 current.createTime.toUtc().millisecondsSinceEpoch ~/ 1000,
             location: restoredLocation,
-            restoredAttachments: restoredAttachments,
+            restoredAttachments: uploadsOfRestore,
           ),
           if (current.state == 'ARCHIVED')
             {
@@ -478,6 +484,8 @@ class MemoTimelineService {
                     'uid': current.uid,
                     'content': restoredContent,
                     'visibility': restoredVisibility,
+                    if (restoredVisibility != current.visibility)
+                      UpdateMemoOutboxPayload.visibilityChangedKey: true,
                     'pinned': restoredPinned,
                     'location': restoredLocation?.toJson(),
                     'sync_attachments': true,
@@ -494,13 +502,14 @@ class MemoTimelineService {
                     pinned: restoredPinned,
                     pinnedChanged: all || restoredPinned != current.pinned,
                     locationChanged:
-                        all ||
-                        !MemoLocation.sameValue(
-                          restoredLocation,
-                          current.location,
-                        ),
+                        !keepsLocation &&
+                        (all ||
+                            !MemoLocation.sameValue(
+                              restoredLocation,
+                              current.location,
+                            )),
                     location: restoredLocation,
-                    syncAttachments: true,
+                    syncAttachments: !keepsAttachments,
                     hasPendingAttachments: hasPendingAttachments,
                     updateTimeSec: encodeMemoUpdateTimePayload(now),
                   ),
@@ -508,7 +517,7 @@ class MemoTimelineService {
           ...deletes,
           ...await _uploadTasksOfRestoredMemo(
             memoUid: current.uid,
-            restoredAttachments: restoredAttachments,
+            restoredAttachments: uploadsOfRestore,
           ),
         ],
       ]);
@@ -518,7 +527,6 @@ class MemoTimelineService {
   }
 
   Future<void> moveMemoToRecycleBin(LocalMemo memo) async {
-    _ensureTimelineWritable();
     ensureMemoVisibilityEditable(memo.visibility);
     final memoUid = memo.uid.trim();
     if (memoUid.isEmpty) return;
@@ -555,7 +563,6 @@ class MemoTimelineService {
     required Attachment attachment,
     required int index,
   }) async {
-    _ensureTimelineWritable();
     final memoUid = memo.uid.trim();
     if (memoUid.isEmpty) return;
     await purgeExpiredRecycleBin();
@@ -590,12 +597,43 @@ class MemoTimelineService {
     );
   }
 
+  /// A memo that left the device comes back whole or not at all: its files
+  /// and its location would otherwise be on this device only, and the next
+  /// sync would take them away. Where the app does not send one of them to
+  /// the account's server yet, the entry stays in the bin, untouched.
+  void _ensureRestoreIsSent(RecycleBinItem item) {
+    final version = _serverVersion;
+    final write = restoreNotSent(item);
+    if (version == null || write == null) return;
+    throw MemoWriteNotAvailableError(write: write, serverVersion: version);
+  }
+
+  /// The write [item] needs to come back that the app does not send to the
+  /// account's server yet, or null when the entry can be restored. While
+  /// there is one, the entry cannot be restored, and it does not expire.
+  MemoWriteNotAvailable? restoreNotSent(RecycleBinItem item) {
+    if (_serverVersion == null) return null;
+    final memo = item.type == RecycleBinItemType.memo
+        ? _payloadMemo(item.payload)
+        : const <String, dynamic>{};
+    final attachments = memo['attachments'];
+    final needsAttachments =
+        item.type != RecycleBinItemType.memo ||
+        (attachments is List && attachments.isNotEmpty);
+    if (needsAttachments && !_sendsAttachmentWrites) {
+      return MemoWriteNotAvailable.attachments;
+    }
+    if (memo['location'] != null && _pausesLocationWrites) {
+      return MemoWriteNotAvailable.location;
+    }
+    return null;
+  }
+
   /// Brings [item] back. The outcome names what could not come with it.
   Future<RecycleBinRestoreOutcome> restoreRecycleBinItem(
     RecycleBinItem item,
   ) async {
-    _ensureTimelineWritable();
-    _ensureTimelineRestoreAvailable();
+    _ensureRestoreIsSent(item);
     // The screen may hold an entry sync has meanwhile taken out of the bin
     // or given another name, or one it has restored already: nothing is
     // prepared for such an entry.
@@ -621,7 +659,6 @@ class MemoTimelineService {
   /// The user removes [item] for good. Returns false, and changes nothing,
   /// when the bin no longer holds [item] as the caller does.
   Future<bool> deleteRecycleBinItem(RecycleBinItem item) async {
-    _ensureTimelineWritable();
     if (!await _mutations.deleteRecycleBinItemIfCurrent(
       id: item.id,
       memoUid: item.memoUid,
@@ -642,12 +679,30 @@ class MemoTimelineService {
   /// Removes the entries whose retention is over. An entry sync made for a
   /// memo the server deleted has none: the user did not delete that memo, so
   /// only the user removes it, whatever date its row carries.
+  ///
+  /// An entry that cannot be restored on the account's server right now
+  /// ([restoreNotSent]) is not removed either, and its retention does not
+  /// run meanwhile: the user could not have brought it back in that time.
+  /// Its date is kept a whole retention ahead, so that the entry is still
+  /// there, with that long to go, once the app can restore it.
   Future<void> purgeExpiredRecycleBin() async {
-    if (_calendarReadOnly) return;
     final rows = await db.listRecycleBinItems();
     if (rows.isEmpty) return;
     for (final row in rows) {
       final item = RecycleBinItem.fromDb(row);
+      if (!item.keptUntilRemoved && restoreNotSent(item) != null) {
+        final now = DateTime.now().toUtc();
+        // Written at most once a day for an entry.
+        if (item.expireTime.isBefore(
+          now.add(recycleRetention - const Duration(days: 1)),
+        )) {
+          await _mutations.setRecycleBinItemExpireTime(
+            id: item.id,
+            expireTime: now.add(recycleRetention),
+          );
+        }
+        continue;
+      }
       if (!item.isExpired) continue;
       await _deleteRecycleItemStorage(item.payload);
       await _mutations.deleteRecycleBinItemById(item.id);
@@ -656,7 +711,6 @@ class MemoTimelineService {
 
   /// The user empties the bin.
   Future<void> clearRecycleBin() async {
-    _ensureTimelineWritable();
     final rows = await db.listRecycleBinItems();
     final items = [for (final row in rows) RecycleBinItem.fromDb(row)];
     for (final item in items) {
@@ -710,14 +764,20 @@ class MemoTimelineService {
     final pinned = (payloadMemo['pinned'] as bool?) ?? false;
     final state = (payloadMemo['state'] as String?) ?? 'NORMAL';
     final createTimeSec = _readInt(payloadMemo['create_time']);
-    final location = _parseLocation(payloadMemo['location']);
-    final (
-      restoredAttachments,
-      missingAttachments,
-    ) = await _materializeRestoredAttachments(
-      memoUid: memoUid,
-      rawAttachments: payloadMemo['attachments'],
-    );
+    // An entry that needs a write the app does not send was refused before
+    // this. A memo that is still here keeps the files and the location the
+    // server has for it where their changes are not sent.
+    final keepsLocation = _pausesLocationWrites;
+    final keepsAttachments = !_sendsAttachmentWrites;
+    final location = keepsLocation
+        ? existing?.location
+        : _parseLocation(payloadMemo['location']);
+    final (restoredAttachments, missingAttachments) = keepsAttachments
+        ? (existing?.attachments ?? const <Attachment>[], const <String>[])
+        : await _materializeRestoredAttachments(
+            memoUid: memoUid,
+            rawAttachments: payloadMemo['attachments'],
+          );
     final syncPolicy = resolveMemoSyncMutationPolicy(
       currentLastError: existing?.lastError,
     );
@@ -749,7 +809,8 @@ class MemoTimelineService {
               row['attempts'] == 0,
         );
 
-    final hasPendingAttachments = restoredAttachments.isNotEmpty;
+    final hasPendingAttachments =
+        !keepsAttachments && restoredAttachments.isNotEmpty;
     // Read before the memo is written: the row a memo keeps here while it
     // is paused for this device only carries that mark already.
     final allowed =
@@ -776,6 +837,7 @@ class MemoTimelineService {
           createTimeSec: safeCreateTimeSec,
           location: location,
           restoredAttachments: restoredAttachments,
+          fullEditFollows: deleteUnconfirmed && !_serverAssignsMemoIds,
         ),
       );
       if (deleteUnconfirmed && !_serverAssignsMemoIds) {
@@ -794,7 +856,7 @@ class MemoTimelineService {
             pinned: pinned,
             pinnedChanged: true,
             state: state,
-            locationChanged: true,
+            locationChanged: !keepsLocation,
             location: location,
             updateTimeSec: encodeMemoUpdateTimePayload(now),
           ),
@@ -822,6 +884,8 @@ class MemoTimelineService {
                 'uid': memoUid,
                 'content': content,
                 'visibility': visibility,
+                if (existing != null && visibility != existing.visibility)
+                  UpdateMemoOutboxPayload.visibilityChangedKey: true,
                 'pinned': pinned,
                 'state': state,
                 'location': location?.toJson(),
@@ -839,9 +903,11 @@ class MemoTimelineService {
                 pinnedChanged: all || pinned != existing.pinned,
                 state: all || state != existing.state ? state : null,
                 locationChanged:
-                    all || !MemoLocation.sameValue(location, existing.location),
+                    !keepsLocation &&
+                    (all ||
+                        !MemoLocation.sameValue(location, existing.location)),
                 location: location,
-                syncAttachments: true,
+                syncAttachments: !keepsAttachments,
                 hasPendingAttachments: hasPendingAttachments,
                 updateTimeSec: encodeMemoUpdateTimePayload(now),
               ),
@@ -854,12 +920,14 @@ class MemoTimelineService {
           ),
         );
       }
-      tasks.addAll(
-        await _uploadTasksOfRestoredMemo(
-          memoUid: memoUid,
-          restoredAttachments: restoredAttachments,
-        ),
-      );
+      if (!keepsAttachments) {
+        tasks.addAll(
+          await _uploadTasksOfRestoredMemo(
+            memoUid: memoUid,
+            restoredAttachments: restoredAttachments,
+          ),
+        );
+      }
     }
     // One transaction: the memo's older queued work and delete marker go,
     // its row and what the entry kept for it come back, the entry leaves the
