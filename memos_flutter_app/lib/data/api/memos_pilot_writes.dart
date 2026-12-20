@@ -22,6 +22,15 @@ enum MemosPilotWrite {
 
   /// Changing the user's general setting (locale, default visibility).
   userSettings,
+
+  /// Marking a notification read and deleting it.
+  notifications,
+
+  /// Creating, changing and deleting the user's webhooks.
+  webhooks,
+
+  /// Adding and removing a reaction on a memo.
+  reactions,
 }
 
 /// Which [MemosPilotWrite] groups a client may send. A client gets it when it
@@ -35,6 +44,9 @@ class MemosPilotWrites {
     this.chunkedUpload = false,
     this.views = false,
     this.userSettings = false,
+    this.notifications = false,
+    this.webhooks = false,
+    this.reactions = false,
   });
 
   /// Every group on. For tests of the requests themselves.
@@ -44,7 +56,10 @@ class MemosPilotWrites {
       attachments = true,
       chunkedUpload = true,
       views = true,
-      userSettings = true;
+      userSettings = true,
+      notifications = true,
+      webhooks = true,
+      reactions = true;
 
   /// What the released app sends: the value every client is built with unless
   /// it is given another one, on every platform.
@@ -64,6 +79,9 @@ class MemosPilotWrites {
   final bool chunkedUpload;
   final bool views;
   final bool userSettings;
+  final bool notifications;
+  final bool webhooks;
+  final bool reactions;
 
   bool allows(MemosPilotWrite write) => switch (write) {
     MemosPilotWrite.comments => comments,
@@ -72,6 +90,9 @@ class MemosPilotWrites {
     MemosPilotWrite.chunkedUpload => chunkedUpload,
     MemosPilotWrite.views => views,
     MemosPilotWrite.userSettings => userSettings,
+    MemosPilotWrite.notifications => notifications,
+    MemosPilotWrite.webhooks => webhooks,
+    MemosPilotWrite.reactions => reactions,
   };
 }
 

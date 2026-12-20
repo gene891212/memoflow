@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 14986 (2140 per locale)
+/// Strings: 14998 (2142 per locale)
 ///
-/// Built on 2026-12-20 at 07:58 UTC
+/// Built on 2026-12-20 at 08:29 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -445,6 +445,7 @@ class _StringsStringsLegacyEn {
 	String get msg_open => 'Open';
 	String get msg_microphone_permission_required => 'Microphone permission required';
 	String msg_failed_react({required Object e}) => 'Failed to react: ${e}';
+	String get msg_likes_unavailable_server_version => 'Likes are not available on this server version yet.';
 	String get msg_restore_backup => 'Restore backup?';
 	String get msg_qr_saved_gallery => 'QR saved to gallery';
 	String get msg_no_attachments => 'No attachments';
@@ -686,6 +687,7 @@ class _StringsStringsLegacyEn {
 	String get msg_memoflow_uses_system_location_permission_get => 'MemoFlow uses system location permission to get coordinates, then reverse geocodes via the selected provider service (such as Amap, Baidu, or Google). You can choose the display precision above.';
 	String get msg_continue => 'Continue';
 	String get msg_notification_content_unavailable => 'Notification content unavailable';
+	String get msg_notification_actions_unavailable_server_version => 'Marking notifications as read and deleting them is not available on this server version yet.';
 	String get msg_unable_read_file_path => 'Unable to read file path.';
 	String get msg_all_memos => 'All Memos';
 	String get msg_keywords => 'Keywords';
@@ -1463,6 +1465,8 @@ class _StringsStringsLegacyEn {
 	String get msg_notification_content => 'Notification content';
 	String get msg_resolve_conflict => 'Resolve conflict';
 	String get msg_webhooks_not_supported_server => 'Webhooks are not supported on this server.';
+	String get msg_webhooks_read_only_server_version => 'Adding, editing and deleting webhooks is not available on this server version yet.';
+	String get msg_change_not_available_server_version => 'This change is not available on this server version yet.';
 	String get msg_may_delayed => ' (may be delayed)';
 	String get msg_permissions_system_settings => 'Permissions & system settings';
 	String get msg_waiting_tasks_stop => 'Waiting for tasks to stop';
@@ -14105,6 +14109,7 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_open => '打开';
 	@override String get msg_microphone_permission_required => '需要麦克风权限';
 	@override String msg_failed_react({required Object e}) => '点赞失败：${e}';
+	@override String get msg_likes_unavailable_server_version => '当前服务器版本暂不支持点赞';
 	@override String get msg_restore_backup => '恢复备份？';
 	@override String get msg_qr_saved_gallery => '二维码已保存到系统相册';
 	@override String get msg_no_attachments => '暂无附件';
@@ -14356,6 +14361,7 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_memoflow_uses_system_location_permission_get => '定位将使用系统权限获取经纬度，并通过你选择的服务商（如高德、百度或 Google）进行反向地理解析，可在上方选择显示精度。';
 	@override String get msg_continue => '继续';
 	@override String get msg_notification_content_unavailable => '通知缺少内容';
+	@override String get msg_notification_actions_unavailable_server_version => '当前服务器版本暂不支持将通知标为已读或删除';
 	@override String get msg_unable_read_file_path => '无法获取文件路径';
 	@override String get msg_all_memos => '全部笔记';
 	@override String get msg_keywords => '关键词';
@@ -15120,6 +15126,8 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_notification_content => '通知内容';
 	@override String get msg_resolve_conflict => '冲突处理';
 	@override String get msg_webhooks_not_supported_server => '当前服务器不支持网络回调';
+	@override String get msg_webhooks_read_only_server_version => '当前服务器版本暂不支持新增、编辑或删除网络回调';
+	@override String get msg_change_not_available_server_version => '当前服务器版本暂不支持这项更改';
 	@override String get msg_may_delayed => '（可能延迟）';
 	@override String get msg_permissions_system_settings => '权限与系统设置';
 	@override String get msg_waiting_tasks_stop => '正在等待任务停止';
@@ -16908,6 +16916,7 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_open => '打开';
 	@override String get msg_microphone_permission_required => '需要麦克风权限';
 	@override String msg_failed_react({required Object e}) => '点赞失败：${e}';
+	@override String get msg_likes_unavailable_server_version => '目前的伺服器版本暫不支援按讚';
 	@override String get msg_restore_backup => '恢复备份？';
 	@override String get msg_qr_saved_gallery => '二维码已保存到系统相册';
 	@override String get msg_no_attachments => '暂无附件';
@@ -17159,6 +17168,7 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_memoflow_uses_system_location_permission_get => '定位將使用系統權限取得經緯度，並透過你選擇的服務商（如高德、百度或 Google）進行反向地理解析，可在上方選擇顯示精度。';
 	@override String get msg_continue => '继续';
 	@override String get msg_notification_content_unavailable => '通知缺少内容';
+	@override String get msg_notification_actions_unavailable_server_version => '目前的伺服器版本暫不支援將通知標為已讀或刪除';
 	@override String get msg_unable_read_file_path => '无法获取文件路径';
 	@override String get msg_all_memos => '全部笔记';
 	@override String get msg_keywords => '關鍵詞';
@@ -17922,6 +17932,8 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_notification_content => '通知内容';
 	@override String get msg_resolve_conflict => '冲突处理';
 	@override String get msg_webhooks_not_supported_server => '目前伺服器不支援網路回呼';
+	@override String get msg_webhooks_read_only_server_version => '目前的伺服器版本暫不支援新增、編輯或刪除網路回呼';
+	@override String get msg_change_not_available_server_version => '目前的伺服器版本暫不支援這項變更';
 	@override String get msg_may_delayed => '（可能延迟）';
 	@override String get msg_permissions_system_settings => '权限与系统设置';
 	@override String get msg_waiting_tasks_stop => '正在等待任务停止';
@@ -19690,6 +19702,7 @@ extension on Translations {
 			case 'strings.legacy.msg_open': return 'Open';
 			case 'strings.legacy.msg_microphone_permission_required': return 'Microphone permission required';
 			case 'strings.legacy.msg_failed_react': return ({required Object e}) => 'Failed to react: ${e}';
+			case 'strings.legacy.msg_likes_unavailable_server_version': return 'Likes are not available on this server version yet.';
 			case 'strings.legacy.msg_restore_backup': return 'Restore backup?';
 			case 'strings.legacy.msg_qr_saved_gallery': return 'QR saved to gallery';
 			case 'strings.legacy.msg_no_attachments': return 'No attachments';
@@ -19931,6 +19944,7 @@ extension on Translations {
 			case 'strings.legacy.msg_memoflow_uses_system_location_permission_get': return 'MemoFlow uses system location permission to get coordinates, then reverse geocodes via the selected provider service (such as Amap, Baidu, or Google). You can choose the display precision above.';
 			case 'strings.legacy.msg_continue': return 'Continue';
 			case 'strings.legacy.msg_notification_content_unavailable': return 'Notification content unavailable';
+			case 'strings.legacy.msg_notification_actions_unavailable_server_version': return 'Marking notifications as read and deleting them is not available on this server version yet.';
 			case 'strings.legacy.msg_unable_read_file_path': return 'Unable to read file path.';
 			case 'strings.legacy.msg_all_memos': return 'All Memos';
 			case 'strings.legacy.msg_keywords': return 'Keywords';
@@ -20708,6 +20722,8 @@ extension on Translations {
 			case 'strings.legacy.msg_notification_content': return 'Notification content';
 			case 'strings.legacy.msg_resolve_conflict': return 'Resolve conflict';
 			case 'strings.legacy.msg_webhooks_not_supported_server': return 'Webhooks are not supported on this server.';
+			case 'strings.legacy.msg_webhooks_read_only_server_version': return 'Adding, editing and deleting webhooks is not available on this server version yet.';
+			case 'strings.legacy.msg_change_not_available_server_version': return 'This change is not available on this server version yet.';
 			case 'strings.legacy.msg_may_delayed': return ' (may be delayed)';
 			case 'strings.legacy.msg_permissions_system_settings': return 'Permissions & system settings';
 			case 'strings.legacy.msg_waiting_tasks_stop': return 'Waiting for tasks to stop';
@@ -30370,6 +30386,7 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_open': return '打开';
 			case 'strings.legacy.msg_microphone_permission_required': return '需要麦克风权限';
 			case 'strings.legacy.msg_failed_react': return ({required Object e}) => '点赞失败：${e}';
+			case 'strings.legacy.msg_likes_unavailable_server_version': return '当前服务器版本暂不支持点赞';
 			case 'strings.legacy.msg_restore_backup': return '恢复备份？';
 			case 'strings.legacy.msg_qr_saved_gallery': return '二维码已保存到系统相册';
 			case 'strings.legacy.msg_no_attachments': return '暂无附件';
@@ -30621,6 +30638,7 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_memoflow_uses_system_location_permission_get': return '定位将使用系统权限获取经纬度，并通过你选择的服务商（如高德、百度或 Google）进行反向地理解析，可在上方选择显示精度。';
 			case 'strings.legacy.msg_continue': return '继续';
 			case 'strings.legacy.msg_notification_content_unavailable': return '通知缺少内容';
+			case 'strings.legacy.msg_notification_actions_unavailable_server_version': return '当前服务器版本暂不支持将通知标为已读或删除';
 			case 'strings.legacy.msg_unable_read_file_path': return '无法获取文件路径';
 			case 'strings.legacy.msg_all_memos': return '全部笔记';
 			case 'strings.legacy.msg_keywords': return '关键词';
@@ -31385,6 +31403,8 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_notification_content': return '通知内容';
 			case 'strings.legacy.msg_resolve_conflict': return '冲突处理';
 			case 'strings.legacy.msg_webhooks_not_supported_server': return '当前服务器不支持网络回调';
+			case 'strings.legacy.msg_webhooks_read_only_server_version': return '当前服务器版本暂不支持新增、编辑或删除网络回调';
+			case 'strings.legacy.msg_change_not_available_server_version': return '当前服务器版本暂不支持这项更改';
 			case 'strings.legacy.msg_may_delayed': return '（可能延迟）';
 			case 'strings.legacy.msg_permissions_system_settings': return '权限与系统设置';
 			case 'strings.legacy.msg_waiting_tasks_stop': return '正在等待任务停止';
@@ -32558,6 +32578,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_open': return '打开';
 			case 'strings.legacy.msg_microphone_permission_required': return '需要麦克风权限';
 			case 'strings.legacy.msg_failed_react': return ({required Object e}) => '点赞失败：${e}';
+			case 'strings.legacy.msg_likes_unavailable_server_version': return '目前的伺服器版本暫不支援按讚';
 			case 'strings.legacy.msg_restore_backup': return '恢复备份？';
 			case 'strings.legacy.msg_qr_saved_gallery': return '二维码已保存到系统相册';
 			case 'strings.legacy.msg_no_attachments': return '暂无附件';
@@ -32809,6 +32830,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_memoflow_uses_system_location_permission_get': return '定位將使用系統權限取得經緯度，並透過你選擇的服務商（如高德、百度或 Google）進行反向地理解析，可在上方選擇顯示精度。';
 			case 'strings.legacy.msg_continue': return '继续';
 			case 'strings.legacy.msg_notification_content_unavailable': return '通知缺少内容';
+			case 'strings.legacy.msg_notification_actions_unavailable_server_version': return '目前的伺服器版本暫不支援將通知標為已讀或刪除';
 			case 'strings.legacy.msg_unable_read_file_path': return '无法获取文件路径';
 			case 'strings.legacy.msg_all_memos': return '全部笔记';
 			case 'strings.legacy.msg_keywords': return '關鍵詞';
@@ -33572,6 +33594,8 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_notification_content': return '通知内容';
 			case 'strings.legacy.msg_resolve_conflict': return '冲突处理';
 			case 'strings.legacy.msg_webhooks_not_supported_server': return '目前伺服器不支援網路回呼';
+			case 'strings.legacy.msg_webhooks_read_only_server_version': return '目前的伺服器版本暫不支援新增、編輯或刪除網路回呼';
+			case 'strings.legacy.msg_change_not_available_server_version': return '目前的伺服器版本暫不支援這項變更';
 			case 'strings.legacy.msg_may_delayed': return '（可能延迟）';
 			case 'strings.legacy.msg_permissions_system_settings': return '权限与系统设置';
 			case 'strings.legacy.msg_waiting_tasks_stop': return '正在等待任务停止';

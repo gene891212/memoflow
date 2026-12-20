@@ -174,17 +174,6 @@ abstract class _MemosApiBase {
   bool get isStrictRouteLocked => strictRouteLock;
   bool get _usesCalendarRest => _routeAdapter.apiPrefix == 'api';
 
-  /// Writes the app does not send to the calendar (26.x) servers yet and
-  /// that have no switch in [MemosPilotWrites]: reactions.
-  /// [what] names the write for the message.
-  void _ensureNotSwitchedOffOnCalendar(String what) {
-    if (_usesCalendarRest) {
-      throw UnsupportedError(
-        '$what are not available on Memos $effectiveServerVersion servers yet.',
-      );
-    }
-  }
-
   /// Whether this client may send [write] to its server: always on a server
   /// where the write is not switched, otherwise as [pilotWrites] says.
   bool allowsWrite(MemosPilotWrite write) =>

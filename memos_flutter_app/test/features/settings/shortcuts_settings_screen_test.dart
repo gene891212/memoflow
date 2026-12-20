@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:memos_flutter_app/data/api/memo_api_facade.dart';
+import 'package:memos_flutter_app/data/api/memo_api_version.dart';
+import 'package:memos_flutter_app/data/api/memos_pilot_writes.dart';
 import 'package:memos_flutter_app/data/models/shortcut.dart';
 import 'package:memos_flutter_app/features/memos/widgets/memos_list_title_menu.dart';
 import 'package:memos_flutter_app/features/settings/shortcut_editor_screen.dart';
 import 'package:memos_flutter_app/features/settings/shortcuts_settings_screen.dart';
 import 'package:memos_flutter_app/features/settings/settings_ui.dart';
 import 'package:memos_flutter_app/i18n/strings.g.dart';
+import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/settings/user_settings_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
 
@@ -134,6 +138,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(confirm().onPressed, isNull);
   });
+
+  for (final (label, family, version, writes, serverViewsEditable) in [
+    (
+      '26.x as released',
+      MemoApiVersion.v26113,
+      '26.11.3',
+      MemosPilotWrites.released,
+      false,
+    ),
+    (
+      '26.x with the Views switch on',
+      MemoApiVersion.v26113,
+      '26.11.3',
+      const MemosPilotWrites(views: true),
+      true,
+    ),
+    ('0.31', MemoApiVersion.v031, '0.31.0', MemosPilotWrites.released, true),
+  ]) {
+    testWidgets('$label: a server View can be changed exactly where the API '
+        'would send the change', (tester) async {
+      LocaleSettings.setLocale(AppLocale.en);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            // Nothing listens here: only what the screen offers is checked.
+            memosApiProvider.overrideWithValue(
+              MemoApiFacade.authenticated(
+                baseUrl: Uri.parse('http://127.0.0.1:9/'),
+                personalAccessToken: 'fixture-pat',
+                version: family,
+                serverVersion: version,
+                pilotWrites: writes,
+              ),
+            ),
+            shortcutsProvider.overrideWith(
+              (ref, source) async => const [remote, device],
+            ),
+            localViewShortcutsProvider.overrideWith(
+              (ref, source) async => const [device],
+            ),
+          ],
+          child: _testApp(const ShortcutsSettingsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      IconButton button(String title, IconData icon) => tester.widget(
+        find.descendant(
+          of: find.ancestor(
+            of: find.textContaining(title),
+            matching: find.byWidgetPredicate(
+              (widget) => widget.runtimeType.toString() == '_ShortcutRow',
+            ),
+          ),
+          matching: find.widgetWithIcon(IconButton, icon),
+        ),
+      );
+
+      for (final icon in [Icons.edit, Icons.delete_outline]) {
+        expect(
+          button('Server work', icon).onPressed != null,
+          serverViewsEditable,
+          reason: '$icon',
+        );
+        // A View kept on the device is never the server's to refuse.
+        expect(button('Device work', icon).onPressed, isNotNull);
+      }
+    });
+  }
 
   testWidgets('empty shortcuts list uses settings seams and opens editor', (
     tester,

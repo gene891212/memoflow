@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/data/api/memo_api_facade.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/api/memos_api.dart';
+import 'package:memos_flutter_app/data/models/notification_item.dart';
+import 'package:memos_flutter_app/data/models/reaction.dart';
 import 'package:memos_flutter_app/data/models/shortcut.dart';
 import 'package:memos_flutter_app/data/models/user_setting.dart';
 
@@ -12,6 +14,22 @@ typedef _Write = ({
   MemosPilotWrite owner,
   Future<void> Function(MemosApi api) send,
 });
+
+const _webhook = UserWebhook(
+  name: 'users/demo/webhooks/w1',
+  url: 'https://example.com/hook',
+  displayName: 'Hook',
+  createTime: null,
+  updateTime: null,
+  legacyId: null,
+);
+
+const _reaction = Reaction(
+  name: 'memos/one/reactions/r1',
+  creator: 'users/demo',
+  contentId: 'memos/one',
+  reactionType: '👍',
+);
 
 const _view = Shortcut(
   name: 'users/demo/views/one',
@@ -110,6 +128,56 @@ final _writes = <_Write>[
       updateMask: const ['locale'],
     ),
   ),
+  (
+    label: 'mark a notification read',
+    owner: MemosPilotWrite.notifications,
+    send: (api) => api.updateNotificationStatus(
+      name: 'users/demo/notifications/7',
+      status: 'ARCHIVED',
+      source: NotificationSource.modern,
+    ),
+  ),
+  (
+    label: 'delete a notification',
+    owner: MemosPilotWrite.notifications,
+    send: (api) => api.deleteNotification(
+      name: 'users/demo/notifications/7',
+      source: NotificationSource.modern,
+    ),
+  ),
+  (
+    label: 'create a webhook',
+    owner: MemosPilotWrite.webhooks,
+    send: (api) => api.createUserWebhook(
+      userName: 'users/demo',
+      displayName: 'Hook',
+      url: 'https://example.com/hook',
+    ),
+  ),
+  (
+    label: 'change a webhook',
+    owner: MemosPilotWrite.webhooks,
+    send: (api) => api.updateUserWebhook(
+      webhook: _webhook,
+      displayName: 'Renamed',
+      url: 'https://example.com/hook',
+    ),
+  ),
+  (
+    label: 'delete a webhook',
+    owner: MemosPilotWrite.webhooks,
+    send: (api) => api.deleteUserWebhook(webhook: _webhook),
+  ),
+  (
+    label: 'add a reaction',
+    owner: MemosPilotWrite.reactions,
+    send: (api) => api.upsertMemoReaction(memoUid: 'one', reactionType: '👍'),
+  ),
+  (
+    label: 'remove a reaction',
+    owner: MemosPilotWrite.reactions,
+    send: (api) => api.deleteMemoReaction(reaction: _reaction),
+  ),
 ];
 
 MemosPilotWrites _only(MemosPilotWrite write) => MemosPilotWrites(
@@ -119,6 +187,9 @@ MemosPilotWrites _only(MemosPilotWrite write) => MemosPilotWrites(
   chunkedUpload: write == MemosPilotWrite.chunkedUpload,
   views: write == MemosPilotWrite.views,
   userSettings: write == MemosPilotWrite.userSettings,
+  notifications: write == MemosPilotWrite.notifications,
+  webhooks: write == MemosPilotWrite.webhooks,
+  reactions: write == MemosPilotWrite.reactions,
 );
 
 Iterable<RecordedRequest> _sentWrites(FakeMemosRestServer server) =>

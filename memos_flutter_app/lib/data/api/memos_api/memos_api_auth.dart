@@ -211,7 +211,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     String? userName,
   }) async {
     final name = await _resolveUserName(userName: userName);
-    final response = await _dio.get('api/v1/$name:getStats');
+    final response = await _dio.get(_restPath('$name:getStats'));
     final body = _expectJsonMap(response.data);
     return _parseUserStats(body);
   }
@@ -637,7 +637,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     }
 
     final response = await _dio.get(
-      'api/v1/$parent/personalAccessTokens',
+      _restPath('$parent/personalAccessTokens'),
       queryParameters: const <String, Object?>{'pageSize': 1000},
     );
     final body = _expectJsonMap(response.data);
@@ -960,6 +960,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String url,
   }) async {
     await _ensureServerHints();
+    _ensureWriteEnabled(MemosPilotWrite.webhooks);
     final resolvedName = await _resolveUserName(userName: userName);
     final trimmedUrl = url.trim();
     if (trimmedUrl.isEmpty) {
@@ -992,6 +993,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String url,
   }) async {
     await _ensureServerHints();
+    _ensureWriteEnabled(MemosPilotWrite.webhooks);
     final trimmedUrl = url.trim();
     if (trimmedUrl.isEmpty) {
       throw ArgumentError('updateUserWebhook requires url');
@@ -1022,6 +1024,7 @@ mixin _MemosApiAuth on _MemosApiBase {
 
   Future<void> deleteUserWebhook({required UserWebhook webhook}) async {
     await _ensureServerHints();
+    _ensureWriteEnabled(MemosPilotWrite.webhooks);
     if (_serverFlavor == _ServerApiFlavor.v0_25Plus) {
       if (webhook.isLegacy) {
         throw ArgumentError('deleteUserWebhook requires name');
@@ -1181,7 +1184,7 @@ mixin _MemosApiAuth on _MemosApiBase {
   Future<List<UserWebhook>> _listUserWebhooksModern({
     required String userName,
   }) async {
-    final response = await _dio.get('api/v1/$userName/webhooks');
+    final response = await _dio.get(_restPath('$userName/webhooks'));
     final body = _expectJsonMap(response.data);
     final list = body['webhooks'];
     return _parseUserWebhooks(list);
@@ -1223,7 +1226,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String url,
   }) async {
     final response = await _dio.post(
-      'api/v1/$userName/webhooks',
+      _restPath('$userName/webhooks'),
       data: <String, Object?>{
         if (displayName.trim().isNotEmpty) 'displayName': displayName.trim(),
         'url': url,
@@ -1274,10 +1277,10 @@ mixin _MemosApiAuth on _MemosApiBase {
       throw ArgumentError('updateUserWebhook requires webhook name');
     }
     final response = await _dio.patch(
-      'api/v1/$name',
-      queryParameters: const <String, Object?>{
+      _restPath(name),
+      queryParameters: <String, Object?>{
         'updateMask': 'display_name,url',
-        'update_mask': 'display_name,url',
+        if (!_usesCalendarRest) 'update_mask': 'display_name,url',
       },
       data: <String, Object?>{
         'name': name,
@@ -1351,7 +1354,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     if (name.isEmpty) {
       throw ArgumentError('deleteUserWebhook requires name');
     }
-    await _dio.delete('api/v1/$name');
+    await _dio.delete(_restPath(name));
   }
 
   Future<void> _deleteUserWebhookLegacyV1({

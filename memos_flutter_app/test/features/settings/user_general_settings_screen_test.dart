@@ -68,10 +68,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+    // In the user's language, not the API's English diagnostic.
     expect(
-      find.textContaining('not available on Memos 26.11.3 servers yet'),
+      find.text(
+        'Update failed: This change is not available on this server '
+        'version yet.',
+      ),
       findsOneWidget,
     );
+    expect(find.textContaining('(userSettings)'), findsNothing);
     expect(find.textContaining('Update failed'), findsOneWidget);
     // The value on screen is still the server's, and the row works again.
     expect(find.text('Private'), findsOneWidget);

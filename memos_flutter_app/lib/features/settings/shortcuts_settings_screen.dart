@@ -5,14 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_localization.dart';
 import '../../core/top_toast.dart';
+import '../../data/api/memos_pilot_writes.dart';
 import '../../data/models/shortcut.dart';
 import '../../i18n/strings.g.dart';
 import '../../platform/widgets/platform_list_section.dart';
 
 import '../../state/settings/device_preferences_provider.dart';
-import '../../state/memos/memos_providers.dart';
 import '../../state/settings/user_settings_provider.dart';
 
+import 'server_write_availability.dart';
 import 'shortcut_editor_screen.dart';
 import 'settings_ui.dart';
 
@@ -71,7 +72,11 @@ class _ShortcutsSettingsScreenState
       if (!mounted || !_isCurrent(scope)) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_save_failed_3(e: e)),
+          content: Text(
+            context.t.strings.legacy.msg_save_failed_3(
+              e: presentServerWriteError(context, e),
+            ),
+          ),
         ),
       );
     } finally {
@@ -120,7 +125,11 @@ class _ShortcutsSettingsScreenState
       if (!mounted || !_isCurrent(scope)) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_delete_failed(e: e)),
+          content: Text(
+            context.t.strings.legacy.msg_delete_failed(
+              e: presentServerWriteError(context, e),
+            ),
+          ),
         ),
       );
     } finally {
@@ -162,7 +171,11 @@ class _ShortcutsSettingsScreenState
     final visible = ref.watch(visibleShortcutsProvider);
     final deviceShortcuts =
         ref.watch(localViewShortcutsProvider(source)).valueOrNull ?? [];
-    final viewsReadOnly = ref.watch(serverViewsReadOnlyProvider);
+    // The same answer the API gives: a server View may be changed only where
+    // this client may write Views. A View kept on the device always may.
+    final viewsReadOnly = !ref.watch(
+      serverWriteAllowedProvider(MemosPilotWrite.views),
+    );
     final rows = [
       for (final shortcut in visible)
         _ShortcutRow(

@@ -1888,7 +1888,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     required String memoUid,
     required String reactionType,
   }) async {
-    _ensureNotSwitchedOffOnCalendar('Reactions');
+    _ensureWriteEnabled(MemosPilotWrite.reactions);
     if (_useLegacyMemos) {
       return _upsertMemoReactionLegacyV2(
         memoUid: memoUid,
@@ -1908,13 +1908,20 @@ mixin _MemosApiMemos on _MemosApiBase {
     final name = 'memos/$memoUid';
     final response = await _dio.post(
       _restPath('memos/$memoUid/reactions'),
-      data: <String, Object?>{
-        'name': name,
-        'reaction': <String, Object?>{
-          'contentId': name,
-          'reactionType': reactionType,
-        },
-      },
+      // 26.x: UpsertMemoReactionRequest{parent, reaction}; a Reaction has no
+      // content id there (nor in v0.31, whose gateway drops it).
+      data: _usesCalendarRest
+          ? <String, Object?>{
+              'parent': name,
+              'reaction': <String, Object?>{'reactionType': reactionType},
+            }
+          : <String, Object?>{
+              'name': name,
+              'reaction': <String, Object?>{
+                'contentId': name,
+                'reactionType': reactionType,
+              },
+            },
     );
     return Reaction.fromJson(_expectJsonMap(response.data));
   }
@@ -1940,7 +1947,7 @@ mixin _MemosApiMemos on _MemosApiBase {
   }
 
   Future<void> deleteMemoReaction({required Reaction reaction}) async {
-    _ensureNotSwitchedOffOnCalendar('Reactions');
+    _ensureWriteEnabled(MemosPilotWrite.reactions);
     final rawName = reaction.name.trim();
     final contentId = reaction.contentId.trim();
     final parsedId = _parseReactionIdFromName(rawName);
@@ -1960,7 +1967,8 @@ mixin _MemosApiMemos on _MemosApiBase {
       return;
     }
 
-    if (legacyId != null && legacyId > 0) {
+    // There is no `reactions/{id}` route outside `/api/v1`.
+    if (!_usesCalendarRest && legacyId != null && legacyId > 0) {
       await _deleteMemoReactionLegacyV1(reactionId: legacyId);
       return;
     }
