@@ -162,12 +162,15 @@ class MemosChangeSignalApi implements MemosChangeEventSource {
     );
   }
 
-  // A redirect, a rejected token, or a route this server does not have
-  // (410 is what 26.x answers under /api/v1).
+  // A redirect, a rejected token (401 from the server, 403 from a proxy in
+  // front of it), or a route this server does not have (410 is what 26.x
+  // answers under /api/v1). None of them is retried until a new connection
+  // is asked for, and none signs the user out.
   static bool _isRefusedForGood(int? status) =>
       status != null &&
       ((status >= 300 && status < 400) ||
           status == 401 ||
+          status == 403 ||
           status == 404 ||
           status == 405 ||
           status == 410 ||

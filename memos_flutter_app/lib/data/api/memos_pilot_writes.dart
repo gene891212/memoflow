@@ -71,6 +71,7 @@ class MemosPilotWrites {
     relations: true,
     attachments: true,
     chunkedUpload: true,
+    views: true,
   );
 
   final bool comments;

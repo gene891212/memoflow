@@ -538,6 +538,10 @@ class _SettingsWire {
   final responses = <(String, String, int)>[];
   final relations = <(String, String, bool, int)>[];
 
+  /// The live-update stream the signed-in app opens (0.31 and 26.x); kept
+  /// apart so the settings requests are checked on their own.
+  final streams = <String>[];
+
   Uri get url => Uri.http('127.0.0.1:${server.port}');
 
   static Future<_SettingsWire> start({
@@ -558,6 +562,14 @@ class _SettingsWire {
   Future<void> _respond(HttpRequest request) async {
     await release.future;
     final path = request.uri.path;
+    if (path.endsWith('/sse')) {
+      streams.add('${request.method} $path');
+      request.response
+        ..statusCode = HttpStatus.notFound
+        ..persistentConnection = false;
+      await request.response.close();
+      return;
+    }
     if (path.endsWith('/relations')) {
       final expected = version == '26.11.3'
           ? '/api/memos/$_uid/relations'

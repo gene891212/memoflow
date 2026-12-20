@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:memos_flutter_app/data/api/memos_pilot_writes.dart';
 import 'package:memos_flutter_app/data/db/app_database.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/instance_profile.dart';
@@ -412,6 +411,7 @@ void main() {
   for (final (version, userName) in [
     ('0.31.0', 'users/42'),
     ('26.10.0', 'users/demo'),
+    ('26.11.1', 'users/demo'),
     ('26.11.3', 'users/demo'),
   ]) {
     test('$version View memo list follows nextPageToken', () async {
@@ -514,7 +514,7 @@ void main() {
   }
 
   for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
-    test('26.11.3 server Views are not changed below the UI on '
+    test('26.11.3 server Views are changed on the server on '
         '${platform.name}', () async {
       debugDefaultTargetPlatformOverride = platform;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -547,31 +547,28 @@ void main() {
         )).single;
         expect(view.isMemoView, isTrue);
 
-        await expectLater(
-          actions.save(
-            source: source,
-            shortcut: view,
-            title: 'Renamed',
-            filter: view.filter,
-          ),
-          throwsA(isA<MemosWriteNotEnabledError>()),
+        final renamed = await actions.save(
+          source: source,
+          shortcut: view,
+          title: 'Renamed',
+          filter: view.filter,
         );
-        await expectLater(
-          actions.delete(view, source: source),
-          throwsA(isA<MemosWriteNotEnabledError>()),
-        );
-        // A new one is kept on the device, as on the Android pilot.
+        expect(renamed.title, 'Renamed');
+        await actions.delete(view, source: source);
+        // A new one goes to the server too (phase 4b), as on 0.31.
         final created = await actions.save(
           source: source,
           title: 'Mine',
           filter: 'pinned',
         );
-        expect(created.isLocal, isTrue);
+        expect(created.isLocal, isFalse);
+        expect(created.name, 'users/demo/views/created');
       }, _PassthroughHttpOverrides());
-      expect(
-        server.requests.where((request) => !request.startsWith('GET ')),
-        isEmpty,
-      );
+      expect(server.requests.where((request) => !request.startsWith('GET ')), [
+        'PATCH /api/users/demo/views/work',
+        'DELETE /api/users/demo/views/work',
+        'POST /api/users/demo/views',
+      ]);
       expect(server.requests, contains('GET /api/users/demo/views'));
     });
   }
@@ -1438,8 +1435,25 @@ class _FakeSearchServer {
 
     requests.add('${request.method} ${request.uri.path}');
     if (views &&
+        request.method == 'DELETE' &&
+        request.uri.path == '$prefix/users/demo/views/work') {
+      await _writeJson(request.response, <String, Object?>{});
+      return;
+    }
+    if (views &&
+        request.method == 'POST' &&
+        request.uri.path == '$prefix/users/demo/views') {
+      final json = jsonDecode(body) as Map<String, dynamic>;
+      await _writeJson(request.response, {
+        'name': 'users/demo/views/created',
+        'title': json['title'],
+        'filter': json['filter'],
+      });
+      return;
+    }
+    if (views &&
         request.method == 'PATCH' &&
-        request.uri.path == '/api/v1/users/demo/views/work') {
+        request.uri.path == '$prefix/users/demo/views/work') {
       final json = jsonDecode(body) as Map<String, dynamic>;
       viewTitle = json['title'] as String;
       await _writeJson(request.response, {

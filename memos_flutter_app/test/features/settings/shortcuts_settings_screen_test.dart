@@ -145,14 +145,21 @@ void main() {
       MemoApiVersion.v26113,
       '26.11.3',
       MemosPilotWrites.released,
-      false,
+      true,
     ),
     (
-      '26.x with the Views switch on',
+      '26.10 as released',
+      MemoApiVersion.v2610,
+      '26.10.0',
+      MemosPilotWrites.released,
+      true,
+    ),
+    (
+      '26.x with the Views switch off',
       MemoApiVersion.v26113,
       '26.11.3',
-      const MemosPilotWrites(views: true),
-      true,
+      const MemosPilotWrites(),
+      false,
     ),
     ('0.31', MemoApiVersion.v031, '0.31.0', MemosPilotWrites.released, true),
   ]) {
@@ -207,6 +214,158 @@ void main() {
       }
     });
   }
+
+  const remoteB = Shortcut(
+    name: 'users/demo/views/home',
+    id: '',
+    title: 'Server home',
+    filter: '"home" in tags',
+  );
+
+  for (final (label, family, version, writes, views, offered) in [
+    (
+      '26.11.3',
+      MemoApiVersion.v26113,
+      '26.11.3',
+      MemosPilotWrites.released,
+      const [remote, remoteB, device],
+      true,
+    ),
+    (
+      '26.11.2',
+      MemoApiVersion.v26113,
+      '26.11.2',
+      MemosPilotWrites.released,
+      const [remote, remoteB],
+      true,
+    ),
+    (
+      '26.11.3 with one server View',
+      MemoApiVersion.v26113,
+      '26.11.3',
+      MemosPilotWrites.released,
+      const [remote, device],
+      false,
+    ),
+    (
+      '26.11.3 with the Views switch off',
+      MemoApiVersion.v26113,
+      '26.11.3',
+      const MemosPilotWrites(),
+      const [remote, remoteB],
+      false,
+    ),
+    (
+      '26.11.1',
+      MemoApiVersion.v26113,
+      '26.11.1',
+      MemosPilotWrites.released,
+      const [remote, remoteB],
+      false,
+    ),
+    (
+      '26.10',
+      MemoApiVersion.v2610,
+      '26.10.0',
+      MemosPilotWrites.released,
+      const [remote, remoteB],
+      false,
+    ),
+    (
+      '0.31',
+      MemoApiVersion.v031,
+      '0.31.0',
+      MemosPilotWrites.released,
+      const [remote, remoteB],
+      false,
+    ),
+  ]) {
+    testWidgets('$label: reordering server Views is '
+        '${offered ? '' : 'not '}offered', (tester) async {
+      LocaleSettings.setLocale(AppLocale.en);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            memosApiProvider.overrideWithValue(
+              MemoApiFacade.authenticated(
+                baseUrl: Uri.parse('http://127.0.0.1:9/'),
+                personalAccessToken: 'fixture-pat',
+                version: family,
+                serverVersion: version,
+                pilotWrites: writes,
+              ),
+            ),
+            shortcutsProvider.overrideWith((ref, source) async => views),
+          ],
+          child: _testApp(const ShortcutsSettingsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byTooltip('Reorder shortcuts'),
+        offered ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
+  testWidgets('the reorder sheet lists only server Views and returns the '
+      'new order on save, nothing on cancel', (tester) async {
+    LocaleSettings.setLocale(AppLocale.en);
+    List<Shortcut>? result;
+    var closed = false;
+    await tester.pumpWidget(
+      _testApp(
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                closed = false;
+                result = await showShortcutReorderSheet(
+                  context,
+                  views: const [remote, device, remoteB],
+                );
+                closed = true;
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Server work'), findsOneWidget);
+    expect(find.text('Server home'), findsOneWidget);
+    expect(find.text('Device work'), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(closed, isTrue);
+    expect(result, isNull);
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    final handle = find.descendant(
+      of: find.ancestor(
+        of: find.text('Server home'),
+        matching: find.byType(ListTile),
+      ),
+      matching: find.byIcon(Icons.drag_handle_rounded),
+    );
+    final drag = await tester.startGesture(tester.getCenter(handle));
+    await tester.pump();
+    await drag.moveBy(const Offset(0, -200));
+    await tester.pump();
+    await drag.up();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(
+      [for (final view in result!) view.name],
+      ['users/demo/views/home', 'users/demo/views/work'],
+    );
+  });
 
   testWidgets('empty shortcuts list uses settings seams and opens editor', (
     tester,

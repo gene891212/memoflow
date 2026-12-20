@@ -1408,6 +1408,8 @@ legacy:
   msg_webhooks_not_supported_server: "Webhooks are not supported on this server."
   msg_webhooks_read_only_server_version: "Adding, editing and deleting webhooks is not available on this server version yet."
   msg_change_not_available_server_version: "This change is not available on this server version yet."
+  msg_reorder_shortcuts: "Reorder shortcuts"
+  msg_reorder_shortcuts_hint: "Drag to change the order. Shortcuts kept only on this device are not included."
   msg_may_delayed: " (may be delayed)"
   msg_permissions_system_settings: "Permissions & system settings"
   msg_waiting_tasks_stop: "Waiting for tasks to stop"

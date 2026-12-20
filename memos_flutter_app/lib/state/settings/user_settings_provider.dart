@@ -147,6 +147,19 @@ final shortcutsProvider = FutureProvider.autoDispose
       return [...remote, ...local];
     });
 
+/// Whether the current account's server Views can be put in a new order:
+/// the server stores an order (26.11.2 and later) and this client may write
+/// Views there. False while there is no client for the account.
+final serverViewsReorderableProvider = Provider.autoDispose<bool>((ref) {
+  try {
+    final api = ref.watch(memosApiProvider);
+    return api.supportsMemoViewReorder &&
+        api.allowsWrite(MemosPilotWrite.views);
+  } catch (_) {
+    return false;
+  }
+});
+
 final shortcutActionsProvider = Provider<ShortcutActions>(ShortcutActions._);
 
 class ShortcutActions {
@@ -210,6 +223,44 @@ class ShortcutActions {
     }
     _ref.invalidate(shortcutsProvider(active));
     return result;
+  }
+
+  /// Whether the server Views of [source] can be put in a new order here:
+  /// on a server that stores an order (26.11.2 and later) and only where
+  /// this client may write Views.
+  bool canReorder(ShortcutSource? source) =>
+      source != null &&
+      _ref.read(shortcutSourceProvider) == source &&
+      _ref.read(serverViewsReorderableProvider);
+
+  /// Stores [views] as the new order of the account's server Views and
+  /// returns them in it. Views kept on the device are not the server's and
+  /// are left out. The server refuses an order that does not name each of
+  /// its Views once (one added or deleted on another device meanwhile); the
+  /// list is read again either way.
+  Future<List<Shortcut>> reorder({
+    required ShortcutSource? source,
+    required List<Shortcut> views,
+  }) async {
+    final active = _requireCurrent(source);
+    final api = _ref.read(memosApiProvider);
+    await api.ensureServerHintsLoaded();
+    _requireCurrent(active);
+    try {
+      final ordered = await api.reorderMemoViews(
+        userName: active.userName,
+        names: [
+          for (final view in views)
+            if (!view.isLocal) view.name,
+        ],
+      );
+      _requireCurrent(active);
+      return ordered;
+    } finally {
+      if (_ref.read(shortcutSourceProvider) == active) {
+        _ref.invalidate(shortcutsProvider(active));
+      }
+    }
   }
 
   Future<void> delete(

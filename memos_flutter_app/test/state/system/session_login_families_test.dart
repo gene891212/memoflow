@@ -256,10 +256,9 @@ void main() {
         await reopened
             .read(appSessionProvider.notifier)
             .refreshCurrentUser(ignoreErrors: false);
-        // What stays switched off on a calendar server, such as its saved
-        // views, is still read-only; its text memos are written like those
-        // of every other family.
-        expect(reopened.read(serverViewsReadOnlyProvider), calendar);
+        // Saved Views (phase 4b) and text memos are written on a calendar
+        // server like on every other family.
+        expect(reopened.read(serverViewsReadOnlyProvider), isFalse);
         expect(
           parseMemoApiVersion(
             account.instanceProfile.version,
@@ -309,7 +308,7 @@ void main() {
         expect(account.instanceProfile.version, version);
         expect(
           (await session.open()).read(serverViewsReadOnlyProvider),
-          calendar,
+          isFalse,
         );
       });
     }
@@ -417,7 +416,7 @@ void main() {
         );
         expect(
           (await session.open()).read(serverViewsReadOnlyProvider),
-          calendar,
+          isFalse,
         );
       });
     }

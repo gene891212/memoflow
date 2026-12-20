@@ -1404,6 +1404,8 @@ legacy:
   msg_webhooks_not_supported_server: "当前服务器不支持网络回调"
   msg_webhooks_read_only_server_version: "当前服务器版本暂不支持新增、编辑或删除网络回调"
   msg_change_not_available_server_version: "当前服务器版本暂不支持这项更改"
+  msg_reorder_shortcuts: "调整快捷筛选顺序"
+  msg_reorder_shortcuts_hint: "拖动以调整顺序。只保存在本设备上的快捷筛选不包含在内。"
   msg_may_delayed: "（可能延迟）"
   msg_permissions_system_settings: "权限与系统设置"
   msg_waiting_tasks_stop: "正在等待任务停止"

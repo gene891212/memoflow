@@ -133,6 +133,8 @@ void main() {
       for (final status in [
         HttpStatus.found,
         HttpStatus.unauthorized,
+        // A proxy in front of the server may refuse the token this way.
+        HttpStatus.forbidden,
         HttpStatus.notFound,
         HttpStatus.methodNotAllowed,
         HttpStatus.gone,

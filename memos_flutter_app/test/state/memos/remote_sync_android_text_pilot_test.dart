@@ -175,9 +175,8 @@ void _calendarPilotTests(TargetPlatform platform) {
         reportedVersion: tag,
         useWorkspaceProviders: true,
       );
-      // What stays switched off on these servers, and a memo's files,
-      // which are sent there now.
-      expect(f.container.read(serverViewsReadOnlyProvider), isTrue);
+      // Saved Views (phase 4b) and a memo's files are sent there now.
+      expect(f.container.read(serverViewsReadOnlyProvider), isFalse);
       expect(
         releasedAppSendsMemoWrite(tag, MemosPilotWrite.attachments),
         isTrue,

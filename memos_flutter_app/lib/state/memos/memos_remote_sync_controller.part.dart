@@ -121,7 +121,14 @@ class RemoteSyncController extends SyncControllerBase {
   }
 
   @override
-  Future<MemoSyncResult> syncNow() async {
+  Future<MemoSyncResult> syncNow() => _sync(sendQueued: true);
+
+  /// Reads what changed on the server and sends nothing: the queue is left
+  /// as it is for the next [syncNow]. For a server event that says memos
+  /// changed (0.31 and later), so that an event never makes the app write.
+  Future<MemoSyncResult> pullNow() => _sync(sendQueued: false);
+
+  Future<MemoSyncResult> _sync({required bool sendQueued}) async {
     final runId =
         'run_${DateTime.now().toUtc().millisecondsSinceEpoch}_${++_syncRunSeq}';
     final queueSnapshot = syncQueueProgressTracker.snapshot;
@@ -151,11 +158,12 @@ class RemoteSyncController extends SyncControllerBase {
         'effectiveServerVersion': api.effectiveServerVersion,
         'usesLegacyMemos': api.usesLegacyMemos,
         'requiresCreatorScopedList': api.requiresCreatorScopedListMemos,
+        'sendQueued': sendQueued,
       },
     );
     syncStatusTracker.markSyncStarted();
-    await _mutations.recoverOutboxRunningTasks();
-    final totalPendingAtStart = await db.countOutboxPending();
+    if (sendQueued) await _mutations.recoverOutboxRunningTasks();
+    final totalPendingAtStart = sendQueued ? await db.countOutboxPending() : 0;
     syncQueueProgressTracker.markSyncStarted(totalTasks: totalPendingAtStart);
     if (!_setStateSafely(
       const AsyncValue.loading(),
@@ -180,7 +188,7 @@ class RemoteSyncController extends SyncControllerBase {
         _logSyncAbortDisposed(runId: runId, stage: 'after_ensure_server_hints');
         return;
       }
-      outboxResult = await _processOutbox();
+      if (sendQueued) outboxResult = await _processOutbox();
       if (_isDisposed) {
         _logSyncAbortDisposed(runId: runId, stage: 'after_process_outbox');
         return;

@@ -866,6 +866,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     final resolvedSettings = _bootstrapAdapter.watchResolvedAppSettings(ref);
     final prefsLoaded = _bootstrapAdapter.watchDevicePreferencesLoaded(ref);
     final session = _bootstrapAdapter.watchSession(ref).valueOrNull;
+    _bootstrapAdapter.watchServerChanges(ref);
     final themeColor = resolvedSettings.resolvedThemeColor;
     final customTheme = resolvedSettings.resolvedCustomTheme;
     MemoFlowPalette.applyThemeColor(themeColor, customTheme: customTheme);

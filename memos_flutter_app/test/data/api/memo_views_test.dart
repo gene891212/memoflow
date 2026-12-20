@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/data/api/memo_api_facade.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
+import 'package:memos_flutter_app/data/api/memos_pilot_writes.dart';
 
 void main() {
   test(
@@ -59,6 +60,10 @@ void main() {
         baseUrl: Uri.parse('http://127.0.0.1:${server.port}'),
         personalAccessToken: 'fixture',
         version: MemoApiVersion.v2610,
+        // The released app writes Views (phase 4b; see
+        // memo_view_writes_families_test.dart). With the switch off the
+        // API still refuses them before any request.
+        pilotWrites: const MemosPilotWrites(),
       );
       final view = (await api.listShortcuts(userName: 'users/demo')).single;
       await expectLater(

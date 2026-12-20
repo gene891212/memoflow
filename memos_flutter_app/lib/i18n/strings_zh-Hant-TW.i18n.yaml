@@ -1386,6 +1386,8 @@ legacy:
   msg_webhooks_not_supported_server: "目前伺服器不支援網路回呼"
   msg_webhooks_read_only_server_version: "目前的伺服器版本暫不支援新增、編輯或刪除網路回呼"
   msg_change_not_available_server_version: "目前的伺服器版本暫不支援這項變更"
+  msg_reorder_shortcuts: "調整快捷篩選順序"
+  msg_reorder_shortcuts_hint: "拖曳以調整順序。只存在這台裝置上的快捷篩選不包含在內。"
   msg_may_delayed: "（可能延迟）"
   msg_permissions_system_settings: "权限与系统设置"
   msg_waiting_tasks_stop: "正在等待任务停止"

@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 15001 (2143 per locale)
+/// Strings: 15007 (2143 per locale)
 ///
-/// Built on 2026-12-20 at 08:30 UTC
+/// Built on 2026-12-20 at 09:18 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -1468,6 +1468,8 @@ class _StringsStringsLegacyEn {
 	String get msg_webhooks_not_supported_server => 'Webhooks are not supported on this server.';
 	String get msg_webhooks_read_only_server_version => 'Adding, editing and deleting webhooks is not available on this server version yet.';
 	String get msg_change_not_available_server_version => 'This change is not available on this server version yet.';
+	String get msg_reorder_shortcuts => 'Reorder shortcuts';
+	String get msg_reorder_shortcuts_hint => 'Drag to change the order. Shortcuts kept only on this device are not included.';
 	String get msg_may_delayed => ' (may be delayed)';
 	String get msg_permissions_system_settings => 'Permissions & system settings';
 	String get msg_waiting_tasks_stop => 'Waiting for tasks to stop';
@@ -15130,6 +15132,8 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_webhooks_not_supported_server => '当前服务器不支持网络回调';
 	@override String get msg_webhooks_read_only_server_version => '当前服务器版本暂不支持新增、编辑或删除网络回调';
 	@override String get msg_change_not_available_server_version => '当前服务器版本暂不支持这项更改';
+	@override String get msg_reorder_shortcuts => '调整快捷筛选顺序';
+	@override String get msg_reorder_shortcuts_hint => '拖动以调整顺序。只保存在本设备上的快捷筛选不包含在内。';
 	@override String get msg_may_delayed => '（可能延迟）';
 	@override String get msg_permissions_system_settings => '权限与系统设置';
 	@override String get msg_waiting_tasks_stop => '正在等待任务停止';
@@ -17937,6 +17941,8 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_webhooks_not_supported_server => '目前伺服器不支援網路回呼';
 	@override String get msg_webhooks_read_only_server_version => '目前的伺服器版本暫不支援新增、編輯或刪除網路回呼';
 	@override String get msg_change_not_available_server_version => '目前的伺服器版本暫不支援這項變更';
+	@override String get msg_reorder_shortcuts => '調整快捷篩選順序';
+	@override String get msg_reorder_shortcuts_hint => '拖曳以調整順序。只存在這台裝置上的快捷篩選不包含在內。';
 	@override String get msg_may_delayed => '（可能延迟）';
 	@override String get msg_permissions_system_settings => '权限与系统设置';
 	@override String get msg_waiting_tasks_stop => '正在等待任务停止';
@@ -20728,6 +20734,8 @@ extension on Translations {
 			case 'strings.legacy.msg_webhooks_not_supported_server': return 'Webhooks are not supported on this server.';
 			case 'strings.legacy.msg_webhooks_read_only_server_version': return 'Adding, editing and deleting webhooks is not available on this server version yet.';
 			case 'strings.legacy.msg_change_not_available_server_version': return 'This change is not available on this server version yet.';
+			case 'strings.legacy.msg_reorder_shortcuts': return 'Reorder shortcuts';
+			case 'strings.legacy.msg_reorder_shortcuts_hint': return 'Drag to change the order. Shortcuts kept only on this device are not included.';
 			case 'strings.legacy.msg_may_delayed': return ' (may be delayed)';
 			case 'strings.legacy.msg_permissions_system_settings': return 'Permissions & system settings';
 			case 'strings.legacy.msg_waiting_tasks_stop': return 'Waiting for tasks to stop';
@@ -31410,6 +31418,8 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_webhooks_not_supported_server': return '当前服务器不支持网络回调';
 			case 'strings.legacy.msg_webhooks_read_only_server_version': return '当前服务器版本暂不支持新增、编辑或删除网络回调';
 			case 'strings.legacy.msg_change_not_available_server_version': return '当前服务器版本暂不支持这项更改';
+			case 'strings.legacy.msg_reorder_shortcuts': return '调整快捷筛选顺序';
+			case 'strings.legacy.msg_reorder_shortcuts_hint': return '拖动以调整顺序。只保存在本设备上的快捷筛选不包含在内。';
 			case 'strings.legacy.msg_may_delayed': return '（可能延迟）';
 			case 'strings.legacy.msg_permissions_system_settings': return '权限与系统设置';
 			case 'strings.legacy.msg_waiting_tasks_stop': return '正在等待任务停止';
@@ -33602,6 +33612,8 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_webhooks_not_supported_server': return '目前伺服器不支援網路回呼';
 			case 'strings.legacy.msg_webhooks_read_only_server_version': return '目前的伺服器版本暫不支援新增、編輯或刪除網路回呼';
 			case 'strings.legacy.msg_change_not_available_server_version': return '目前的伺服器版本暫不支援這項變更';
+			case 'strings.legacy.msg_reorder_shortcuts': return '調整快捷篩選順序';
+			case 'strings.legacy.msg_reorder_shortcuts_hint': return '拖曳以調整順序。只存在這台裝置上的快捷篩選不包含在內。';
 			case 'strings.legacy.msg_may_delayed': return '（可能延迟）';
 			case 'strings.legacy.msg_permissions_system_settings': return '权限与系统设置';
 			case 'strings.legacy.msg_waiting_tasks_stop': return '正在等待任务停止';
