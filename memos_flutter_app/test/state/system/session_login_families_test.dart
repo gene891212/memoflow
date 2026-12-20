@@ -69,6 +69,13 @@ class _FamilyServer {
   /// The server does not disclose its version to anonymous callers.
   bool hideVersion = false;
 
+  /// What a calendar release reports as `accessTokenExpireTime` at sign-in;
+  /// null leaves the field out.
+  String? signInBearerExpiry = '2099-01-01T00:00:00Z';
+
+  /// The server refuses the sign-in bearer when the app asks for a PAT.
+  bool refusesSignInBearer = false;
+
   bool get calendar => !version.startsWith('0.');
   String get prefix => calendar ? '/api' : '/api/v1';
   Uri get url => Uri.parse('http://127.0.0.1:${_server.port}');
@@ -119,11 +126,14 @@ class _FamilyServer {
         data = {
           'user': _user,
           'accessToken': _signInBearer,
-          if (calendar) 'accessTokenExpireTime': '2099-01-01T00:00:00Z',
+          if (calendar && signInBearerExpiry != null)
+            'accessTokenExpireTime': signInBearerExpiry,
         };
       } else {
         status = HttpStatus.unauthorized;
       }
+    } else if (route == 'POST $patCollection' && refusesSignInBearer) {
+      status = HttpStatus.unauthorized;
     } else if (route == 'POST $patCollection' &&
         auth == 'Bearer $_signInBearer') {
       data = {
@@ -212,7 +222,7 @@ void main() {
     final calendar = !version.startsWith('0.');
     for (final platform in everyPlatform) {
       test('$version on ${platform.name}: PAT login is verified, kept as typed '
-          'and stays write-restricted', () async {
+          'and is restored after a restart', () async {
         debugDefaultTargetPlatformOverride = platform;
         _allowLoopbackHttp();
         final server = await _FamilyServer.start(version);
@@ -479,6 +489,86 @@ void main() {
           );
         });
       }
+    }
+  }
+
+  // The server, not the device clock, decides whether the sign-in bearer is
+  // still valid: a device clock that runs ahead must not refuse a login.
+  for (final version in ['0.30.0', '0.31.0', '26.10.0', '26.11.1', '26.11.3']) {
+    final calendar = !version.startsWith('0.');
+    for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
+      for (final (label, expiry) in [
+        (
+          'a sign-in bearer the device clock calls expired',
+          '2000-01-01T00:00:00Z',
+        ),
+        ('a sign-in bearer without an expiry', null),
+      ]) {
+        test('$version on ${platform.name}: password login with $label signs '
+            'in', () async {
+          debugDefaultTargetPlatformOverride = platform;
+          _allowLoopbackHttp();
+          final server = await _FamilyServer.start(version)
+            ..signInBearerExpiry = expiry;
+          final session = _Session(_MemoryAccountsRepository());
+          final container = await session.open();
+          final added = await container
+              .read(appSessionProvider.notifier)
+              .connectAccount(
+                baseUrl: server.url,
+                serverVersionOverride: null,
+                passwordCredentials: _credentials,
+                beforePublish: (_, _) async => true,
+              );
+          expect(
+            added,
+            isTrue,
+            reason: '${container.read(appSessionProvider).error}',
+          );
+          expect(server.requests, [
+            for (final route in server.discoveryRoutes) (route, null),
+            ('POST ${server.prefix}/auth/signin', null),
+            ('POST ${server.patCollection}', 'Bearer $_signInBearer'),
+            ('GET ${server.prefix}/auth/me', 'Bearer $_issuedPat'),
+            ('GET ${server.prefix}/memos', 'Bearer $_issuedPat'),
+          ]);
+          expect(
+            session.repository.persisted.currentAccount?.personalAccessToken,
+            _issuedPat,
+          );
+        });
+      }
+
+      test('$version on ${platform.name}: a sign-in bearer the server refuses '
+          'issues and stores nothing', () async {
+        debugDefaultTargetPlatformOverride = platform;
+        _allowLoopbackHttp();
+        final server = await _FamilyServer.start(version)
+          ..signInBearerExpiry = calendar ? '2000-01-01T00:00:00Z' : null
+          ..refusesSignInBearer = true;
+        final session = _Session(_MemoryAccountsRepository());
+        final container = await session.open();
+        final added = await container
+            .read(appSessionProvider.notifier)
+            .connectAccount(
+              baseUrl: server.url,
+              serverVersionOverride: null,
+              passwordCredentials: _credentials,
+              beforePublish: (_, _) async => true,
+            );
+        expect(added, isFalse);
+        expect(server.requests, [
+          for (final route in server.discoveryRoutes) (route, null),
+          ('POST ${server.prefix}/auth/signin', null),
+          ('POST ${server.patCollection}', 'Bearer $_signInBearer'),
+        ]);
+        expect(session.repository.persisted.accounts, isEmpty);
+        expect(session.repository.writeAttempts, 0);
+        expect(
+          '${container.read(appSessionProvider).error}',
+          isNot(contains(_signInBearer)),
+        );
+      });
     }
   }
 

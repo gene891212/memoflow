@@ -1630,8 +1630,8 @@ class AppSessionNotifier extends AppSessionController {
     } catch (error) {
       final cause = error is DioException ? error.error : error;
       if (cause is MemoLoginRedirectRefusedException) return null;
-      // A client that does not follow redirects at all (26.x) sees the
-      // redirect itself: the answer did not come from the account's origin.
+      // A client that does not follow the redirect sees it itself: the
+      // answer did not come from the account's origin.
       final status = error is DioException ? error.response?.statusCode : null;
       if (status != null && status >= 300 && status < 400) return null;
       if (superseded() && isWithheldMemoLoginRequest(error)) return null;
@@ -2056,10 +2056,6 @@ class AppSessionNotifier extends AppSessionController {
       },
     );
     if (version == MemoApiVersion.v031 || version.isCalendarTextPilot) {
-      if (version.isCalendarTextPilot &&
-          signIn.accessTokenExpiresAt?.isAfter(DateTime.now()) != true) {
-        throw const FormatException('Sign-in access token expired.');
-      }
       await checkCurrent();
       final issued = await api.createPersonalAccessToken(
         userName: userName,

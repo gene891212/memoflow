@@ -173,12 +173,12 @@ void main() {
 
   const scenarios = [
     'restores and handles PAT revocation',
-    'rejects an expired sign-in bearer',
-    'rejects a missing bearer expiry',
+    'accepts a bearer the device clock calls expired',
+    'accepts a bearer without an expiry',
     'rejects a different PAT owner',
     'rejects an invalid memo page',
     'accepts an entered PAT and never revokes it',
-    'accepts non-Android login and stays read-only',
+    'accepts non-Android login',
     'stops after sign-in when workspace changes',
     'cancels after PAT issue and only cleans up its own PAT',
     'blocks PAT cleanup after a fresh rejection of this deployment',
@@ -197,7 +197,7 @@ void main() {
   ]) {
     test('$version $scenario', () async {
       debugDefaultTargetPlatformOverride =
-          scenario == 'accepts non-Android login and stays read-only'
+          scenario == 'accepts non-Android login'
           ? TargetPlatform.windows
           : TargetPlatform.android;
       final previousOverrides = HttpOverrides.current;
@@ -247,9 +247,10 @@ void main() {
             data = {
               'user': user,
               'accessToken': 'fixture-short-lived',
-              if (scenario != 'rejects a missing bearer expiry')
+              if (scenario != 'accepts a bearer without an expiry')
                 'accessTokenExpireTime':
-                    scenario == 'rejects an expired sign-in bearer'
+                    scenario ==
+                        'accepts a bearer the device clock calls expired'
                     ? '2000-01-01T00:00:00Z'
                     : '2099-01-01T00:00:00Z',
             };
@@ -545,8 +546,10 @@ void main() {
           'GET /subpath/api/auth/me',
         ]);
       } else if (scenario.startsWith('accepts ')) {
-        // These three were refused while 26.x sign-in was limited to Android
-        // Auto password login; every platform and credential may sign in now.
+        // The first three were refused while 26.x sign-in was limited to
+        // Android Auto password login; every platform and credential may sign
+        // in now. The bearer's expiry is left to the server, which refuses an
+        // expired one; the device clock may run ahead of it.
         expect(
           added,
           isTrue,

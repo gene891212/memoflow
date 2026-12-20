@@ -85,10 +85,28 @@ Dio guardMemoLoginDio(Dio dio) {
   return dio;
 }
 
+/// Makes [dio], already guarded by [guardMemoLoginDio], take redirects one hop
+/// at a time also outside a login scope: a hop inside the request's own
+/// origin is followed with the same headers, as the platform client does; a
+/// hop it would not follow, or to any other origin (another scheme, port or
+/// host, the parent domain included), is answered as is, so the credential
+/// is never sent there. Inside a login scope nothing changes. A client that
+/// is not guarded follows no redirect at all.
+Dio keepMemoRedirectsInOrigin(Dio dio) {
+  final adapter = dio.httpClientAdapter;
+  if (adapter is _LoginDispatchAdapter) {
+    adapter.keepsRedirectsInOrigin = true;
+  } else {
+    dio.options.followRedirects = false;
+  }
+  return dio;
+}
+
 class _LoginDispatchAdapter implements HttpClientAdapter {
   _LoginDispatchAdapter(this._delegate);
 
   final HttpClientAdapter _delegate;
+  bool keepsRedirectsInOrigin = false;
 
   @override
   Future<ResponseBody> fetch(
@@ -96,28 +114,61 @@ class _LoginDispatchAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    final scope = Zone.current[_scopeKey] as _LoginScope?;
-    if (scope == null ||
-        !scope.open ||
-        _originOf(options.uri) != scope.origin) {
-      return _delegate.fetch(options, requestStream, cancelFuture);
+    final current = Zone.current[_scopeKey] as _LoginScope?;
+    final scope =
+        current != null &&
+            current.open &&
+            _originOf(options.uri) == current.origin
+        ? current
+        : null;
+    if (scope == null) {
+      if (!keepsRedirectsInOrigin || !options.followRedirects) {
+        return _delegate.fetch(options, requestStream, cancelFuture);
+      }
+      return _follow(
+        options,
+        requestStream,
+        cancelFuture,
+        origin: _originOf(options.uri),
+        gate: null,
+      );
     }
+    return _follow(
+      options,
+      requestStream,
+      cancelFuture,
+      origin: scope.origin,
+      gate: scope.gate,
+    );
+  }
 
+  /// Takes the redirects of [options] one hop at a time, never leaving
+  /// [origin]. With a login [gate] each hop passes it first and a hop that is
+  /// not taken is refused; without one such a hop is answered as is.
+  Future<ResponseBody> _follow(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture, {
+    required String origin,
+    required MemoLoginDispatchGate? gate,
+  }) async {
     // The platform client follows redirects on its own, where nothing can
-    // look at the next hop. Inside a login each hop is taken here instead:
+    // look at the next hop. Here each hop is taken instead: inside a login
     // re-validated, and never to another origin.
     final follow = options.followRedirects;
     final redirects = <RedirectRecord>[];
     var hop = options;
     var body = requestStream;
     while (true) {
-      try {
-        await scope.gate();
-      } catch (error, stack) {
-        Error.throwWithStackTrace(
-          MemoLoginRequestWithheldException(error),
-          stack,
-        );
+      if (gate != null) {
+        try {
+          await gate();
+        } catch (error, stack) {
+          Error.throwWithStackTrace(
+            MemoLoginRequestWithheldException(error),
+            stack,
+          );
+        }
       }
       final ResponseBody response;
       final restore = hop.followRedirects;
@@ -134,21 +185,33 @@ class _LoginDispatchAdapter implements HttpClientAdapter {
         return response;
       }
 
-      // The redirect answer itself is never handed to the caller.
-      try {
-        await response.stream.drain<void>();
-      } catch (_) {}
       final location = response.headers.entries
           .where((header) => header.key.toLowerCase() == 'location')
           .expand((header) => header.value)
           .firstOrNull;
-      if (location == null || location.trim().isEmpty) {
+      final target = location == null || location.trim().isEmpty
+          ? null
+          : hop.uri.resolve(location.trim());
+      if (gate == null &&
+          (target == null ||
+              _originOf(target) != origin ||
+              redirects.length >= options.maxRedirects ||
+              redirects.any((record) => record.location == target))) {
+        // Outside a login: as a client that does not follow redirects.
+        if (redirects.isNotEmpty) response.redirects = redirects;
+        return response;
+      }
+
+      // The redirect answer itself is never handed to the caller.
+      try {
+        await response.stream.drain<void>();
+      } catch (_) {}
+      if (target == null) {
         throw const MemoLoginRedirectRefusedException(
           'the server redirected without a location.',
         );
       }
-      final target = hop.uri.resolve(location.trim());
-      if (_originOf(target) != scope.origin) {
+      if (_originOf(target) != origin) {
         throw MemoLoginRedirectRefusedException(
           'the server redirected the request to another origin.',
           targetOrigin: target.host.isEmpty

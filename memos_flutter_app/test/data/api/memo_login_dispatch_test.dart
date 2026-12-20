@@ -336,4 +336,175 @@ void main() {
     expect((await refused('nowhere')).targetOrigin, isNull);
     expect(origin.seen.map((r) => r.host).toSet(), {'127.0.0.1'});
   });
+
+  group('a client kept in its origin (26.x)', () {
+    Dio kept(_Origin origin, {String? host}) =>
+        keepMemoRedirectsInOrigin(client(origin, host: host));
+
+    test('outside a login it follows a redirect inside the origin with the '
+        'credential, as the platform does', () async {
+      final origin = await _Origin.start();
+      origin.redirects['GET /a'] = (status: 302, location: '/b?x=1');
+      origin.redirects['GET /b'] = (status: 307, location: 'c');
+      origin.redirects['POST /signin'] = (status: 303, location: '/done');
+      final dio = kept(origin);
+
+      final response = await dio.get<Object?>('a');
+      expect(response.data, {'route': 'GET /c'});
+      expect(response.redirects.map((r) => r.location.path), ['/b', '/c']);
+      final posted = await dio.post<Object?>(
+        'signin',
+        data: {'password': 'synthetic'},
+      );
+      expect(posted.data, {'route': 'GET /done'});
+      expect(origin.seen.last.body, isEmpty);
+      expect(origin.routes, [
+        'GET /a',
+        'GET /b',
+        'GET /c',
+        'POST /signin',
+        'GET /done',
+      ]);
+      expect(origin.seen.map((r) => r.auth).toSet(), {'Bearer fixture-token'});
+    });
+
+    test('outside a login a redirect to another port or to the parent domain '
+        'is answered as is, and nothing is sent there', () async {
+      HttpOverrides.global = _LoopbackNames();
+      final origin = await _Origin.start();
+      final other = await _Origin.start();
+      origin.redirects['GET /port'] = (status: 302, location: '${other.url}b');
+      origin.redirects['GET /parent'] = (
+        status: 302,
+        location: '${origin.url.replace(host: 'host.test')}b',
+      );
+      origin.redirects['GET /hop'] = (status: 302, location: '/parent');
+      final dio = kept(origin, host: 'memos.host.test');
+
+      for (final path in ['port', 'parent', 'hop']) {
+        await expectLater(
+          dio.get<Object?>(path),
+          throwsA(
+            isA<DioException>().having(
+              (e) => e.response?.statusCode,
+              'status',
+              302,
+            ),
+          ),
+          reason: path,
+        );
+      }
+      expect(other.seen, isEmpty);
+      expect(origin.seen.map((r) => r.host).toSet(), {'memos.host.test'});
+      expect(origin.routes, [
+        'GET /port',
+        'GET /parent',
+        'GET /hop',
+        'GET /parent',
+      ]);
+    });
+
+    test('outside a login a redirect it does not follow is answered as '
+        'is', () async {
+      final origin = await _Origin.start();
+      origin.redirects['GET /nowhere'] = (status: 302, location: null);
+      origin.redirects['GET /loop'] = (status: 302, location: '/loop2');
+      origin.redirects['GET /loop2'] = (status: 302, location: '/loop');
+      origin.redirects['PATCH /memo'] = (status: 307, location: '/elsewhere');
+      final dio = kept(origin);
+
+      for (final request in [
+        () => dio.get<Object?>('nowhere'),
+        () => dio.get<Object?>('loop'),
+        () => dio.patch<Object?>('memo', data: {'content': 'x'}),
+      ]) {
+        await expectLater(
+          request(),
+          throwsA(
+            isA<DioException>().having(
+              (e) => e.response?.statusCode,
+              'status',
+              anyOf(302, 307),
+            ),
+          ),
+        );
+      }
+      expect(origin.routes, isNot(contains('PATCH /elsewhere')));
+      expect(origin.routes, isNot(contains('GET /elsewhere')));
+      expect(
+        origin.routes.where((r) => r.startsWith('GET /loop')).length,
+        lessThanOrEqualTo(3),
+      );
+    });
+
+    test('a client that is not guarded follows no redirect at all', () async {
+      final origin = await _Origin.start();
+      origin.redirects['GET /a'] = (status: 302, location: '/b');
+      final dio = keepMemoRedirectsInOrigin(
+        Dio(BaseOptions(baseUrl: origin.url.toString())),
+      );
+      await expectLater(
+        dio.get<Object?>('a'),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.response?.statusCode,
+            'status',
+            302,
+          ),
+        ),
+      );
+      expect(origin.routes, ['GET /a']);
+    });
+
+    test('a request that refuses redirects still gets the redirect '
+        'answer', () async {
+      final origin = await _Origin.start();
+      origin.redirects['GET /a'] = (status: 302, location: '/b');
+      final direct = await kept(origin).get<Object?>(
+        'a',
+        options: Options(
+          followRedirects: false,
+          validateStatus: (status) => status == 302,
+        ),
+      );
+      expect(direct.statusCode, 302);
+      expect(origin.routes, ['GET /a']);
+    });
+
+    test('inside a login every hop still passes the gate and none leaves the '
+        'origin', () async {
+      final origin = await _Origin.start();
+      final other = await _Origin.start();
+      origin.redirects['GET /a'] = (status: 302, location: '/b');
+      origin.redirects['GET /leaves'] = (
+        status: 301,
+        location: '${other.url}b',
+      );
+      var gated = 0;
+      final dio = kept(origin);
+
+      final response = await withMemoLoginDispatchGate(
+        origin.url,
+        () async => gated++,
+        () => dio.get<Object?>('a'),
+      );
+      expect(response.data, {'route': 'GET /b'});
+      expect(gated, 2);
+      await expectLater(
+        withMemoLoginDispatchGate(
+          origin.url,
+          () async {},
+          () => dio.get<Object?>('leaves'),
+        ),
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.error,
+            'error',
+            isA<MemoLoginRedirectRefusedException>(),
+          ),
+        ),
+      );
+      expect(other.seen, isEmpty);
+    });
+  });
 }
