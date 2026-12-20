@@ -11,10 +11,42 @@ enum SyncState { synced, pending, error }
 bool isSpaceMemoVisibility(String? visibility) =>
     visibility?.trim().toUpperCase() == 'SPACE';
 
-void ensureMemoVisibilityEditable(String? visibility) {
-  if (isSpaceMemoVisibility(visibility)) {
-    throw UnsupportedError('Space memos cannot be edited in this app.');
-  }
+/// A change to a memo shared with a Space (visibility SPACE).
+enum SpaceMemoChange {
+  /// Its text, pin, archive state, time, files, location or links.
+  edit,
+
+  /// Giving a new memo, or one that is not SPACE, the SPACE audience: the
+  /// app does not choose a Space.
+  makeSpace,
+
+  /// Moving it to the recycle bin.
+  delete,
+
+  /// Bringing back one of its versions or its recycle-bin entry.
+  restore,
+}
+
+/// A [change] the app does not make to a SPACE memo. Thrown before anything
+/// is saved or queued; the feature layer picks the message.
+class SpaceMemoChangeNotSupportedError extends UnsupportedError {
+  SpaceMemoChangeNotSupportedError(this.change)
+    : super('Space memos cannot be edited in this app.');
+
+  final SpaceMemoChange change;
+}
+
+/// Throws [SpaceMemoChangeNotSupportedError] when [visibility] is SPACE,
+/// unless [change] is an edit and [spaceMemosEditable] says the account's
+/// server takes edits of SPACE memos from this app.
+void ensureMemoVisibilityEditable(
+  String? visibility, {
+  SpaceMemoChange change = SpaceMemoChange.edit,
+  bool spaceMemosEditable = false,
+}) {
+  if (!isSpaceMemoVisibility(visibility)) return;
+  if (change == SpaceMemoChange.edit && spaceMemosEditable) return;
+  throw SpaceMemoChangeNotSupportedError(change);
 }
 
 class LocalMemo {

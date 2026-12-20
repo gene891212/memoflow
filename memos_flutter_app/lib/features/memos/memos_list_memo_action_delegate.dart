@@ -122,11 +122,6 @@ class MemosListMemoActionDelegate {
     int index, {
     required bool skipQuotedLines,
   }) async {
-    if (memo.isSpaceMemo) {
-      final context = _contextResolver();
-      if (context.mounted) _showTopToast(spaceMemoEditNotice(context));
-      return;
-    }
     final updated = toggleCheckbox(
       memo.content,
       index,
@@ -135,15 +130,31 @@ class MemosListMemoActionDelegate {
     if (updated == memo.content) return;
     _invalidateMemoRenderCache(memo.uid);
     _invalidateMemoMarkdownCache(memo.uid);
-    await updateMemoContent(
+    final result = await updateMemoContent(
       memo,
       updated,
       preserveUpdateTime: true,
       triggerSync: false,
     );
+    // A SPACE memo the account's server does not take edits of from the app.
+    final error = result.error;
+    final context = _contextResolver();
+    if (error == null || !context.mounted) return;
+    final notice = spaceMemoChangeNotice(context, error);
+    if (notice != null) _showTopToast(notice);
   }
 
   Future<void> deleteMemo(LocalMemo memo) async {
+    if (memo.isSpaceMemo) {
+      // Said before anything is asked: the app never deletes a SPACE memo.
+      final context = _contextResolver();
+      if (context.mounted) {
+        _showTopToast(
+          context.t.strings.legacy.msg_space_memo_delete_not_supported,
+        );
+      }
+      return;
+    }
     final confirmed = await _confirmDelete(memo);
     if (!confirmed) return;
 
@@ -159,7 +170,10 @@ class MemosListMemoActionDelegate {
         return;
       case MemosListMutationResultKind.failed:
         final error = result.error ?? '';
-        _showSnackBar(context.t.strings.legacy.msg_delete_failed(e: error));
+        _showSnackBar(
+          spaceMemoChangeNotice(context, error) ??
+              context.t.strings.legacy.msg_delete_failed(e: error),
+        );
         return;
     }
   }
@@ -176,7 +190,10 @@ class MemosListMemoActionDelegate {
         return;
       case MemosListMutationResultKind.failed:
         final error = result.error ?? '';
-        _showSnackBar(context.t.strings.legacy.msg_restore_failed(e: error));
+        _showSnackBar(
+          spaceMemoChangeNotice(context, error) ??
+              context.t.strings.legacy.msg_restore_failed(e: error),
+        );
         return;
     }
   }
@@ -194,7 +211,10 @@ class MemosListMemoActionDelegate {
         return;
       case MemosListMutationResultKind.failed:
         final error = result.error ?? '';
-        _showSnackBar(context.t.strings.legacy.msg_archive_failed(e: error));
+        _showSnackBar(
+          spaceMemoChangeNotice(context, error) ??
+              context.t.strings.legacy.msg_archive_failed(e: error),
+        );
         return;
     }
   }
@@ -205,7 +225,12 @@ class MemosListMemoActionDelegate {
         await _copyMemoContent(memo);
         return;
       case MemoCardAction.togglePinned:
-        await updateMemo(memo, pinned: !memo.pinned);
+        final result = await updateMemo(memo, pinned: !memo.pinned);
+        final error = result.error;
+        final context = _contextResolver();
+        if (error == null || !context.mounted) return;
+        final notice = spaceMemoChangeNotice(context, error);
+        if (notice != null) _showSnackBar(notice);
         return;
       case MemoCardAction.edit:
         await _openEditor(memo);
@@ -252,7 +277,8 @@ class MemosListMemoActionDelegate {
       case MemosListMutationResultKind.failed:
         final error = result.error ?? '';
         _showSnackBar(
-          context.t.strings.memoTimeAdjustment.failed(error: error),
+          spaceMemoChangeNotice(context, error) ??
+              context.t.strings.memoTimeAdjustment.failed(error: error),
         );
         return;
     }

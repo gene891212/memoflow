@@ -14,6 +14,24 @@ final serverViewsReadOnlyProvider = Provider<bool>((ref) {
   return !releasedAppSendsMemoWrite(version, MemosPilotWrite.views);
 });
 
+/// Whether the app edits memos shared with a Space (SPACE) on the current
+/// account's server, by the version the account's requests are routed by:
+/// the one the memo writes are checked against.
+final spaceMemosEditableProvider = Provider<bool>((ref) {
+  final session = ref.watch(appSessionProvider);
+  final account = session.valueOrNull?.currentAccount;
+  if (account == null) return false;
+  try {
+    return appEditsSpaceMemos(
+      ref
+          .read(appSessionProvider.notifier)
+          .resolveEffectiveServerVersionForAccount(account: account),
+    );
+  } on FormatException {
+    return false;
+  }
+});
+
 /// What deleting a memo on the current account's server removes besides the
 /// memo. Unverified without an account or a route: nothing is claimed then.
 final memoDeleteCommentCascadeProvider = Provider<MemoDeleteCommentCascade>((

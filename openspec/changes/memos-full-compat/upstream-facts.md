@@ -241,6 +241,7 @@ v0.30.0 / v0.31.0 的路由相同，只是加 `/api/v1` 前綴。v0.30.0 沒有 
   - instance admin 可依名稱讀取與管理任何 memo，但列表仍套用 audience 過濾。
 
   （`docs/design/multi-spaces.md@26.11.3:66-133`、`core/access/memo.go@26.11.3:125-149`）
+- 建立 SPACE 筆記（含留言：`CreateMemoComment` 與 `CreateMemo{parent}` 都走 `prepareMemoCreate`）必須帶 `space`，否則回 400 `SPACE visibility requires a space`（`memo_create_helpers.go@v0.31.0:56`、`@26.11.1`、`@26.11.3:56`）。UpdateMemo 只在 mask 含 `visibility`／`space` 時才改這兩個欄位；改成 SPACE 而沒有 space、移動 SPACE 筆記卻沒同時改 visibility，都回 400（`memo_service.go@26.11.1:360-367`）。✅ CONFIRMED（第 6 階段核對）
 - SpaceService 路由：`/api/spaces`、`/api/{name=spaces/*}/members`、`…/invitations`、`:accept`、`:decline`。
 - 26.11.3 的 release note 說「Space 內新建的 memo 預設 SPACE、comment 預設與 parent 相同 audience」。⚠️ 依該 note 所述（「You can still pick any audience before saving」），這是 Web UI 的預設值，不是 API 的強制規則。API 在 visibility 未指定時預設為 PRIVATE。
 - ✅ CONFIRMED（release note 部分已標示）

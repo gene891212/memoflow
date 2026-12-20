@@ -492,7 +492,20 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
     if (_writesBlocked || _isArchivedMemo()) return;
     final memo = _memo;
     if (memo == null) return;
-    await _updateLocalAndEnqueue(memo: memo, pinned: !memo.pinned);
+    try {
+      await _updateLocalAndEnqueue(memo: memo, pinned: !memo.pinned);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            spaceMemoChangeNotice(context, e) ??
+                context.t.strings.legacy.msg_action_failed(e: e),
+          ),
+        ),
+      );
+      return;
+    }
     await _reload();
   }
 
@@ -539,7 +552,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_action_failed(e: e)),
+          content: Text(
+            spaceMemoChangeNotice(context, e) ??
+                context.t.strings.legacy.msg_action_failed(e: e),
+          ),
         ),
       );
       return;
@@ -693,7 +709,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.memoTimeAdjustment.failed(error: e)),
+          content: Text(
+            spaceMemoChangeNotice(context, e) ??
+                context.t.strings.memoTimeAdjustment.failed(error: e),
+          ),
         ),
       );
     }
@@ -715,6 +734,14 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
     if (_writesBlocked) return;
     final memo = _memo;
     if (memo == null) return;
+    if (memo.isSpaceMemo) {
+      // Said before anything is asked: the app never deletes a SPACE memo.
+      showTopToast(
+        context,
+        context.t.strings.legacy.msg_space_memo_delete_not_supported,
+      );
+      return;
+    }
 
     final confirmed =
         await showPlatformAlertDialog<bool>(
@@ -757,7 +784,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_delete_failed(e: e)),
+          content: Text(
+            spaceMemoChangeNotice(context, e) ??
+                context.t.strings.legacy.msg_delete_failed(e: e),
+          ),
         ),
       );
       return;
@@ -794,7 +824,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
     final memo = _memo;
     if (memo == null) return;
     if (_isArchivedMemo()) return;
-    if (memo.isSpaceMemo) {
+    if (memo.isSpaceMemo && !ref.read(spaceMemosEditableProvider)) {
       showTopToast(context, spaceMemoEditNotice(context));
       return;
     }
@@ -846,7 +876,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_update_failed(e: e)),
+          content: Text(
+            spaceMemoChangeNotice(context, e) ??
+                context.t.strings.legacy.msg_update_failed(e: e),
+          ),
         ),
       );
     }
@@ -923,7 +956,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_save_failed_3(e: e)),
+          content: Text(
+            spaceMemoChangeNotice(context, e) ??
+                context.t.strings.legacy.msg_save_failed_3(e: e),
+          ),
         ),
       );
     }

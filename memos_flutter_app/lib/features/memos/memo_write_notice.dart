@@ -3,11 +3,14 @@ import 'package:flutter/widgets.dart';
 import '../../data/models/recycle_bin_item.dart';
 import '../../i18n/strings.g.dart';
 import '../../state/memos/memo_sync_constraints.dart';
+import 'space_memo_notice.dart';
 
 /// What to tell the user when a save or a restore was refused because it
 /// needs a write the app does not send to the account's server yet, or null
 /// when [error] is not such a refusal.
 String? memoWriteNotAvailableNotice(BuildContext context, Object error) {
+  final space = spaceMemoChangeNotice(context, error);
+  if (space != null) return space;
   if (error is! MemoWriteNotAvailableError) return null;
   final strings = context.t.strings.legacy;
   final version = error.serverVersion;
@@ -27,6 +30,8 @@ String? memoWriteNotAvailableNotice(BuildContext context, Object error) {
 /// server yet, or null when [error] is not such a refusal. The entry stays
 /// in the bin and does not expire meanwhile, and the notice says so.
 String? memoRestoreNotAvailableNotice(BuildContext context, Object error) {
+  final space = spaceMemoChangeNotice(context, error);
+  if (space != null) return space;
   if (error is! MemoWriteNotAvailableError) return null;
   final strings = context.t.strings.legacy;
   final version = error.serverVersion;

@@ -55,6 +55,15 @@ bool releasedAppSendsMemoWrite(String? serverVersion, MemosPilotWrite write) {
   return !switched || MemosPilotWrites.released.allows(write);
 }
 
+/// Whether the app edits memos shared with a Space (SPACE) on a server that
+/// reports [serverVersion]: the calendar (26.x) releases, where every
+/// platform names in a write only the fields the user changed, so an edit
+/// never names the memo's audience or Space. 0.31, which has Spaces too,
+/// keeps such a memo read-only, as before. A SPACE memo is never deleted or
+/// restored by the app, and the app never makes a memo SPACE.
+bool appEditsSpaceMemos(String? serverVersion) =>
+    parseMemoApiVersion(serverVersion)?.isCalendarTextPilot == true;
+
 /// Whether a memo's text and its attachment list go to a server that
 /// reports [serverVersion] together, after the memo's new files: 0.31 and
 /// the calendar releases. Those servers refuse a text that shows a managed

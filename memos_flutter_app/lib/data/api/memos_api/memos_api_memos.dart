@@ -2129,18 +2129,37 @@ mixin _MemosApiMemos on _MemosApiBase {
         visibility: visibility ?? 'PUBLIC',
       );
     }
+    final space = await _spaceOfSpaceComment(memoUid, visibility);
     if (_commentsAreMemosWithParent) {
       return _createMemoCommentAsMemo(
         memoUid: memoUid,
         content: content,
         visibility: visibility,
+        space: space,
       );
     }
     return _createMemoCommentModern(
       memoUid: memoUid,
       content: content,
       visibility: visibility ?? 'PUBLIC',
+      space: space,
     );
+  }
+
+  /// The Space a comment of [visibility] on the memo [memoUid] goes to, or
+  /// null when it names none. The releases with Spaces (0.31 and the
+  /// calendar releases) refuse a SPACE memo without a Space (`SPACE
+  /// visibility requires a space`, `prepareMemoCreate` at v0.31.0, 26.11.1
+  /// and 26.11.3), so a SPACE comment carries the Space of its memo, read
+  /// from the server. Older releases have no Spaces and are left as they were.
+  Future<String?> _spaceOfSpaceComment(
+    String memoUid,
+    String? visibility,
+  ) async {
+    if (!supportsSpaces || visibility?.trim().toUpperCase() != 'SPACE') {
+      return null;
+    }
+    return (await _getMemoModern(memoUid)).space;
   }
 
   /// 26.11.2 and later: `CreateMemo` with a `parent`. A server older than
@@ -2152,6 +2171,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     required String memoUid,
     required String content,
     required String? visibility,
+    String? space,
   }) async {
     final parent = 'memos/$memoUid';
     try {
@@ -2166,6 +2186,7 @@ mixin _MemosApiMemos on _MemosApiBase {
       data: <String, Object?>{
         'content': content,
         'visibility': ?visibility,
+        'space': ?space,
         'parent': parent,
       },
     );
@@ -2188,10 +2209,15 @@ mixin _MemosApiMemos on _MemosApiBase {
     required String memoUid,
     required String content,
     required String visibility,
+    String? space,
   }) async {
     final response = await _dio.post(
       _restPath('memos/$memoUid/comments'),
-      data: <String, Object?>{'content': content, 'visibility': visibility},
+      data: <String, Object?>{
+        'content': content,
+        'visibility': visibility,
+        'space': ?space,
+      },
     );
     return _memoFromJson(_expectJsonMap(response.data));
   }

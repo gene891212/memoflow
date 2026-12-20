@@ -142,6 +142,85 @@ void main() {
     expect(context.editorController.savedContents, isEmpty);
   });
 
+  for (final version in ['26.10.0', '26.11.1', '26.11.3']) {
+    testWidgets(
+      'SPACE memo on $version is edited and keeps its audience',
+      (tester) async {
+        final context = await _pumpEditor(
+          tester,
+          serverVersion: version,
+          existing: _buildLocalMemo(visibility: 'SPACE'),
+        );
+        expect(
+          find.text('Space memos cannot be edited in this app.'),
+          findsNothing,
+        );
+        expect(find.byType(TextField), findsWidgets);
+        // The audience reads as a Space, not as private or unknown.
+        expect(find.byTooltip('Visibility: Space'), findsOneWidget);
+        expect(find.byTooltip('Visibility: Private'), findsNothing);
+
+        await tester.enterText(find.byType(TextField).first, 'Team edit');
+        await tester.pump();
+        await tester.tap(find.byTooltip('Save'));
+        await _pumpRouteFrames(tester);
+        expect(context.editorController.savedContents, ['Team edit']);
+        expect(context.editorController.savedVisibilities, ['SPACE']);
+      },
+      variant: TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.windows,
+      }),
+    );
+  }
+
+  testWidgets('the audience menu offers Space only to a SPACE memo', (
+    tester,
+  ) async {
+    await _pumpEditor(
+      tester,
+      serverVersion: '26.11.3',
+      existing: _buildLocalMemo(visibility: 'SPACE'),
+    );
+    await tester.tap(find.byTooltip('Visibility: Space'));
+    await tester.pumpAndSettle();
+    for (final label in ['Space', 'Private', 'Protected', 'Public']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await tester.tap(find.text('Private'));
+    await tester.pumpAndSettle();
+    // The user's pick is kept, and Space can be picked back.
+    expect(find.byTooltip('Visibility: Private'), findsOneWidget);
+    await tester.tap(find.byTooltip('Visibility: Private'));
+    await tester.pumpAndSettle();
+    expect(find.text('Space'), findsOneWidget);
+    await tester.tap(find.text('Space'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Visibility: Space'), findsOneWidget);
+    await _disposeHarness(tester);
+
+    await _pumpEditor(tester, serverVersion: '26.11.3');
+    await tester.tap(find.byTooltip('Visibility: Private'));
+    await tester.pumpAndSettle();
+    expect(find.text('Protected'), findsOneWidget);
+    expect(find.text('Space'), findsNothing);
+  });
+
+  testWidgets('SPACE memo on 0.31 stays read-only', (tester) async {
+    final context = await _pumpEditor(
+      tester,
+      serverVersion: '0.31.0',
+      existing: _buildLocalMemo(visibility: 'SPACE'),
+    );
+    expect(
+      find.text('Space memos cannot be edited in this app.'),
+      findsOneWidget,
+    );
+    expect(find.byType(TextField), findsNothing);
+    await _requestEditorPop(tester);
+    expect(context.editorController.savedContents, isEmpty);
+  });
+
   testWidgets('closing unchanged existing memo does not prompt or save draft', (
     tester,
   ) async {
@@ -895,6 +974,7 @@ class _FakeMemoEditorDraftRepository extends MemoEditorDraftRepository {
 
 class _FakeMemoEditorController implements MemoEditorController {
   final savedContents = <String>[];
+  final savedVisibilities = <String>[];
   final savedExistingUids = <String?>[];
 
   @override
@@ -928,6 +1008,7 @@ class _FakeMemoEditorController implements MemoEditorController {
     required List<MemoEditorPendingAttachment> pendingAttachments,
   }) async {
     savedContents.add(content);
+    savedVisibilities.add(visibility);
     savedExistingUids.add(existing?.uid);
   }
 }

@@ -460,6 +460,7 @@ class AppDatabase {
             pinned: payload['pinned'] as bool?,
             state: payload['state'] as String?,
             createTimeSec: _optionalInt(payload, 'createTimeSec'),
+            allowSpaceMemo: payload['allowSpaceMemo'] == true,
           ),
         );
         return null;
@@ -1513,12 +1514,15 @@ class AppDatabase {
     );
   }
 
+  /// [allowSpaceMemo]: the account's server takes edits of SPACE memos
+  /// from the app; otherwise a SPACE memo is refused unchanged.
   Future<void> updateMemoMetadata({
     required String uid,
     required int updateTimeSec,
     bool? pinned,
     String? state,
     int? createTimeSec,
+    bool allowSpaceMemo = false,
   }) async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
@@ -1529,6 +1533,7 @@ class AppDatabase {
           if (pinned != null) 'pinned': pinned,
           if (state != null) 'state': state,
           if (createTimeSec != null) 'createTimeSec': createTimeSec,
+          if (allowSpaceMemo) 'allowSpaceMemo': true,
         },
         decode: (_) {},
       );
@@ -1540,6 +1545,7 @@ class AppDatabase {
       pinned: pinned,
       state: state,
       createTimeSec: createTimeSec,
+      allowSpaceMemo: allowSpaceMemo,
     );
   }
 

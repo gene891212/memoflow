@@ -365,9 +365,15 @@ class MemoTimelineService {
       throw StateError('Memo not found');
     }
     final current = LocalMemo.fromDb(row);
-    ensureMemoVisibilityEditable(current.visibility);
+    ensureMemoVisibilityEditable(
+      current.visibility,
+      change: SpaceMemoChange.restore,
+    );
     final payloadMemo = _payloadMemo(version.payload);
-    ensureMemoVisibilityEditable(payloadMemo['visibility'] as String?);
+    ensureMemoVisibilityEditable(
+      payloadMemo['visibility'] as String?,
+      change: SpaceMemoChange.restore,
+    );
     await captureMemoVersion(current);
     // Overwrite semantics: discard pending sync ops for this memo first.
     final discardsQueuedWork = await db.hasPendingOutboxTaskForMemo(
@@ -518,7 +524,10 @@ class MemoTimelineService {
   }
 
   Future<void> moveMemoToRecycleBin(LocalMemo memo) async {
-    ensureMemoVisibilityEditable(memo.visibility);
+    ensureMemoVisibilityEditable(
+      memo.visibility,
+      change: SpaceMemoChange.delete,
+    );
     final memoUid = memo.uid.trim();
     if (memoUid.isEmpty) return;
     await purgeExpiredRecycleBin();
@@ -745,8 +754,14 @@ class MemoTimelineService {
 
     final existingRow = await db.getMemoByUid(memoUid);
     final existing = existingRow == null ? null : LocalMemo.fromDb(existingRow);
-    ensureMemoVisibilityEditable(existing?.visibility);
-    ensureMemoVisibilityEditable(payloadMemo['visibility'] as String?);
+    ensureMemoVisibilityEditable(
+      existing?.visibility,
+      change: SpaceMemoChange.restore,
+    );
+    ensureMemoVisibilityEditable(
+      payloadMemo['visibility'] as String?,
+      change: SpaceMemoChange.restore,
+    );
     final content = (payloadMemo['content'] as String?) ?? '';
     final visibility = (payloadMemo['visibility'] as String?) ?? 'PRIVATE';
     final pinned = (payloadMemo['pinned'] as bool?) ?? false;
@@ -965,7 +980,10 @@ class MemoTimelineService {
       throw StateError('Memo not found');
     }
     final memo = LocalMemo.fromDb(row);
-    ensureMemoVisibilityEditable(memo.visibility);
+    ensureMemoVisibilityEditable(
+      memo.visibility,
+      change: SpaceMemoChange.restore,
+    );
     // Read before the row is touched: an unsynced row without a task sends
     // the body and audience it carries, as before fields were tracked.
     final wholeMemo = await db.memoHasUnsentChangesWithoutTask(memoUid);

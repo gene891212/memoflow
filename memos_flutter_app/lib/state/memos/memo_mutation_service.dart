@@ -86,11 +86,26 @@ class MemoMutationService {
     }
   }
 
-  Future<void> _ensureMemoEditable(LocalMemo memo) async {
-    ensureMemoVisibilityEditable(memo.visibility);
+  /// Whether the account's server takes edits of SPACE memos from the app.
+  bool get _spaceMemosEditable => appEditsSpaceMemos(_routedServerVersion);
+
+  Future<void> _ensureMemoEditable(
+    LocalMemo memo, {
+    SpaceMemoChange change = SpaceMemoChange.edit,
+  }) async {
+    final editable = _spaceMemosEditable;
+    ensureMemoVisibilityEditable(
+      memo.visibility,
+      change: change,
+      spaceMemosEditable: editable,
+    );
     // The memo's visibility may have changed on sync since the UI opened it.
     final current = await db.getMemoByUid(memo.uid);
-    ensureMemoVisibilityEditable(current?['visibility'] as String?);
+    ensureMemoVisibilityEditable(
+      current?['visibility'] as String?,
+      change: change,
+      spaceMemosEditable: editable,
+    );
   }
 
   Future<void> createQuickInputMemo({
@@ -163,7 +178,7 @@ class MemoMutationService {
   }
 
   Future<void> deleteMemoAfterRecycleBinMove(LocalMemo memo) async {
-    await _ensureMemoEditable(memo);
+    await _ensureMemoEditable(memo, change: SpaceMemoChange.delete);
     final memoUid = memo.uid.trim();
     if (memoUid.isEmpty) return;
 
@@ -583,9 +598,14 @@ class MemoMutationService {
   }
 
   Future<void> updateMemo(LocalMemo memo, {bool? pinned, String? state}) async {
-    ensureMemoVisibilityEditable(memo.visibility);
+    final spaceMemosEditable = _spaceMemosEditable;
+    ensureMemoVisibilityEditable(
+      memo.visibility,
+      spaceMemosEditable: spaceMemosEditable,
+    );
     await db.updateMemoMetadata(
       uid: memo.uid,
+      allowSpaceMemo: spaceMemosEditable,
       pinned: pinned,
       state: state,
       updateTimeSec: encodeMemoUpdateTimePayload(DateTime.now()),
@@ -596,9 +616,14 @@ class MemoMutationService {
     required LocalMemo memo,
     required DateTime selectedTime,
   }) async {
-    ensureMemoVisibilityEditable(memo.visibility);
+    final spaceMemosEditable = _spaceMemosEditable;
+    ensureMemoVisibilityEditable(
+      memo.visibility,
+      spaceMemosEditable: spaceMemosEditable,
+    );
     await db.updateMemoMetadata(
       uid: memo.uid,
+      allowSpaceMemo: spaceMemosEditable,
       createTimeSec: encodeMemoUpdateTimePayload(selectedTime),
       updateTimeSec: encodeMemoUpdateTimePayload(DateTime.now()),
     );
@@ -871,7 +896,14 @@ class MemoMutationService {
           (existing == null && attachments.isNotEmpty),
       relationWork: includeRelations,
     );
-    ensureMemoVisibilityEditable(visibility);
+    // The app never chooses a Space: a memo becomes SPACE on the server
+    // only. A SPACE memo keeps that audience until the user picks another.
+    if (existing == null || !existing.isSpaceMemo) {
+      ensureMemoVisibilityEditable(
+        visibility,
+        change: SpaceMemoChange.makeSpace,
+      );
+    }
     if (existing != null) await _ensureMemoEditable(existing);
     if (existing != null &&
         _isUnchangedSyncedEdit(

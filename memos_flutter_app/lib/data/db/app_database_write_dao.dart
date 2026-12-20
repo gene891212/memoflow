@@ -281,12 +281,15 @@ class AppDatabaseWriteDao {
     _db.notifyDataChanged();
   }
 
+  /// [allowSpaceMemo]: the account's server takes edits of SPACE memos
+  /// from the app; otherwise a SPACE memo is refused unchanged.
   Future<void> updateMemoMetadata({
     required String uid,
     required int updateTimeSec,
     bool? pinned,
     String? state,
     int? createTimeSec,
+    bool allowSpaceMemo = false,
   }) async {
     if (pinned == null && state == null && createTimeSec == null) return;
     final sqlite = await _db.db;
@@ -295,7 +298,10 @@ class AppDatabaseWriteDao {
         txn,
         uid,
       );
-      ensureMemoVisibilityEditable(current?['visibility'] as String?);
+      ensureMemoVisibilityEditable(
+        current?['visibility'] as String?,
+        spaceMemosEditable: allowSpaceMemo,
+      );
       final paused = isLocalOnlySyncPausedError(
         current?['last_error'] as String?,
       );

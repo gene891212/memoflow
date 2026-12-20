@@ -192,9 +192,12 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   int get _tagAutocompleteIndex => _composer.tagAutocompleteIndex;
 
   late final bool _openedAsSpaceMemo;
+  late final bool _spaceMemosEditable;
   bool get _isSpaceMemo =>
       _openedAsSpaceMemo || (widget.existing?.isSpaceMemo ?? false);
-  bool get _isReadOnlyMemo => _isSpaceMemo;
+
+  /// A SPACE memo is read-only where the app does not edit SPACE memos.
+  bool get _isReadOnlyMemo => _isSpaceMemo && !_spaceMemosEditable;
 
   bool get _isDesktopModalPresentation =>
       widget.presentation == MemoEditorPresentation.desktopModal;
@@ -220,6 +223,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
     super.initState();
     final existing = widget.existing;
     _openedAsSpaceMemo = existing?.isSpaceMemo ?? false;
+    _spaceMemosEditable = ref.read(spaceMemosEditableProvider);
     _draftRepository = ref.read(memoEditorDraftRepositoryProvider);
     _composer = MemoComposerController(
       initialText: existing?.content ?? (widget.initialText ?? ''),
@@ -823,7 +827,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
     try {
       final repo = _draftRepository;
       final raw = await repo.read(memoUid: memoUid);
-      if (!mounted || _isSpaceMemo) return;
+      if (!mounted || _isReadOnlyMemo) return;
 
       final payload = _decodeEditorDraftPayload(raw);
       if (payload == null) return;
@@ -860,7 +864,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
       final restoredPendingAttachments = await _stagePendingAttachments(
         _decodeDraftPendingAttachments(payload['pending_attachments']),
       );
-      if (!mounted || _isSpaceMemo) return;
+      if (!mounted || _isReadOnlyMemo) return;
 
       final hasDiff = existing != null
           ? restoredContent != existing.content ||
@@ -899,7 +903,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
             ],
           ) ??
           false;
-      if (!mounted || _isSpaceMemo || !shouldRestore) {
+      if (!mounted || _isReadOnlyMemo || !shouldRestore) {
         return;
       }
 
@@ -2873,6 +2877,20 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
       context: context,
       position: position,
       items: [
+        // Only a memo that is SPACE can keep that audience: the app never
+        // chooses a Space.
+        if (_isSpaceMemo)
+          PopupMenuItem(
+            value: 'SPACE',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.group_outlined, size: 18),
+                const SizedBox(width: 8),
+                Text(spaceMemoVisibilityLabel(context)),
+              ],
+            ),
+          ),
         PopupMenuItem(
           value: 'PRIVATE',
           child: Row(

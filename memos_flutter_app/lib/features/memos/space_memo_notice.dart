@@ -1,16 +1,26 @@
 import 'package:flutter/widgets.dart';
 
-import '../../core/app_localization.dart';
+import '../../data/models/local_memo.dart';
+import '../../i18n/strings.g.dart';
 
+/// The name of the SPACE audience.
 String spaceMemoVisibilityLabel(BuildContext context) =>
-    prefersTraditionalFor(context.appLanguage)
-    ? '空間'
-    : context.tr(zh: '空间', en: 'Space');
+    context.t.strings.legacy.msg_visibility_space;
 
+/// Why a SPACE memo opens read-only where the app does not edit them.
 String spaceMemoEditNotice(BuildContext context) =>
-    prefersTraditionalFor(context.appLanguage)
-    ? '此 App 無法編輯空間筆記。'
-    : context.tr(
-        zh: '此 App 无法编辑空间笔记。',
-        en: 'Space memos cannot be edited in this app.',
-      );
+    context.t.strings.legacy.msg_space_memo_read_only;
+
+/// What to tell the user when [error] is a change the app does not make to
+/// a SPACE memo, or null when it is not.
+String? spaceMemoChangeNotice(BuildContext context, Object error) {
+  if (error is! SpaceMemoChangeNotSupportedError) return null;
+  final strings = context.t.strings.legacy;
+  return switch (error.change) {
+    SpaceMemoChange.edit => strings.msg_space_memo_read_only,
+    SpaceMemoChange.makeSpace =>
+      strings.msg_space_memo_make_space_not_supported,
+    SpaceMemoChange.delete => strings.msg_space_memo_delete_not_supported,
+    SpaceMemoChange.restore => strings.msg_space_memo_restore_not_supported,
+  };
+}
