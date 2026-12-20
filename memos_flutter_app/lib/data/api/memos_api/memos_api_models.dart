@@ -13,6 +13,21 @@ enum _AttachmentApiMode { attachments, resources, legacy }
 
 enum _ServerApiFlavor { unknown, v0_25Plus, v0_24, v0_23, v0_22, v0_21 }
 
+/// What reading one memo by its own name says about it; see
+/// `probeMemoPresence`.
+enum MemoRemotePresence {
+  /// The server returned this memo.
+  present,
+
+  /// The server said, in the words its release uses for a memo that does not
+  /// exist, that there is no such memo.
+  notFound,
+
+  /// Anything else: no permission, not signed in, a server or network
+  /// failure, an answer from something other than the memo route.
+  unknown,
+}
+
 enum AttachmentUploadSizeLimitSource {
   systemStatus,
   workspaceStorageSetting,

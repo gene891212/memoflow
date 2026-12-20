@@ -86,6 +86,34 @@ extension on _Fixture {
     }
   }
 
+  /// The attachment names of each list the server was told to attach to
+  /// the memo.
+  List<List<String>> get listsBound => [
+    for (final write in writes)
+      if (write.method == 'PATCH' &&
+          (write.path.endsWith('/attachments') ||
+              write.path.endsWith('/resources')))
+        [
+          for (final item
+              in ((write.body as Map)['attachments'] ??
+                      (write.body as Map)['resources'])
+                  as List)
+            (item as Map)['name'] as String,
+        ],
+  ];
+
+  /// What the user does to give up the upload of [name] in the sync queue.
+  Future<void> removeUploadOf(String name) async {
+    final row = (await uploads()).singleWhere(
+      (row) => _payloadOf(row)['uid'] == name,
+    );
+    await service.deleteSyncQueueItem(
+      outboxId: row['id'] as int,
+      memoUid: 'note',
+      attachmentUid: name,
+    );
+  }
+
   /// Every request that changes something on the server.
   List<_Write> get changesSent => [
     for (final write in writes)
@@ -420,6 +448,33 @@ void _settledQueueCases(TestSupport Function() support) {
         await f.expectFollowsServerAndSendsOnlyTheNextChange();
       });
 
+      test('${v.server}: of two uploads the first went through and the '
+          'second is given up while the pin still waits: the edit that '
+          'waited attaches the first', () async {
+        final f = await pinRefused(
+          v,
+          uploads: const ['a.bin', 'b.bin'],
+          uploadStatus: 400,
+          uploadRefusedOf: 'b.bin',
+        );
+        expect(f.listsBound, isEmpty);
+        await f.removeUploadOf('b.bin');
+        expect(await f.rows(), hasLength(1));
+        f
+          ..failOrganizerStatus = null
+          ..failUploadStatus = null;
+        f.writes.clear();
+
+        await f.service.retryOutboxErrorsFromCard(memoUid: 'note');
+        await f.sync();
+
+        expect(f.pinsSentApart, [true]);
+        expect(f.uploadsSent, isEmpty);
+        expect(f.listsBound, hasLength(1));
+        expect(f.listsBound.single.single, endsWith('/stored-a.bin'));
+        await f.expectFollowsServerAndSendsOnlyTheNextChange();
+      });
+
       test('${v.server}: the user removes the refused upload from the '
           'queue', () async {
         final f = await pinRefused(v, uploadStatus: 400);
@@ -569,6 +624,104 @@ void _settledQueueCases(TestSupport Function() support) {
         expect(f.bodiesSent, ['new body']);
         expect(f.uploadsSent, hasLength(1));
         expect(f.attachmentWrites, 1);
+        expect(await f.rows(), isEmpty);
+        await f.expectFollowsServerAndSendsOnlyTheNextChange();
+      });
+
+      test('${v.server}: of two uploads the first went through and the '
+          'second is given up by the user: the first is attached', () async {
+        final f = await start(v);
+        f
+          ..failUploadStatus = 400
+          ..failUploadOf = 'b.bin';
+        await f.saveWithUploads(
+          support(),
+          'new body',
+          uploads: const ['a.bin', 'b.bin'],
+        );
+        await f.sync();
+        expect(f.bodiesSent, ['new body']);
+        expect(f.listsBound, isEmpty);
+        expect((await f.uploads()).single['state'], isNot(0));
+        f.writes.clear();
+
+        await f.removeUploadOf('b.bin');
+        await f.sync();
+
+        expect(f.uploadsSent, isEmpty);
+        expect(f.listsBound, hasLength(1));
+        expect(f.listsBound.single.single, endsWith('/stored-a.bin'));
+        expect(await f.rows(), isEmpty);
+        await f.expectFollowsServerAndSendsOnlyTheNextChange();
+      });
+
+      test('${v.server}: of two uploads the first went through and the file '
+          'of the second is gone: the first is attached', () async {
+        final f = await start(v);
+        await f.saveWithUploads(
+          support(),
+          'new body',
+          uploads: const ['a.bin', 'b.bin'],
+        );
+        final second = (await f.uploads()).last;
+        await File(_payloadOf(second)['file_path'] as String).delete();
+
+        await f.sync();
+
+        expect(f.uploadsSent, hasLength(1));
+        expect(f.listsBound, hasLength(1));
+        expect(f.listsBound.single.single, endsWith('/stored-a.bin'));
+        expect(await f.rows(), isEmpty);
+        await f.expectFollowsServerAndSendsOnlyTheNextChange();
+      });
+
+      test('${v.server}: of three uploads the first went through and the '
+          'user gives up the other two: the first is attached once', () async {
+        final f = await start(v);
+        f.failUploadStatus = 400;
+        f.failUploadOf = 'b.bin';
+        await f.saveWithUploads(
+          support(),
+          'new body',
+          uploads: const ['a.bin', 'b.bin', 'c.bin'],
+        );
+        final third = (await f.uploads()).last;
+        await f.db.markOutboxQuarantined(
+          third['id'] as int,
+          error: 'refused before',
+          failureCode: 'http_400',
+          failureKind: 'non_retryable',
+        );
+        await f.sync();
+        expect(f.listsBound, isEmpty);
+        expect(await f.uploads(), hasLength(2));
+        f.writes.clear();
+
+        await f.removeUploadOf('b.bin');
+        await f.sync();
+        expect(f.listsBound, isEmpty);
+        await f.removeUploadOf('c.bin');
+        await f.sync();
+
+        expect(f.uploadsSent, isEmpty);
+        expect(f.listsBound, hasLength(1));
+        expect(f.listsBound.single.single, endsWith('/stored-a.bin'));
+        expect(await f.rows(), isEmpty);
+        await f.expectFollowsServerAndSendsOnlyTheNextChange();
+      });
+
+      test('${v.server}: the only upload is given up, and no attachment '
+          'list is written', () async {
+        final f = await start(v);
+        f.failUploadStatus = 400;
+        await f.saveWithUploads(support(), 'new body');
+        await f.sync();
+        f.writes.clear();
+
+        await f.removeUploadOf('a.bin');
+        await f.sync();
+
+        expect(f.changesSent, isEmpty);
         expect(await f.rows(), isEmpty);
         await f.expectFollowsServerAndSendsOnlyTheNextChange();
       });

@@ -82,6 +82,7 @@ class RemoteSyncMutationService {
     String? memoUpdateUidUnlessWaitingForUploads,
     String? uploadOfMemo,
     bool uploadMarksMemoSynced = false,
+    bool uploadLeftAttachmentList = false,
     String? locationAckUid,
     bool protectPendingLocations = false,
     bool keepUnsyncedWhileUpdatesQueued = false,
@@ -93,6 +94,7 @@ class RemoteSyncMutationService {
           memoUpdateUidUnlessWaitingForUploads,
       uploadOfMemo: uploadOfMemo,
       uploadMarksMemoSynced: uploadMarksMemoSynced,
+      uploadLeftAttachmentList: uploadLeftAttachmentList,
       locationAckUid: locationAckUid,
       protectPendingLocations: protectPendingLocations,
       keepUnsyncedWhileUpdatesQueued: keepUnsyncedWhileUpdatesQueued,
@@ -234,17 +236,23 @@ class RemoteSyncMutationService {
     return db.deleteMemoByUid(memoUid);
   }
 
-  Future<int> pruneMissingRemoteMemos({
-    required String state,
-    required List<String> missingUids,
-    required List<String> confirmedMissingHistoryUids,
-    required bool allowPrivateVisibilityPrune,
-  }) => db.pruneMissingRemoteMemos(
-    state: state,
-    missingUids: missingUids,
-    confirmedMissingHistoryUids: confirmedMissingHistoryUids,
-    allowPrivateVisibilityPrune: allowPrivateVisibilityPrune,
+  Future<int> recycleRemotelyDeletedMemos({
+    required List<String> memoUids,
+    required List<String> historyOnlyUids,
+    required int deletedTimeMs,
+  }) => db.recycleRemotelyDeletedMemos(
+    memoUids: memoUids,
+    historyOnlyUids: historyOnlyUids,
+    deletedTimeMs: deletedTimeMs,
   );
+
+  Future<bool> readoptServerRemovedMemo(String memoUid) =>
+      db.readoptServerRemovedMemo(memoUid);
+
+  Future<bool> detachServerRemovedRecycleBinMemo(
+    String memoUid, {
+    required String newUid,
+  }) => db.detachServerRemovedRecycleBinMemo(memoUid, newUid: newUid);
 
   Future<void> updateMemoAttachmentsJson(
     String memoUid, {

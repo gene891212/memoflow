@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 14899 (2128 per locale)
+/// Strings: 14914 (2130 per locale)
 ///
-/// Built on 2026-12-19 at 06:18 UTC
+/// Built on 2026-12-20 at 00:26 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -807,6 +807,11 @@ class _StringsStringsLegacyEn {
 	String msg_ago_2({required Object years}) => '${years} ago';
 	String get msg_recent_searches => 'Recent searches';
 	String get msg_restored => 'Restored';
+	String msg_restored_missing_attachments({required Object names}) => 'Restored, but these attachments could not be restored: ${names}';
+	String msg_sync_remote_deleted_moved({required Object count}) => '${count} memo(s) deleted on the server were moved to the recycle bin.';
+	String get msg_sync_many_missing_nothing_removed => 'Many memos are missing on the server; nothing was removed. Check the server address and account.';
+	String get msg_recycle_bin_deleted_on_server => 'Deleted on the server · Kept until you delete it';
+	String get msg_recycle_bin_item_no_longer_available => 'This item is no longer in the recycle bin.';
 	String get msg_no_contributors_yet => 'No contributors yet';
 	String get msg_no_record_yet => 'No record yet';
 	String get msg_reminder => 'Reminder';
@@ -14448,6 +14453,11 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String msg_ago_2({required Object years}) => '${years}年前';
 	@override String get msg_recent_searches => '最近搜索';
 	@override String get msg_restored => '已恢复';
+	@override String msg_restored_missing_attachments({required Object names}) => '已恢复，但以下附件无法恢复：${names}';
+	@override String msg_sync_remote_deleted_moved({required Object count}) => '有 ${count} 条笔记已在服务器上被删除，已移至回收站。';
+	@override String get msg_sync_many_missing_nothing_removed => '服务器上缺少大量笔记，未移除任何内容。请检查服务器地址和账号。';
+	@override String get msg_recycle_bin_deleted_on_server => '已在服务器上删除 · 保留至你手动删除';
+	@override String get msg_recycle_bin_item_no_longer_available => '此项目已不在回收站中。';
 	@override String get msg_no_contributors_yet => '暂无致谢名单';
 	@override String get msg_no_record_yet => '暂无记录';
 	@override String get msg_reminder => '提醒';
@@ -17222,6 +17232,11 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String msg_ago_2({required Object years}) => '${years}年前';
 	@override String get msg_recent_searches => '最近搜索';
 	@override String get msg_restored => '已恢復';
+	@override String msg_restored_missing_attachments({required Object names}) => '已恢復，但以下附件無法恢復：${names}';
+	@override String msg_sync_remote_deleted_moved({required Object count}) => '有 ${count} 則筆記已在伺服器上被刪除，已移至回收站。';
+	@override String get msg_sync_many_missing_nothing_removed => '伺服器上缺少大量筆記，未移除任何內容。請檢查伺服器位址與帳號。';
+	@override String get msg_recycle_bin_deleted_on_server => '已在伺服器上刪除 · 保留至你手動刪除';
+	@override String get msg_recycle_bin_item_no_longer_available => '此項目已不在回收站中。';
 	@override String get msg_no_contributors_yet => '暂无致谢名单';
 	@override String get msg_no_record_yet => '暂无记录';
 	@override String get msg_reminder => '提醒';
@@ -19958,6 +19973,11 @@ extension on Translations {
 			case 'strings.legacy.msg_ago_2': return ({required Object years}) => '${years} ago';
 			case 'strings.legacy.msg_recent_searches': return 'Recent searches';
 			case 'strings.legacy.msg_restored': return 'Restored';
+			case 'strings.legacy.msg_restored_missing_attachments': return ({required Object names}) => 'Restored, but these attachments could not be restored: ${names}';
+			case 'strings.legacy.msg_sync_remote_deleted_moved': return ({required Object count}) => '${count} memo(s) deleted on the server were moved to the recycle bin.';
+			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return 'Many memos are missing on the server; nothing was removed. Check the server address and account.';
+			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return 'Deleted on the server · Kept until you delete it';
+			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return 'This item is no longer in the recycle bin.';
 			case 'strings.legacy.msg_no_contributors_yet': return 'No contributors yet';
 			case 'strings.legacy.msg_no_record_yet': return 'No record yet';
 			case 'strings.legacy.msg_reminder': return 'Reminder';
@@ -30619,6 +30639,11 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_ago_2': return ({required Object years}) => '${years}年前';
 			case 'strings.legacy.msg_recent_searches': return '最近搜索';
 			case 'strings.legacy.msg_restored': return '已恢复';
+			case 'strings.legacy.msg_restored_missing_attachments': return ({required Object names}) => '已恢复，但以下附件无法恢复：${names}';
+			case 'strings.legacy.msg_sync_remote_deleted_moved': return ({required Object count}) => '有 ${count} 条笔记已在服务器上被删除，已移至回收站。';
+			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return '服务器上缺少大量笔记，未移除任何内容。请检查服务器地址和账号。';
+			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return '已在服务器上删除 · 保留至你手动删除';
+			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return '此项目已不在回收站中。';
 			case 'strings.legacy.msg_no_contributors_yet': return '暂无致谢名单';
 			case 'strings.legacy.msg_no_record_yet': return '暂无记录';
 			case 'strings.legacy.msg_reminder': return '提醒';
@@ -32778,6 +32803,11 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_ago_2': return ({required Object years}) => '${years}年前';
 			case 'strings.legacy.msg_recent_searches': return '最近搜索';
 			case 'strings.legacy.msg_restored': return '已恢復';
+			case 'strings.legacy.msg_restored_missing_attachments': return ({required Object names}) => '已恢復，但以下附件無法恢復：${names}';
+			case 'strings.legacy.msg_sync_remote_deleted_moved': return ({required Object count}) => '有 ${count} 則筆記已在伺服器上被刪除，已移至回收站。';
+			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return '伺服器上缺少大量筆記，未移除任何內容。請檢查伺服器位址與帳號。';
+			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return '已在伺服器上刪除 · 保留至你手動刪除';
+			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return '此項目已不在回收站中。';
 			case 'strings.legacy.msg_no_contributors_yet': return '暂无致谢名单';
 			case 'strings.legacy.msg_no_record_yet': return '暂无记录';
 			case 'strings.legacy.msg_reminder': return '提醒';

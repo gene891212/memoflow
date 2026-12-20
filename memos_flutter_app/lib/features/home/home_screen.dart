@@ -26,6 +26,7 @@ import '../../state/settings/user_settings_provider.dart';
 import '../../data/models/home_navigation_preferences.dart';
 import 'home_navigation_host.dart';
 import 'home_root_destination_registry.dart';
+import 'sync_notice_message.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -165,6 +166,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _handleSyncStateChanged(SyncFlowStatus? previous, SyncFlowStatus next) {
     _maybeShowAttentionToast(previous, next);
+    _maybeShowSyncNotices(previous, next);
     _logOverlayLifecycle(
       'sync_state_changed',
       context: _overlayContext(
@@ -213,6 +215,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (showTopToast(context, message)) {
       _lastAttentionToastOutboxId = attention.outboxId;
     }
+  }
+
+  /// Tells the user what the memo sync that just finished did on its own,
+  /// or held back from: memos the server deleted were moved to the recycle
+  /// bin, or so many are missing there that none was removed.
+  void _maybeShowSyncNotices(SyncFlowStatus? previous, SyncFlowStatus next) {
+    if (!mounted) return;
+    if (previous?.running != true || next.running) return;
+    if (next.notices.isEmpty) return;
+    final message = syncNoticesMessage(context.t, next.notices);
+    if (message.isEmpty) return;
+    showTopToast(context, message, duration: const Duration(seconds: 8));
   }
 
   void _completeSyncTracking({required bool success}) {

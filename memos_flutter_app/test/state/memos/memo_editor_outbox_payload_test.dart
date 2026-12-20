@@ -9,6 +9,8 @@ import 'package:memos_flutter_app/core/memo_relations.dart';
 import 'package:memos_flutter_app/data/db/app_database.dart';
 import 'package:memos_flutter_app/data/models/local_memo.dart';
 import 'package:memos_flutter_app/data/models/memo_relation.dart';
+import 'package:memos_flutter_app/state/attachments/queued_attachment_stager_provider.dart';
+import 'package:memos_flutter_app/state/memos/memo_editor_controller.dart';
 import 'package:memos_flutter_app/state/memos/memo_editor_providers.dart';
 import 'package:memos_flutter_app/state/memos/memo_timeline_provider.dart';
 import 'package:memos_flutter_app/state/system/database_provider.dart';
@@ -230,4 +232,192 @@ void main() {
       );
     },
   );
+
+  group('a save of an existing memo with new files', () {
+    Future<({AppDatabase db, MemoEditorController editor, _Stager stager})>
+    start() async {
+      final dbName = uniqueDbName('memo_editor_save_queue');
+      final db = AppDatabase(dbName: dbName);
+      final stager = _Stager(db);
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          queuedAttachmentStagerProvider.overrideWithValue(stager),
+          memoTimelineServiceProvider.overrideWithValue(
+            MemoTimelineService(
+              db: db,
+              account: null,
+              triggerSync: () async {},
+            ),
+          ),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await db.close();
+        await deleteTestDatabase(dbName);
+      });
+      await db.upsertMemo(
+        uid: 'memo-1',
+        content: 'memo one',
+        visibility: 'PRIVATE',
+        pinned: false,
+        state: 'NORMAL',
+        createTimeSec: 1773424800,
+        updateTimeSec: 1773424800,
+        tags: const <String>[],
+        attachments: const [
+          {
+            'name': 'attachments/old',
+            'filename': 'old.png',
+            'type': 'image/png',
+            'size': 3,
+            'externalLink': '',
+          },
+        ],
+        location: null,
+        relationCount: 0,
+        syncState: 0,
+      );
+      return (
+        db: db,
+        editor: container.read(memoEditorControllerProvider),
+        stager: stager,
+      );
+    }
+
+    Future<void> save(
+      AppDatabase db,
+      MemoEditorController editor, {
+      bool removeOld = false,
+    }) async {
+      final existing = LocalMemo.fromDb((await db.getMemoByUid('memo-1'))!);
+      await editor.saveMemo(
+        existing: existing,
+        uid: 'memo-1',
+        content: 'memo one with files',
+        visibility: 'PRIVATE',
+        pinned: false,
+        state: 'NORMAL',
+        createTime: existing.createTime,
+        now: DateTime.utc(2026, 3, 13, 19),
+        tags: const <String>[],
+        attachments: [
+          if (!removeOld)
+            for (final attachment in existing.attachments) attachment.toJson(),
+          for (final uid in const ['first', 'second'])
+            {
+              'name': 'attachments/$uid',
+              'filename': '$uid.png',
+              'type': 'image/png',
+              'size': 3,
+              'externalLink': 'file:///picked/$uid.png',
+            },
+        ],
+        location: null,
+        locationChanged: false,
+        relationCount: 0,
+        hasPrimaryChanges: true,
+        attachmentsToDelete: [if (removeOld) ...existing.attachments],
+        includeRelations: false,
+        relations: const <Map<String, dynamic>>[],
+        shouldSyncAttachments: true,
+        hasPendingAttachments: true,
+        pendingAttachments: [
+          for (final uid in const ['first', 'second'])
+            MemoEditorPendingAttachment(
+              uid: uid,
+              filePath: '/picked/$uid.png',
+              filename: '$uid.png',
+              mimeType: 'image/png',
+              size: 3,
+            ),
+        ],
+      );
+    }
+
+    test('queues the edit, its uploads and its attachment deletes in one '
+        'step, after every file is ready', () async {
+      final f = await start();
+
+      await save(f.db, f.editor, removeOld: true);
+
+      expect(
+        f.stager.queuedWhileStaging,
+        everyElement(isEmpty),
+        reason: 'an edit queued before its files waits for uploads alone',
+      );
+      final rows = await f.db.listOutboxByMemoUid('memo-1');
+      expect(rows.map((row) => row['type']), [
+        'update_memo',
+        'upload_attachment',
+        'upload_attachment',
+        'delete_attachment',
+      ]);
+      expect(rows.map((row) => row['created_time']).toSet(), hasLength(1));
+      final edit = jsonDecode(rows.first['payload'] as String) as Map;
+      expect(edit['has_pending_attachments'], true);
+      expect(edit['sync_attachments'], true);
+      expect(
+        [for (final row in rows.skip(1).take(2)) jsonDecode(row['payload'])],
+        [
+          for (final uid in const ['first', 'second'])
+            {
+              'uid': uid,
+              'memo_uid': 'memo-1',
+              'file_path': '/picked/$uid.png',
+              'filename': '$uid.png',
+              'mime_type': 'image/png',
+              'file_size': 3,
+              'skip_compression': false,
+            },
+        ],
+      );
+      expect(jsonDecode(rows.last['payload'] as String), {
+        'attachment_name': 'attachments/old',
+        'memo_uid': 'memo-1',
+      });
+    });
+
+    test('queues nothing and leaves the memo as it was when a file cannot '
+        'be made ready', () async {
+      final f = await start();
+      f.stager.failFor = 'second';
+
+      await expectLater(
+        save(f.db, f.editor),
+        throwsA(isA<FileSystemException>()),
+      );
+
+      expect(await f.db.listOutboxByMemoUid('memo-1'), isEmpty);
+      final row = (await f.db.getMemoByUid('memo-1'))!;
+      expect(row['content'], 'memo one');
+      expect(row['sync_state'], 0);
+      expect(jsonDecode(row['attachments_json'] as String), hasLength(1));
+    });
+  });
+}
+
+/// Hands every file back as it came, and records what the queue held of the
+/// memo while the file was made ready.
+class _Stager extends QueuedAttachmentStager {
+  _Stager(this.db);
+
+  final AppDatabase db;
+  final queuedWhileStaging = <List<Object?>>[];
+  String? failFor;
+
+  @override
+  Future<Map<String, dynamic>> stageUploadPayload(
+    Map<String, dynamic> payload, {
+    required String scopeKey,
+  }) async {
+    queuedWhileStaging.add([
+      for (final row in await db.listOutboxByMemoUid(scopeKey)) row['type'],
+    ]);
+    if (payload['uid'] == failFor) {
+      throw FileSystemException('cannot copy', payload['file_path'] as String);
+    }
+    return payload;
+  }
 }

@@ -720,6 +720,10 @@ class AppDatabase {
               payload,
               'uploadMarksMemoSynced',
             ),
+            uploadLeftAttachmentList: _readBoolPayload(
+              payload,
+              'uploadLeftAttachmentList',
+            ),
             locationAckUid: payload['locationAckUid'] as String?,
             protectPendingLocations: _readBoolPayload(
               payload,
@@ -841,19 +845,52 @@ class AppDatabase {
           () => deleteMemoByUid(_requiredString(payload, 'uid')),
         );
         return null;
-      case 'pruneMissingRemoteMemos':
+      case 'recycleRemotelyDeletedMemos':
         return _runLocalWrite(
-          () => pruneMissingRemoteMemos(
-            state: _requiredString(payload, 'state'),
-            missingUids: _readStringListPayload(payload, 'missingUids'),
-            confirmedMissingHistoryUids: _readStringListPayload(
-              payload,
-              'confirmedMissingHistoryUids',
-            ),
-            allowPrivateVisibilityPrune: _readBoolPayload(
-              payload,
-              'allowPrivateVisibilityPrune',
-            ),
+          () => recycleRemotelyDeletedMemos(
+            memoUids: _readStringListPayload(payload, 'memoUids'),
+            historyOnlyUids: _readStringListPayload(payload, 'historyOnlyUids'),
+            deletedTimeMs: _requiredInt(payload, 'deletedTimeMs'),
+          ),
+        );
+      case 'readoptServerRemovedMemo':
+        return _runLocalWrite(
+          () => readoptServerRemovedMemo(_requiredString(payload, 'memoUid')),
+        );
+      case 'detachServerRemovedRecycleBinMemo':
+        return _runLocalWrite(
+          () => detachServerRemovedRecycleBinMemo(
+            _requiredString(payload, 'memoUid'),
+            newUid: _requiredString(payload, 'newUid'),
+          ),
+        );
+      case 'deleteRecycleBinItemIfCurrent':
+        return _runLocalWrite(
+          () => deleteRecycleBinItemIfCurrent(
+            id: _requiredInt(payload, 'id'),
+            memoUid: payload['memoUid'] as String? ?? '',
+          ),
+        );
+      case 'restoreMemoFromRecycleBin':
+        return _runLocalWrite(
+          () => restoreMemoFromRecycleBin(
+            recycleBinItemId: _requiredInt(payload, 'recycleBinItemId'),
+            entryMemoUid: payload['entryMemoUid'] as String? ?? '',
+            replacesLocalMemo: _readBoolPayload(payload, 'replacesLocalMemo'),
+            uid: _requiredString(payload, 'uid'),
+            content: payload['content'] as String? ?? '',
+            visibility: payload['visibility'] as String? ?? 'PRIVATE',
+            pinned: _readBoolPayload(payload, 'pinned'),
+            state: payload['state'] as String? ?? 'NORMAL',
+            createTimeSec: _requiredInt(payload, 'createTimeSec'),
+            updateTimeSec: _requiredInt(payload, 'updateTimeSec'),
+            tags: _readStringListPayload(payload, 'tags'),
+            attachments: _readMapListPayload(payload, 'attachments'),
+            location: _readMemoLocationPayload(payload, 'location'),
+            relationCount: _optionalInt(payload, 'relationCount') ?? 0,
+            syncState: _requiredInt(payload, 'syncState'),
+            lastError: payload['lastError'] as String?,
+            outboxItems: _readObjectMapListPayload(payload, 'outboxItems'),
           ),
         );
       case 'upsertMemoClipCard':
@@ -2027,6 +2064,21 @@ class AppDatabase {
     await _writeDao.deleteRecycleBinItemById(id);
   }
 
+  /// See [AppDatabaseWriteDao.deleteRecycleBinItemIfCurrent].
+  Future<bool> deleteRecycleBinItemIfCurrent({
+    required int id,
+    required String memoUid,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<bool>(
+        operation: 'deleteRecycleBinItemIfCurrent',
+        payload: <String, dynamic>{'id': id, 'memoUid': memoUid},
+        decode: (raw) => raw == true,
+      );
+    }
+    return _writeDao.deleteRecycleBinItemIfCurrent(id: id, memoUid: memoUid);
+  }
+
   Future<void> clearRecycleBinItems() async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
@@ -2350,6 +2402,7 @@ class AppDatabase {
     String? memoUpdateUidUnlessWaitingForUploads,
     String? uploadOfMemo,
     bool uploadMarksMemoSynced = false,
+    bool uploadLeftAttachmentList = false,
     String? locationAckUid,
     bool protectPendingLocations = false,
     bool keepUnsyncedWhileUpdatesQueued = false,
@@ -2365,6 +2418,7 @@ class AppDatabase {
                 memoUpdateUidUnlessWaitingForUploads,
           if (uploadOfMemo != null) 'uploadOfMemo': uploadOfMemo,
           if (uploadMarksMemoSynced) 'uploadMarksMemoSynced': true,
+          if (uploadLeftAttachmentList) 'uploadLeftAttachmentList': true,
           if (locationAckUid != null) 'locationAckUid': locationAckUid,
           'protectPendingLocations': protectPendingLocations,
           if (keepUnsyncedWhileUpdatesQueued)
@@ -2381,6 +2435,7 @@ class AppDatabase {
           memoUpdateUidUnlessWaitingForUploads,
       uploadOfMemo: uploadOfMemo,
       uploadMarksMemoSynced: uploadMarksMemoSynced,
+      uploadLeftAttachmentList: uploadLeftAttachmentList,
       locationAckUid: locationAckUid,
       protectPendingLocations: protectPendingLocations,
       keepUnsyncedWhileUpdatesQueued: keepUnsyncedWhileUpdatesQueued,
@@ -3200,30 +3255,126 @@ class AppDatabase {
     );
   }
 
-  Future<int> pruneMissingRemoteMemos({
-    required String state,
-    required List<String> missingUids,
-    required List<String> confirmedMissingHistoryUids,
-    required bool allowPrivateVisibilityPrune,
+  Future<int> recycleRemotelyDeletedMemos({
+    required List<String> memoUids,
+    List<String> historyOnlyUids = const <String>[],
+    required int deletedTimeMs,
   }) async {
-    if (missingUids.isEmpty) return 0;
+    if (memoUids.isEmpty && historyOnlyUids.isEmpty) return 0;
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       return _dispatchWriteCommand<int>(
-        operation: 'pruneMissingRemoteMemos',
+        operation: 'recycleRemotelyDeletedMemos',
         payload: <String, dynamic>{
-          'state': state,
-          'missingUids': missingUids,
-          'confirmedMissingHistoryUids': confirmedMissingHistoryUids,
-          'allowPrivateVisibilityPrune': allowPrivateVisibilityPrune,
+          'memoUids': memoUids,
+          'historyOnlyUids': historyOnlyUids,
+          'deletedTimeMs': deletedTimeMs,
         },
         decode: _decodeIntResult,
       );
     }
-    return _writeDao.pruneMissingRemoteMemos(
+    return _writeDao.recycleRemotelyDeletedMemos(
+      memoUids: memoUids,
+      historyOnlyUids: historyOnlyUids,
+      deletedTimeMs: deletedTimeMs,
+    );
+  }
+
+  /// The memos sync moved to the recycle bin because the server deleted
+  /// them, and may take in again: memo uid to the creation time, in seconds,
+  /// of the memo the entry holds.
+  Future<Map<String, int>> listReturnableServerRemovedMemos() async {
+    final db = await this.db;
+    return MemoLifecycleDbPersistence.listReturnableServerRemovedMemos(db);
+  }
+
+  Future<bool> readoptServerRemovedMemo(String memoUid) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<bool>(
+        operation: 'readoptServerRemovedMemo',
+        payload: <String, dynamic>{'memoUid': memoUid},
+        decode: (raw) => raw == true,
+      );
+    }
+    return _writeDao.readoptServerRemovedMemo(memoUid);
+  }
+
+  Future<bool> detachServerRemovedRecycleBinMemo(
+    String memoUid, {
+    required String newUid,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<bool>(
+        operation: 'detachServerRemovedRecycleBinMemo',
+        payload: <String, dynamic>{'memoUid': memoUid, 'newUid': newUid},
+        decode: (raw) => raw == true,
+      );
+    }
+    return _writeDao.detachServerRemovedRecycleBinMemo(memoUid, newUid: newUid);
+  }
+
+  /// See [AppDatabaseWriteDao.restoreMemoFromRecycleBin].
+  Future<bool> restoreMemoFromRecycleBin({
+    required int recycleBinItemId,
+    required String entryMemoUid,
+    required bool replacesLocalMemo,
+    required String uid,
+    required String content,
+    required String visibility,
+    required bool pinned,
+    required String state,
+    required int createTimeSec,
+    required int updateTimeSec,
+    required List<String> tags,
+    required List<Map<String, dynamic>> attachments,
+    required MemoLocation? location,
+    int relationCount = 0,
+    required int syncState,
+    String? lastError,
+    required List<Map<String, Object?>> outboxItems,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<bool>(
+        operation: 'restoreMemoFromRecycleBin',
+        payload: <String, dynamic>{
+          'recycleBinItemId': recycleBinItemId,
+          'entryMemoUid': entryMemoUid,
+          'replacesLocalMemo': replacesLocalMemo,
+          'uid': uid,
+          'content': content,
+          'visibility': visibility,
+          'pinned': pinned,
+          'state': state,
+          'createTimeSec': createTimeSec,
+          'updateTimeSec': updateTimeSec,
+          'tags': tags,
+          'attachments': attachments,
+          'location': location?.toJson(),
+          'relationCount': relationCount,
+          'syncState': syncState,
+          'lastError': lastError,
+          'outboxItems': outboxItems,
+        },
+        decode: (raw) => raw == true,
+      );
+    }
+    return _writeDao.restoreMemoFromRecycleBin(
+      recycleBinItemId: recycleBinItemId,
+      entryMemoUid: entryMemoUid,
+      replacesLocalMemo: replacesLocalMemo,
+      uid: uid,
+      content: content,
+      visibility: visibility,
+      pinned: pinned,
       state: state,
-      missingUids: missingUids,
-      confirmedMissingHistoryUids: confirmedMissingHistoryUids,
-      allowPrivateVisibilityPrune: allowPrivateVisibilityPrune,
+      createTimeSec: createTimeSec,
+      updateTimeSec: updateTimeSec,
+      tags: tags,
+      attachments: attachments,
+      location: location,
+      relationCount: relationCount,
+      syncState: syncState,
+      lastError: lastError,
+      outboxItems: outboxItems,
     );
   }
 

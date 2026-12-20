@@ -100,6 +100,10 @@ final class OutboxDbPersistence {
     stateQuarantined,
   ];
 
+  /// Set on a queued upload when a file of its memo reached the server and
+  /// the memo's attachment list is yet to be written.
+  static const String uploadOwesAttachmentListKey = 'memo_attachment_list_owed';
+
   static const List<int> runnableStates = <int>[
     statePending,
     stateRunning,
@@ -676,19 +680,49 @@ WHERE id = ?
   /// An edit that has nothing left to send then is removed, as if it had
   /// run: a failed one would keep the memo unsynced for nothing. A record
   /// kept for review stays, and so does a task the sync worker is sending.
+  ///
+  /// With [attachmentListOwed], a file of the memo reached the server and
+  /// [uploadId] left without writing the memo's attachment list. The list
+  /// is then left to an upload of the memo that is still queued; with none,
+  /// to an edit that waited for the uploads, or to a task queued for it.
+  /// A memo that is yet to be created attaches its files when it is.
   static Future<bool> releaseEditsWaitingForUploads(
     DatabaseExecutor executor, {
     required String memoUid,
     required int uploadId,
+    bool attachmentListOwed = false,
+    required int nowMs,
   }) async {
     final uid = memoUid.trim();
-    if (uid.isEmpty ||
-        await hasPendingTaskForMemo(
+    if (uid.isEmpty) return false;
+    final listOwed =
+        attachmentListOwed &&
+        !await hasPendingTaskForMemo(
           executor,
           uid,
-          types: const {'upload_attachment'},
-        )) {
-      return false;
+          types: const {'create_memo'},
+        );
+    final uploads = await listByMemoUid(
+      executor,
+      uid,
+      types: const {'upload_attachment'},
+      states: activeStates.toSet(),
+    );
+    if (uploads.isNotEmpty) {
+      if (!listOwed) return false;
+      var marked = false;
+      for (final row in uploads) {
+        final payload = decodePayload(row['payload'] as String);
+        if (payload == null || payload[uploadOwesAttachmentListKey] == true) {
+          continue;
+        }
+        await rewritePayload(executor, row['id'] as int, {
+          ...payload,
+          uploadOwesAttachmentListKey: true,
+        });
+        marked = true;
+      }
+      return marked;
     }
     final rows = await executor.query(
       'outbox',
@@ -697,14 +731,29 @@ WHERE id = ?
       whereArgs: [uploadId, ...activeStates],
     );
     var changed = false;
+    var listLeftToEdit = false;
     for (final row in rows) {
       final payload = decodePayload(row['payload'] as String);
       if (payload == null ||
           extractMemoUid('update_memo', payload)?.trim() != uid) {
         continue;
       }
-      final released = UpdateMemoOutboxPayload.afterUploadsLeftQueue(payload);
+      // The sync worker read a running task before this: it does not write
+      // the list, whatever its row says afterwards. A record kept for review
+      // sends nothing.
+      final keepsList =
+          listOwed &&
+          row['state'] != stateRunning &&
+          !isNonRetryableReviewCode(row['failure_code']);
+      final released = UpdateMemoOutboxPayload.afterUploadsLeftQueue(
+        payload,
+        attachmentListOwed: keepsList,
+      );
       if (released == null) continue;
+      if (keepsList &&
+          released[UpdateMemoOutboxPayload.syncAttachmentsKey] == true) {
+        listLeftToEdit = true;
+      }
       final id = row['id'] as int;
       if (row['state'] != stateRunning &&
           !isNonRetryableReviewCode(row['failure_code']) &&
@@ -714,6 +763,15 @@ WHERE id = ?
       } else {
         await rewritePayload(executor, id, released);
       }
+      changed = true;
+    }
+    if (listOwed && !listLeftToEdit) {
+      await insertItem(
+        executor,
+        type: 'update_memo',
+        payload: UpdateMemoOutboxPayload.attachmentListOnly(uid),
+        createdTimeMs: nowMs,
+      );
       changed = true;
     }
     return changed;

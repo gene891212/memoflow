@@ -93,7 +93,7 @@ class MemoSearchCoordinator {
 
     final filters = <String>[];
     final currentUserName = account.user.name.trim();
-    final creatorId = _parseUserId(currentUserName);
+    final creatorId = _accountUserId(api, currentUserName);
     final creatorFilter = creatorId == null
         ? null
         : _buildCreatorFilterExpression(
@@ -451,7 +451,7 @@ class MemoSearchCoordinator {
       throw UnsupportedError('Memo Views are unavailable on this server');
     }
     final db = isMemoView ? null : _ref.read(databaseProvider);
-    final creatorId = _parseUserId(account.user.name);
+    final creatorId = _accountUserId(api, account.user.name);
     final parent = isMemoView ? null : _buildShortcutParent(creatorId);
     final pageSize = query.pageSize > 0 ? query.pageSize : 200;
     final advancedFilters = query.advancedFilters.normalized();
@@ -466,6 +466,9 @@ class MemoSearchCoordinator {
       includeCreatorId: parent == null || !api.supportsMemoParentQuery,
       useLegacyDialect: api.usesLegacySearchFilterDialect,
       memoViewsUserName: api.usesMemoViews ? account.user.name : null,
+      // 0.27 to 0.30 name the creator by username and have no Views: without
+      // this the list also returns what other users published.
+      creatorUserName: api.namesUsersByUsername ? account.user.name : null,
       preserveViewCel: isMemoView && api.usesMemoViews,
     );
 
@@ -583,7 +586,7 @@ class MemoSearchCoordinator {
         oldFilter = 'content_search == [${jsonEncode(normalizedQuery)}]';
       }
     } else {
-      final userId = _parseUserId(userName);
+      final userId = _accountUserId(api, userName);
       final conditions = <String>[];
       if (userId != null) {
         conditions.add(
@@ -622,6 +625,12 @@ class MemoSearchCoordinator {
       }
 
       for (final memo in remoteMemos) {
+        // A server that names users by username gets no creator filter here,
+        // and returns what other users published as well.
+        if (api.namesUsersByUsername &&
+            memo.creator.trim() != userName.trim()) {
+          continue;
+        }
         if (normalizedQuery.isNotEmpty) {
           final uid = memo.uid.trim();
           final matchedLocally =

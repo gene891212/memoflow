@@ -493,6 +493,10 @@ void main() {
           },
       ];
       final other = {...control, 'name': 'memos/foreign', 'creator': 'users/2'};
+      // The server returns by name the memos it lists.
+      for (final listed in firstPage) {
+        f.remote[(listed['name'] as String).split('/').last] = listed;
+      }
       f.archivedPage = (token) {
         pageTokens.add(token);
         return token == null
@@ -514,10 +518,21 @@ void main() {
         await f.db.getMemoByUid('clean-archive'),
         confirmed ? isNull : isNotNull,
       );
-      expect(f.reads, confirmed ? ['note'] : isEmpty);
+      // The clean note is read by name before it leaves; the one with review
+      // history by the strict read. Then a listed memo only its author reads
+      // is read: the session is still the author's.
+      expect(
+        f.reads,
+        confirmed ? ['clean-archive', 'note', 'page-0'] : isEmpty,
+      );
+      expect(
+        await f.serverRemovedInRecycleBin(),
+        confirmed ? unorderedEquals(['clean-archive', 'note']) : isEmpty,
+      );
       // One auth request verifies the session for the normal visibility policy;
       // archive history must not ask for cleanup evidence on a rejected scan.
-      expect(f.authReads, confirmed ? 2 : 1);
+      // Once memos read as gone, both checks are made again before any moves.
+      expect(f.authReads, confirmed ? 4 : 1);
       expect((await f.db.listOutboxByMemoUid('note')).single['id'], oldId);
     });
   }
@@ -612,10 +627,24 @@ void main() {
       }
       await f.sync();
       final note = await f.db.getMemoByUid('note');
+      // A list that leaves `control` out is only a reason to read it by
+      // name; the server still has it, so it stays.
+      final leavesControlOut = const {
+        'no list',
+        'null list',
+        'official empty list',
+      }.contains(mode);
+      expect(await f.db.getMemoByUid('control'), isNotNull);
       if (mode.startsWith('official')) {
         expect(note, isNull);
         expect(await f.db.getMemoRelationsCacheJson('note'), isNull);
-        expect(f.reads, ['note']);
+        // Where the list named `control`, it is read after the note: the
+        // session is still its author's.
+        expect(
+          f.reads,
+          leavesControlOut ? ['control', 'note'] : ['note', 'control'],
+        );
+        expect(await f.serverRemovedInRecycleBin(), ['note']);
       } else {
         expect(note, isNotNull);
         expect(await f.db.getMemoRelationsCacheJson('note'), isNotNull);
@@ -626,8 +655,9 @@ void main() {
         } else if (mode != 'HTML proxy' &&
             mode != 'route 404' &&
             mode != 'wrong detail') {
-          expect(f.reads, isEmpty);
+          expect(f.reads, [if (leavesControlOut) 'control']);
         }
+        expect(await f.serverRemovedInRecycleBin(), isEmpty);
       }
       if (mode == 'bad first page') {
         expect(
@@ -692,7 +722,8 @@ void main() {
       expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
       expect((await f.db.getMemoByUid('control'))!['content'], 'complete pull');
       expect(await f.db.getMemoByUid('note'), isNull);
-      expect(f.reads, ['note']);
+      // `control` is read after it: the session is still its author's.
+      expect(f.reads, ['note', 'control']);
       expect(await f.db.getMemoRelationsCacheJson('note'), isNull);
       final retained = (await f.db.listOutboxByMemoUid('note')).single;
       expect(retained['id'], oldId);
@@ -735,6 +766,14 @@ class _Fixture {
   Object Function(String? token)? normalPage;
   Object Function(String? token)? archivedPage;
   Future<void> Function()? onMissingMemo;
+
+  /// The uids of the recycle-bin entries sync made for notes the server
+  /// deleted.
+  Future<List<String>> serverRemovedInRecycleBin() async => [
+    for (final row in await db.listRecycleBinItems())
+      if ((row['payload_json'] as String).contains('"origin":"remote_delete"'))
+        row['memo_uid'] as String,
+  ];
   String missingMemoMode = '';
   String? authUser = 'users/1';
   int authReads = 0;

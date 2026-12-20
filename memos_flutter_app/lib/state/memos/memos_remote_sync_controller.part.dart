@@ -12,7 +12,9 @@ class RemoteSyncController extends SyncControllerBase {
     required this.imageBedRepository,
     required this.attachmentPreprocessor,
     this.onRelationsSynced,
+    DateTime Function()? clock,
   }) : _mutations = mutations ?? RemoteSyncMutationService(db: db),
+       _clock = clock ?? DateTime.now,
        super(const AsyncValue.data(null));
 
   final AppDatabase db;
@@ -25,6 +27,18 @@ class RemoteSyncController extends SyncControllerBase {
   final ImageBedSettingsRepository imageBedRepository;
   final AttachmentPreprocessor attachmentPreprocessor;
   final void Function(Set<String> memoUids)? onRelationsSynced;
+
+  /// The time by which exact reads of missing memos are spaced out.
+  final DateTime Function() _clock;
+
+  /// Memos no list returned that were read and not found deleted, with the
+  /// time before which they are not read again. Kept for the life of this
+  /// controller only: a new session reads each such memo once more.
+  final Map<String, DateTime> _missingMemoReadAfter = <String, DateTime>{};
+
+  /// The user was told that much of the library is missing on the server,
+  /// and no sync since found it otherwise.
+  bool _massMissingNoticeGiven = false;
   int _syncRunSeq = 0;
   bool _isDisposed = false;
   final String _controllerId =
@@ -142,7 +156,11 @@ class RemoteSyncController extends SyncControllerBase {
       hasQuarantined: false,
     );
     SyncAttentionInfo? latestAttention;
-    final next = await AsyncValue.guard(() async {
+    var notices = const <SyncNotice>[];
+    // Any request of this run that the server answers with 401 or 403: the
+    // session may not be the account's, so no memo is taken for deleted.
+    var authRefused = false;
+    Future<void> run() async {
       await api.ensureServerHintsLoaded();
       if (_isDisposed) {
         _logSyncAbortDisposed(runId: runId, stage: 'after_ensure_server_hints');
@@ -162,7 +180,7 @@ class RemoteSyncController extends SyncControllerBase {
         );
         return;
       }
-      await _syncStateMemos(
+      final normal = await _syncStateMemos(
         runId: runId,
         state: 'NORMAL',
         allowPrivateVisibilityPrune: allowPrivateVisibilityPrune,
@@ -175,12 +193,30 @@ class RemoteSyncController extends SyncControllerBase {
         );
         return;
       }
-      await _syncStateMemos(
+      final archived = await _syncStateMemos(
         runId: runId,
         state: 'ARCHIVED',
         allowPrivateVisibilityPrune: allowPrivateVisibilityPrune,
       );
-    });
+      if (_isDisposed || normal == null || archived == null) return;
+      notices = await _convergeRemoteDeletes(
+        runId: runId,
+        normal: normal.listed,
+        archived: archived.listed,
+        validHistoryPages:
+            normal.validHistoryPages && archived.validHistoryPages,
+        // 0.24 is not asked who is signed in on every sync; it is asked when
+        // there is a memo to read.
+        signedInAsAccountUser: api.isRouteProfileV024
+            ? null
+            : allowPrivateVisibilityPrune,
+        authRefused: () => authRefused,
+      );
+    }
+
+    final next = await AsyncValue.guard(
+      () => api.watchingAuthRefusals(() => authRefused = true, run),
+    );
     if (!next.hasError &&
         !outboxResult.blocked &&
         outboxResult.hasQuarantined) {
@@ -232,9 +268,9 @@ class RemoteSyncController extends SyncControllerBase {
       return MemoSyncFailure(_outboxBlockedError());
     }
     if (outboxResult.hasQuarantined) {
-      return MemoSyncSuccessWithAttention(latestAttention);
+      return MemoSyncSuccessWithAttention(latestAttention, notices: notices);
     }
-    return const MemoSyncSuccess();
+    return MemoSyncSuccess(notices: notices);
   }
 
   SyncAttentionInfo? _buildSyncAttentionInfo(Map<String, dynamic>? row) {

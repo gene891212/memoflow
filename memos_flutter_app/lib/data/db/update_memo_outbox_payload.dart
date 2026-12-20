@@ -201,18 +201,32 @@ final class UpdateMemoOutboxPayload {
   /// memo synced, to the last of them. With no upload queued, both keys
   /// would name work that nothing is going to do: the list was bound by the
   /// upload that went through, or the uploads were given up.
+  ///
+  /// With [attachmentListOwed], a file of the memo reached the server and
+  /// the upload that was to write the list was given up: the list stays
+  /// with this task.
   static Map<String, dynamic>? afterUploadsLeftQueue(
-    Map<String, dynamic> payload,
-  ) {
+    Map<String, dynamic> payload, {
+    bool attachmentListOwed = false,
+  }) {
     final format = payload[intentFormatKey];
     if (payload[hasPendingAttachmentsKey] != true ||
         (format != null && format != intentFormat)) {
       return null;
     }
-    return Map<String, dynamic>.from(payload)
-      ..remove(hasPendingAttachmentsKey)
-      ..remove(syncAttachmentsKey);
+    final next = Map<String, dynamic>.from(payload)
+      ..remove(hasPendingAttachmentsKey);
+    if (!attachmentListOwed) next.remove(syncAttachmentsKey);
+    return next;
   }
+
+  /// A task that writes the attachment list of [uid] and nothing else.
+  static Map<String, Object?> attachmentListOnly(String uid) =>
+      <String, Object?>{
+        uidKey: uid,
+        intentFormatKey: intentFormat,
+        syncAttachmentsKey: true,
+      };
 
   /// The fields [payload] has not delivered yet. A payload of an earlier
   /// build owes every value it carries.

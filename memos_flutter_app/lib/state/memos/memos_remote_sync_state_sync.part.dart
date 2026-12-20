@@ -289,7 +289,12 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     }
   }
 
-  Future<void> _syncStateMemos({
+  /// Takes in every page of the [state] list. Returns the memos of the
+  /// account the list named when it was read to its end, each with the
+  /// audience the server gave it, and null when it was not: a list that was
+  /// cut short says nothing about which memos the server has.
+  Future<({Map<String, String> listed, bool validHistoryPages})?>
+  _syncStateMemos({
     required String runId,
     required String state,
     required bool allowPrivateVisibilityPrune,
@@ -332,7 +337,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     // fall back to local creator filtering.
     var usedServerFilter =
         needsCreatorScopedList && !useParent && creatorFilter != null;
-    final remoteUids = <String>{};
+    final remoteUids = <String, String>{};
     final requireArchivedOwner =
         _usesV031QueuedWriteProtection &&
         !_usesCalendarTextOnly &&
@@ -357,6 +362,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     final duplicateConflictSampleUids = <String>[];
     final pendingOutboxMemoUids = await db.listPendingOutboxMemoUids();
     final deletedMemoMarkerUids = await db.listMemoDeleteMarkerUids();
+    final serverRemoved = await db.listReturnableServerRemovedMemos();
 
     LogManager.instance.info(
       'RemoteSync state: start',
@@ -378,7 +384,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
           stage: 'sync_state_loop_before_request',
           syncState: state,
         );
-        return;
+        return null;
       }
       try {
         final (memos, nextToken) = await api.listMemoSyncPage(
@@ -398,7 +404,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
             stage: 'sync_state_loop_after_request',
             syncState: state,
           );
-          return;
+          return null;
         }
         if (trackHistoryPrune &&
             nextToken.isNotEmpty &&
@@ -438,7 +444,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
               stage: 'sync_state_loop_each_memo',
               syncState: state,
             );
-            return;
+            return null;
           }
           final creator = memo.creator.trim();
           if (requireArchivedOwner &&
@@ -456,10 +462,43 @@ extension _RemoteSyncStateSync on RemoteSyncController {
           }
           final memoUid = memo.uid.trim();
           if (memoUid.isNotEmpty) {
-            remoteUids.add(memoUid);
+            remoteUids[memoUid] = memo.visibility.trim().toUpperCase();
           }
+          // The server lists again the name of a memo sync put in the
+          // recycle bin because the server no longer had it. A memo the user
+          // deleted stays deleted.
+          var readopts = false;
           if (memoUid.isNotEmpty && deletedMemoMarkerUids.contains(memoUid)) {
-            continue;
+            final removedCreateTimeSec = serverRemoved[memoUid];
+            if (removedCreateTimeSec == null) continue;
+            if (!api.reusesMemoNames &&
+                removedCreateTimeSec ==
+                    memo.createTime.toUtc().millisecondsSinceEpoch ~/ 1000) {
+              // The same memo (a restored backup): its entry leaves the bin
+              // once the row below is written.
+              readopts = true;
+            } else {
+              // Another memo under that name: a server that numbers its
+              // memos gives a number again, and a memo written at another
+              // time is another memo. The entry is kept under a name of its
+              // own, and this one is taken in beside it.
+              if (!await _mutations.detachServerRemovedRecycleBinMemo(
+                memoUid,
+                newUid: generateUid(),
+              )) {
+                continue;
+              }
+              deletedMemoMarkerUids.remove(memoUid);
+              serverRemoved.remove(memoUid);
+            }
+          }
+          Future<void> finishReadopt() async {
+            if (!readopts) return;
+            readopts = false;
+            if (await _mutations.readoptServerRemovedMemo(memoUid)) {
+              deletedMemoMarkerUids.remove(memoUid);
+              serverRemoved.remove(memoUid);
+            }
           }
 
           final local = await db.getMemoByUid(memo.uid);
@@ -592,6 +631,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
                   await db.getMemoRelationsCacheJson(memo.uid) ==
                       relationsJson);
           if (shouldSkipUpsert) {
+            await finishReadopt();
             skippedUnchangedCount++;
             continue;
           }
@@ -619,6 +659,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
             syncState: effectiveLocalSync == 0 ? 0 : effectiveLocalSync,
             lastError: preserveLocalDraft ? localLastError : null,
           );
+          await finishReadopt();
           upsertedCount++;
         }
 
@@ -634,7 +675,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
             stage: 'sync_state_dio_exception',
             syncState: state,
           );
-          return;
+          return null;
         }
         if ((e.type == DioExceptionType.receiveTimeout ||
                 e.type == DioExceptionType.connectionTimeout) &&
@@ -716,23 +757,6 @@ extension _RemoteSyncStateSync on RemoteSyncController {
       }
     }
 
-    if (_isDisposed) {
-      _logSyncAbortDisposed(
-        runId: runId,
-        stage: 'sync_state_before_prune',
-        syncState: state,
-      );
-      return;
-    }
-    var prunedCount = 0;
-    if (completed && (!requireArchivedOwner || validHistoryPages)) {
-      prunedCount = await _pruneMissingMemos(
-        state: state,
-        remoteUids: remoteUids,
-        validHistoryPages: validHistoryPages,
-        allowPrivateVisibilityPrune: allowPrivateVisibilityPrune,
-      );
-    }
     LogManager.instance.info(
       'RemoteSync state: completed',
       context: <String, Object?>{
@@ -750,80 +774,332 @@ extension _RemoteSyncStateSync on RemoteSyncController {
         if (duplicateConflictSampleUids.isNotEmpty)
           'duplicateConflictSample': duplicateConflictSampleUids,
         'remoteUidCount': remoteUids.length,
-        'pruned': prunedCount,
       },
     );
+    if (_isDisposed || !completed) return null;
+    // A tagged ARCHIVED list holds the signed-in user's memos only. One that
+    // named another creator, or was not a well-formed page, is not a list of
+    // this account's archive, so no memo is read as missing because of it.
+    if (requireArchivedOwner && !validHistoryPages) return null;
+    return (listed: remoteUids, validHistoryPages: validHistoryPages);
   }
 
-  Future<int> _pruneMissingMemos({
-    required String state,
-    required Set<String> remoteUids,
-    required bool validHistoryPages,
-    required bool allowPrivateVisibilityPrune,
-  }) async {
-    // The Android text pilot keeps local rows absent from either listing,
-    // including clean cache and rows with only reviewable sync history.
-    if (_isDisposed || isV031AndroidTextPilot(api.effectiveServerVersion)) {
-      return 0;
+  /// How many memos missing from the lists one sync reads by name.
+  static const int _maxMissingMemoReadsPerSync = 20;
+
+  /// After this many reads without a plain answer the rest wait for the next
+  /// sync: the server or the network is failing.
+  static const int _maxUnansweredMissingMemoReads = 3;
+
+  /// A memo the server still has although no list returns it is read again
+  /// after this long; one whose read got no plain answer, after the shorter.
+  static const Duration _presentMemoReadAgainAfter = Duration(hours: 24);
+  static const Duration _unansweredMemoReadAgainAfter = Duration(hours: 1);
+
+  /// Whether so much of the synced library is missing from the lists at once
+  /// that nothing is removed: every memo of it, or more than half, and two
+  /// at the least. That is a server that lost its data or an account pointed
+  /// elsewhere, not a user deleting, whatever the size of the library.
+  static bool _isMassMissing({required int missing, required int synced}) =>
+      missing >= 2 && (missing >= synced || missing * 2 > synced);
+
+  /// The first memo the lists of this run named that the server shows to a
+  /// signed-in user only: a private memo, else an archived one, else a
+  /// protected one. Reading it by name proves the session is not a
+  /// visitor's. Null when the lists named none.
+  static String? _memoOnlyASignedInUserReads({
+    required Map<String, String> normal,
+    required Map<String, String> archived,
+  }) {
+    for (final listed in [normal, archived]) {
+      for (final entry in listed.entries) {
+        if (entry.value == 'PRIVATE') return entry.key;
+      }
     }
-    final locals = await db.listMemoUidSyncStates(state: state);
-    if (_isDisposed) return 0;
-    if (_usesV031QueuedWriteProtection) {
-      final missing = <String>[
-        for (final row in locals)
-          if (row['uid'] case final String uid
-              when uid.trim().isNotEmpty && !remoteUids.contains(uid))
-            uid,
+    if (archived.isNotEmpty) return archived.keys.first;
+    for (final entry in normal.entries) {
+      if (entry.value == 'PROTECTED') return entry.key;
+    }
+    return null;
+  }
+
+  /// Removes from the device the memos another client deleted on the server.
+  ///
+  /// [normal] and [archived] are what the two lists named, both read to
+  /// their end in this run, so a memo that only changed state is in one of
+  /// them. A synced local memo that is in neither is only a candidate: it is
+  /// read by its own name, and leaves the device only when that read returns
+  /// the answer this release gives for a memo that does not exist, to the
+  /// user who wrote it. It then goes to the recycle bin, where it stays
+  /// until the user removes it, and nothing is sent to the server.
+  ///
+  /// From 0.27 a server gives that same answer for an archived memo to
+  /// anyone but its author, and a server that stopped accepting the token
+  /// goes on answering lists and reads as for a visitor. So the answers
+  /// count only when the session is the account's own before the reads and
+  /// still after them, and nothing in the run says otherwise:
+  ///
+  /// * no request of the run was answered with 401 or 403 ([authRefused]);
+  /// * the NORMAL list did not come back with public memos only while
+  ///   memos of the account that are not public are missing from it;
+  /// * after the reads the server names the account's user again, and,
+  ///   where it hides memos, still returns a memo only a signed-in user
+  ///   reads. When the lists name no such memo, the memos the device holds
+  ///   as archived are not read and stay: with nothing to show that the
+  ///   archive is not hidden, their "not found" says nothing.
+  ///
+  /// When any of these fails the whole batch is dropped: nothing moves, and
+  /// the memos count as not answered.
+  ///
+  /// A memo with anything queued, or not in the synced state, is not a
+  /// candidate: its queued write meets the missing memo and is held for the
+  /// user as any refused write is.
+  ///
+  /// Returns what the user is told: how many memos moved, or that so many
+  /// are missing that none was.
+  Future<List<SyncNotice>> _convergeRemoteDeletes({
+    required String runId,
+    required Map<String, String> normal,
+    required Map<String, String> archived,
+    required bool validHistoryPages,
+    required bool? signedInAsAccountUser,
+    required bool Function() authRefused,
+  }) async {
+    final locals = await db.listMemoUidSyncStates();
+    final queued = await db.listPendingOutboxMemoUids();
+    final marked = await db.listMemoDeleteMarkerUids();
+    if (_isDisposed) return const <SyncNotice>[];
+    var synced = 0;
+    final missing = <String>[];
+    final missingWithQueuedRows = <String>[];
+    final missingNotPublic = <String>{};
+    for (final row in locals) {
+      final uid = row['uid'];
+      if (uid is! String || uid.trim().isEmpty) continue;
+      if ((row['sync_state'] as int? ?? 0) != 0 || marked.contains(uid)) {
+        continue;
+      }
+      final isMissing = !normal.containsKey(uid) && !archived.containsKey(uid);
+      if (queued.contains(uid)) {
+        if (isMissing) missingWithQueuedRows.add(uid);
+        continue;
+      }
+      synced++;
+      if (!isMissing) continue;
+      missing.add(uid);
+      final visibility = (row['visibility'] as String?)?.trim().toUpperCase();
+      if (visibility != 'PUBLIC') missingNotPublic.add(uid);
+    }
+    final candidates = missing.toSet();
+    _missingMemoReadAfter.removeWhere((uid, _) => !candidates.contains(uid));
+    if (missing.isEmpty && missingWithQueuedRows.isEmpty) {
+      _massMissingNoticeGiven = false;
+      return const <SyncNotice>[];
+    }
+
+    if (_isMassMissing(missing: missing.length, synced: synced)) {
+      LogManager.instance.warn(
+        'RemoteSync: remote_delete_skipped_mass_missing',
+        context: <String, Object?>{
+          'controllerId': _controllerId,
+          'runId': runId,
+          'missing': missing.length,
+          'synced': synced,
+        },
+      );
+      // Said once, and again only after a sync found the library whole.
+      if (_massMissingNoticeGiven) return const <SyncNotice>[];
+      _massMissingNoticeGiven = true;
+      return <SyncNotice>[
+        SyncNotice(
+          code: SyncNotice.remoteDeletesHeldMassMissing,
+          count: missing.length,
+        ),
       ];
-      if (missing.isEmpty) return 0;
-      final confirmedMissingHistory = <String>[];
-      if (validHistoryPages) {
-        final pending = await db.listPendingOutboxMemoUids();
-        final drafts = await db.listPendingOutboxMemoUids(
-          includeReviewOnly: false,
+    }
+    _massMissingNoticeGiven = false;
+
+    void skip(String reason) => LogManager.instance.warn(
+      'RemoteSync: remote_delete_skipped_session_unconfirmed',
+      context: <String, Object?>{
+        'controllerId': _controllerId,
+        'runId': runId,
+        'reason': reason,
+        'missing': missing.length,
+        'missingWithQueuedRows': missingWithQueuedRows.length,
+      },
+    );
+
+    var trusted = true;
+    if (authRefused()) {
+      skip('request_refused');
+      trusted = false;
+    } else if (missingNotPublic.isNotEmpty &&
+        normal.isNotEmpty &&
+        normal.values.every((visibility) => visibility == 'PUBLIC') &&
+        (await db.listMemoUidSyncStates(
+          state: 'NORMAL',
+        )).any((row) => missingNotPublic.contains(row['uid']))) {
+      // What a visitor is shown: the account's own memos that are not
+      // public are missing from a list of public memos.
+      skip('normal_list_public_only');
+      trusted = false;
+    }
+    // Where the server hides memos, reading this one after the others shows
+    // the session is still a signed-in user's.
+    final proofUid = api.hidesMemosAsNotFound
+        ? _memoOnlyASignedInUserReads(normal: normal, archived: archived)
+        : null;
+    // With no such memo listed, an archived memo that reads as not found
+    // may only be hidden, as the whole archive is from a visitor: the memos
+    // the device holds as archived are not read, and stay.
+    final unprovable = <String>{};
+    if (trusted && api.hidesMemosAsNotFound && proofUid == null) {
+      for (final row in await db.listMemoUidSyncStates(state: 'ARCHIVED')) {
+        final uid = row['uid'];
+        if (uid is String &&
+            (candidates.contains(uid) || missingWithQueuedRows.contains(uid))) {
+          unprovable.add(uid);
+        }
+      }
+      if (unprovable.isNotEmpty) {
+        LogManager.instance.warn(
+          'RemoteSync: remote_delete_skipped_archive_unconfirmed',
+          context: <String, Object?>{
+            'controllerId': _controllerId,
+            'runId': runId,
+            'archivedMissing': unprovable.length,
+          },
         );
-        final historyOnly = pending.difference(drafts);
-        final candidates = missing.where(historyOnly.contains);
-        if (candidates.isNotEmpty &&
-            !_isDisposed &&
-            await api.verifyV031HistoryPruneAccount(currentUserName)) {
-          for (final uid in candidates) {
-            if (_isDisposed) return 0;
-            // Omission from a state listing alone could be a state change.
-            if (await api.confirmsV031MemoMissingForHistoryPrune(uid)) {
-              confirmedMissingHistory.add(uid);
-            }
+      }
+    }
+    if (_isDisposed) return const <SyncNotice>[];
+
+    final now = _clock();
+    final due = <String>[
+      for (final uid in missing)
+        if (!unprovable.contains(uid) &&
+            _missingMemoReadAfter[uid]?.isAfter(now) != true)
+          uid,
+    ];
+    final gone = <String>[];
+    var reads = 0;
+    var unanswered = 0;
+    if (trusted &&
+        due.isNotEmpty &&
+        (signedInAsAccountUser ?? await _isAuthenticatedAsCurrentUser())) {
+      for (final uid in due) {
+        if (_isDisposed) return const <SyncNotice>[];
+        if (reads >= _maxMissingMemoReadsPerSync ||
+            unanswered >= _maxUnansweredMissingMemoReads) {
+          break;
+        }
+        reads++;
+        final presence = await api.probeMemoPresence(memoUid: uid);
+        if (authRefused()) {
+          // This memo waits its turn; the others are read on the next sync.
+          _missingMemoReadAfter[uid] = now.add(_unansweredMemoReadAgainAfter);
+          skip('read_refused');
+          trusted = false;
+          break;
+        }
+        switch (presence) {
+          case MemoRemotePresence.notFound:
+            gone.add(uid);
+          case MemoRemotePresence.present:
+            _missingMemoReadAfter[uid] = now.add(_presentMemoReadAgainAfter);
+          case MemoRemotePresence.unknown:
+            unanswered++;
+            _missingMemoReadAfter[uid] = now.add(_unansweredMemoReadAgainAfter);
+        }
+      }
+    }
+
+    // v0.31 off Android, as before: a memo whose only queued rows are records
+    // kept for review also leaves once the strict read confirms it is gone.
+    final goneWithHistory = <String>[];
+    if (trusted &&
+        validHistoryPages &&
+        missingWithQueuedRows.isNotEmpty &&
+        _usesV031QueuedWriteProtection &&
+        !isV031AndroidTextPilot(api.effectiveServerVersion) &&
+        !_isDisposed) {
+      final drafts = await db.listPendingOutboxMemoUids(
+        includeReviewOnly: false,
+      );
+      final historyOnly = missingWithQueuedRows
+          .where((uid) => !drafts.contains(uid) && !unprovable.contains(uid))
+          .toList(growable: false);
+      if (historyOnly.isNotEmpty &&
+          !_isDisposed &&
+          await api.verifyV031HistoryPruneAccount(currentUserName)) {
+        for (final uid in historyOnly) {
+          if (_isDisposed) return const <SyncNotice>[];
+          if (await api.confirmsV031MemoMissingForHistoryPrune(uid)) {
+            goneWithHistory.add(uid);
           }
         }
       }
-      if (_isDisposed) return 0;
-      return _mutations.pruneMissingRemoteMemos(
-        state: state,
-        missingUids: missing,
-        confirmedMissingHistoryUids: confirmedMissingHistory,
-        allowPrivateVisibilityPrune: allowPrivateVisibilityPrune,
-      );
     }
-    final pendingOutbox = await db.listPendingOutboxMemoUids();
-    var deletedCount = 0;
-    for (final row in locals) {
-      if (_isDisposed) return deletedCount;
-      final uid = row['uid'] as String?;
-      if (uid == null || uid.trim().isEmpty) continue;
-      if (remoteUids.contains(uid)) continue;
-      if (pendingOutbox.contains(uid)) continue;
-      final syncState = row['sync_state'] as int? ?? 0;
-      if (syncState != 0) continue;
-      final visibility = ((row['visibility'] as String?) ?? '')
-          .trim()
-          .toUpperCase();
-      if (!allowPrivateVisibilityPrune &&
-          (visibility == 'PRIVATE' || visibility == 'PROTECTED')) {
-        continue;
+
+    // The answers count only if the session is still the account's own now
+    // that the reads are done.
+    if (gone.isNotEmpty || goneWithHistory.isNotEmpty) {
+      if (_isDisposed) return const <SyncNotice>[];
+      final String? doubt;
+      if (!trusted || authRefused()) {
+        doubt = 'request_refused';
+      } else if (!await _isAuthenticatedAsCurrentUser()) {
+        doubt = 'identity_not_confirmed_after_reads';
+      } else if (goneWithHistory.isNotEmpty &&
+          !await api.verifyV031HistoryPruneAccount(currentUserName)) {
+        doubt = 'identity_not_confirmed_after_reads';
+      } else if (proofUid != null &&
+          await api.probeMemoPresence(memoUid: proofUid) !=
+              MemoRemotePresence.present) {
+        doubt = 'memo_only_a_signed_in_user_reads_not_returned';
+      } else if (authRefused()) {
+        doubt = 'request_refused';
+      } else {
+        doubt = null;
       }
-      await _mutations.deleteMemoByUid(uid);
-      deletedCount++;
+      if (doubt != null) {
+        if (trusted) {
+          skip(doubt);
+          // Not answered: read again later, not on every sync.
+          for (final uid in gone) {
+            _missingMemoReadAfter[uid] = now.add(_unansweredMemoReadAgainAfter);
+          }
+        }
+        gone.clear();
+        goneWithHistory.clear();
+      }
     }
-    return deletedCount;
+
+    if (_isDisposed) return const <SyncNotice>[];
+    final moved = gone.isEmpty && goneWithHistory.isEmpty
+        ? 0
+        : await _mutations.recycleRemotelyDeletedMemos(
+            memoUids: gone,
+            historyOnlyUids: goneWithHistory,
+            deletedTimeMs: now.toUtc().millisecondsSinceEpoch,
+          );
+    LogManager.instance.info(
+      'RemoteSync: remote_delete_convergence',
+      context: <String, Object?>{
+        'controllerId': _controllerId,
+        'runId': runId,
+        'missing': missing.length,
+        'missingWithQueuedRows': missingWithQueuedRows.length,
+        'reads': reads,
+        'unanswered': unanswered,
+        'notFound': gone.length + goneWithHistory.length,
+        'movedToRecycleBin': moved,
+      },
+    );
+    return <SyncNotice>[
+      if (moved > 0)
+        SyncNotice(code: SyncNotice.remoteDeletesRecycled, count: moved),
+    ];
   }
 }

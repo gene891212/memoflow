@@ -570,10 +570,11 @@ extension _RemoteSyncOutbox on RemoteSyncController {
             await _mutations.completeOutboxTask(id);
             break;
           case 'upload_attachment':
-            final isFinalized = await _handleUploadAttachment(
+            final outcome = await _handleUploadAttachment(
               payload,
               currentOutboxId: id,
             );
+            final isFinalized = outcome == _UploadOutcome.finalized;
             final memoUid = payload['memo_uid'] as String?;
             final canMarkSynced =
                 isFinalized && memoUid != null && memoUid.isNotEmpty;
@@ -585,6 +586,8 @@ extension _RemoteSyncOutbox on RemoteSyncController {
                 id,
                 uploadOfMemo: memoUid,
                 uploadMarksMemoSynced: isFinalized,
+                uploadLeftAttachmentList:
+                    outcome == _UploadOutcome.listLeftToLaterTask,
               );
             } else {
               await _completeMemoOutboxTask(id, canMarkSynced ? memoUid : null);

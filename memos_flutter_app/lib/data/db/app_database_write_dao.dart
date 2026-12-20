@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:sqflite/sqflite.dart';
@@ -11,6 +12,7 @@ import '../models/local_memo.dart';
 import '../models/memo_clip_card_metadata.dart';
 import '../models/memo_location.dart';
 import '../models/quick_clip_recovery_job.dart';
+import '../models/recycle_bin_item.dart';
 import '../models/tag.dart';
 import '../models/tag_snapshot.dart';
 import 'ai_db_persistence.dart';
@@ -670,51 +672,252 @@ class AppDatabaseWriteDao {
     _db.notifyDataChanged();
   }
 
-  /// Only full remote sync calls this. Recheck ownership and state in the
-  /// same write transaction that removes the memo and its cache entries.
-  Future<int> pruneMissingRemoteMemos({
-    required String state,
-    required List<String> missingUids,
-    required List<String> confirmedMissingHistoryUids,
-    required bool allowPrivateVisibilityPrune,
+  /// Only full remote sync calls this, for memos an exact read said the server
+  /// no longer has. In one write transaction each memo is checked again: it
+  /// must still be a synced row with nothing queued for it and no delete
+  /// marker. It then moves to the recycle bin as a memo deleted here does,
+  /// but with no tombstone and no task: nothing about it is sent anywhere.
+  ///
+  /// The user did not delete these memos, so the entry has no expiry, and
+  /// what only this device knows of the memo stays with it: the version
+  /// history is left in place, and the rows that go with the memo's row are
+  /// written into the entry.
+  ///
+  /// A memo of [historyOnlyUids] may still have records kept for review; any
+  /// other queued row keeps a memo where it is. Returns how many moved.
+  Future<int> recycleRemotelyDeletedMemos({
+    required List<String> memoUids,
+    required List<String> historyOnlyUids,
+    required int deletedTimeMs,
   }) async {
-    final missing = missingUids.toSet();
     final sqlite = await _db.db;
     final count = await sqlite.transaction((txn) async {
-      final pending = await OutboxDbPersistence.listPendingMemoUids(txn);
-      final confirmed = confirmedMissingHistoryUids.toSet();
-      if (allowPrivateVisibilityPrune && confirmed.isNotEmpty) {
+      final queued = await OutboxDbPersistence.listPendingMemoUids(txn);
+      if (historyOnlyUids.isNotEmpty) {
         final drafts = await OutboxDbPersistence.listPendingMemoUids(
           txn,
           includeReviewOnly: false,
         );
-        pending.removeAll(confirmed.difference(drafts));
+        queued.removeAll(historyOnlyUids.toSet().difference(drafts));
       }
-      final locals = await MemoQueryDbPersistence.listMemoUidSyncStates(
-        txn,
-        state: state,
-      );
-      var deleted = 0;
-      for (final row in locals) {
-        final uid = row['uid'] as String?;
-        if (uid == null ||
-            !missing.contains(uid) ||
-            pending.contains(uid) ||
-            row['sync_state'] != 0) {
+      final marked = <String>{
+        ...await MemoLifecycleDbPersistence.listMemoDeleteTombstoneUids(txn),
+        ...await MemoLifecycleDbPersistence.listRecycleBinMemoUids(txn),
+      };
+      var moved = 0;
+      for (final uid in <String>{...memoUids, ...historyOnlyUids}) {
+        if (uid.trim().isEmpty ||
+            queued.contains(uid) ||
+            marked.contains(uid)) {
           continue;
         }
-        final visibility = (row['visibility'] as String?)?.trim().toUpperCase();
-        if (!allowPrivateVisibilityPrune &&
-            (visibility == 'PRIVATE' || visibility == 'PROTECTED')) {
-          continue;
-        }
-        await _deleteMemoByUid(txn, uid);
-        deleted++;
+        final row = await MemoQueryDbPersistence.getMemoByUid(txn, uid);
+        if (row == null || row['sync_state'] != 0) continue;
+        final memo = LocalMemo.fromDb(row);
+        final kept = await MemoLifecycleDbPersistence.readRowsKeptWithMemo(
+          txn,
+          uid,
+        );
+        await MemoLifecycleDbPersistence.insertRecycleBinItem(
+          txn,
+          itemType: 'memo',
+          memoUid: uid,
+          summary: RecycleBinItem.memoSummary(memo.content),
+          payloadJson: jsonEncode(<String, Object?>{
+            'schema': 1,
+            'origin': RecycleBinItem.originRemoteDelete,
+            'memo': RecycleBinItem.memoPayload(memo),
+            if (kept.isNotEmpty) RecycleBinItem.keptRowsKey: kept,
+          }),
+          deletedTime: deletedTimeMs,
+          expireTime: RecycleBinItem.noExpiryMs,
+        );
+        await _deleteMemoByUid(txn, uid, keepVersions: true);
+        moved++;
       }
-      return deleted;
+      return moved;
     });
     if (count > 0) _db.notifyDataChanged();
     return count;
+  }
+
+  /// The server lists [memoUid] again, as the memo sync moved to the recycle
+  /// bin when the server no longer had it, and its row is back. Puts back
+  /// the rows its entry kept and removes the entry, in one transaction.
+  /// Returns false, and changes nothing, while the user's own delete of the
+  /// memo is recorded or its row is not there.
+  Future<bool> readoptServerRemovedMemo(String memoUid) async {
+    final uid = memoUid.trim();
+    if (uid.isEmpty) return false;
+    final sqlite = await _db.db;
+    final readopted = await sqlite.transaction((txn) async {
+      final returnable =
+          await MemoLifecycleDbPersistence.listReturnableServerRemovedMemos(
+            txn,
+          );
+      if (!returnable.containsKey(uid) ||
+          await MemoQueryDbPersistence.getMemoByUid(txn, uid) == null) {
+        return false;
+      }
+      final entries =
+          await MemoLifecycleDbPersistence.listServerRemovedRecycleBinMemos(
+            txn,
+            memoUid: uid,
+          );
+      await MemoLifecycleDbPersistence.restoreRowsKeptWithMemo(
+        txn,
+        uid,
+        kept: entries.values.last.payload[RecycleBinItem.keptRowsKey],
+      );
+      for (final id in entries.keys) {
+        await MemoLifecycleDbPersistence.deleteRecycleBinItemById(txn, id);
+      }
+      return true;
+    });
+    if (readopted) _db.notifyDataChanged();
+    return readopted;
+  }
+
+  /// The server lists the name [memoUid] again, but not for the memo sync
+  /// moved to the recycle bin under it: a server that numbers its memos
+  /// gives a number again, and a memo written at another time is another
+  /// memo. The entry, and the history kept for it, take the name [newUid],
+  /// so the memo the server lists can be taken in beside it. Returns false,
+  /// and changes nothing, while the user's own delete of the memo is
+  /// recorded.
+  Future<bool> detachServerRemovedRecycleBinMemo(
+    String memoUid, {
+    required String newUid,
+  }) async {
+    final uid = memoUid.trim();
+    final renamed = newUid.trim();
+    if (uid.isEmpty || renamed.isEmpty || uid == renamed) return false;
+    final sqlite = await _db.db;
+    final detached = await sqlite.transaction((txn) async {
+      final returnable =
+          await MemoLifecycleDbPersistence.listReturnableServerRemovedMemos(
+            txn,
+          );
+      if (!returnable.containsKey(uid) ||
+          await MemoQueryDbPersistence.getMemoByUid(txn, uid) != null) {
+        return false;
+      }
+      return await MemoLifecycleDbPersistence.renameServerRemovedRecycleBinMemo(
+            txn,
+            memoUid: uid,
+            newUid: renamed,
+          ) >
+          0;
+    });
+    if (detached) _db.notifyDataChanged();
+    return detached;
+  }
+
+  /// Brings a memo back from its recycle-bin entry [recycleBinItemId] in one
+  /// transaction: the memo's queued work and delete marker go, its row is
+  /// written, the rows the entry kept are put back, the entry is removed and
+  /// [outboxItems] are queued in their order. Either all of it happens or
+  /// none.
+  ///
+  /// The caller read the entry, as that of [entryMemoUid], and whether the
+  /// device holds a memo named [uid] ([replacesLocalMemo]), before it made
+  /// [outboxItems]. Returns false, and changes nothing, when that no longer
+  /// holds: the entry is gone or has another name (sync took the memo in
+  /// again, or the entry was restored already), a memo of that name came or
+  /// went meanwhile, or the memo the device holds under it was not written
+  /// when the entry's memo was, and so is another memo.
+  Future<bool> restoreMemoFromRecycleBin({
+    required int recycleBinItemId,
+    required String entryMemoUid,
+    required bool replacesLocalMemo,
+    required String uid,
+    required String content,
+    required String visibility,
+    required bool pinned,
+    required String state,
+    required int createTimeSec,
+    required int updateTimeSec,
+    required List<String> tags,
+    required List<Map<String, dynamic>> attachments,
+    required MemoLocation? location,
+    required int relationCount,
+    required int syncState,
+    required String? lastError,
+    required List<Map<String, Object?>> outboxItems,
+  }) async {
+    final sqlite = await _db.db;
+    final restored = await sqlite.transaction((txn) async {
+      final entry = await MemoLifecycleDbPersistence.getRecycleBinItemById(
+        txn,
+        recycleBinItemId,
+      );
+      if (entry == null ||
+          entry['item_type'] != 'memo' ||
+          !MemoLifecycleDbPersistence.isRecycleBinItemOf(entry, entryMemoUid)) {
+        return false;
+      }
+      Object? kept;
+      Object? madeAtSec;
+      final raw = entry['payload_json'];
+      if (raw is String) {
+        try {
+          final payload = jsonDecode(raw);
+          if (payload is Map) {
+            kept = payload[RecycleBinItem.keptRowsKey];
+            final memo = payload['memo'];
+            if (memo is Map) madeAtSec = memo['create_time'];
+          }
+        } on FormatException {
+          // An entry that cannot be read keeps nothing.
+        }
+      }
+      final live = await MemoQueryDbPersistence.getMemoByUid(txn, uid);
+      if ((live != null) != replacesLocalMemo) return false;
+      if (live != null &&
+          madeAtSec is num &&
+          madeAtSec.toInt() != live['create_time']) {
+        return false;
+      }
+      await OutboxDbPersistence.deleteForMemo(txn, uid);
+      await MemoLifecycleDbPersistence.deleteMemoDeleteTombstone(txn, uid);
+      await _upsertMemo(
+        txn,
+        uid: uid,
+        content: content,
+        visibility: visibility,
+        pinned: pinned,
+        state: state,
+        createTimeSec: createTimeSec,
+        displayTimeSec: null,
+        preserveDisplayTime: true,
+        updateTimeSec: updateTimeSec,
+        tags: tags,
+        attachments: attachments,
+        location: location,
+        relationCount: relationCount,
+        syncState: syncState,
+        lastError: lastError,
+      );
+      await MemoLifecycleDbPersistence.restoreRowsKeptWithMemo(
+        txn,
+        uid,
+        kept: kept,
+      );
+      await MemoLifecycleDbPersistence.deleteRecycleBinItemById(
+        txn,
+        recycleBinItemId,
+      );
+      if (outboxItems.isNotEmpty) {
+        await OutboxDbPersistence.enqueueBatch(
+          txn,
+          items: outboxItems,
+          createdTimeMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+        );
+      }
+      return true;
+    });
+    if (restored) _db.notifyDataChanged();
+    return restored;
   }
 
   Future<void> replaceMemoFromLocalLibrary({
@@ -952,6 +1155,24 @@ class AppDatabaseWriteDao {
     _db.notifyDataChanged();
   }
 
+  /// Removes the entry [id] if the bin still holds it under [memoUid], the
+  /// name a caller read on it. Returns whether it did.
+  Future<bool> deleteRecycleBinItemIfCurrent({
+    required int id,
+    required String memoUid,
+  }) async {
+    final sqlite = await _db.db;
+    final deleted = await sqlite.transaction(
+      (txn) => MemoLifecycleDbPersistence.deleteRecycleBinItemIfCurrent(
+        txn,
+        id: id,
+        memoUid: memoUid,
+      ),
+    );
+    if (deleted) _db.notifyDataChanged();
+    return deleted;
+  }
+
   Future<void> clearRecycleBinItems() async {
     final sqlite = await _db.db;
     await MemoLifecycleDbPersistence.clearRecycleBinItems(sqlite);
@@ -1149,12 +1370,15 @@ class AppDatabaseWriteDao {
   /// [OutboxDbPersistence.releaseEditsWaitingForUploads]. With
   /// [uploadMarksMemoSynced], the upload was the one to mark the memo
   /// synced, which it leaves to an edit of the memo that is still queued.
+  /// With [uploadLeftAttachmentList], its file is on the server and the
+  /// memo's attachment list is left to a task that is still queued.
   Future<void> completeOutboxTask(
     int id, {
     String? memoUpdateUid,
     String? memoUpdateUidUnlessWaitingForUploads,
     String? uploadOfMemo,
     bool uploadMarksMemoSynced = false,
+    bool uploadLeftAttachmentList = false,
     String? locationAckUid,
     bool protectPendingLocations = false,
     bool keepUnsyncedWhileUpdatesQueued = false,
@@ -1185,6 +1409,8 @@ class AppDatabaseWriteDao {
           txn,
           memoUid: uploadOfMemo,
           uploadId: id,
+          attachmentListOwed: uploadLeftAttachmentList,
+          nowMs: DateTime.now().toUtc().millisecondsSinceEpoch,
         );
         if (uploadMarksMemoSynced &&
             !await OutboxDbPersistence.hasPendingTaskForMemo(
@@ -1429,6 +1655,15 @@ class AppDatabaseWriteDao {
           txn,
           memoUid: memoUid,
           uploadId: removedUploads.reduce((a, b) => a > b ? a : b),
+          attachmentListOwed: rows.any(
+            (row) =>
+                removedUploads.contains(row['id']) &&
+                OutboxDbPersistence.decodePayload(
+                      row['payload'] as String,
+                    )?[OutboxDbPersistence.uploadOwesAttachmentListKey] ==
+                    true,
+          ),
+          nowMs: DateTime.now().toUtc().millisecondsSinceEpoch,
         );
       }
     });
@@ -1963,7 +2198,13 @@ class AppDatabaseWriteDao {
     );
   }
 
-  Future<void> _deleteMemoByUid(DatabaseExecutor executor, String uid) async {
+  /// With [keepVersions] the memo's version history stays: its recycle-bin
+  /// entry answers for it.
+  Future<void> _deleteMemoByUid(
+    DatabaseExecutor executor,
+    String uid, {
+    bool keepVersions = false,
+  }) async {
     final normalizedUid = uid.trim();
     if (normalizedUid.isEmpty) return;
     final before = await _db.loadMemoSnapshotPayload(executor, normalizedUid);
@@ -1971,10 +2212,17 @@ class AppDatabaseWriteDao {
       executor,
       normalizedUid,
     );
-    await MemoLifecycleDbPersistence.deleteMemoLifecycleRowsForMemo(
-      executor,
-      normalizedUid,
-    );
+    if (keepVersions) {
+      await MemoLifecycleDbPersistence.deleteMemoRelationsCache(
+        executor,
+        normalizedUid,
+      );
+    } else {
+      await MemoLifecycleDbPersistence.deleteMemoLifecycleRowsForMemo(
+        executor,
+        normalizedUid,
+      );
+    }
     if (rowId != null && rowId > 0) {
       await MemoSearchDbPersistence.deleteFtsEntry(executor, rowId: rowId);
       await MemoSearchDbPersistence.deleteIndexEntry(

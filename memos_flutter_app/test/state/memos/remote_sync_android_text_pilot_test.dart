@@ -83,7 +83,7 @@ void main() {
   }
 
   test(
-    '26.11.3 retains a queued edit and absent cache after restart',
+    '26.11.3 retains a queued edit after restart; a cached note the server deleted goes to the recycle bin',
     () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final f = await _Fixture.start(
@@ -125,13 +125,17 @@ void main() {
         (await f.db.getMemoByUid('note'))!['content'],
         'recoverable draft',
       );
-      expect((await f.db.getMemoByUid('absent'))!['content'], 'cached');
+      // The server no longer has the note: one exact read, then the recycle
+      // bin. Nothing is written to the server for it.
+      expect(await f.db.getMemoByUid('absent'), isNull);
+      expect(await f.serverRemovedInRecycleBin(), {'absent': 'cached'});
+      expect(await f.db.listOutboxByMemoUid('absent'), isEmpty);
       expect(
         (await f.db.getMemoByUid('control'))!['content'],
         'fresh after restart',
       );
       expect(f.writes, isEmpty);
-      expect(f.absenceReads, isEmpty);
+      expect(f.absenceReads, ['absent']);
       expect(f.routes.where((r) => r.startsWith('DELETE ')), isEmpty);
     },
   );
@@ -489,7 +493,7 @@ void main() {
   );
 
   test(
-    '26.10.0 keeps queued location draft and absent cache while pulling other notes',
+    '26.10.0 keeps queued location draft while pulling other notes; a cached note the server deleted goes to the recycle bin',
     () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
@@ -507,7 +511,7 @@ void main() {
       f.remote['control']!['content'] = 'pulled';
       expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
       expect(f.writes, isEmpty);
-      expect(f.absenceReads, isEmpty);
+      expect(f.absenceReads, ['absent']);
       expect(f.remote['note']!['location'], first.toJson());
       final kept = (await f.db.listOutboxByMemoUid('note')).single;
       expect(kept['failure_code'], 'calendar_text_only_write_paused');
@@ -516,7 +520,8 @@ void main() {
         (await f.db.getMemoByUid('note'))!['content'],
         'saved location draft',
       );
-      expect((await f.db.getMemoByUid('absent'))!['content'], 'cached');
+      expect(await f.db.getMemoByUid('absent'), isNull);
+      expect(await f.serverRemovedInRecycleBin(), {'absent': 'cached'});
       expect((await f.db.getMemoByUid('control'))!['content'], 'pulled');
     },
   );
@@ -812,7 +817,7 @@ void main() {
   }
 
   test(
-    'empty archived page does not prune public archived cache in pilot',
+    'an archived note no list returns leaves the pilot cache only once an exact read says the server does not have it',
     () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final f = await _Fixture.start();
@@ -829,11 +834,25 @@ void main() {
         location: null,
         syncState: 0,
       );
+      // The list alone removes nothing: while the exact read is refused the
+      // note stays.
+      f.refuseMemoReads = true;
       expect(await f.sync(), isA<MemoSyncSuccess>());
       expect(
         (await f.db.getMemoByUid('archived'))?['content'],
         'cached archive',
       );
+      expect(await f.serverRemovedInRecycleBin(), isEmpty);
+
+      f.refuseMemoReads = false;
+      await f.restart();
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(await f.db.getMemoByUid('archived'), isNull);
+      expect(await f.serverRemovedInRecycleBin(), {
+        'archived': 'cached archive',
+      });
+      expect(f.absenceReads, ['archived']);
+      expect(f.writes, isEmpty);
     },
   );
 
@@ -878,19 +897,23 @@ void main() {
         expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
         expect((await f.db.getMemoByUid('present'))?['content'], 'fresh body');
         expect(await f.db.listOutboxByMemoUid('history'), queue);
+        // A clean note the server deleted leaves on every family once its
+        // exact read says so. One with records kept for review stays, except
+        // on v0.31 off Android, which confirms it with the strict read.
+        final keepsHistory = retain || version == MemoApiVersion.v030;
         expect(
           {
             'clean': await f.db.getMemoByUid('clean'),
             'history': await f.db.getMemoByUid('history'),
           },
-          {
-            'clean': retain ? clean : null,
-            'history': retain || version == MemoApiVersion.v030
-                ? history
-                : null,
-          },
+          {'clean': null, 'history': keepsHistory ? history : null},
         );
-        if (retain) expect(f.absenceReads, isEmpty);
+        expect(await f.serverRemovedInRecycleBin(), {
+          'clean': 'clean body',
+          if (!keepsHistory) 'history': 'history body',
+        });
+        expect(f.absenceReads, ['clean', if (!keepsHistory) 'history']);
+        expect(f.writes, isEmpty);
       });
     }
   }
@@ -1002,6 +1025,20 @@ class _Fixture {
   bool get calendar =>
       version.versionString == '26.10.0' || version.versionString == '26.11.3';
   bool paginate = false;
+
+  /// Answers every read of a single memo with a server error.
+  bool refuseMemoReads = false;
+
+  /// Content by uid of the recycle-bin entries sync made for notes the
+  /// server deleted.
+  Future<Map<String, Object?>> serverRemovedInRecycleBin() async => {
+    for (final row in await db.listRecycleBinItems())
+      if (jsonDecode(row['payload_json'] as String) case {
+        'origin': 'remote_delete',
+        'memo': {'content': final Object? content},
+      })
+        row['memo_uid'] as String: content,
+  };
   final listQueries = <Map<String, String>>[];
   String get userName => calendar ? 'users/demo' : 'users/1';
   String get prefix => calendar ? '/api' : '/api/v1';
@@ -1333,7 +1370,10 @@ class _Fixture {
     } else if (path.startsWith('$prefix/memos/')) {
       final uid = request.uri.pathSegments.last;
       final memo = remote[uid];
-      if (memo == null) {
+      if (refuseMemoReads && request.method == 'GET') {
+        status = 503;
+        body = {'code': 14, 'message': 'unavailable', 'details': []};
+      } else if (memo == null) {
         if (request.method == 'GET') absenceReads.add(uid);
         status = 404;
         body = {'code': 5, 'message': 'memo not found', 'details': []};

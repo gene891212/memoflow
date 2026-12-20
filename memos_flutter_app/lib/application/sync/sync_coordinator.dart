@@ -907,7 +907,11 @@ class SyncCoordinator extends DesktopSyncFacade {
     _cancelMemosRetryTimer();
     if (!_updateStateIfMounted(
       (current) => current.copyWith(
-        memos: current.memos.copyWith(running: true, lastError: null),
+        memos: current.memos.copyWith(
+          running: true,
+          lastError: null,
+          notices: const <SyncNotice>[],
+        ),
       ),
     )) {
       return const SyncRunSkipped();
@@ -925,6 +929,7 @@ class SyncCoordinator extends DesktopSyncFacade {
             lastSuccessAt: now,
             lastError: null,
             attention: result.attention,
+            notices: result.notices,
           ),
         ),
       );
@@ -936,6 +941,7 @@ class SyncCoordinator extends DesktopSyncFacade {
             lastSuccessAt: now,
             lastError: null,
             attention: null,
+            notices: result.notices,
           ),
         ),
       );

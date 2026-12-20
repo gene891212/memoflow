@@ -317,13 +317,15 @@ String? _buildShortcutFilter({
   bool includeCreatorId = true,
   bool useLegacyDialect = false,
   String? memoViewsUserName,
+  String? creatorUserName,
   bool preserveViewCel = false,
 }) {
   final filters = <String>[];
+  final creatorName = memoViewsUserName ?? creatorUserName;
   // A saved View supplies its own creator constraint, if any. ListMemos
   // remains responsible for deciding which memos the account can read.
-  if (!preserveViewCel && memoViewsUserName != null) {
-    filters.add('creator == "${_escapeFilterValue(memoViewsUserName)}"');
+  if (!preserveViewCel && creatorName != null) {
+    filters.add('creator == "${_escapeFilterValue(creatorName)}"');
   } else if (!preserveViewCel && includeCreatorId && creatorId != null) {
     filters.add(
       _buildCreatorFilterExpression(
@@ -376,6 +378,12 @@ String? _buildShortcutParent(int? creatorId) {
   if (creatorId == null) return null;
   return 'users/$creatorId';
 }
+
+/// The id of the account user, where the server's name for a user carries
+/// one. From 0.27 the name carries the username, which may be all digits and
+/// is still not an id.
+int? _accountUserId(MemosApi api, String userName) =>
+    api.namesUsersByUsername ? null : _parseUserId(userName);
 
 int? _parseUserId(String raw) {
   final trimmed = raw.trim();

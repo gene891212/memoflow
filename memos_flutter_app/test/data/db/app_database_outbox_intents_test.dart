@@ -201,6 +201,136 @@ void main() {
     Future<void> delete(List<int> ids) =>
         db.deleteOutboxItemsKeepingLaterSnapshots(memoUid: 'note', ids: ids);
 
+    group('an upload given up after a file of the memo was uploaded', () {
+      // An editor save with new files: the edit leaves the list to them.
+      const waiting = <String, dynamic>{
+        ...body,
+        'sync_attachments': true,
+        'has_pending_attachments': true,
+      };
+      Map<String, dynamic> upload(String uid, {bool owed = false}) => {
+        'uid': uid,
+        'memo_uid': 'note',
+        'file_path': '$uid.bin',
+        'filename': '$uid.bin',
+        if (owed) 'memo_attachment_list_owed': true,
+      };
+
+      Future<List<Map<String, dynamic>>> edits() =>
+          db.listOutboxByMemoUid('note', types: const {'update_memo'});
+
+      test('the edit that waited keeps the attachment list', () async {
+        final edit = await db.enqueueOutbox(
+          type: 'update_memo',
+          payload: waiting,
+        );
+        final last = await db.enqueueOutbox(
+          type: 'upload_attachment',
+          payload: upload('b', owed: true),
+        );
+
+        await delete([last]);
+
+        final row = (await edits()).single;
+        expect(row['id'], edit);
+        expect(_payloadOf(row)['sync_attachments'], true);
+        expect(_payloadOf(row), isNot(contains('has_pending_attachments')));
+      });
+
+      test('with no file uploaded, the edit gives the list up', () async {
+        await db.enqueueOutbox(type: 'update_memo', payload: waiting);
+        final last = await db.enqueueOutbox(
+          type: 'upload_attachment',
+          payload: upload('b'),
+        );
+
+        await delete([last]);
+
+        final payload = _payloadOf((await edits()).single);
+        expect(payload, isNot(contains('sync_attachments')));
+        expect(payload, isNot(contains('has_pending_attachments')));
+      });
+
+      test('with no edit queued, a task is queued for the list', () async {
+        final last = await db.enqueueOutbox(
+          type: 'upload_attachment',
+          payload: upload('b', owed: true),
+        );
+
+        await delete([last]);
+
+        expect(_payloadOf((await edits()).single), {
+          'uid': 'note',
+          'intent_format': 1,
+          'sync_attachments': true,
+        });
+      });
+
+      test('another upload still queued takes the list over', () async {
+        await db.enqueueOutbox(type: 'update_memo', payload: waiting);
+        final given = await db.enqueueOutbox(
+          type: 'upload_attachment',
+          payload: upload('b', owed: true),
+        );
+        await db.enqueueOutbox(type: 'upload_attachment', payload: upload('c'));
+
+        await delete([given]);
+
+        final left = (await db.listOutboxByMemoUid(
+          'note',
+          types: const {'upload_attachment'},
+        )).single;
+        expect(_payloadOf(left)['memo_attachment_list_owed'], true);
+        expect(_payloadOf((await edits()).single), waiting);
+      });
+
+      test('a record kept for review does not take the list: a task is '
+          'queued for it', () async {
+        final record = await db.enqueueOutbox(
+          type: 'update_memo',
+          payload: waiting,
+        );
+        await db.markOutboxQuarantined(
+          record,
+          error: 'superseded',
+          failureCode: AppDatabase.outboxFailureSupersededMemoBody,
+          failureKind: 'superseded_review_only',
+        );
+        final last = await db.enqueueOutbox(
+          type: 'upload_attachment',
+          payload: upload('b', owed: true),
+        );
+
+        await delete([last]);
+
+        final rows = await edits();
+        expect(rows, hasLength(2));
+        expect(rows.first['id'], record);
+        expect(_payloadOf(rows.first), isNot(contains('sync_attachments')));
+        expect(_payloadOf(rows.last), {
+          'uid': 'note',
+          'intent_format': 1,
+          'sync_attachments': true,
+        });
+      });
+
+      test('a memo that is yet to be created attaches its files when it '
+          'is: nothing is queued for the list', () async {
+        await db.enqueueOutbox(
+          type: 'create_memo',
+          payload: {'uid': 'note', 'content': 'body'},
+        );
+        final last = await db.enqueueOutbox(
+          type: 'upload_attachment',
+          payload: upload('b', owed: true),
+        );
+
+        await delete([last]);
+
+        expect(await edits(), isEmpty);
+      });
+    });
+
     test('a body stays to be sent when a later task carries it', () async {
       final failed = await queue(body);
       await fail(failed);

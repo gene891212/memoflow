@@ -1,5 +1,20 @@
 part of 'memos_providers.dart';
 
+/// What a finished upload did about the attachment list of its memo.
+enum _UploadOutcome {
+  /// The last upload of its memo: the list is written, or the server has
+  /// none to write, and the memo may be marked synced.
+  finalized,
+
+  /// The file is on the memo server; the list is left to a task that is
+  /// still queued.
+  listLeftToLaterTask,
+
+  /// Nothing for a later task to attach: the file went to an image host, or
+  /// the memo attaches its files when it is created.
+  nothingAttached,
+}
+
 extension _RemoteSyncAttachments on RemoteSyncController {
   Future<bool> _shouldBindAttachmentDuringCreateMemo(String memoUid) async {
     final normalizedMemoUid = memoUid.trim();
@@ -23,7 +38,7 @@ extension _RemoteSyncAttachments on RemoteSyncController {
     return false;
   }
 
-  Future<bool> _handleUploadAttachment(
+  Future<_UploadOutcome> _handleUploadAttachment(
     Map<String, dynamic> payload, {
     required int currentOutboxId,
   }) async {
@@ -133,7 +148,7 @@ extension _RemoteSyncAttachments on RemoteSyncController {
           );
         }
         await _deleteManagedUploadSourceIfUnused(filePath);
-        return false;
+        return _UploadOutcome.nothingAttached;
       }
     }
 
@@ -179,7 +194,7 @@ extension _RemoteSyncAttachments on RemoteSyncController {
 
       final shouldFinalize = await _isLastPendingAttachmentUpload(memoUid);
       if (!shouldFinalize) {
-        return false;
+        return _UploadOutcome.listLeftToLaterTask;
       }
 
       await _syncMemoAttachments(memoUid);
@@ -189,7 +204,7 @@ extension _RemoteSyncAttachments on RemoteSyncController {
       if (!preserveLocalInlineReference) {
         await _deleteManagedUploadSourceIfUnused(filePath);
       }
-      return true;
+      return _UploadOutcome.finalized;
     }
 
     var supportsSetAttachments = !bindAttachmentDuringCreateMemo;
@@ -243,12 +258,15 @@ extension _RemoteSyncAttachments on RemoteSyncController {
       );
     }
 
+    if (bindAttachmentDuringCreateMemo) {
+      return _UploadOutcome.nothingAttached;
+    }
     final shouldFinalize = await _isLastPendingAttachmentUpload(memoUid);
     if (!shouldFinalize) {
-      return false;
-    }
-    if (bindAttachmentDuringCreateMemo) {
-      return false;
+      // Without a list to write, the upload itself named its memo.
+      return supportsSetAttachments
+          ? _UploadOutcome.listLeftToLaterTask
+          : _UploadOutcome.nothingAttached;
     }
 
     if (supportsSetAttachments && !bindAttachmentDuringCreateMemo) {
@@ -260,7 +278,7 @@ extension _RemoteSyncAttachments on RemoteSyncController {
     if (!preserveLocalInlineReference) {
       await _deleteManagedUploadSourceIfUnused(filePath);
     }
-    return true;
+    return _UploadOutcome.finalized;
   }
 
   bool _isImageMimeType(String mimeType) {

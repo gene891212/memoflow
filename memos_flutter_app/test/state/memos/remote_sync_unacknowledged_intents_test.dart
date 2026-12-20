@@ -98,6 +98,21 @@ Set<String> _maskOf(_Write write) => (write.query['updateMask'] ?? '')
     .where((field) => field.isNotEmpty)
     .toSet();
 
+/// Puts [item] in the recycle bin, where the screen that restores it found
+/// it: an entry the bin does not hold is not restored.
+Future<RecycleBinItem> _inBin(AppDatabase db, RecycleBinItem item) async {
+  final id = await db.insertRecycleBinItem(
+    itemType: item.type == RecycleBinItemType.memo ? 'memo' : 'attachment',
+    memoUid: item.memoUid,
+    summary: item.summary,
+    payloadJson: jsonEncode(item.payload),
+    deletedTime: item.deletedTime.millisecondsSinceEpoch,
+    expireTime: item.expireTime.millisecondsSinceEpoch,
+  );
+  expect(id, item.id);
+  return item;
+}
+
 Map<String, dynamic> _payloadOf(Map<String, dynamic> row) =>
     (jsonDecode(row['payload'] as String) as Map).cast<String, dynamic>();
 
@@ -810,14 +825,17 @@ void main() {
       });
 
       await f.timeline.restoreRecycleBinItem(
-        RecycleBinItem(
-          id: 1,
-          type: RecycleBinItemType.memo,
-          memoUid: 'note',
-          summary: 'old',
-          deletedTime: DateTime.utc(2026, 1),
-          expireTime: DateTime.utc(2099),
-          payload: const {'schema': 1, 'memo': restored},
+        await _inBin(
+          f.db,
+          RecycleBinItem(
+            id: 1,
+            type: RecycleBinItemType.memo,
+            memoUid: 'note',
+            summary: 'old',
+            deletedTime: DateTime.utc(2026, 1),
+            expireTime: DateTime.utc(2099),
+            payload: const {'schema': 1, 'memo': restored},
+          ),
         ),
       );
       expect(_payloadOf((await f.db.listOutboxByMemoUid('note')).single), {
@@ -851,25 +869,28 @@ void main() {
       );
 
       await f.timeline.restoreRecycleBinItem(
-        RecycleBinItem(
-          id: 1,
-          type: RecycleBinItemType.memo,
-          memoUid: 'note',
-          summary: 'old',
-          deletedTime: DateTime.utc(2026, 1),
-          expireTime: DateTime.utc(2099),
-          payload: {
-            'schema': 1,
-            'memo': {
-              'uid': 'note',
-              'content': 'recycled body',
-              'visibility': 'PRIVATE',
-              'pinned': true,
-              'state': 'NORMAL',
-              'create_time': 1773424800,
-              'attachments': const [],
+        await _inBin(
+          f.db,
+          RecycleBinItem(
+            id: 1,
+            type: RecycleBinItemType.memo,
+            memoUid: 'note',
+            summary: 'old',
+            deletedTime: DateTime.utc(2026, 1),
+            expireTime: DateTime.utc(2099),
+            payload: {
+              'schema': 1,
+              'memo': {
+                'uid': 'note',
+                'content': 'recycled body',
+                'visibility': 'PRIVATE',
+                'pinned': true,
+                'state': 'NORMAL',
+                'create_time': 1773424800,
+                'attachments': const [],
+              },
             },
-          },
+          ),
         ),
       );
       final payload = _payloadOf(
@@ -1124,24 +1145,27 @@ void main() {
       final file = await f.tempFile(support, 'restored.png');
 
       await f.timeline.restoreRecycleBinItem(
-        RecycleBinItem(
-          id: 1,
-          type: RecycleBinItemType.attachment,
-          memoUid: 'note',
-          summary: 'restored.png',
-          deletedTime: DateTime.utc(2026, 1),
-          expireTime: DateTime.utc(2099),
-          payload: {
-            'memo_uid': 'note',
-            'index': 0,
-            'attachment': {
-              'name': 'attachments/restored',
-              'filename': 'restored.png',
-              'type': 'image/png',
-              'size': 3,
-              'externalLink': Uri.file(file.path).toString(),
+        await _inBin(
+          f.db,
+          RecycleBinItem(
+            id: 1,
+            type: RecycleBinItemType.attachment,
+            memoUid: 'note',
+            summary: 'restored.png',
+            deletedTime: DateTime.utc(2026, 1),
+            expireTime: DateTime.utc(2099),
+            payload: {
+              'memo_uid': 'note',
+              'index': 0,
+              'attachment': {
+                'name': 'attachments/restored',
+                'filename': 'restored.png',
+                'type': 'image/png',
+                'size': 3,
+                'externalLink': Uri.file(file.path).toString(),
+              },
             },
-          },
+          ),
         ),
       );
 

@@ -113,6 +113,24 @@ final recycleBinItemsProvider = StreamProvider<List<RecycleBinItem>>((
   }
 });
 
+/// What became of restoring a recycle-bin entry.
+class RecycleBinRestoreOutcome {
+  const RecycleBinRestoreOutcome({this.missingAttachments = const <String>[]})
+    : restored = true;
+
+  /// The entry is no longer what the caller holds: the bin has it no more,
+  /// or under another name. Nothing was restored and nothing changed.
+  const RecycleBinRestoreOutcome.noLongerAvailable()
+    : restored = false,
+      missingAttachments = const <String>[];
+
+  final bool restored;
+
+  /// The file names of the memo's attachments whose files could not be
+  /// obtained any more, in the memo's order. The memo is back without them.
+  final List<String> missingAttachments;
+}
+
 class MemoTimelineService {
   MemoTimelineService({
     required this.db,
@@ -157,7 +175,7 @@ class MemoTimelineService {
   final LocalAttachmentStore _attachmentStore = LocalAttachmentStore();
 
   static const int historyMaxVersions = 10;
-  static const Duration recycleRetention = Duration(days: 30);
+  static const Duration recycleRetention = RecycleBinItem.retention;
   static const int _databaseBusyRetryAttempts = 3;
   static const Duration _databaseBusyRetryBaseDelay = Duration(
     milliseconds: 120,
@@ -197,6 +215,99 @@ class MemoTimelineService {
       _ => false,
     };
   }
+
+  /// Releases that number the memos themselves: a create never meets the
+  /// memo it restores, and a memo of the server has a number for its uid.
+  bool get _serverAssignsMemoIds {
+    final version = parseMemoApiVersion(
+      (account?.serverVersionOverride ?? account?.instanceProfile.version ?? '')
+          .trim(),
+    );
+    return switch (version) {
+      MemoApiVersion.v021 || MemoApiVersion.v022 || MemoApiVersion.v023 => true,
+      _ => false,
+    };
+  }
+
+  /// The tasks that create a restored memo on the server, with its files
+  /// uploaded on the side of the create where the release attaches them.
+  Future<List<Map<String, Object?>>> _createTasksOfRestoredMemo({
+    required String memoUid,
+    required String content,
+    required String visibility,
+    required bool pinned,
+    required int createTimeSec,
+    required MemoLocation? location,
+    required List<Attachment> restoredAttachments,
+  }) async {
+    final uploads = [
+      for (final payload in await _queuedAttachmentStager.stageUploadPayloads(
+        restoredAttachments
+            .map(
+              (attachment) => <String, dynamic>{
+                'uid': attachment.uid,
+                'memo_uid': memoUid,
+                'file_path': _readLocalFilePathFromAttachment(attachment),
+                'filename': attachment.filename,
+                'mime_type': attachment.type,
+                'file_size': attachment.size,
+              },
+            )
+            .toList(growable: false),
+        scopeKey: memoUid,
+      ))
+        <String, Object?>{'type': 'upload_attachment', 'payload': payload},
+    ];
+    final uploadBeforeCreate = _shouldEnqueueAttachmentUploadsBeforeCreate;
+    return [
+      if (uploadBeforeCreate) ...uploads,
+      {
+        'type': 'create_memo',
+        'payload': buildCreateMemoOutboxPayload(
+          uid: memoUid,
+          content: content,
+          visibility: visibility,
+          pinned: pinned,
+          createTimeSec: createTimeSec,
+          hasAttachments: restoredAttachments.isNotEmpty,
+          location: location,
+        ),
+      },
+      if (!uploadBeforeCreate) ...uploads,
+    ];
+  }
+
+  /// The tasks that upload the files of a restored memo the server has.
+  Future<List<Map<String, Object?>>> _uploadTasksOfRestoredMemo({
+    required String memoUid,
+    required List<Attachment> restoredAttachments,
+  }) async => [
+    for (final attachment in restoredAttachments)
+      {
+        'type': 'upload_attachment',
+        'payload': await _queuedAttachmentStager.stageUploadPayload({
+          'uid': attachment.uid,
+          'memo_uid': memoUid,
+          'file_path': _readLocalFilePathFromAttachment(attachment),
+          'filename': attachment.filename,
+          'mime_type': attachment.type,
+          'file_size': attachment.size,
+        }, scopeKey: memoUid),
+      },
+  ];
+
+  List<Map<String, Object?>> _deleteAttachmentTasks({
+    required String memoUid,
+    required List<Attachment> attachments,
+  }) => [
+    for (final attachment in attachments)
+      if ((attachment.name.isNotEmpty ? attachment.name : attachment.uid)
+          case final name when name.isNotEmpty)
+        {
+          'type': 'delete_attachment',
+          'payload': {'attachment_name': name, 'memo_uid': memoUid},
+        },
+  ];
 
   Future<void> captureMemoVersion(LocalMemo memo) async {
     if (_calendarReadOnly) return;
@@ -274,6 +385,14 @@ class MemoTimelineService {
       current.uid,
       includeReviewOnly: false,
     );
+    // The server has not seen a memo whose create is still queued: the
+    // restore has to create it. The guarded families keep their rules.
+    final createsMemo =
+        !_keepsSnapshotRestorePayload &&
+        await db.hasPendingOutboxTaskForMemo(
+          current.uid,
+          types: const {'create_memo'},
+        );
     await _mutations.deleteOutboxForMemo(current.uid);
 
     final restoredContent = (payloadMemo['content'] as String?) ?? '';
@@ -281,7 +400,7 @@ class MemoTimelineService {
         (payloadMemo['visibility'] as String?) ?? current.visibility;
     final restoredPinned = (payloadMemo['pinned'] as bool?) ?? current.pinned;
     final restoredLocation = _parseLocation(payloadMemo['location']);
-    final restoredAttachments = await _materializeRestoredAttachments(
+    final (restoredAttachments, _) = await _materializeRestoredAttachments(
       memoUid: current.uid,
       rawAttachments: payloadMemo['attachments'],
     );
@@ -324,59 +443,75 @@ class MemoTimelineService {
       // memo when work was queued or the row is unsynced: then every field
       // is, so the discarded edits are not lost.
       final all = current.syncState != SyncState.synced || discardsQueuedWork;
-      await _mutations.enqueueOutbox(
-        type: 'update_memo',
-        payload: _keepsSnapshotRestorePayload
-            ? <String, Object?>{
-                'uid': current.uid,
-                'content': restoredContent,
-                'visibility': restoredVisibility,
-                'pinned': restoredPinned,
-                'location': restoredLocation?.toJson(),
-                'sync_attachments': true,
-                if (hasPendingAttachments) 'has_pending_attachments': true,
-                ...memoUpdateTimePayload(now),
-              }
-            : UpdateMemoOutboxPayload.build(
-                uid: current.uid,
-                content: restoredContent,
-                contentChanged: all || restoredContent != current.content,
-                visibility: restoredVisibility,
-                visibilityChanged:
-                    all || restoredVisibility != current.visibility,
-                pinned: restoredPinned,
-                pinnedChanged: all || restoredPinned != current.pinned,
-                locationChanged:
-                    all ||
-                    !MemoLocation.sameValue(restoredLocation, current.location),
-                location: restoredLocation,
-                syncAttachments: true,
-                hasPendingAttachments: hasPendingAttachments,
-                updateTimeSec: encodeMemoUpdateTimePayload(now),
-              ),
+      final deletes = _deleteAttachmentTasks(
+        memoUid: current.uid,
+        attachments: current.attachments,
       );
-
-      if (current.attachments.isNotEmpty) {
-        await _enqueueDeleteAttachments(
-          memoUid: current.uid,
-          attachments: current.attachments,
-        );
-      }
-
-      for (final attachment in restoredAttachments) {
-        final stagedPayload = await _queuedAttachmentStager.stageUploadPayload({
-          'uid': attachment.uid,
-          'memo_uid': current.uid,
-          'file_path': _readLocalFilePathFromAttachment(attachment),
-          'filename': attachment.filename,
-          'mime_type': attachment.type,
-          'file_size': attachment.size,
-        }, scopeKey: current.uid);
-        await _mutations.enqueueOutbox(
-          type: 'upload_attachment',
-          payload: stagedPayload,
-        );
-      }
+      // Queued in one transaction: an edit that waits for uploads is queued
+      // with them or not at all.
+      await _mutations.enqueueOutboxBatch([
+        if (createsMemo) ...[
+          ...await _createTasksOfRestoredMemo(
+            memoUid: current.uid,
+            content: restoredContent,
+            visibility: restoredVisibility,
+            pinned: restoredPinned,
+            createTimeSec:
+                current.createTime.toUtc().millisecondsSinceEpoch ~/ 1000,
+            location: restoredLocation,
+            restoredAttachments: restoredAttachments,
+          ),
+          if (current.state == 'ARCHIVED')
+            {
+              'type': 'update_memo',
+              'payload': UpdateMemoOutboxPayload.build(
+                uid: current.uid,
+                state: 'ARCHIVED',
+              ),
+            },
+          ...deletes,
+        ] else ...[
+          {
+            'type': 'update_memo',
+            'payload': _keepsSnapshotRestorePayload
+                ? <String, Object?>{
+                    'uid': current.uid,
+                    'content': restoredContent,
+                    'visibility': restoredVisibility,
+                    'pinned': restoredPinned,
+                    'location': restoredLocation?.toJson(),
+                    'sync_attachments': true,
+                    if (hasPendingAttachments) 'has_pending_attachments': true,
+                    ...memoUpdateTimePayload(now),
+                  }
+                : UpdateMemoOutboxPayload.build(
+                    uid: current.uid,
+                    content: restoredContent,
+                    contentChanged: all || restoredContent != current.content,
+                    visibility: restoredVisibility,
+                    visibilityChanged:
+                        all || restoredVisibility != current.visibility,
+                    pinned: restoredPinned,
+                    pinnedChanged: all || restoredPinned != current.pinned,
+                    locationChanged:
+                        all ||
+                        !MemoLocation.sameValue(
+                          restoredLocation,
+                          current.location,
+                        ),
+                    location: restoredLocation,
+                    syncAttachments: true,
+                    hasPendingAttachments: hasPendingAttachments,
+                    updateTimeSec: encodeMemoUpdateTimePayload(now),
+                  ),
+          },
+          ...deletes,
+          ...await _uploadTasksOfRestoredMemo(
+            memoUid: current.uid,
+            restoredAttachments: restoredAttachments,
+          ),
+        ],
+      ]);
     }
 
     unawaited(triggerSync());
@@ -455,49 +590,109 @@ class MemoTimelineService {
     );
   }
 
-  Future<void> restoreRecycleBinItem(RecycleBinItem item) async {
+  /// Brings [item] back. The outcome names what could not come with it.
+  Future<RecycleBinRestoreOutcome> restoreRecycleBinItem(
+    RecycleBinItem item,
+  ) async {
     _ensureTimelineWritable();
     _ensureTimelineRestoreAvailable();
+    // The screen may hold an entry sync has meanwhile taken out of the bin
+    // or given another name, or one it has restored already: nothing is
+    // prepared for such an entry.
+    if (!await _isStillInBin(item)) {
+      return const RecycleBinRestoreOutcome.noLongerAvailable();
+    }
+    var missingAttachments = const <String>[];
     if (item.type == RecycleBinItemType.memo) {
-      await _restoreMemoFromRecycleItem(item);
+      final missing = await _restoreMemoFromRecycleItem(item);
+      if (missing == null) {
+        return const RecycleBinRestoreOutcome.noLongerAvailable();
+      }
+      missingAttachments = missing;
     } else {
       await _restoreAttachmentFromRecycleItem(item);
+      await _mutations.deleteRecycleBinItemById(item.id);
     }
     await _deleteRecycleItemStorage(item.payload);
-    await _mutations.deleteRecycleBinItemById(item.id);
     unawaited(triggerSync());
+    return RecycleBinRestoreOutcome(missingAttachments: missingAttachments);
   }
 
-  Future<void> deleteRecycleBinItem(RecycleBinItem item) async {
+  /// The user removes [item] for good. Returns false, and changes nothing,
+  /// when the bin no longer holds [item] as the caller does.
+  Future<bool> deleteRecycleBinItem(RecycleBinItem item) async {
     _ensureTimelineWritable();
+    if (!await _mutations.deleteRecycleBinItemIfCurrent(
+      id: item.id,
+      memoUid: item.memoUid,
+    )) {
+      return false;
+    }
     await _deleteRecycleItemStorage(item.payload);
-    await _mutations.deleteRecycleBinItemById(item.id);
+    await _deleteHistoryKeptFor(item);
+    return true;
   }
 
+  Future<bool> _isStillInBin(RecycleBinItem item) async {
+    final row = await db.getRecycleBinItemById(item.id);
+    final current = row?['memo_uid'];
+    return current is String && current.trim() == item.memoUid.trim();
+  }
+
+  /// Removes the entries whose retention is over. An entry sync made for a
+  /// memo the server deleted has none: the user did not delete that memo, so
+  /// only the user removes it, whatever date its row carries.
   Future<void> purgeExpiredRecycleBin() async {
     if (_calendarReadOnly) return;
     final rows = await db.listRecycleBinItems();
     if (rows.isEmpty) return;
-    final now = DateTime.now();
     for (final row in rows) {
       final item = RecycleBinItem.fromDb(row);
-      if (!item.isExpired && !now.isAfter(item.expireTime)) continue;
+      if (!item.isExpired) continue;
       await _deleteRecycleItemStorage(item.payload);
       await _mutations.deleteRecycleBinItemById(item.id);
     }
   }
 
+  /// The user empties the bin.
   Future<void> clearRecycleBin() async {
     _ensureTimelineWritable();
     final rows = await db.listRecycleBinItems();
-    for (final row in rows) {
-      final item = RecycleBinItem.fromDb(row);
+    final items = [for (final row in rows) RecycleBinItem.fromDb(row)];
+    for (final item in items) {
       await _deleteRecycleItemStorage(item.payload);
     }
     await _mutations.clearRecycleBinItems();
+    for (final item in items) {
+      await _deleteHistoryKeptFor(item);
+    }
   }
 
-  Future<void> _restoreMemoFromRecycleItem(RecycleBinItem item) async {
+  /// The version history of a memo the server deleted stays while its entry
+  /// does (see [RecycleBinItem.keptUntilRemoved]) and goes with it, unless
+  /// the memo is on the device again.
+  Future<void> _deleteHistoryKeptFor(RecycleBinItem item) async {
+    if (item.type != RecycleBinItemType.memo || !item.removedByServer) return;
+    final memoUid = item.memoUid.trim();
+    if (memoUid.isEmpty ||
+        await db.getMemoByUid(memoUid) != null ||
+        await db.hasRecycleBinMemoItem(memoUid)) {
+      return;
+    }
+    for (final id in await db.listMemoVersionIdsExceedLimit(memoUid, keep: 0)) {
+      final row = await db.getMemoVersionById(id);
+      if (row != null) {
+        await _deleteVersionStorage(
+          _decodePayload((row['payload_json'] as String?) ?? '{}'),
+        );
+      }
+      await _mutations.deleteMemoVersionById(id);
+    }
+  }
+
+  /// Returns the file names of the attachments that could not be restored,
+  /// and null when the entry was no longer there to restore.
+  Future<List<String>?> _restoreMemoFromRecycleItem(RecycleBinItem item) async {
     final payloadMemo = _payloadMemo(item.payload);
     final memoUid = (payloadMemo['uid'] as String?)?.trim().isNotEmpty == true
         ? (payloadMemo['uid'] as String).trim()
@@ -516,7 +711,10 @@ class MemoTimelineService {
     final state = (payloadMemo['state'] as String?) ?? 'NORMAL';
     final createTimeSec = _readInt(payloadMemo['create_time']);
     final location = _parseLocation(payloadMemo['location']);
-    final restoredAttachments = await _materializeRestoredAttachments(
+    final (
+      restoredAttachments,
+      missingAttachments,
+    ) = await _materializeRestoredAttachments(
       memoUid: memoUid,
       rawAttachments: payloadMemo['attachments'],
     );
@@ -532,28 +730,28 @@ class MemoTimelineService {
       memoUid,
       includeReviewOnly: false,
     );
-    await _mutations.deleteOutboxForMemo(memoUid);
-    await _mutations.deleteMemoDeleteTombstone(memoUid);
-
-    await _mutations.upsertMemo(
-      uid: memoUid,
-      content: content,
-      visibility: visibility,
-      pinned: pinned,
-      state: state,
-      createTimeSec: safeCreateTimeSec,
-      updateTimeSec: now.millisecondsSinceEpoch ~/ 1000,
-      tags: extractTags(content),
-      attachments: restoredAttachments
-          .map((attachment) => attachment.toJson())
-          .toList(growable: false),
-      location: location,
-      relationCount: existing?.relationCount ?? 0,
-      syncState: syncPolicy.syncState,
-      lastError: syncPolicy.lastError,
-    );
+    // A delete that is still queued was not confirmed: the server may hold
+    // the memo, with the body it had before the edits that were never sent.
+    // The guarded families keep their rules.
+    final queuedDeletes = _keepsSnapshotRestorePayload || existing != null
+        ? const <Map<String, dynamic>>[]
+        : await db.listOutboxByMemoUid(memoUid, types: const {'delete_memo'});
+    final deleteUnconfirmed = queuedDeletes.isNotEmpty;
+    // Where the server numbers its memos, a number for a uid is a memo of
+    // the server, and a delete that was never sent left it there.
+    final serverHoldsMemo =
+        deleteUnconfirmed &&
+        _serverAssignsMemoIds &&
+        int.tryParse(memoUid) != null &&
+        queuedDeletes.every(
+          (row) =>
+              row['state'] == AppDatabase.outboxStatePending &&
+              row['attempts'] == 0,
+        );
 
     final hasPendingAttachments = restoredAttachments.isNotEmpty;
+    // Read before the memo is written: the row a memo keeps here while it
+    // is paused for this device only carries that mark already.
     final allowed =
         syncPolicy.allowRemoteSync &&
         await guardMemoContentForRemoteSync(
@@ -562,71 +760,64 @@ class MemoTimelineService {
           memoUid: memoUid,
           content: content,
         );
+    // Every task is made ready, files included, before anything is written:
+    // the memo's row, the removal of its entry and the tasks are then one
+    // transaction, queued in this order.
+    final tasks = <Map<String, Object?>>[];
     if (!allowed) {
-      unawaited(triggerSync());
-      return;
-    }
-    if (existing == null) {
-      final attachmentPayloads = await _queuedAttachmentStager
-          .stageUploadPayloads(
-            restoredAttachments
-                .map(
-                  (attachment) => <String, dynamic>{
-                    'uid': attachment.uid,
-                    'memo_uid': memoUid,
-                    'file_path': _readLocalFilePathFromAttachment(attachment),
-                    'filename': attachment.filename,
-                    'mime_type': attachment.type,
-                    'file_size': attachment.size,
-                  },
-                )
-                .toList(growable: false),
-            scopeKey: memoUid,
-          );
-      final uploadBeforeCreate = _shouldEnqueueAttachmentUploadsBeforeCreate;
-      if (uploadBeforeCreate) {
-        for (final payload in attachmentPayloads) {
-          await _mutations.enqueueOutbox(
-            type: 'upload_attachment',
-            payload: payload,
-          );
-        }
-      }
-      await _mutations.enqueueOutbox(
-        type: 'create_memo',
-        payload: buildCreateMemoOutboxPayload(
-          uid: memoUid,
+      // Kept on this device only: nothing is queued.
+    } else if (existing == null && !serverHoldsMemo) {
+      tasks.addAll(
+        await _createTasksOfRestoredMemo(
+          memoUid: memoUid,
           content: content,
           visibility: visibility,
           pinned: pinned,
           createTimeSec: safeCreateTimeSec,
-          hasAttachments: hasPendingAttachments,
           location: location,
+          restoredAttachments: restoredAttachments,
         ),
       );
-      if (!uploadBeforeCreate) {
-        for (final payload in attachmentPayloads) {
-          await _mutations.enqueueOutbox(
-            type: 'upload_attachment',
-            payload: payload,
-          );
-        }
-      }
-      if (state == 'ARCHIVED') {
-        await _mutations.enqueueOutbox(
-          type: 'update_memo',
-          payload: UpdateMemoOutboxPayload.build(
+      if (deleteUnconfirmed && !_serverAssignsMemoIds) {
+        // The create is refused when the server still holds the memo, and
+        // then leaves the memo's fields as they are there: this edit sends
+        // every one of them. After a create that went through it repeats
+        // what the create sent.
+        tasks.add({
+          'type': 'update_memo',
+          'payload': UpdateMemoOutboxPayload.build(
+            uid: memoUid,
+            content: content,
+            contentChanged: true,
+            visibility: visibility,
+            visibilityChanged: true,
+            pinned: pinned,
+            pinnedChanged: true,
+            state: state,
+            locationChanged: true,
+            location: location,
+            updateTimeSec: encodeMemoUpdateTimePayload(now),
+          ),
+        });
+      } else if (state == 'ARCHIVED') {
+        tasks.add({
+          'type': 'update_memo',
+          'payload': UpdateMemoOutboxPayload.build(
             uid: memoUid,
             state: 'ARCHIVED',
           ),
-        );
+        });
       }
     } else {
-      // As for a version restore: queued work was discarded above.
-      final all = existing.syncState != SyncState.synced || discardsQueuedWork;
-      await _mutations.enqueueOutbox(
-        type: 'update_memo',
-        payload: _keepsSnapshotRestorePayload
+      // As for a version restore: queued work was discarded above. A memo
+      // that left the device has no synced row to compare with.
+      final all =
+          existing == null ||
+          existing.syncState != SyncState.synced ||
+          discardsQueuedWork;
+      tasks.add({
+        'type': 'update_memo',
+        'payload': _keepsSnapshotRestorePayload
             ? <String, Object?>{
                 'uid': memoUid,
                 'content': content,
@@ -654,34 +845,48 @@ class MemoTimelineService {
                 hasPendingAttachments: hasPendingAttachments,
                 updateTimeSec: encodeMemoUpdateTimePayload(now),
               ),
-      );
-    }
-
-    if (existing != null &&
-        hasPendingAttachments &&
-        existing.attachments.isNotEmpty) {
-      await _enqueueDeleteAttachments(
-        memoUid: memoUid,
-        attachments: existing.attachments,
-      );
-    }
-
-    if (existing != null) {
-      for (final attachment in restoredAttachments) {
-        final stagedPayload = await _queuedAttachmentStager.stageUploadPayload({
-          'uid': attachment.uid,
-          'memo_uid': memoUid,
-          'file_path': _readLocalFilePathFromAttachment(attachment),
-          'filename': attachment.filename,
-          'mime_type': attachment.type,
-          'file_size': attachment.size,
-        }, scopeKey: memoUid);
-        await _mutations.enqueueOutbox(
-          type: 'upload_attachment',
-          payload: stagedPayload,
+      });
+      if (existing != null && hasPendingAttachments) {
+        tasks.addAll(
+          _deleteAttachmentTasks(
+            memoUid: memoUid,
+            attachments: existing.attachments,
+          ),
         );
       }
+      tasks.addAll(
+        await _uploadTasksOfRestoredMemo(
+          memoUid: memoUid,
+          restoredAttachments: restoredAttachments,
+        ),
+      );
     }
+    // One transaction: the memo's older queued work and delete marker go,
+    // its row and what the entry kept for it come back, the entry leaves the
+    // bin and the tasks are queued. A sync under way sees all of it or none,
+    // and so never meets a task of a memo that is still marked as deleted.
+    final restored = await _mutations.restoreMemoFromRecycleBin(
+      recycleBinItemId: item.id,
+      entryMemoUid: item.memoUid,
+      replacesLocalMemo: existing != null,
+      uid: memoUid,
+      content: content,
+      visibility: visibility,
+      pinned: pinned,
+      state: state,
+      createTimeSec: safeCreateTimeSec,
+      updateTimeSec: now.millisecondsSinceEpoch ~/ 1000,
+      tags: extractTags(content),
+      attachments: restoredAttachments
+          .map((attachment) => attachment.toJson())
+          .toList(growable: false),
+      location: location,
+      relationCount: existing?.relationCount ?? 0,
+      syncState: syncPolicy.syncState,
+      lastError: syncPolicy.lastError,
+      outboxItems: tasks,
+    );
+    return restored ? missingAttachments : null;
   }
 
   Future<void> _restoreAttachmentFromRecycleItem(RecycleBinItem item) async {
@@ -706,7 +911,7 @@ class MemoTimelineService {
     if (attachmentRaw is! Map) {
       throw const FormatException('attachment payload missing');
     }
-    final restored = await _materializeRestoredAttachments(
+    final (restored, _) = await _materializeRestoredAttachments(
       memoUid: memoUid,
       rawAttachments: [attachmentRaw],
     );
@@ -853,12 +1058,17 @@ class MemoTimelineService {
     }
   }
 
-  Future<List<Attachment>> _materializeRestoredAttachments({
+  /// The attachments whose files could be copied back for [memoUid], and the
+  /// file names of those whose files could not be obtained any more.
+  Future<(List<Attachment>, List<String>)> _materializeRestoredAttachments({
     required String memoUid,
     required dynamic rawAttachments,
   }) async {
-    if (rawAttachments is! List) return const [];
+    if (rawAttachments is! List) {
+      return (const <Attachment>[], const <String>[]);
+    }
     final restored = <Attachment>[];
+    final missing = <String>[];
     for (final item in rawAttachments) {
       if (item is! Map) continue;
       final attachment = Attachment.fromJson(item.cast<String, dynamic>());
@@ -881,6 +1091,14 @@ class MemoTimelineService {
           destination: destination,
         );
       } catch (_) {
+        final filename = attachment.filename.trim();
+        missing.add(
+          filename.isNotEmpty
+              ? filename
+              : attachment.name.trim().isNotEmpty
+              ? attachment.name.trim()
+              : attachment.uid,
+        );
         continue;
       }
       final size = destination.existsSync() ? destination.lengthSync() : 0;
@@ -897,7 +1115,7 @@ class MemoTimelineService {
         ),
       );
     }
-    return restored;
+    return (restored, missing);
   }
 
   Future<void> _copyAttachmentSnapshot({
@@ -945,21 +1163,7 @@ class MemoTimelineService {
     required LocalMemo memo,
     required List<Attachment> attachments,
   }) {
-    return <String, dynamic>{
-      'uid': memo.uid,
-      'content': memo.content,
-      'visibility': memo.visibility,
-      'pinned': memo.pinned,
-      'state': memo.state,
-      'create_time': memo.createTime.toUtc().millisecondsSinceEpoch ~/ 1000,
-      'update_time': memo.updateTime.toUtc().millisecondsSinceEpoch ~/ 1000,
-      'tags': memo.tags,
-      'location': memo.location?.toJson(),
-      'relation_count': memo.relationCount,
-      'attachments': attachments
-          .map((item) => item.toJson())
-          .toList(growable: false),
-    };
+    return RecycleBinItem.memoPayload(memo, attachments: attachments);
   }
 
   Map<String, dynamic> _payloadMemo(Map<String, dynamic> payload) {
@@ -1041,13 +1245,7 @@ class MemoTimelineService {
     return '${prefix}_${uidPart}_$ts';
   }
 
-  String _memoSummary(String content) {
-    final normalized = content.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (normalized.isEmpty) return '(empty)';
-    const max = 80;
-    if (normalized.length <= max) return normalized;
-    return '${normalized.substring(0, max - 3)}...';
-  }
+  String _memoSummary(String content) => RecycleBinItem.memoSummary(content);
 
   MemoLocation? _parseLocation(dynamic raw) {
     if (raw is Map) {
@@ -1133,22 +1331,6 @@ class MemoTimelineService {
   String? _resolveLocalAttachmentPath(Attachment attachment) {
     final external = attachment.externalLink.trim();
     return _resolveLocalPath(external);
-  }
-
-  Future<void> _enqueueDeleteAttachments({
-    required String memoUid,
-    required List<Attachment> attachments,
-  }) async {
-    for (final attachment in attachments) {
-      final name = attachment.name.isNotEmpty
-          ? attachment.name
-          : attachment.uid;
-      if (name.isEmpty) continue;
-      await _mutations.enqueueOutbox(
-        type: 'delete_attachment',
-        payload: {'attachment_name': name, 'memo_uid': memoUid},
-      );
-    }
   }
 
   int _readInt(dynamic value) {

@@ -20,6 +20,18 @@ abstract class _MemosApiBase {
     );
     _memoApiLegacy = _capabilities.memoLegacyByDefault;
     _initializeRouteMode(instanceProfile);
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onResponse: (response, handler) {
+          _reportAuthRefusal(response.statusCode);
+          handler.next(response);
+        },
+        onError: (error, handler) {
+          _reportAuthRefusal(error.response?.statusCode);
+          handler.next(error);
+        },
+      ),
+    );
     if (logStore != null ||
         logManager != null ||
         logBuffer != null ||
@@ -75,6 +87,55 @@ abstract class _MemosApiBase {
       _routeAdapter.profile.flavor == MemosServerFlavor.v0_24;
   bool? get shortcutsSupportedHint => _shortcutsSupported;
   bool get usesMemoViews => _routeAdapter.usesMemoViews;
+
+  /// Whether this server names a user, and so the creator of a memo,
+  /// `users/{username}` (0.27 and later) instead of `users/{id}`. On such a
+  /// server the last part of a user name is never an id, even when it is all
+  /// digits.
+  bool get namesUsersByUsername {
+    if (_usesCalendarRest) return true;
+    final version = _serverVersion;
+    return version != null && version.major == 0 && version.minor >= 27;
+  }
+
+  /// Whether reading a memo by its name may answer "memo not found" for a
+  /// memo the server has: from 0.27 an archived memo reads so for anyone but
+  /// its author, a session the server no longer accepts included. A server
+  /// whose release is not known is taken to do the same.
+  bool get hidesMemosAsNotFound {
+    if (_usesCalendarRest) return true;
+    final version = _serverVersion;
+    return version == null || version.major != 0 || version.minor >= 27;
+  }
+
+  /// Whether the server numbers its memos (`memos/{id}`, up to 0.23), so
+  /// that the name of a deleted memo can come back as another memo's. A
+  /// server whose release is not known is taken to do so.
+  bool get reusesMemoNames {
+    if (_usesCalendarRest) return false;
+    final version = _serverVersion;
+    return version == null || (version.major == 0 && version.minor <= 23);
+  }
+
+  static final Object _authRefusalListener = Object();
+
+  static void _reportAuthRefusal(int? status) {
+    if (status != 401 && status != 403) return;
+    final listener = Zone.current[_authRefusalListener];
+    if (listener is void Function()) listener();
+  }
+
+  /// Runs [body], calling [onRefused] for every answer with status 401 or
+  /// 403 to a request made inside it (by any client of this kind): the
+  /// server did not take the session for who the caller thinks it is.
+  Future<T> watchingAuthRefusals<T>(
+    void Function() onRefused,
+    Future<T> Function() body,
+  ) => runZoned(
+    body,
+    zoneValues: <Object?, Object?>{_authRefusalListener: onRefused},
+  );
+
   bool get isStrictRouteLocked => strictRouteLock;
   bool get _usesCalendarRest => _routeAdapter.apiPrefix == 'api';
   void _ensureCalendarMemoWriteAllowed() {
@@ -224,7 +285,8 @@ abstract class _MemosApiBase {
       version:
           parsed != null &&
               parsed.major >= 26 &&
-              (!strictRouteLock || _effectiveApiFamily?.isCalendarTextPilot != true)
+              (!strictRouteLock ||
+                  _effectiveApiFamily?.isCalendarTextPilot != true)
           ? null
           : parsed,
     );

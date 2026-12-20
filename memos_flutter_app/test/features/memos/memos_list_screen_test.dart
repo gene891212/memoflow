@@ -4529,6 +4529,8 @@ class _ViewCreationApi implements MemosApi {
   @override
   bool get usesMemoViews => true;
   @override
+  bool get namesUsersByUsername => true;
+  @override
   bool get supportsMemoParentQuery => false;
   @override
   bool get usesLegacySearchFilterDialect => false;

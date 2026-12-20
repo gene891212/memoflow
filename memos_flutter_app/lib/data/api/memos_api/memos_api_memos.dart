@@ -329,7 +329,9 @@ mixin _MemosApiMemos on _MemosApiBase {
   static final _v031MemoUid = RegExp(
     r'^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,34}[a-zA-Z0-9])?$',
   );
-  static final _v031UserName = RegExp(r'^users/[1-9][0-9]*$');
+  // v0.31 names a user, and so a memo's creator, `users/{username}` (as every
+  // release from 0.27 does); a username may also be all digits.
+  static final _v031UserName = User.usernameResource;
 
   static bool _isDirectJsonResponse(Response<dynamic> response) =>
       response.redirects.isEmpty &&
@@ -454,6 +456,86 @@ mixin _MemosApiMemos on _MemosApiBase {
           body['message'] == 'memo not found' &&
           body['details'] is List &&
           (body['details'] as List).isEmpty;
+    }
+  }
+
+  static final _singleMemoName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9_-]*$');
+
+  /// Reads the memo [memoUid] by its own name, without following redirects,
+  /// and reports whether the server says there is no such memo.
+  ///
+  /// [MemoRemotePresence.notFound] is only the answer upstream gives for a
+  /// memo that does not exist: HTTP 404 with a JSON body that is
+  /// `{"code":5,"message":"memo not found"}` from 0.22 on (GetMemo through
+  /// grpc-gateway), or `{"message":"Memo not found: <id>"}` from the 0.21
+  /// REST handler. A 404 for a route the server does not have reads
+  /// `Not Found`, and one for a memo whose creator is gone reads
+  /// `memo creator not found`: neither is this answer.
+  ///
+  /// From 0.27 on the server gives the same answer for an archived memo read
+  /// by anyone but its author, a session it no longer accepts included (see
+  /// [hidesMemosAsNotFound]), so the caller must know that the session is
+  /// the author's, before and after the read, to take "not found" for
+  /// "deleted".
+  ///
+  /// This never throws for an HTTP or network failure and sends no write.
+  Future<MemoRemotePresence> probeMemoPresence({
+    required String memoUid,
+  }) async {
+    final uid = _normalizeMemoUid(memoUid);
+    if (!_singleMemoName.hasMatch(uid)) return MemoRemotePresence.unknown;
+    try {
+      await _ensureServerHints();
+      final legacy = _useLegacyMemos;
+      if (legacy &&
+          !_ensureLegacyMemoEndpointAllowed(
+            'api/v1/memo',
+            operation: 'probe_memo_presence_legacy',
+          )) {
+        return MemoRemotePresence.unknown;
+      }
+      final response = await _dio.get(
+        legacy ? 'api/v1/memo/$uid' : _restPath('memos/$uid'),
+        queryParameters: <String, Object?>{
+          if (!legacy && _routeAdapter.requiresMemoFullView)
+            'view': 'MEMO_VIEW_FULL',
+        },
+        options: Options(followRedirects: false),
+      );
+      final body = response.data;
+      final named =
+          body is Map &&
+          (legacy
+              ? _readString(body['id']) == uid
+              : body['name'] == 'memos/$uid');
+      return response.statusCode == 200 &&
+              _isDirectJsonResponse(response) &&
+              named
+          ? MemoRemotePresence.present
+          : MemoRemotePresence.unknown;
+    } on DioException catch (error) {
+      final response = error.response;
+      if (response == null ||
+          response.statusCode != 404 ||
+          !_isDirectJsonResponse(response)) {
+        return MemoRemotePresence.unknown;
+      }
+      final body = response.data;
+      if (body is! Map) return MemoRemotePresence.unknown;
+      final saysNotFound = _useLegacyMemos
+          ? body['message'] == 'Memo not found: $uid'
+          : body['code'] == 5 &&
+                body['message'] == 'memo not found' &&
+                (body['details'] == null ||
+                    (body['details'] is List &&
+                        (body['details'] as List).isEmpty));
+      return saysNotFound
+          ? MemoRemotePresence.notFound
+          : MemoRemotePresence.unknown;
+    } on FormatException {
+      return MemoRemotePresence.unknown;
+    } on StateError {
+      return MemoRemotePresence.unknown;
     }
   }
 
@@ -943,7 +1025,8 @@ mixin _MemosApiMemos on _MemosApiBase {
       data: data,
     );
     final body = _expectJsonMap(response.data);
-    if (onV031QueuedLocationAck != null && _effectiveApiFamily == MemoApiVersion.v031) {
+    if (onV031QueuedLocationAck != null &&
+        _effectiveApiFamily == MemoApiVersion.v031) {
       final confirmed =
           locationRequested &&
           supportsLocation &&

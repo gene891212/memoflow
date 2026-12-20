@@ -808,29 +808,33 @@ class MemoMutationService {
           content: memo.content,
         );
     if (!allowed) return;
-    await db.enqueueOutbox(
-      type: 'update_memo',
-      payload: UpdateMemoOutboxPayload.build(
-        uid: memo.uid,
-        content: memo.content,
-        contentChanged: wholeMemo,
-        visibility: memo.visibility,
-        visibilityChanged: wholeMemo,
-        syncAttachments: true,
-        hasPendingAttachments: true,
-        updateTimeSec: encodeMemoUpdateTimePayload(now),
-      ),
-    );
-    await db.enqueueOutbox(type: 'upload_attachment', payload: stagedPayload);
     final oldName = oldAttachment.name.isNotEmpty
         ? oldAttachment.name
         : oldAttachment.uid;
-    if (oldName.isNotEmpty) {
-      await db.enqueueOutbox(
-        type: 'delete_attachment',
-        payload: {'attachment_name': oldName, 'memo_uid': memo.uid},
-      );
-    }
+    // One transaction: the edit waits for the upload queued with it.
+    await db.enqueueOutboxBatch(
+      items: [
+        {
+          'type': 'update_memo',
+          'payload': UpdateMemoOutboxPayload.build(
+            uid: memo.uid,
+            content: memo.content,
+            contentChanged: wholeMemo,
+            visibility: memo.visibility,
+            visibilityChanged: wholeMemo,
+            syncAttachments: true,
+            hasPendingAttachments: true,
+            updateTimeSec: encodeMemoUpdateTimePayload(now),
+          ),
+        },
+        {'type': 'upload_attachment', 'payload': stagedPayload},
+        if (oldName.isNotEmpty)
+          {
+            'type': 'delete_attachment',
+            'payload': {'attachment_name': oldName, 'memo_uid': memo.uid},
+          },
+      ],
+    );
   }
 
   Future<void> saveEditedMemo({
@@ -908,6 +912,25 @@ class MemoMutationService {
         _recordsFieldIntents &&
         await db.memoBodyRewriteHasNoTask(uid);
 
+    final syncPolicy = resolveMemoSyncMutationPolicy(
+      currentLastError: existing?.lastError,
+    );
+    // Every file is made ready before the save changes anything: an edit
+    // that waits for uploads is queued with them or not at all.
+    final uploadPayloads = <Map<String, dynamic>>[
+      if (existing != null && syncPolicy.allowRemoteSync)
+        for (final attachment in pendingAttachments)
+          await queuedAttachmentStager.stageUploadPayload({
+            'uid': attachment.uid,
+            'memo_uid': uid,
+            'file_path': attachment.filePath,
+            'filename': attachment.filename,
+            'mime_type': attachment.mimeType,
+            'file_size': attachment.size,
+            'skip_compression': attachment.skipCompression,
+          }, scopeKey: uid),
+    ];
+
     if (existing != null && hasPrimaryChanges) {
       await timelineService.captureMemoVersion(existing);
     }
@@ -949,9 +972,6 @@ class MemoMutationService {
             pendingAttachments: attachmentPayloads,
           )
         : attachments;
-    final syncPolicy = resolveMemoSyncMutationPolicy(
-      currentLastError: existing?.lastError,
-    );
     List<MemoRelation>? cachedRelations;
     var nextRelationCount = relationCount;
     if (includeRelations) {
@@ -996,6 +1016,16 @@ class MemoMutationService {
       }
     }
 
+    final attachmentDeletes = <Map<String, Object?>>[
+      if (hasPendingAttachments && syncPolicy.allowRemoteSync)
+        for (final attachment in attachmentsToDelete)
+          if ((attachment.name.isNotEmpty ? attachment.name : attachment.uid)
+              case final name when name.isNotEmpty)
+            {
+              'type': 'delete_attachment',
+              'payload': {'attachment_name': name, 'memo_uid': uid},
+            },
+    ];
     if (existing == null) {
       await enqueueCreateMemoWithAttachmentUploads(
         read: _ref.read,
@@ -1012,6 +1042,7 @@ class MemoMutationService {
         attachmentPayloads: attachmentPayloads,
         enqueueOutboxBatch: (items) => db.enqueueOutboxBatch(items: items),
       );
+      await db.enqueueOutboxBatch(items: attachmentDeletes);
     } else {
       final allowed =
           syncPolicy.allowRemoteSync &&
@@ -1021,59 +1052,38 @@ class MemoMutationService {
             memoUid: uid,
             content: content,
           );
-      if (allowed) {
-        await db.enqueueOutbox(
-          type: 'update_memo',
-          payload: UpdateMemoOutboxPayload.build(
-            uid: uid,
-            content: content,
-            contentChanged:
-                wholeMemo || bodyUnsent || existing.content != content,
-            visibility: visibility,
-            visibilityChanged: wholeMemo || existing.visibility != visibility,
-            pinned: pinned,
-            pinnedChanged: wholeMemo || existing.pinned != pinned,
-            locationChanged: locationChanged,
-            location: location,
-            includeLocationBaseline: true,
-            locationBeforeEdit: existing.location,
-            relations: includeRelations ? relations : null,
-            syncAttachments: shouldSyncAttachments,
-            hasPendingAttachments: hasPendingAttachments,
-            updateTimeSec: encodeMemoUpdateTimePayload(now),
-          ),
-        );
-      }
-    }
-
-    if (existing != null && syncPolicy.allowRemoteSync) {
-      for (final attachment in pendingAttachments) {
-        final stagedPayload = await queuedAttachmentStager.stageUploadPayload({
-          'uid': attachment.uid,
-          'memo_uid': uid,
-          'file_path': attachment.filePath,
-          'filename': attachment.filename,
-          'mime_type': attachment.mimeType,
-          'file_size': attachment.size,
-          'skip_compression': attachment.skipCompression,
-        }, scopeKey: uid);
-        await db.enqueueOutbox(
-          type: 'upload_attachment',
-          payload: stagedPayload,
-        );
-      }
-    }
-    if (hasPendingAttachments && syncPolicy.allowRemoteSync) {
-      for (final attachment in attachmentsToDelete) {
-        final name = attachment.name.isNotEmpty
-            ? attachment.name
-            : attachment.uid;
-        if (name.isEmpty) continue;
-        await db.enqueueOutbox(
-          type: 'delete_attachment',
-          payload: {'attachment_name': name, 'memo_uid': uid},
-        );
-      }
+      // One transaction: were the edit queued alone, nothing would release
+      // it from waiting for uploads that never joined the queue.
+      await db.enqueueOutboxBatch(
+        items: [
+          if (allowed)
+            {
+              'type': 'update_memo',
+              'payload': UpdateMemoOutboxPayload.build(
+                uid: uid,
+                content: content,
+                contentChanged:
+                    wholeMemo || bodyUnsent || existing.content != content,
+                visibility: visibility,
+                visibilityChanged:
+                    wholeMemo || existing.visibility != visibility,
+                pinned: pinned,
+                pinnedChanged: wholeMemo || existing.pinned != pinned,
+                locationChanged: locationChanged,
+                location: location,
+                includeLocationBaseline: true,
+                locationBeforeEdit: existing.location,
+                relations: includeRelations ? relations : null,
+                syncAttachments: shouldSyncAttachments,
+                hasPendingAttachments: hasPendingAttachments,
+                updateTimeSec: encodeMemoUpdateTimePayload(now),
+              ),
+            },
+          for (final payload in uploadPayloads)
+            {'type': 'upload_attachment', 'payload': payload},
+          ...attachmentDeletes,
+        ],
+      );
     }
   }
 

@@ -5,13 +5,62 @@ sealed class MemoSyncResult {
 }
 
 class MemoSyncSuccess extends MemoSyncResult {
-  const MemoSyncSuccess();
+  const MemoSyncSuccess({this.notices = const <SyncNotice>[]});
+
+  /// What this run did, or held back from, that the user is told of.
+  final List<SyncNotice> notices;
 }
 
 class MemoSyncSuccessWithAttention extends MemoSyncResult {
-  const MemoSyncSuccessWithAttention(this.attention);
+  const MemoSyncSuccessWithAttention(
+    this.attention, {
+    this.notices = const <SyncNotice>[],
+  });
 
   final SyncAttentionInfo? attention;
+
+  /// What this run did, or held back from, that the user is told of.
+  final List<SyncNotice> notices;
+}
+
+/// Something a memo sync did on its own, or held back from, that the user is
+/// told of. The layer that shows it picks the words from [code].
+class SyncNotice {
+  const SyncNotice({required this.code, this.count = 0});
+
+  /// [count] memos were deleted on the server and moved to the recycle bin.
+  static const String remoteDeletesRecycled = 'remote_deletes_recycled';
+
+  /// So many memos ([count]) are missing on the server at once that none was
+  /// removed from the device.
+  static const String remoteDeletesHeldMassMissing =
+      'remote_deletes_held_mass_missing';
+
+  final String code;
+  final int count;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'code': code,
+    'count': count,
+  };
+
+  factory SyncNotice.fromJson(Map<String, dynamic> json) {
+    final count = json['count'];
+    return SyncNotice(
+      code: json['code'] as String? ?? '',
+      count: count is num ? count.toInt() : int.tryParse('$count'.trim()) ?? 0,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SyncNotice && other.code == code && other.count == count;
+
+  @override
+  int get hashCode => Object.hash(code, count);
+
+  @override
+  String toString() => 'SyncNotice($code, $count)';
 }
 
 class MemoSyncSkipped extends MemoSyncResult {
@@ -213,6 +262,7 @@ class SyncFlowStatus {
     required this.lastError,
     required this.hasPendingConflict,
     this.attention,
+    this.notices = const <SyncNotice>[],
   });
 
   final bool running;
@@ -221,12 +271,16 @@ class SyncFlowStatus {
   final bool hasPendingConflict;
   final SyncAttentionInfo? attention;
 
+  /// The notices of the run that finished last; empty while one runs.
+  final List<SyncNotice> notices;
+
   SyncFlowStatus copyWith({
     bool? running,
     DateTime? lastSuccessAt,
     SyncError? lastError,
     bool? hasPendingConflict,
     Object? attention = _attentionUnchanged,
+    List<SyncNotice>? notices,
   }) {
     return SyncFlowStatus(
       running: running ?? this.running,
@@ -236,6 +290,7 @@ class SyncFlowStatus {
       attention: identical(attention, _attentionUnchanged)
           ? this.attention
           : attention as SyncAttentionInfo?,
+      notices: notices ?? this.notices,
     );
   }
 
@@ -253,6 +308,7 @@ class SyncFlowStatus {
     'lastError': lastError?.toJson(),
     'hasPendingConflict': hasPendingConflict,
     'attention': attention?.toJson(),
+    'notices': [for (final notice in notices) notice.toJson()],
   };
 
   factory SyncFlowStatus.fromJson(Map<String, dynamic> json) {
@@ -285,6 +341,7 @@ class SyncFlowStatus {
 
     final rawError = json['lastError'];
     final rawAttention = json['attention'];
+    final rawNotices = json['notices'];
     return SyncFlowStatus(
       running: readBool(json['running']),
       lastSuccessAt: readDateTime(json['lastSuccessAtMs']),
@@ -299,6 +356,14 @@ class SyncFlowStatus {
               Map<Object?, Object?>.from(rawAttention).cast<String, dynamic>(),
             )
           : null,
+      notices: <SyncNotice>[
+        if (rawNotices is List)
+          for (final raw in rawNotices)
+            if (raw is Map)
+              SyncNotice.fromJson(
+                Map<Object?, Object?>.from(raw).cast<String, dynamic>(),
+              ),
+      ],
     );
   }
 }
