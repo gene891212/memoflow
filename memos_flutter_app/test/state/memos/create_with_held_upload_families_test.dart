@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -17,15 +18,13 @@ import '../../test_support.dart';
 import 'support/family_sync_fixture.dart';
 import 'support/memos_family_server.dart';
 
-/// A new memo with a file, on a server the app does not send attachment
-/// writes to yet (the calendar releases): the memo's text is created there,
-/// and the upload stays in the queue, held as "not sent to this server
-/// yet". The held upload does not hold the memo back with it.
-///
-/// The editor refuses such a memo before it is stored; an import does not,
-/// and neither does a memo queued before the server was upgraded.
+/// A new memo with a file on the calendar releases: imported, or queued
+/// before the server was upgraded. The file is uploaded and the memo is
+/// created with it, through the queue, as on 0.30. An upload an earlier
+/// build held as "not sent to this server yet" waits for the user, and is
+/// sent when they retry it.
 
-const _withoutAttachmentWrites = <MemosFamily>[
+const _calendarFamilies = <MemosFamily>[
   MemosFamily(MemoApiVersion.v2610, '26.10.0'),
   kMemosFamily26111,
   MemosFamily(MemoApiVersion.v26113, '26.11.3'),
@@ -85,77 +84,64 @@ void main() {
     attachmentPayloads: [upload(uid, file)],
   );
 
-  /// The text is on the server, created once and without a file list; the
-  /// upload was not sent and is the one task left, held; the device still
-  /// has the memo with its file.
-  Future<void> expectTextSentAndUploadHeld(
+  /// The memo is on the server once, with its one file bound to it; the
+  /// queue has nothing left of it; the device shows it synced, with the
+  /// file.
+  Future<void> expectSentWithItsFile(
     FamilySyncFixture f,
     String uid,
     String text,
   ) async {
     expect(f.server.memos[uid]?['content'], text);
-    expect(f.server.attachments, isEmpty);
-    final tasks = await f.db.listOutboxByMemoUid(uid);
-    expect([for (final task in tasks) task['type']], ['upload_attachment']);
-    expect(tasks.single['state'], AppDatabase.outboxStateQuarantined);
     expect(
-      tasks.single['failure_code'],
-      AppDatabase.outboxFailureWriteNotEnabled,
+      [
+        for (final a in f.server.attachments.values)
+          if (a['memo'] == uid) a['filename'],
+      ],
+      ['a.txt'],
     );
+    expect(await f.db.listOutboxByMemoUid(uid), isEmpty);
     final local = (await f.local(uid))!;
     expect(local.content, text);
     expect([for (final a in local.attachments) a.filename], ['a.txt']);
-    // The memo is not shown as synced while its file is owed.
-    expect(local.syncState, isNot(SyncState.synced));
+    expect(local.syncState, SyncState.synced);
   }
 
-  List<String> sent(FamilySyncFixture f) => [
+  Iterable<String> memoCreates(FamilySyncFixture f) => [
     for (final write in f.server.writes)
-      '${write.method} ${write.path.substring(f.family.prefix.length)}',
+      if (write.method == 'POST' && write.path == '${f.family.prefix}/memos')
+        write.path,
   ];
 
-  for (final family in _withoutAttachmentWrites) {
+  for (final family in _calendarFamilies) {
     for (final platform in _platforms) {
       final where = '[$family, ${platform.name}]';
 
-      test('an imported memo with a file: the text is created and the upload '
-          'is held $where', () async {
+      test('an imported memo with a file is created with it $where', () async {
         debugDefaultTargetPlatformOverride = platform;
         final f = await FamilySyncFixture.start(family, attachmentWork: true);
-        final file = await aFile('held_upload');
+        final file = await aFile('import_upload');
         await f.sync();
         await importWithFile(f, 'memo701', 'imported with a file', file);
         f.server.requests.clear();
 
-        expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-        expect(sent(f), ['POST /memos']);
-        final body = (f.server.writes.single.body as Map)
-            .cast<String, Object?>();
-        expect(body['content'], 'imported with a file');
-        expect(body.keys, isNot(contains('attachments')));
-        await expectTextSentAndUploadHeld(f, 'memo701', 'imported with a file');
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(memoCreates(f), hasLength(1));
+        await expectSentWithItsFile(f, 'memo701', 'imported with a file');
 
-        // Nothing more is sent, by a later sync or after a restart, and a
-        // pull of the memo does not take the file off the device's copy.
-        for (var i = 0; i < 2; i++) {
-          if (i == 1) await f.restart();
-          f.server.requests.clear();
-          expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-          expect(sent(f), isEmpty);
-          await expectTextSentAndUploadHeld(
-            f,
-            'memo701',
-            'imported with a file',
-          );
-        }
-        expect(file.existsSync(), isTrue);
+        // A later sync and a restart send nothing more.
+        await f.restart();
+        f.server.requests.clear();
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(f.server.writes, isEmpty);
+        await expectSentWithItsFile(f, 'memo701', 'imported with a file');
       });
 
       test('a memo with a file and one without, imported together: both '
-          'texts are created $where', () async {
+          'are created $where', () async {
         debugDefaultTargetPlatformOverride = platform;
         final f = await FamilySyncFixture.start(family, attachmentWork: true);
-        final file = await aFile('held_upload_pair');
+        final file = await aFile('import_upload_pair');
         await f.sync();
         await importWithFile(f, 'memo702', 'first, with a file', file);
         await FlomoImportMutationService(db: f.db).persistImportedMemo(
@@ -177,9 +163,9 @@ void main() {
         );
         f.server.requests.clear();
 
-        expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-        expect(sent(f), ['POST /memos', 'POST /memos']);
-        await expectTextSentAndUploadHeld(f, 'memo702', 'first, with a file');
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(memoCreates(f), hasLength(2));
+        await expectSentWithItsFile(f, 'memo702', 'first, with a file');
         expect(f.server.memos['memo703']?['content'], 'second, text only');
         expect(await f.db.listOutboxByMemoUid('memo703'), isEmpty);
         expect((await f.local('memo703'))!.syncState, SyncState.synced);
@@ -187,8 +173,8 @@ void main() {
 
       for (final createFirst in [true, false]) {
         test('a memo with a file queued before the server was upgraded '
-            '(${createFirst ? 'create, then upload' : 'upload, then create'}): '
-            'the text is created and the upload is held $where', () async {
+            '(${createFirst ? 'create, then upload' : 'upload, then create'}) '
+            'is created with it $where', () async {
           debugDefaultTargetPlatformOverride = platform;
           final f = await FamilySyncFixture.start(family, attachmentWork: true);
           final file = await aFile('queued_before_upgrade');
@@ -226,21 +212,53 @@ void main() {
           );
           f.server.requests.clear();
 
-          expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-          expect(sent(f), ['POST /memos']);
-          await expectTextSentAndUploadHeld(f, 'memo704', 'queued with a file');
+          expect(await f.sync(), isA<MemoSyncSuccess>());
+          expect(memoCreates(f), hasLength(1));
+          await expectSentWithItsFile(f, 'memo704', 'queued with a file');
         });
       }
 
-      test('the held upload, retried from the queue: nothing is sent twice '
-          'and nothing is lost $where', () async {
+      test('an upload an earlier build held waits for the user; retried, it '
+          'is sent once and nothing is lost $where', () async {
         debugDefaultTargetPlatformOverride = platform;
         final f = await FamilySyncFixture.start(family, attachmentWork: true);
         final file = await aFile('held_upload_retry');
         await f.sync();
-        await importWithFile(f, 'memo705', 'retry me', file);
-        expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-        await expectTextSentAndUploadHeld(f, 'memo705', 'retry me');
+        // What an earlier build left: the text created on the server, the
+        // upload held as not sent to this server yet.
+        f.server.addMemo('memo705', content: 'retry me');
+        await f.db.upsertMemo(
+          uid: 'memo705',
+          content: 'retry me',
+          visibility: 'PRIVATE',
+          pinned: false,
+          state: 'NORMAL',
+          createTimeSec: 1700000000,
+          updateTimeSec: 1700000000,
+          tags: const [],
+          attachments: [localAttachment('memo705', file)],
+          location: null,
+          syncState: 1,
+          outboxItems: [
+            {'type': 'upload_attachment', 'payload': upload('memo705', file)},
+          ],
+        );
+        final heldId =
+            (await f.db.listOutboxByMemoUid('memo705')).single['id'] as int;
+        await f.db.markOutboxQuarantined(
+          heldId,
+          error: 'not sent to this server yet',
+          failureCode: AppDatabase.outboxFailureWriteNotEnabled,
+          failureKind: 'fatal_immediate',
+        );
+
+        // Held: a sync and a restart do not send it.
+        for (var i = 0; i < 2; i++) {
+          if (i == 1) await f.restart();
+          f.server.requests.clear();
+          expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+          expect(f.server.writes, isEmpty);
+        }
 
         final held = (await f.db.listOutboxByMemoUid('memo705')).single;
         final item = SyncQueueItem(
@@ -257,19 +275,13 @@ void main() {
           retryAt: null,
           failureCode: held['failure_code'] as String?,
         );
+        expect(item.isHeldByEarlierVersion, isTrue);
         f.server.requests.clear();
         await f.container.read(syncQueueControllerProvider).retryItem(item);
-        expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+        expect(await f.sync(), isA<MemoSyncSuccess>());
 
-        // The queue is rebuilt from the memo as the device has it: its
-        // text is sent again as an edit, the same text. No file is sent
-        // and no second memo is made.
-        expect(sent(f), ['PATCH /memos/memo705']);
-        final write = f.server.writes.single;
-        expect(write.query['updateMask'], 'content');
-        expect((write.body as Map)['content'], 'retry me');
         expect(f.server.memos.keys.where((uid) => uid != 'memo705'), isEmpty);
-        await expectTextSentAndUploadHeld(f, 'memo705', 'retry me');
+        await expectSentWithItsFile(f, 'memo705', 'retry me');
       });
     }
   }
@@ -288,6 +300,19 @@ void main() {
       await f.sync();
       await importWithFile(f, 'memo706', 'waits for its file', file);
       f.server.requests.clear();
+      // The server refuses the file.
+      f.server.intercept = (request) async {
+        if (request.method != 'POST' ||
+            !request.uri.path.endsWith('/attachments')) {
+          return false;
+        }
+        request.response
+          ..statusCode = 400
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({'code': 3, 'message': 'invalid', 'details': []}));
+        await request.response.close();
+        return true;
+      };
 
       expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
       expect(f.server.memos, isNot(contains('memo706')));

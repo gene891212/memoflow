@@ -766,6 +766,7 @@ legacy:
   msg_sync_task_space_write_denied: "The server refused this change: you can no longer write to the Space this memo is in. Your edit is kept here and has not been synced. Delete this task to keep the server's version."
   msg_sync_task_create_conflict: "The server already has another memo under this ID, so this one was not created and nothing was written to that memo. Your text is kept on this device and has not been synced. Open the memo to copy it; delete this task to stop trying."
   msg_sync_task_create_unconfirmed: "The server's answer did not confirm that this memo was created. It is not sent again unasked. Retry to check: a memo the server already has is not created twice."
+  msg_sync_task_attachment_too_large: "This file is larger than the server's upload size limit. It is kept on this device and has not been synced. Retry once the server's administrator raises the limit."
   msg_sync_task_saved_text: "Saved text"
   msg_sync_task_view_saved_text: "View saved text"
   msg_no_contributors_yet: "No contributors yet"

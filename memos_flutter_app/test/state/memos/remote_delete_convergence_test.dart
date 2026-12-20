@@ -64,8 +64,8 @@ void main() {
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
   for (final family in kMemosFamilies) {
-    // 0.31 and the calendar releases differ by platform (location changes
-    // are held back on Android): they run on both.
+    // 0.31 differs by platform (its queue keeps the guarded rules off
+    // Android); it and the calendar releases run on both.
     final platforms = family.api.index >= MemoApiVersion.v031.index
         ? const [TargetPlatform.android, TargetPlatform.windows]
         : const [TargetPlatform.windows];

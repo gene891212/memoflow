@@ -45,6 +45,21 @@ class MemosFamily {
   bool get hasSpaces => api.index >= MemoApiVersion.v031.index;
   bool get checksUpdateMask => api.index >= MemoApiVersion.v031.index;
 
+  /// `attachments:upload` exists from 0.31.
+  bool get hasChunkedUpload => api.index >= MemoApiVersion.v031.index;
+
+  /// From 0.31 a memo's text may show a managed image of the server only
+  /// when that attachment is bound to the memo
+  /// (`resolveMemoAttachmentReferences` at v0.31.0, 26.10.0, 26.11.3).
+  bool get checksManagedImages => api.index >= MemoApiVersion.v031.index;
+
+  /// The calendar releases serve the per-user usage limits.
+  bool get servesUsageLimits => calendar;
+
+  /// The collection 0.23 and 0.24 name attachments by.
+  String get attachmentCollection =>
+      api.index <= MemoApiVersion.v024.index ? 'resources' : 'attachments';
+
   /// CreateMemo reads no pin in any of these releases (v0.23.0, v0.25.0,
   /// v0.29.0, v0.30.0, v0.31.0 and the calendar releases were read).
   bool get ignoresPinOnCreate => true;
@@ -147,6 +162,28 @@ class MemosFamilyServer {
   /// null is no limit.
   int? createsBeforeRateLimit;
 
+  /// The largest file one upload may carry; null is no limit. The calendar
+  /// releases refuse a larger upload by their `upload_bytes` usage limit,
+  /// with 429 and an ErrorInfo of reason QUOTA_EXCEEDED
+  /// (`server/test/usage_limit_test.go` at 26.11.3). 0.31 refuses it by
+  /// `upload_size_limit_mb` with a bare RESOURCE_EXHAUSTED, 429 `file size
+  /// exceeds the limit` (`checkUploadSize`, `attachment_service.go` at
+  /// v0.31.0); earlier releases with INVALID_ARGUMENT, 400.
+  int? uploadBytesLimit;
+
+  /// The largest request body CreateAttachment takes: 256 MiB upstream
+  /// (`MaxAPIRequestBytes`, v0.31.0 and the calendar releases). A test
+  /// lowers it to stand for a file that does not fit in one request.
+  int inlineRequestLimit = 256 << 20;
+
+  /// The chunk size `attachments:upload` answers with.
+  int maxChunkSize = 2 << 20;
+
+  /// The bytes of each attachment the server stored, by name.
+  final attachmentBytes = <String, List<int>>{};
+
+  final _uploads = <String, Map<String, Object?>>{};
+
   var _nextId = 1000;
 
   Uri get baseUrl => Uri.parse('http://127.0.0.1:${_server.port}');
@@ -237,8 +274,147 @@ class MemosFamilyServer {
     if (attachment['memo'] != null) 'memo': 'memos/${attachment['memo']}',
   };
 
-  void addAttachment(String name, {required String memo}) =>
+  void addAttachment(String name, {required String? memo}) =>
       attachments[name] = {'name': name, 'filename': 'a.txt', 'memo': memo};
+
+  /// [relations] as the server keeps them: each names [uid] as its memo.
+  static List<Map<String, Object?>> _relationsOf(
+    String uid,
+    Object? relations,
+  ) => [
+    if (relations is List)
+      for (final relation in relations.whereType<Map>())
+        {
+          ...relation.cast<String, Object?>(),
+          'memo': {'name': 'memos/$uid'},
+        },
+  ];
+
+  /// The names of the attachments bound to the memo [uid].
+  List<String> boundTo(String uid) => [
+    for (final attachment in attachments.values)
+      if (attachment['memo'] == uid) attachment['name'] as String,
+  ];
+
+  /// The managed images [content] shows, by attachment name.
+  Set<String> managedImagesOf(String content) => {
+    for (final match in RegExp(
+      r'/file/attachments/([^/)\s?#]+)',
+    ).allMatches(content))
+      'attachments/${match.group(1)}',
+  };
+
+  /// The refusal of a memo whose text would be [content] with the
+  /// attachments [bound], or null where the release takes it.
+  String? _unboundManagedImage(String content, Iterable<String> bound) {
+    if (!family.checksManagedImages) return null;
+    final names = bound.toSet();
+    for (final image in managedImagesOf(content)) {
+      if (!names.contains(image)) {
+        return 'managed image attachment ${image.split('/').last} '
+            'must be bound to the memo';
+      }
+    }
+    return null;
+  }
+
+  /// Binds [names] to the memo [uid], in place of what it had. From 0.31 a
+  /// file the memo had and no longer names is deleted with that change, as
+  /// the server's memo mutation does.
+  void _bind(String uid, Iterable<String> names) {
+    final kept = names.toSet();
+    for (final entry in attachments.entries.toList()) {
+      if (entry.value['memo'] != uid) continue;
+      if (family.checksManagedImages && !kept.contains(entry.key)) {
+        attachments.remove(entry.key);
+        attachmentBytes.remove(entry.key);
+      } else {
+        entry.value['memo'] = null;
+      }
+    }
+    for (final name in names) {
+      attachments[name]?['memo'] = uid;
+    }
+  }
+
+  /// The refusal of a list of attachment [names] naming one the server does
+  /// not have: from 0.31 the whole write is refused with 404
+  /// `attachment not found: UID` (`prepareMemoAttachments`,
+  /// `memo_attachment_service.go`
+  /// at v0.31.0, 26.10.0, 26.11.3), or null where the release takes it.
+  String? _unknownAttachment(Iterable<String> names) {
+    if (!family.checksManagedImages) return null;
+    for (final name in names) {
+      if (!attachments.containsKey(name)) {
+        return 'attachment not found: ${name.split('/').last}';
+      }
+    }
+    return null;
+  }
+
+  /// Answers an upload of [size] bytes over [uploadBytesLimit] as this
+  /// release does.
+  void _refuseUploadSize(
+    int size,
+    void Function(int http, int code, String message) fail,
+    void Function(Object? body) answer429,
+  ) {
+    if (family.servesUsageLimits) {
+      answer429(_quotaExceeded(size));
+    } else if (family.checksManagedImages) {
+      fail(429, 8, 'file size exceeds the limit');
+    } else {
+      fail(400, 3, 'file size exceeds the limit');
+    }
+  }
+
+  /// The names a memo body lists under `attachments` (or `resources`).
+  static List<String>? _namesIn(Map<String, Object?> data) {
+    final list = data['attachments'] ?? data['resources'];
+    if (list is! List) return null;
+    return [for (final item in list) (item as Map)['name'] as String];
+  }
+
+  Map<String, Object?> _quotaExceeded(int size) => {
+    'code': 8,
+    'message': 'quota exceeded',
+    'details': [
+      {
+        '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+        'reason': 'QUOTA_EXCEEDED',
+        'domain': 'memos.api',
+        'metadata': {
+          'metric': 'UPLOAD_BYTES',
+          'limit': '$uploadBytesLimit',
+          'usage': '$size',
+        },
+      },
+      {
+        '@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+        'violations': [
+          {'subject': ownerName},
+        ],
+      },
+    ],
+  };
+
+  Map<String, Object?> _storeAttachment(
+    String id,
+    Map<String, Object?> data,
+    List<int> bytes,
+  ) {
+    final name = '${family.attachmentCollection}/$id';
+    final memo = data['memo'];
+    attachments[name] = {
+      'name': name,
+      'filename': data['filename'] ?? 'a.txt',
+      'memo': memo is String && memo.startsWith('memos/')
+          ? memo.substring('memos/'.length)
+          : null,
+    };
+    attachmentBytes[name] = bytes;
+    return attachmentJson(attachments[name]!);
+  }
 
   bool _viewerMayList(Map<String, Object?> memo) {
     final viewer = _viewer;
@@ -272,12 +448,23 @@ class MemosFamilyServer {
   Future<void> _handle(HttpRequest request) async {
     final path = request.uri.path;
     final query = request.uri.queryParameters;
+    // The bytes of a stored file: /file/{attachments|resources}/{id}/{name}.
+    final file = RegExp(r'^/file/([^/]+/[^/]+)/').firstMatch(path);
+    if (request.method == 'GET' && file != null) {
+      final bytes = attachmentBytes[file.group(1)];
+      request.response.statusCode = bytes == null ? 404 : 200;
+      if (bytes != null) request.response.add(bytes);
+      await request.response.close();
+      return;
+    }
     Object? requestBody;
+    var requestBytes = 0;
     if (request.method != 'GET') {
       final bytes = await request.fold<List<int>>(
         <int>[],
         (all, chunk) => all..addAll(chunk),
       );
+      requestBytes = bytes.length;
       try {
         requestBody = bytes.isEmpty ? null : jsonDecode(utf8.decode(bytes));
       } catch (_) {
@@ -364,7 +551,22 @@ class MemosFamilyServer {
         if (family.takesCreateTimeOnCreate && data['createTime'] is String) {
           memo['createTime'] = data['createTime'];
         }
-        body = memoJson(memo);
+        final names = _namesIn(data) ?? const <String>[];
+        final unknown = _unknownAttachment(names);
+        final refusal = _unboundManagedImage(memo['content'] as String, names);
+        if (unknown != null) {
+          memos.remove(uid);
+          fail(404, 5, unknown);
+        } else if (refusal != null) {
+          memos.remove(uid);
+          fail(400, 9, refusal);
+        } else {
+          _bind(uid, names);
+          if (data['relations'] is List) {
+            memo['relations'] = _relationsOf(uid, data['relations']);
+          }
+          body = memoJson(memo);
+        }
       }
     } else if (path.startsWith('$prefix/memos/')) {
       final rest = path.substring('$prefix/memos/'.length).split('/');
@@ -426,6 +628,23 @@ class MemosFamilyServer {
           fail(400, 3, 'display_time is not supported');
         } else if (unknown.isNotEmpty) {
           fail(400, 3, 'invalid update path: ${unknown.first}');
+        } else if (mask.contains('content') || mask.contains('attachments')) {
+          final refusal = _unboundManagedImage(
+            mask.contains('content')
+                ? data['content'] as String? ?? ''
+                : memo['content'] as String,
+            mask.contains('attachments')
+                ? _namesIn(data) ?? const <String>[]
+                : boundTo(uid),
+          );
+          final unknown = mask.contains('attachments')
+              ? _unknownAttachment(_namesIn(data) ?? const <String>[])
+              : null;
+          if (unknown != null) {
+            fail(404, 5, unknown);
+          } else if (refusal != null) {
+            fail(400, 9, refusal);
+          }
         }
         for (final field in status == 200 ? mask : const <String>[]) {
           switch (field) {
@@ -442,7 +661,9 @@ class MemosFamilyServer {
             case 'create_time':
               memo['createTime'] = data['createTime'];
             case 'relations':
-              memo['relations'] = data['relations'];
+              memo['relations'] = _relationsOf(uid, data['relations']);
+            case 'attachments':
+              _bind(uid, _namesIn(data) ?? const <String>[]);
           }
         }
         if (status == 200) body = memoJson(memo);
@@ -456,15 +677,90 @@ class MemosFamilyServer {
           for (final item in (data[rest[1]] as List? ?? const []))
             (item as Map)['name'] as String,
         ];
-        for (final attachment in attachments.values) {
-          if (attachment['memo'] == uid) attachment['memo'] = null;
+        final unknown = _unknownAttachment(names);
+        final refusal = _unboundManagedImage(memo['content'] as String, names);
+        if (unknown != null) {
+          fail(404, 5, unknown);
+        } else if (refusal != null) {
+          fail(400, 9, refusal);
+        } else {
+          _bind(uid, names);
         }
-        for (final name in names) {
-          attachments[name]?['memo'] = uid;
-        }
+      } else if (rest.length == 2 &&
+          (rest[1] == 'attachments' || rest[1] == 'resources') &&
+          request.method == 'GET') {
+        body = {
+          rest[1]: [
+            for (final name in boundTo(uid)) attachmentJson(attachments[name]!),
+          ],
+        };
+      } else if (rest.length == 2 &&
+          rest[1] == 'relations' &&
+          request.method == 'PATCH') {
+        final data = (requestBody as Map).cast<String, Object?>();
+        memo['relations'] = _relationsOf(uid, data['relations']);
       } else {
         fail(404, 5, 'Not Found');
       }
+    } else if (path == '$prefix/${family.attachmentCollection}' &&
+        request.method == 'POST') {
+      final data = (requestBody as Map).cast<String, Object?>();
+      final id = query['attachmentId'] ?? query['resourceId'] ?? '${_nextId++}';
+      final bytes = base64Decode(data['content'] as String? ?? '');
+      final limit = uploadBytesLimit;
+      if (requestBytes > inlineRequestLimit) {
+        fail(413, 8, 'request body too large');
+      } else if (limit != null && bytes.length > limit) {
+        _refuseUploadSize(bytes.length, fail, (quota) {
+          status = 429;
+          body = quota;
+        });
+      } else if (attachments.containsKey(
+        '${family.attachmentCollection}/$id',
+      )) {
+        fail(409, 6, 'attachment already exists');
+      } else {
+        body = _storeAttachment(id, data, bytes);
+      }
+    } else if (path == '$prefix/attachments:upload' &&
+        family.hasChunkedUpload &&
+        request.method == 'POST') {
+      body = _upload((requestBody as Map).cast<String, Object?>(), fail);
+      if (body is int) {
+        _refuseUploadSize(body as int, fail, (quota) {
+          status = 429;
+          body = quota;
+        });
+      }
+    } else if (path.startsWith('$prefix/${family.attachmentCollection}/') &&
+        request.method == 'DELETE') {
+      final name = '${family.attachmentCollection}/${path.split('/').last}';
+      final boundMemo = memos[attachments[name]?['memo']];
+      if (!attachments.containsKey(name)) {
+        fail(404, 5, 'attachment not found');
+      } else if (family.checksManagedImages &&
+          boundMemo != null &&
+          managedImagesOf(boundMemo['content'] as String).contains(name)) {
+        // `validateAttachmentDeletionPreflight`, v0.31.0 to 26.11.3.
+        fail(
+          400,
+          9,
+          'attachment ${name.split('/').last} is referenced by memo content',
+        );
+      } else {
+        attachments.remove(name);
+        attachmentBytes.remove(name);
+      }
+    } else if (family.servesUsageLimits &&
+        RegExp('^$prefix/users/[^/]+/usage\$').hasMatch(path)) {
+      body = {
+        'name': '${path.substring(prefix.length + 1, path.length - 6)}/usage',
+        'memoCount': '${memos.length}',
+        'storageBytes': '0',
+        'limits': {
+          if (uploadBytesLimit != null) 'uploadBytes': '$uploadBytesLimit',
+        },
+      };
     } else {
       fail(404, 5, 'Not Found');
     }
@@ -473,6 +769,78 @@ class MemosFamilyServer {
       ..headers.contentType = ContentType.json
       ..write(jsonEncode(body));
     await request.response.close();
+  }
+
+  /// One request of `attachments:upload` (`upload_session.go` at v0.31.0
+  /// and 26.11.3): a spec opens an upload, data at the committed offset is
+  /// appended, `finishWrite` stores the attachment. Returns the answer, or
+  /// the size of a file the usage limit refuses.
+  Object? _upload(
+    Map<String, Object?> data,
+    void Function(int http, int code, String message) fail,
+  ) {
+    final spec = data['spec'];
+    Map<String, Object?>? session;
+    String uploadId;
+    if (spec is Map) {
+      final total = int.parse('${spec['totalSize']}');
+      final limit = uploadBytesLimit;
+      if (limit != null && total > limit) return total;
+      uploadId = 'upload${_nextId++}';
+      session = _uploads[uploadId] = {
+        'spec': spec.cast<String, Object?>(),
+        'bytes': <int>[],
+        'total': total,
+      };
+    } else {
+      uploadId = data['uploadId'] as String? ?? '';
+      session = _uploads[uploadId];
+      if (session == null) {
+        fail(404, 5, 'upload not found');
+        return null;
+      }
+    }
+    final bytes = session['bytes'] as List<int>;
+    final offset = int.parse('${data['writeOffset'] ?? 0}');
+    final chunk = data['data'] is String
+        ? base64Decode(data['data'] as String)
+        : const <int>[];
+    if (chunk.length > maxChunkSize) {
+      fail(400, 3, 'chunk too large');
+      return null;
+    }
+    if (offset == bytes.length) {
+      bytes.addAll(chunk);
+    } else if (offset + chunk.length != bytes.length) {
+      fail(400, 9, 'write offset does not match');
+      return null;
+    }
+    if (data['finishWrite'] == true) {
+      final total = session['total'] as int;
+      if (bytes.length != total) {
+        fail(400, 9, 'upload is incomplete');
+        return null;
+      }
+      final spec = session['spec'] as Map<String, Object?>;
+      final attachment = (spec['attachment'] as Map).cast<String, Object?>();
+      final id = spec['attachmentId'] as String? ?? '${_nextId++}';
+      _uploads.remove(uploadId);
+      if (attachments.containsKey('attachments/$id')) {
+        fail(409, 6, 'attachment already exists');
+        return null;
+      }
+      return {
+        'uploadId': uploadId,
+        'committedSize': '${bytes.length}',
+        'maxChunkSize': '$maxChunkSize',
+        'attachment': _storeAttachment(id, attachment, List.of(bytes)),
+      };
+    }
+    return {
+      'uploadId': uploadId,
+      'committedSize': '${bytes.length}',
+      'maxChunkSize': '$maxChunkSize',
+    };
   }
 
   /// DeleteMemo as the release does it (upstream-facts section 2): 0.30

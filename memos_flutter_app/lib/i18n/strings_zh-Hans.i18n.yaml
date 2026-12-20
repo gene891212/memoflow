@@ -775,6 +775,7 @@ legacy:
   msg_sync_task_space_write_denied: "服务器拒绝了这项更改：你已无法写入这条笔记所在的空间。你的编辑保留在此处，尚未同步。删除这项任务即保留服务器上的版本。"
   msg_sync_task_create_conflict: "服务器上已有另一条使用这个 ID 的笔记，因此没有创建这条笔记，也没有写入那条笔记。你的正文保留在这台设备上，尚未同步。可打开笔记复制正文；删除这项任务即不再尝试。"
   msg_sync_task_create_unconfirmed: "服务器的响应无法确认这条笔记已创建，因此不会自动重发。可以重试以确认：服务器已有的笔记不会被重复创建。"
+  msg_sync_task_attachment_too_large: "这个文件超过了服务器的上传大小上限。文件保留在这台设备上，尚未同步。请在服务器管理员提高上限后重试。"
   msg_sync_task_saved_text: "已保存的正文"
   msg_sync_task_view_saved_text: "查看已保存的正文"
   msg_no_contributors_yet: "暂无致谢名单"

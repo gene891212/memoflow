@@ -568,19 +568,21 @@ void main() {
   });
 
   for (final reported in kCalendarFixtureServerVersions) {
-    test('$reported refuses a chunked upload until the pilot gate is '
-        'lifted', () async {
+    test('$reported refuses a chunked upload while the pilot gate is '
+        'shut', () async {
       final fake = await _UploadServer.start(reported);
       addTearDown(fake.server.close);
 
       await expectLater(
-        fake.server.api().uploadAttachmentChunked(
-          attachmentId: 'file-1',
-          filename: 'a.bin',
-          mimeType: 'application/octet-stream',
-          totalSize: 4,
-          readChunk: _reader(_file(4)),
-        ),
+        fake.server
+            .api(writes: const MemosPilotWrites())
+            .uploadAttachmentChunked(
+              attachmentId: 'file-1',
+              filename: 'a.bin',
+              mimeType: 'application/octet-stream',
+              totalSize: 4,
+              readChunk: _reader(_file(4)),
+            ),
         throwsUnsupportedError,
       );
       expect(fake.server.requests, isEmpty);

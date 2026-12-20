@@ -279,23 +279,21 @@ void main() {
     expect(fixture.patchMasks.last, 'visibility');
     expect(fixture.memos[libraryUid]?['visibility'], 'PUBLIC');
     expect(fixture.memos[libraryUid]?['content'], 'edited');
+    // So is a location, named by itself.
+    await api.updateMemo(
+      memoUid: libraryUid,
+      location: const MemoLocation(
+        placeholder: 'here',
+        latitude: 1,
+        longitude: 2,
+      ),
+    );
+    expect(fixture.patchMasks.last, 'location');
+    expect(fixture.patchBodies.last.keys.toSet(), {'name', 'location'});
     await api.deleteMemo(memoUid: libraryUid);
     expect(fixture.requests.last, 'DELETE /api/memos/$libraryUid');
     expect(fixture.memos, isEmpty);
-    // What the phase leaves switched off is still refused before a request.
     fixture.requests.clear();
-    await expectLater(
-      api.updateMemo(
-        memoUid: libraryUid,
-        location: const MemoLocation(
-          placeholder: 'here',
-          latitude: 1,
-          longitude: 2,
-        ),
-      ),
-      throwsUnsupportedError,
-    );
-    expect(fixture.requests, isEmpty);
 
     // Other families have no probe-only delete; they keep deleteMemo.
     final legacy = MemoApiFacade.authenticated(

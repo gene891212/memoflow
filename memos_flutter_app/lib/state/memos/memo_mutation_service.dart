@@ -375,7 +375,12 @@ class MemoMutationService {
             ),
           },
       ];
-      await db.enqueueOutboxBatch(items: outboxItems);
+      await db.enqueueOutboxBatch(
+        items: orderMemoTasksForServer(
+          outboxItems,
+          serverVersion: _routedServerVersion,
+        ),
+      );
     }
 
     await db.deleteOutboxItems(attentionIds);
@@ -1038,7 +1043,7 @@ class MemoMutationService {
       // One transaction: were the edit queued alone, nothing would release
       // it from waiting for uploads that never joined the queue.
       await db.enqueueOutboxBatch(
-        items: [
+        items: orderMemoTasksForServer(serverVersion: _routedServerVersion, [
           if (allowed)
             {
               'type': 'update_memo',
@@ -1065,7 +1070,7 @@ class MemoMutationService {
           for (final payload in uploadPayloads)
             {'type': 'upload_attachment', 'payload': payload},
           ...attachmentDeletes,
-        ],
+        ]),
       );
     }
   }

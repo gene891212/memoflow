@@ -44,10 +44,16 @@ class SyncQueueItem {
   bool get needsAttention => isFailed || isQuarantined;
   bool get isRetrying => state == SyncQueueOutboxState.retry;
 
-  /// Held by an earlier build on a calendar (26.x) server, which sent
-  /// nothing but new private text notes there.
+  /// Held by an earlier build instead of being sent: on a calendar (26.x)
+  /// server, which it sent nothing but new private text notes to; because
+  /// it carried a location that build did not send; or because it needed
+  /// an attachment or relation write that build did not send to the
+  /// server. This build sends all of them: the user retries or deletes
+  /// it; it is not sent unasked.
   bool get isHeldByEarlierVersion =>
-      failureCode == AppDatabase.outboxFailureCalendarTextOnly;
+      failureCode == AppDatabase.outboxFailureCalendarTextOnly ||
+      failureCode == AppDatabase.outboxFailureAndroidLocationWritePaused ||
+      failureCode == AppDatabase.outboxFailureWriteNotEnabled;
 
   /// Needs a write the app does not send to its server yet.
   bool get needsWriteNotEnabled =>
@@ -64,6 +70,10 @@ class SyncQueueItem {
   /// The server's answer did not confirm the memo this task creates.
   bool get isCreateUnconfirmed =>
       failureCode == AppDatabase.outboxFailureCreateUnconfirmed;
+
+  /// The server takes no file this large: its upload size limit (0.31).
+  bool get isAttachmentTooLarge =>
+      failureCode == AppDatabase.outboxFailureAttachmentTooLarge;
 
   bool get isAndroidLocationWritePaused =>
       failureCode == AppDatabase.outboxFailureAndroidLocationWritePaused;

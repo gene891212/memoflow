@@ -10,6 +10,10 @@ enum _UploadOutcome {
   /// still queued.
   listLeftToLaterTask,
 
+  /// The file is on the memo server; an edit queued after this upload
+  /// writes the list with the memo's text (0.31 and the calendar releases).
+  listLeftToLaterEdit,
+
   /// Nothing for a later task to attach: the file went to an image host, or
   /// the memo attaches its files when it is created.
   nothingAttached,
@@ -197,7 +201,7 @@ extension _RemoteSyncAttachments on RemoteSyncController {
         return _UploadOutcome.listLeftToLaterTask;
       }
 
-      await _syncMemoAttachments(memoUid);
+      await _syncMemoAttachments(memoUid, uploadOutboxId: currentOutboxId);
       if (shareInlineImage && !preserveLocalInlineReference) {
         await _syncCurrentLocalMemoContent(memoUid);
       }
@@ -261,6 +265,12 @@ extension _RemoteSyncAttachments on RemoteSyncController {
     if (bindAttachmentDuringCreateMemo) {
       return _UploadOutcome.nothingAttached;
     }
+    if (supportsSetAttachments &&
+        await _editAfterWritesAttachmentList(memoUid, currentOutboxId)) {
+      // The edit queued after the uploads writes the list with the memo's
+      // text (0.31 and the calendar releases).
+      return _UploadOutcome.listLeftToLaterEdit;
+    }
     final shouldFinalize = await _isLastPendingAttachmentUpload(memoUid);
     if (!shouldFinalize) {
       // Without a list to write, the upload itself named its memo.
@@ -270,7 +280,7 @@ extension _RemoteSyncAttachments on RemoteSyncController {
     }
 
     if (supportsSetAttachments && !bindAttachmentDuringCreateMemo) {
-      await _syncMemoAttachments(memoUid);
+      await _syncMemoAttachments(memoUid, uploadOutboxId: currentOutboxId);
     }
     if (shareInlineImage && !preserveLocalInlineReference) {
       await _syncCurrentLocalMemoContent(memoUid);
@@ -605,13 +615,21 @@ extension _RemoteSyncAttachments on RemoteSyncController {
     return buffer.toString();
   }
 
-  Future<void> _syncMemoAttachments(String memoUid) async {
+  /// Writes the attachment list of [memoUid]. Called by the upload task
+  /// [uploadOutboxId], that upload is done and its file is named.
+  Future<void> _syncMemoAttachments(
+    String memoUid, {
+    int? uploadOutboxId,
+  }) async {
     final trimmedUid = memoUid.trim();
     final normalizedUid = trimmedUid.startsWith('memos/')
         ? trimmedUid.substring('memos/'.length)
         : trimmedUid;
     if (normalizedUid.isEmpty) return;
-    final localNames = await _listLocalAttachmentNames(normalizedUid);
+    final localNames = await _listAttachmentNamesToWrite(
+      normalizedUid,
+      uploadOutboxId: uploadOutboxId,
+    );
     try {
       await api.setMemoAttachments(
         memoUid: normalizedUid,
@@ -662,6 +680,32 @@ extension _RemoteSyncAttachments on RemoteSyncController {
     return count;
   }
 
+  /// Whether an edit of [memoUid] queued after the task [outboxId] writes
+  /// the memo's attachment list with the memo itself, as on a server that
+  /// takes the text and the list together ([MemosApi.updatesAttachmentsWithMemo]).
+  Future<bool> _editAfterWritesAttachmentList(
+    String memoUid,
+    int outboxId,
+  ) async {
+    if (!api.updatesAttachmentsWithMemo) return false;
+    final rows = await db.listOutboxPendingByType('update_memo');
+    for (final row in rows) {
+      final id = row['id'];
+      final payloadRaw = row['payload'];
+      if (id is! int || id <= outboxId || payloadRaw is! String) continue;
+      try {
+        final decoded = jsonDecode(payloadRaw);
+        if (decoded is! Map) continue;
+        if ((decoded['uid'] as String? ?? '').trim() != memoUid) continue;
+        if (decoded[UpdateMemoOutboxPayload.syncAttachmentsKey] == true &&
+            decoded[UpdateMemoOutboxPayload.hasPendingAttachmentsKey] != true) {
+          return true;
+        }
+      } catch (_) {}
+    }
+    return false;
+  }
+
   Future<bool> _isLastPendingAttachmentUpload(String memoUid) async {
     final pending = await _countPendingAttachmentUploads(memoUid);
     return pending <= 1;
@@ -675,6 +719,39 @@ extension _RemoteSyncAttachments on RemoteSyncController {
     try {
       await stager.deleteManagedFile(trimmed);
     } catch (_) {}
+  }
+
+  /// The names a write of the attachment list of [memoUid] sends. A server
+  /// that takes a memo's text and its list as one change (0.31 and the
+  /// calendar releases) refuses the whole write when the list names a file
+  /// it does not have (404 `attachment not found`). A file whose upload is
+  /// still queued, waiting or held for the user, is not there: it is left
+  /// out, and its upload names it when it is done (the last upload of a
+  /// memo writes the list). The upload task [uploadOutboxId], the caller,
+  /// is done with its file.
+  Future<List<String>> _listAttachmentNamesToWrite(
+    String memoUid, {
+    int? uploadOutboxId,
+  }) async {
+    final names = await _listLocalAttachmentNames(memoUid);
+    if (!api.updatesAttachmentsWithMemo || names.isEmpty) return names;
+    final notUploaded = <String>{};
+    for (final row in await db.listOutboxPendingByType('upload_attachment')) {
+      final payloadRaw = row['payload'];
+      if (row['id'] == uploadOutboxId || payloadRaw is! String) continue;
+      try {
+        final decoded = jsonDecode(payloadRaw);
+        if (decoded is! Map) continue;
+        if ((decoded['memo_uid'] as String? ?? '').trim() != memoUid) continue;
+        final uid = (decoded['uid'] as String? ?? '').trim();
+        if (uid.isNotEmpty) notUploaded.add(uid);
+      } catch (_) {}
+    }
+    if (notUploaded.isEmpty) return names;
+    return [
+      for (final name in names)
+        if (!notUploaded.contains(name.split('/').last)) name,
+    ];
   }
 
   Future<List<String>> _listLocalAttachmentNames(String memoUid) async {
@@ -707,15 +784,37 @@ extension _RemoteSyncAttachments on RemoteSyncController {
     required String? memoUid,
     void Function(int sentBytes, int totalBytes)? onSendProgress,
   }) async {
+    Future<Attachment> inParts() => api.uploadAttachmentChunked(
+      attachmentId: attachmentId,
+      filename: filename,
+      mimeType: mimeType,
+      totalSize: bytes.length,
+      readChunk: (offset, length) async =>
+          bytes.sublist(offset, offset + length),
+      memoUid: memoUid,
+      onSendProgress: onSendProgress,
+    );
     try {
-      return await api.createAttachment(
-        attachmentId: attachmentId,
-        filename: filename,
-        mimeType: mimeType,
-        bytes: bytes,
-        memoUid: memoUid,
-        onSendProgress: onSendProgress,
-      );
+      // A server with `attachments:upload` (0.31 and later) takes a file
+      // that does not fit in one request in parts.
+      final chunked = api.supportsChunkedAttachmentUpload;
+      if (chunked && !MemosApi.attachmentFitsOneRequest(bytes.length)) {
+        return await inParts();
+      }
+      try {
+        return await api.createAttachment(
+          attachmentId: attachmentId,
+          filename: filename,
+          mimeType: mimeType,
+          bytes: bytes,
+          memoUid: memoUid,
+          onSendProgress: onSendProgress,
+        );
+      } on DioException catch (e) {
+        // The server took the request to be too large after all.
+        if (!chunked || e.response?.statusCode != 413) rethrow;
+        return await inParts();
+      }
     } on DioException catch (e) {
       final status = e.response?.statusCode ?? 0;
       if (status != 409) rethrow;

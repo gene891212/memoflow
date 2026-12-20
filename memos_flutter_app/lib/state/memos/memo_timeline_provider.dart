@@ -176,13 +176,6 @@ class MemoTimelineService {
         releasedAppSendsMemoWrite(version, MemosPilotWrite.attachments);
   }
 
-  /// Whether a location change is held back for the account's server. A
-  /// restore then leaves the memo's location as it is.
-  bool get _pausesLocationWrites {
-    final version = _serverVersion;
-    return version != null && pausesMemoLocationWrites(version);
-  }
-
   /// A server whose queue keeps the guarded rules reads a restore as before
   /// field intents: a snapshot whose pin is compared with the server's
   /// before it is sent. Its audience is sent when the restore changes it.
@@ -211,7 +204,9 @@ class MemoTimelineService {
       MemoApiVersion.v028 ||
       MemoApiVersion.v029 ||
       MemoApiVersion.v030 => true,
-      _ => false,
+      // The text of a memo may show its images: they are bound when it is
+      // created, as a new memo's files are.
+      _ => sendsMemoTextWithItsFiles(rawVersion),
     };
   }
 
@@ -393,17 +388,15 @@ class MemoTimelineService {
     final restoredVisibility =
         (payloadMemo['visibility'] as String?) ?? current.visibility;
     final restoredPinned = (payloadMemo['pinned'] as bool?) ?? current.pinned;
-    final keepsLocation = _pausesLocationWrites;
     final keepsAttachments = !_sendsAttachmentWrites;
-    final restoredLocation = keepsLocation
-        ? current.location
-        : _parseLocation(payloadMemo['location']);
-    final restoredAttachments = keepsAttachments
-        ? current.attachments
-        : (await _materializeRestoredAttachments(
+    final restoredLocation = _parseLocation(payloadMemo['location']);
+    final (restoredAttachments, uploadsOfRestore, _) = keepsAttachments
+        ? (current.attachments, const <Attachment>[], const <String>[])
+        : await _restoreAttachmentsOf(
             memoUid: current.uid,
             rawAttachments: payloadMemo['attachments'],
-          )).$1;
+            current: current.attachments,
+          );
     final syncPolicy = resolveMemoSyncMutationPolicy(
       currentLastError: current.lastError,
     );
@@ -428,8 +421,7 @@ class MemoTimelineService {
       lastError: syncPolicy.lastError,
     );
 
-    final hasPendingAttachments =
-        !keepsAttachments && restoredAttachments.isNotEmpty;
+    final hasPendingAttachments = uploadsOfRestore.isNotEmpty;
     final allowed =
         syncPolicy.allowRemoteSync &&
         await guardMemoContentForRemoteSync(
@@ -448,79 +440,78 @@ class MemoTimelineService {
           ? const <Map<String, Object?>>[]
           : _deleteAttachmentTasks(
               memoUid: current.uid,
-              attachments: current.attachments,
+              attachments: _notKept(current.attachments, restoredAttachments),
             );
-      final uploadsOfRestore = keepsAttachments
-          ? const <Attachment>[]
-          : restoredAttachments;
       // Queued in one transaction: an edit that waits for uploads is queued
       // with them or not at all.
-      await _mutations.enqueueOutboxBatch([
-        if (createsMemo) ...[
-          ...await _createTasksOfRestoredMemo(
-            memoUid: current.uid,
-            content: restoredContent,
-            visibility: restoredVisibility,
-            pinned: restoredPinned,
-            createTimeSec:
-                current.createTime.toUtc().millisecondsSinceEpoch ~/ 1000,
-            location: restoredLocation,
-            restoredAttachments: uploadsOfRestore,
-          ),
-          if (current.state == 'ARCHIVED')
+      await _mutations.enqueueOutboxBatch(
+        orderMemoTasksForServer(serverVersion: _serverVersion, [
+          if (createsMemo) ...[
+            ...await _createTasksOfRestoredMemo(
+              memoUid: current.uid,
+              content: restoredContent,
+              visibility: restoredVisibility,
+              pinned: restoredPinned,
+              createTimeSec:
+                  current.createTime.toUtc().millisecondsSinceEpoch ~/ 1000,
+              location: restoredLocation,
+              restoredAttachments: uploadsOfRestore,
+            ),
+            if (current.state == 'ARCHIVED')
+              {
+                'type': 'update_memo',
+                'payload': UpdateMemoOutboxPayload.build(
+                  uid: current.uid,
+                  state: 'ARCHIVED',
+                ),
+              },
+            ...deletes,
+          ] else ...[
             {
               'type': 'update_memo',
-              'payload': UpdateMemoOutboxPayload.build(
-                uid: current.uid,
-                state: 'ARCHIVED',
-              ),
+              'payload': _keepsSnapshotRestorePayload
+                  ? <String, Object?>{
+                      'uid': current.uid,
+                      'content': restoredContent,
+                      'visibility': restoredVisibility,
+                      if (restoredVisibility != current.visibility)
+                        UpdateMemoOutboxPayload.visibilityChangedKey: true,
+                      'pinned': restoredPinned,
+                      'location': restoredLocation?.toJson(),
+                      'sync_attachments': true,
+                      if (hasPendingAttachments)
+                        'has_pending_attachments': true,
+                      ...memoUpdateTimePayload(now),
+                    }
+                  : UpdateMemoOutboxPayload.build(
+                      uid: current.uid,
+                      content: restoredContent,
+                      contentChanged: all || restoredContent != current.content,
+                      visibility: restoredVisibility,
+                      visibilityChanged:
+                          all || restoredVisibility != current.visibility,
+                      pinned: restoredPinned,
+                      pinnedChanged: all || restoredPinned != current.pinned,
+                      locationChanged:
+                          all ||
+                          !MemoLocation.sameValue(
+                            restoredLocation,
+                            current.location,
+                          ),
+                      location: restoredLocation,
+                      syncAttachments: !keepsAttachments,
+                      hasPendingAttachments: hasPendingAttachments,
+                      updateTimeSec: encodeMemoUpdateTimePayload(now),
+                    ),
             },
-          ...deletes,
-        ] else ...[
-          {
-            'type': 'update_memo',
-            'payload': _keepsSnapshotRestorePayload
-                ? <String, Object?>{
-                    'uid': current.uid,
-                    'content': restoredContent,
-                    'visibility': restoredVisibility,
-                    if (restoredVisibility != current.visibility)
-                      UpdateMemoOutboxPayload.visibilityChangedKey: true,
-                    'pinned': restoredPinned,
-                    'location': restoredLocation?.toJson(),
-                    'sync_attachments': true,
-                    if (hasPendingAttachments) 'has_pending_attachments': true,
-                    ...memoUpdateTimePayload(now),
-                  }
-                : UpdateMemoOutboxPayload.build(
-                    uid: current.uid,
-                    content: restoredContent,
-                    contentChanged: all || restoredContent != current.content,
-                    visibility: restoredVisibility,
-                    visibilityChanged:
-                        all || restoredVisibility != current.visibility,
-                    pinned: restoredPinned,
-                    pinnedChanged: all || restoredPinned != current.pinned,
-                    locationChanged:
-                        !keepsLocation &&
-                        (all ||
-                            !MemoLocation.sameValue(
-                              restoredLocation,
-                              current.location,
-                            )),
-                    location: restoredLocation,
-                    syncAttachments: !keepsAttachments,
-                    hasPendingAttachments: hasPendingAttachments,
-                    updateTimeSec: encodeMemoUpdateTimePayload(now),
-                  ),
-          },
-          ...deletes,
-          ...await _uploadTasksOfRestoredMemo(
-            memoUid: current.uid,
-            restoredAttachments: uploadsOfRestore,
-          ),
-        ],
-      ]);
+            ...deletes,
+            ...await _uploadTasksOfRestoredMemo(
+              memoUid: current.uid,
+              restoredAttachments: uploadsOfRestore,
+            ),
+          ],
+        ]),
+      );
     }
 
     unawaited(triggerSync());
@@ -622,9 +613,6 @@ class MemoTimelineService {
         (attachments is List && attachments.isNotEmpty);
     if (needsAttachments && !_sendsAttachmentWrites) {
       return MemoWriteNotAvailable.attachments;
-    }
-    if (memo['location'] != null && _pausesLocationWrites) {
-      return MemoWriteNotAvailable.location;
     }
     return null;
   }
@@ -765,18 +753,24 @@ class MemoTimelineService {
     final state = (payloadMemo['state'] as String?) ?? 'NORMAL';
     final createTimeSec = _readInt(payloadMemo['create_time']);
     // An entry that needs a write the app does not send was refused before
-    // this. A memo that is still here keeps the files and the location the
-    // server has for it where their changes are not sent.
-    final keepsLocation = _pausesLocationWrites;
+    // this. A memo that is still here keeps the files the server has for it
+    // where their changes are not sent.
     final keepsAttachments = !_sendsAttachmentWrites;
-    final location = keepsLocation
-        ? existing?.location
-        : _parseLocation(payloadMemo['location']);
-    final (restoredAttachments, missingAttachments) = keepsAttachments
-        ? (existing?.attachments ?? const <Attachment>[], const <String>[])
-        : await _materializeRestoredAttachments(
+    final location = _parseLocation(payloadMemo['location']);
+    final (
+      restoredAttachments,
+      uploadsOfRestore,
+      missingAttachments,
+    ) = keepsAttachments
+        ? (
+            existing?.attachments ?? const <Attachment>[],
+            const <Attachment>[],
+            const <String>[],
+          )
+        : await _restoreAttachmentsOf(
             memoUid: memoUid,
             rawAttachments: payloadMemo['attachments'],
+            current: existing?.attachments ?? const <Attachment>[],
           );
     final syncPolicy = resolveMemoSyncMutationPolicy(
       currentLastError: existing?.lastError,
@@ -809,8 +803,7 @@ class MemoTimelineService {
               row['attempts'] == 0,
         );
 
-    final hasPendingAttachments =
-        !keepsAttachments && restoredAttachments.isNotEmpty;
+    final hasPendingAttachments = uploadsOfRestore.isNotEmpty;
     // Read before the memo is written: the row a memo keeps here while it
     // is paused for this device only carries that mark already.
     final allowed =
@@ -856,7 +849,7 @@ class MemoTimelineService {
             pinned: pinned,
             pinnedChanged: true,
             state: state,
-            locationChanged: !keepsLocation,
+            locationChanged: true,
             location: location,
             updateTimeSec: encodeMemoUpdateTimePayload(now),
           ),
@@ -903,9 +896,7 @@ class MemoTimelineService {
                 pinnedChanged: all || pinned != existing.pinned,
                 state: all || state != existing.state ? state : null,
                 locationChanged:
-                    !keepsLocation &&
-                    (all ||
-                        !MemoLocation.sameValue(location, existing.location)),
+                    all || !MemoLocation.sameValue(location, existing.location),
                 location: location,
                 syncAttachments: !keepsAttachments,
                 hasPendingAttachments: hasPendingAttachments,
@@ -916,7 +907,7 @@ class MemoTimelineService {
         tasks.addAll(
           _deleteAttachmentTasks(
             memoUid: memoUid,
-            attachments: existing.attachments,
+            attachments: _notKept(existing.attachments, restoredAttachments),
           ),
         );
       }
@@ -924,7 +915,7 @@ class MemoTimelineService {
         tasks.addAll(
           await _uploadTasksOfRestoredMemo(
             memoUid: memoUid,
-            restoredAttachments: restoredAttachments,
+            restoredAttachments: uploadsOfRestore,
           ),
         );
       }
@@ -952,7 +943,10 @@ class MemoTimelineService {
       relationCount: existing?.relationCount ?? 0,
       syncState: syncPolicy.syncState,
       lastError: syncPolicy.lastError,
-      outboxItems: tasks,
+      outboxItems: orderMemoTasksForServer(
+        tasks,
+        serverVersion: _serverVersion,
+      ),
     );
     return restored ? missingAttachments : null;
   }
@@ -1128,9 +1122,72 @@ class MemoTimelineService {
 
   /// The attachments whose files could be copied back for [memoUid], and the
   /// file names of those whose files could not be obtained any more.
+  /// The files of a restored memo, the ones of them to upload, and the
+  /// names of those that could not be read back. Every file is a new copy
+  /// of the snapshot, as before; where [sendsMemoTextWithItsFiles], a file
+  /// the memo still has is kept as it is instead (a copy under another name
+  /// would not be the image its text shows).
+  Future<(List<Attachment>, List<Attachment>, List<String>)>
+  _restoreAttachmentsOf({
+    required String memoUid,
+    required dynamic rawAttachments,
+    required List<Attachment> current,
+  }) async {
+    if (!sendsMemoTextWithItsFiles(_serverVersion) || rawAttachments is! List) {
+      final (restored, missing) = await _materializeRestoredAttachments(
+        memoUid: memoUid,
+        rawAttachments: rawAttachments,
+      );
+      return (restored, restored, missing);
+    }
+    final restored = <Attachment>[];
+    final uploads = <Attachment>[];
+    final missing = <String>[];
+    for (final item in rawAttachments) {
+      if (item is! Map) continue;
+      final name = (item['name'] as String? ?? '').trim();
+      final kept = name.isEmpty
+          ? null
+          : current.where((a) => a.name == name).firstOrNull;
+      if (kept != null) {
+        restored.add(kept);
+        continue;
+      }
+      // Under its own name: the memo's text may show it by that name.
+      final (copies, unread) = await _materializeRestoredAttachments(
+        memoUid: memoUid,
+        rawAttachments: [item],
+        keepNames: true,
+      );
+      restored.addAll(copies);
+      uploads.addAll(copies);
+      missing.addAll(unread);
+    }
+    return (restored, uploads, missing);
+  }
+
+  /// [current] without the files [restored] keeps.
+  static List<Attachment> _notKept(
+    List<Attachment> current,
+    List<Attachment> restored,
+  ) {
+    final kept = {
+      for (final attachment in restored)
+        if (attachment.name.isNotEmpty) attachment.name,
+    };
+    return [
+      for (final attachment in current)
+        if (attachment.name.isEmpty || !kept.contains(attachment.name))
+          attachment,
+    ];
+  }
+
+  /// Copies the files of a snapshot to this device, each under a new name;
+  /// with [keepNames], under the name it had.
   Future<(List<Attachment>, List<String>)> _materializeRestoredAttachments({
     required String memoUid,
     required dynamic rawAttachments,
+    bool keepNames = false,
   }) async {
     if (rawAttachments is! List) {
       return (const <Attachment>[], const <String>[]);
@@ -1140,7 +1197,9 @@ class MemoTimelineService {
     for (final item in rawAttachments) {
       if (item is! Map) continue;
       final attachment = Attachment.fromJson(item.cast<String, dynamic>());
-      final newUid = generateUid();
+      final newUid = keepNames && attachment.uid.trim().isNotEmpty
+          ? attachment.uid.trim()
+          : generateUid();
       final archiveName = attachmentArchiveNameFromPayload(
         attachmentUid: newUid,
         filename: attachment.filename,

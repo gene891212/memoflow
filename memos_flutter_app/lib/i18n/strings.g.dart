@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 14983 (2140 per locale)
+/// Strings: 14986 (2140 per locale)
 ///
-/// Built on 2026-12-20 at 04:41 UTC
+/// Built on 2026-12-20 at 07:58 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -826,6 +826,7 @@ class _StringsStringsLegacyEn {
 	String get msg_sync_task_space_write_denied => 'The server refused this change: you can no longer write to the Space this memo is in. Your edit is kept here and has not been synced. Delete this task to keep the server\'s version.';
 	String get msg_sync_task_create_conflict => 'The server already has another memo under this ID, so this one was not created and nothing was written to that memo. Your text is kept on this device and has not been synced. Open the memo to copy it; delete this task to stop trying.';
 	String get msg_sync_task_create_unconfirmed => 'The server\'s answer did not confirm that this memo was created. It is not sent again unasked. Retry to check: a memo the server already has is not created twice.';
+	String get msg_sync_task_attachment_too_large => 'This file is larger than the server\'s upload size limit. It is kept on this device and has not been synced. Retry once the server\'s administrator raises the limit.';
 	String get msg_sync_task_saved_text => 'Saved text';
 	String get msg_sync_task_view_saved_text => 'View saved text';
 	String get msg_no_contributors_yet => 'No contributors yet';
@@ -14495,6 +14496,7 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_sync_task_space_write_denied => '服务器拒绝了这项更改：你已无法写入这条笔记所在的空间。你的编辑保留在此处，尚未同步。删除这项任务即保留服务器上的版本。';
 	@override String get msg_sync_task_create_conflict => '服务器上已有另一条使用这个 ID 的笔记，因此没有创建这条笔记，也没有写入那条笔记。你的正文保留在这台设备上，尚未同步。可打开笔记复制正文；删除这项任务即不再尝试。';
 	@override String get msg_sync_task_create_unconfirmed => '服务器的响应无法确认这条笔记已创建，因此不会自动重发。可以重试以确认：服务器已有的笔记不会被重复创建。';
+	@override String get msg_sync_task_attachment_too_large => '这个文件超过了服务器的上传大小上限。文件保留在这台设备上，尚未同步。请在服务器管理员提高上限后重试。';
 	@override String get msg_sync_task_saved_text => '已保存的正文';
 	@override String get msg_sync_task_view_saved_text => '查看已保存的正文';
 	@override String get msg_no_contributors_yet => '暂无致谢名单';
@@ -17297,6 +17299,7 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_sync_task_space_write_denied => '伺服器拒絕了這項變更：你已無法寫入這則筆記所在的空間。你的編輯保留在此處，尚未同步。刪除這項任務即保留伺服器上的版本。';
 	@override String get msg_sync_task_create_conflict => '伺服器上已有另一則使用這個 ID 的筆記，因此沒有建立這則筆記，也沒有寫入那則筆記。你的內文保留在這台裝置上，尚未同步。可開啟筆記複製內文；刪除這項任務即不再嘗試。';
 	@override String get msg_sync_task_create_unconfirmed => '伺服器的回應無法確認這則筆記已建立，因此不會自動重送。可以重試以確認：伺服器已有的筆記不會被重複建立。';
+	@override String get msg_sync_task_attachment_too_large => '這個檔案超過了伺服器的上傳大小上限。檔案保留在這台裝置上，尚未同步。請在伺服器管理員提高上限後重試。';
 	@override String get msg_sync_task_saved_text => '已儲存的內文';
 	@override String get msg_sync_task_view_saved_text => '檢視已儲存的內文';
 	@override String get msg_no_contributors_yet => '暂无致谢名单';
@@ -20068,6 +20071,7 @@ extension on Translations {
 			case 'strings.legacy.msg_sync_task_space_write_denied': return 'The server refused this change: you can no longer write to the Space this memo is in. Your edit is kept here and has not been synced. Delete this task to keep the server\'s version.';
 			case 'strings.legacy.msg_sync_task_create_conflict': return 'The server already has another memo under this ID, so this one was not created and nothing was written to that memo. Your text is kept on this device and has not been synced. Open the memo to copy it; delete this task to stop trying.';
 			case 'strings.legacy.msg_sync_task_create_unconfirmed': return 'The server\'s answer did not confirm that this memo was created. It is not sent again unasked. Retry to check: a memo the server already has is not created twice.';
+			case 'strings.legacy.msg_sync_task_attachment_too_large': return 'This file is larger than the server\'s upload size limit. It is kept on this device and has not been synced. Retry once the server\'s administrator raises the limit.';
 			case 'strings.legacy.msg_sync_task_saved_text': return 'Saved text';
 			case 'strings.legacy.msg_sync_task_view_saved_text': return 'View saved text';
 			case 'strings.legacy.msg_no_contributors_yet': return 'No contributors yet';
@@ -30757,6 +30761,7 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_sync_task_space_write_denied': return '服务器拒绝了这项更改：你已无法写入这条笔记所在的空间。你的编辑保留在此处，尚未同步。删除这项任务即保留服务器上的版本。';
 			case 'strings.legacy.msg_sync_task_create_conflict': return '服务器上已有另一条使用这个 ID 的笔记，因此没有创建这条笔记，也没有写入那条笔记。你的正文保留在这台设备上，尚未同步。可打开笔记复制正文；删除这项任务即不再尝试。';
 			case 'strings.legacy.msg_sync_task_create_unconfirmed': return '服务器的响应无法确认这条笔记已创建，因此不会自动重发。可以重试以确认：服务器已有的笔记不会被重复创建。';
+			case 'strings.legacy.msg_sync_task_attachment_too_large': return '这个文件超过了服务器的上传大小上限。文件保留在这台设备上，尚未同步。请在服务器管理员提高上限后重试。';
 			case 'strings.legacy.msg_sync_task_saved_text': return '已保存的正文';
 			case 'strings.legacy.msg_sync_task_view_saved_text': return '查看已保存的正文';
 			case 'strings.legacy.msg_no_contributors_yet': return '暂无致谢名单';
@@ -32944,6 +32949,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_sync_task_space_write_denied': return '伺服器拒絕了這項變更：你已無法寫入這則筆記所在的空間。你的編輯保留在此處，尚未同步。刪除這項任務即保留伺服器上的版本。';
 			case 'strings.legacy.msg_sync_task_create_conflict': return '伺服器上已有另一則使用這個 ID 的筆記，因此沒有建立這則筆記，也沒有寫入那則筆記。你的內文保留在這台裝置上，尚未同步。可開啟筆記複製內文；刪除這項任務即不再嘗試。';
 			case 'strings.legacy.msg_sync_task_create_unconfirmed': return '伺服器的回應無法確認這則筆記已建立，因此不會自動重送。可以重試以確認：伺服器已有的筆記不會被重複建立。';
+			case 'strings.legacy.msg_sync_task_attachment_too_large': return '這個檔案超過了伺服器的上傳大小上限。檔案保留在這台裝置上，尚未同步。請在伺服器管理員提高上限後重試。';
 			case 'strings.legacy.msg_sync_task_saved_text': return '已儲存的內文';
 			case 'strings.legacy.msg_sync_task_view_saved_text': return '檢視已儲存的內文';
 			case 'strings.legacy.msg_no_contributors_yet': return '暂无致谢名单';

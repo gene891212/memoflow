@@ -36,15 +36,15 @@ void main() {
   tearDownAll(() async => support.dispose());
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
-  // Where location changes are not sent, a restore leaves the location as
-  // it is and brings back the text.
-  for (final (platform, version, textOnly) in [
-    (TargetPlatform.android, '0.31.0', true),
-    (TargetPlatform.android, '26.11.3', true),
-    (TargetPlatform.windows, '26.11.3', true),
-    (TargetPlatform.windows, '0.31.0', false),
-    (TargetPlatform.android, '0.30.0', false),
-    (TargetPlatform.android, null, false),
+  // Every server is sent the location of the restored version, 0.31 and
+  // the calendar releases on Android included.
+  for (final (platform, version) in [
+    (TargetPlatform.android, '0.31.0'),
+    (TargetPlatform.android, '26.11.3'),
+    (TargetPlatform.windows, '26.11.3'),
+    (TargetPlatform.windows, '0.31.0'),
+    (TargetPlatform.android, '0.30.0'),
+    (TargetPlatform.android, null),
   ]) {
     test('version restore write scope: $platform $version', () async {
       debugDefaultTargetPlatformOverride = platform;
@@ -93,54 +93,28 @@ void main() {
         memoVersionsProvider(_uid).future,
       )).single;
       expect(versionFromHistory.payload, _historyPayload);
-      final memo = await db.getMemoByUid(_uid);
       final queue = await db.listOutboxByMemoUid(_uid);
       final service = container.read(memoTimelineServiceProvider);
-      if (textOnly) {
-        await service.restoreMemoVersion(versionFromHistory);
-        final restored = (await db.getMemoByUid(_uid))!;
-        expect(restored['content'], 'previous revision');
-        // The location is not part of what this server is sent.
-        for (final column in [
-          'location_placeholder',
-          'location_lat',
-          'location_lng',
-        ]) {
-          expect(restored[column], memo![column]);
-        }
-        expect(restored['sync_state'], isNot(0));
-        // A restore overwrites: as on every server, it takes the place of
-        // the memo's queued work, and the draft it replaces is a version.
-        expect(queue.single['id'], outboxId);
-        final added = (await db.listOutboxByMemoUid(_uid)).single;
-        expect(added['id'], isNot(outboxId));
-        expect(added['type'], 'update_memo');
-        final payload = jsonDecode(added['payload'] as String) as Map;
-        expect(payload['content'], 'previous revision');
-        expect(payload, isNot(contains('location')));
-        if (version != '0.31.0') {
-          // Attachment changes are not sent to the calendar releases.
-          expect(payload['sync_attachments'], isNot(true));
-        }
-        expect(
-          (await db.listMemoVersionsByUid(_uid, limit: 50)).map(
-            (row) =>
-                (jsonDecode(row['payload_json'] as String)
-                    as Map)['memo']['content'],
-          ),
-          contains('current draft'),
-        );
-        expect(
-          await db.listMemoVersionsByUid(_uid, limit: 50),
-          hasLength(versions.length + 1),
-        );
-        expect(sync.calls, 1);
-      } else {
-        await service.restoreMemoVersion(versionFromHistory);
-        expect((await db.getMemoByUid(_uid))?['content'], 'previous revision');
-        expect(await db.listMemoVersionsByUid(_uid, limit: 50), hasLength(2));
-        expect(sync.calls, 1);
-      }
+      await service.restoreMemoVersion(versionFromHistory);
+      final restored = (await db.getMemoByUid(_uid))!;
+      expect(restored['content'], 'previous revision');
+      // The version had no location: the restore takes it away too.
+      expect(restored['location_lat'], isNull);
+      expect(restored['sync_state'], isNot(0));
+      // A restore overwrites: it takes the place of the memo's queued work,
+      // the task an earlier build held included, and the draft it replaces
+      // is a version.
+      expect(queue.single['id'], outboxId);
+      final added = (await db.listOutboxByMemoUid(_uid)).single;
+      expect(added['id'], isNot(outboxId));
+      final payload = jsonDecode(added['payload'] as String) as Map;
+      expect(payload['content'], 'previous revision');
+      expect(payload, containsPair('location', null));
+      expect(
+        await db.listMemoVersionsByUid(_uid, limit: 50),
+        hasLength(versions.length + 1),
+      );
+      expect(sync.calls, 1);
     });
   }
 
@@ -209,24 +183,26 @@ void main() {
         final restored = (await db.getMemoByUid(_uid))!;
         final after = await db.listOutboxByMemoUid(_uid);
         final added = after.where((row) => row['id'] != queue.single['id']);
-        // The location is not part of what this server is sent.
-        for (final column in [
-          'location_placeholder',
-          'location_lat',
-          'location_lng',
-        ]) {
-          expect(restored[column], memo![column]);
-        }
         if (itemType == 'memo') {
-          // The entry overwrites the memo: as on every server, it takes the
-          // place of the memo's queued work.
+          // The entry overwrites the memo, its location included (it had
+          // none): as on every server, it takes the place of the memo's
+          // queued work.
           expect(after, hasLength(1));
           expect(restored['content'], 'previous revision');
+          expect(restored['location_lat'], isNull);
           final payload = jsonDecode(added.single['payload'] as String) as Map;
           expect(added.single['type'], 'update_memo');
           expect(payload['content'], 'previous revision');
-          expect(payload, isNot(contains('location')));
+          expect(payload, containsPair('location', null));
         } else {
+          // An attachment entry leaves the memo's location as it is.
+          for (final column in [
+            'location_placeholder',
+            'location_lat',
+            'location_lng',
+          ]) {
+            expect(restored[column], memo![column]);
+          }
           // The task queued before the restore is still there, as it was.
           expect(
             after.where((row) => row['id'] == queue.single['id']).single,

@@ -266,22 +266,11 @@ void main() {
           )?.isCalendarTextPilot,
           calendar,
         );
-        // Location changes stay held back: on 0.31 on Android only, on 26.x
-        // everywhere.
-        final locationHeld = calendar || platform == TargetPlatform.android;
-        expect(
-          pausesMemoLocationWrites(account.instanceProfile.version),
-          locationHeld,
-        );
-        expect(
-          reopened.read(v031AndroidLocationWritesPausedProvider),
-          locationHeld,
-        );
-        // The queue records field intents like 0.30, except on 0.31 where
-        // location changes are sent and the guarded rules confirm them.
+        // The queue records field intents like 0.30, except on 0.31 off
+        // Android, where the guarded rules confirm a queued location.
         expect(
           keepsGuardedMemoQueueRules(account.instanceProfile.version),
-          !locationHeld,
+          !calendar && platform != TargetPlatform.android,
         );
         expect(server.tokenWrites, isEmpty);
       });
@@ -532,10 +521,6 @@ void main() {
           expect(account.personalAccessToken, _typedPat);
           final reopened = await session.open();
           expect(reopened.read(serverViewsReadOnlyProvider), isFalse);
-          expect(
-            reopened.read(v031AndroidLocationWritesPausedProvider),
-            isFalse,
-          );
           expect(keepsGuardedMemoQueueRules(version), isFalse);
         });
       }

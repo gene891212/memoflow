@@ -6,19 +6,16 @@ import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/models/attachment.dart';
 import 'package:memos_flutter_app/data/models/memo_location.dart';
 import 'package:memos_flutter_app/data/models/recycle_bin_item.dart';
-import 'package:memos_flutter_app/state/memos/memo_sync_constraints.dart';
 
 import '../../test_support.dart';
 import 'support/family_sync_fixture.dart';
 import 'support/memos_family_server.dart';
 
-/// A memo the user deleted waits in the recycle bin for thirty days. One
-/// that cannot be brought back on the account's server right now, because
-/// it has files or a location the app does not send there yet, is not
-/// removed when its thirty days are over: the user could not have restored
-/// it in that time. Its thirty days do not run while that is so.
-///
-/// Everything else in the bin expires as before, on every release.
+/// A memo the user deleted waits in the recycle bin for thirty days. An
+/// earlier build kept an entry with files past its date on the calendar
+/// releases, because it could not restore it there. Every entry can be
+/// restored on every release now: an entry kept that way keeps the date
+/// it was given, and expires then like any other.
 
 const _v030 = MemosFamily(MemoApiVersion.v030, '0.30.0');
 const _v031 = MemosFamily(MemoApiVersion.v031, '0.31.0');
@@ -113,84 +110,41 @@ void main() {
   const windows = TargetPlatform.windows;
 
   cases(
-    'an entry that cannot be restored here is kept past its date',
+    'an entry an earlier build kept past its date can be restored now',
     const [
       (_v2610, android, _Part.file),
       (_v2610, windows, _Part.file),
       (_v26113, android, _Part.file),
-      (_v2610, android, _Part.location),
-      (_v2610, windows, _Part.location),
-      (_v26113, windows, _Part.location),
-      (_v031, android, _Part.location),
+      (_v26113, windows, _Part.file),
     ],
     (f, part) async {
       final item = await deletedLongAgo(f, 'memo801', part);
-      final plain = await deletedLongAgo(f, 'memo802', _Part.text);
-      expect(item.isExpired, isTrue);
-      expect(plain.isExpired, isTrue);
-      expect(
-        f.timeline.restoreNotSent(item),
-        part == _Part.file
-            ? MemoWriteNotAvailable.attachments
-            : MemoWriteNotAvailable.location,
+      // What an earlier build left: the entry's date a whole retention
+      // ahead, because it could not restore it.
+      final ahead = DateTime.now().toUtc().add(const Duration(days: 30));
+      await (await f.db.db).update(
+        'recycle_bin_items',
+        {'expire_time': ahead.millisecondsSinceEpoch},
+        where: 'id = ?',
+        whereArgs: [item.id],
       );
-      expect(f.timeline.restoreNotSent(plain), isNull);
-
-      await f.timeline.purgeExpiredRecycleBin();
-
-      // The text-only entry beside it expires as it always did.
-      expect(await entry(f, 'memo802'), isNull);
       final kept = (await entry(f, 'memo801'))!;
-      expect(kept.id, item.id);
-      expect(kept.payload, item.payload);
-      // Its thirty days are ahead of it again: when the app can restore
-      // it, the user has that long to do so.
       expect(kept.isExpired, isFalse);
-      expect(
-        kept.expireTime.isAfter(
-          DateTime.now().add(const Duration(days: 29, hours: 23)),
-        ),
-        isTrue,
-      );
-      // A purge on the same day writes nothing.
-      await f.timeline.purgeExpiredRecycleBin();
-      expect((await entry(f, 'memo801'))!.expireTime, kept.expireTime);
+      expect(f.timeline.restoreNotSent(kept), isNull);
 
-      // Restoring is still refused, and the entry is still there after
-      // the refusal, another purge and a restart.
-      await expectLater(
-        f.timeline.restoreRecycleBinItem(kept),
-        throwsA(isA<MemoWriteNotAvailableError>()),
-      );
+      // It is not removed before that date.
       await f.timeline.purgeExpiredRecycleBin();
-      await f.restart();
-      await f.timeline.purgeExpiredRecycleBin();
-      expect((await entry(f, 'memo801'))?.payload, item.payload);
-      expect(await f.local('memo801'), isNull);
+      expect((await entry(f, 'memo801'))?.expireTime, kept.expireTime);
 
-      // Deleting another memo, which also clears what expired, leaves it.
-      await f.db.upsertMemo(
-        uid: 'memo803',
-        content: 'another',
-        visibility: 'PRIVATE',
-        pinned: false,
-        state: 'NORMAL',
-        createTimeSec: 1700000000,
-        updateTimeSec: 1700000000,
-        tags: const [],
-        attachments: const [],
-        location: null,
-        syncState: 0,
-      );
-      await f.timeline.moveMemoToRecycleBin((await f.local('memo803'))!);
-      expect(await entry(f, 'memo801'), isNotNull);
-
-      // The user can still remove it for good.
-      expect(
-        await f.timeline.deleteRecycleBinItem((await entry(f, 'memo801'))!),
-        isTrue,
-      );
+      // And it comes back with its file, queued to be sent.
+      final outcome = await f.timeline.restoreRecycleBinItem(kept);
+      expect(outcome.missingAttachments, isEmpty);
       expect(await entry(f, 'memo801'), isNull);
+      expect((await f.local('memo801'))?.attachments, hasLength(1));
+      expect([
+        for (final row in await f.db.listOutboxByMemoUid('memo801'))
+          row['type'],
+      ], containsAll(['create_memo', 'upload_attachment']));
     },
   );
 
@@ -199,11 +153,18 @@ void main() {
     const [
       (_v030, android, _Part.file),
       (_v030, windows, _Part.location),
+      (_v2610, android, _Part.file),
+      (_v2610, windows, _Part.file),
+      (_v26113, android, _Part.file),
       (_v030, android, _Part.text),
       (_v031, android, _Part.file),
       (_v031, windows, _Part.file),
       (_v031, windows, _Part.location),
       (_v031, android, _Part.text),
+      (_v031, android, _Part.location),
+      (_v2610, android, _Part.location),
+      (_v2610, windows, _Part.location),
+      (_v26113, windows, _Part.location),
       (_v2610, android, _Part.text),
       (_v26113, windows, _Part.text),
     ],
@@ -215,32 +176,6 @@ void main() {
       await f.timeline.purgeExpiredRecycleBin();
 
       expect(await entry(f, 'memo801'), isNull);
-    },
-  );
-
-  cases(
-    'the thirty days of an entry that cannot be restored here do not run',
-    const [(_v2610, android, _Part.file), (_v031, android, _Part.location)],
-    (f, part) async {
-      final item = await deletedLongAgo(f, 'memo801', part);
-      final soon = DateTime.now().toUtc().add(const Duration(days: 2));
-      await (await f.db.db).update(
-        'recycle_bin_items',
-        {'expire_time': soon.millisecondsSinceEpoch},
-        where: 'id = ?',
-        whereArgs: [item.id],
-      );
-
-      await f.timeline.purgeExpiredRecycleBin();
-
-      // Two days were left when the purge ran; thirty are left after it.
-      final kept = (await entry(f, 'memo801'))!;
-      expect(
-        kept.expireTime.isAfter(
-          DateTime.now().add(const Duration(days: 29, hours: 23)),
-        ),
-        isTrue,
-      );
     },
   );
 }

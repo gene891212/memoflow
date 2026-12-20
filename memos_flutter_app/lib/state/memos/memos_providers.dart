@@ -23,6 +23,7 @@ import '../../data/api/memo_api_facade.dart';
 import '../../data/api/memo_api_version.dart';
 import '../../data/api/memo_space_write_error.dart';
 import '../../data/api/memos_pilot_writes.dart';
+import '../../data/api/memos_quota_error.dart';
 import '../../data/api/server_route_adapter.dart';
 import '../../data/api/memos_api.dart';
 import '../../data/api/image_bed_api.dart';
@@ -77,7 +78,6 @@ part 'memos_resources_provider.part.dart';
 part 'memos_remote_sync_errors.part.dart';
 part 'memos_remote_sync_state_sync.part.dart';
 part 'memos_remote_sync_outbox.part.dart';
-part 'memos_v031_android_text_pilot.part.dart';
 part 'memos_remote_sync_attachments.part.dart';
 part 'memos_remote_sync_controller.part.dart';
 

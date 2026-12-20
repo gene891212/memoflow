@@ -137,11 +137,19 @@ bool _exists(_Write write, String reported) =>
     reported == '26.11.3';
 
 void main() {
-  test('the released app has every switched write off', () {
+  // A memo's attachments and relations are sent through the queue on
+  // every server (phase 4a); every other switched write stays off.
+  const releasedOn = {
+    MemosPilotWrite.relations,
+    MemosPilotWrite.attachments,
+    MemosPilotWrite.chunkedUpload,
+  };
+
+  test('the released app has the writes of a memo on, the others off', () {
     for (final write in MemosPilotWrite.values) {
       expect(
         MemosPilotWrites.released.allows(write),
-        isFalse,
+        releasedOn.contains(write),
         reason: '$write',
       );
     }
@@ -157,8 +165,9 @@ void main() {
       });
 
       for (final write in _writes.where((w) => _exists(w, reported))) {
-        test('a client built the way the app builds it does not '
-            '${write.label}', () async {
+        final released = releasedOn.contains(write.owner);
+        test('a client built the way the app builds it '
+            '${released ? 'does' : 'does not'} ${write.label}', () async {
           // No `pilotWrites`: exactly what the session provider calls.
           final api = MemoApiFacade.authenticated(
             baseUrl: server.baseUrl,
@@ -167,9 +176,14 @@ void main() {
             serverVersion: reported,
           );
 
-          expect(api.allowsWrite(write.owner), isFalse);
-          await expectLater(write.send(api), _refusedAs(write.owner));
-          expect(server.requests, isEmpty);
+          expect(api.allowsWrite(write.owner), released);
+          if (released) {
+            await write.send(api);
+            expect(_sentWrites(server), isNotEmpty);
+          } else {
+            await expectLater(write.send(api), _refusedAs(write.owner));
+            expect(server.requests, isEmpty);
+          }
         });
 
         test('only its own switch lets it ${write.label}', () async {
@@ -240,20 +254,19 @@ void main() {
       }
     });
 
-    test('does not upload in chunks until that is switched on', () async {
+    test('uploads in chunks only where that is switched on', () async {
       final upload = _writes.singleWhere(
         (write) => write.owner == MemosPilotWrite.chunkedUpload,
       );
 
       await expectLater(
-        upload.send(server.api()),
+        upload.send(server.api(writes: const MemosPilotWrites())),
         _refusedAs(MemosPilotWrite.chunkedUpload),
       );
       expect(server.requests, isEmpty);
 
-      await upload.send(
-        server.api(writes: const MemosPilotWrites(chunkedUpload: true)),
-      );
+      // The released app has it on.
+      await upload.send(server.api());
       expect(server.lines, ['POST /api/v1/attachments:upload']);
     });
   });
@@ -269,7 +282,8 @@ void main() {
     }
   });
 
-  test('a version string alone does not turn anything on', () async {
+  test('a version string alone turns on no more than the released app '
+      'has', () async {
     final server = await FakeMemosRestServer.start('26.11.3', fixtureAnyRoute);
     addTearDown(server.close);
     final api = MemoApiFacade.authenticatedByVersionString(
@@ -279,6 +293,7 @@ void main() {
     );
 
     for (final write in _writes) {
+      if (releasedOn.contains(write.owner)) continue;
       await expectLater(write.send(api), throwsUnsupportedError);
     }
     expect(server.requests, isEmpty);

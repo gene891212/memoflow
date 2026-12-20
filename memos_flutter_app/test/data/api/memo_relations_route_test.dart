@@ -200,16 +200,15 @@ void main() {
   }
 
   for (final reported in kCalendarFixtureServerVersions) {
-    test('$reported refuses a relation write until the pilot gate is '
-        'lifted', () async {
+    test('$reported refuses a relation write while the pilot gate is '
+        'shut', () async {
       final fake = await _RelationServer.start(reported);
       addTearDown(fake.server.close);
 
       await expectLater(
-        fake.server.api().setMemoRelations(
-          memoUid: 'one',
-          relations: [_reference],
-        ),
+        fake.server
+            .api(writes: const MemosPilotWrites())
+            .setMemoRelations(memoUid: 'one', relations: [_reference]),
         throwsUnsupportedError,
       );
 

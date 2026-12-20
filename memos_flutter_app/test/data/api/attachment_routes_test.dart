@@ -303,9 +303,9 @@ void main() {
         expect(server.requests, isEmpty);
       });
 
-      test('refuses attachment writes until the pilot gate is '
-          'lifted', () async {
-        final api = server.api();
+      test('refuses attachment writes while the pilot gate is '
+          'shut', () async {
+        final api = server.api(writes: const MemosPilotWrites());
 
         await expectLater(
           api.createAttachment(

@@ -758,6 +758,7 @@ legacy:
   msg_sync_task_space_write_denied: "伺服器拒絕了這項變更：你已無法寫入這則筆記所在的空間。你的編輯保留在此處，尚未同步。刪除這項任務即保留伺服器上的版本。"
   msg_sync_task_create_conflict: "伺服器上已有另一則使用這個 ID 的筆記，因此沒有建立這則筆記，也沒有寫入那則筆記。你的內文保留在這台裝置上，尚未同步。可開啟筆記複製內文；刪除這項任務即不再嘗試。"
   msg_sync_task_create_unconfirmed: "伺服器的回應無法確認這則筆記已建立，因此不會自動重送。可以重試以確認：伺服器已有的筆記不會被重複建立。"
+  msg_sync_task_attachment_too_large: "這個檔案超過了伺服器的上傳大小上限。檔案保留在這台裝置上，尚未同步。請在伺服器管理員提高上限後重試。"
   msg_sync_task_saved_text: "已儲存的內文"
   msg_sync_task_view_saved_text: "檢視已儲存的內文"
   msg_no_contributors_yet: "暂无致谢名单"

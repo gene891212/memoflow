@@ -52,7 +52,11 @@ class MemosPilotWrites {
   /// THIS IS THE PLACE TO TURN A GROUP ON. Turn one on only when every caller
   /// of its writes is ready for the server family: the API layer is the last
   /// guard, a hidden button is not one.
-  static const MemosPilotWrites released = MemosPilotWrites();
+  static const MemosPilotWrites released = MemosPilotWrites(
+    relations: true,
+    attachments: true,
+    chunkedUpload: true,
+  );
 
   final bool comments;
   final bool relations;

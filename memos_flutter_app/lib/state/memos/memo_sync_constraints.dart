@@ -55,15 +55,47 @@ bool releasedAppSendsMemoWrite(String? serverVersion, MemosPilotWrite write) {
   return !switched || MemosPilotWrites.released.allows(write);
 }
 
-/// Whether location writes are still switched off for a server that reports
-/// [serverVersion]: on 0.31 for the Android client only, as before, and on
-/// the calendar (26.x) families on every platform, so that no platform is
-/// less restricted there than Android. A task that would write a location is
-/// held for review instead of being sent.
-bool pausesMemoLocationWrites(String? serverVersion) {
-  final family = parseMemoApiVersion(serverVersion);
-  if (family == null || !family.usesGuardedTextWrites) return false;
-  return family.isCalendarTextPilot || isNativeAndroidMemoClient;
+/// Whether a memo's text and its attachment list go to a server that
+/// reports [serverVersion] together, after the memo's new files: 0.31 and
+/// the calendar releases. Those servers refuse a text that shows a managed
+/// image not bound to the memo, and the delete of a file the text still
+/// shows (v0.31.0 to 26.11.3), so neither may go first. A version that
+/// names no supported family, and every older family, keep their order:
+/// the edit, then its uploads, then its deletes.
+bool sendsMemoTextWithItsFiles(String? serverVersion) =>
+    parseMemoApiVersion(serverVersion)?.usesGuardedTextWrites == true;
+
+/// [tasks] of one memo, in the order a server that reports [serverVersion]
+/// takes them. Where [sendsMemoTextWithItsFiles], the uploads go before the
+/// first edit that waits for them, and that edit writes the attachment list
+/// with the memo once they are done; its deletes stay after it.
+List<Map<String, Object?>> orderMemoTasksForServer(
+  List<Map<String, Object?>> tasks, {
+  required String? serverVersion,
+}) {
+  if (!sendsMemoTextWithItsFiles(serverVersion)) return tasks;
+  const pendingKey = 'has_pending_attachments';
+  final edit = tasks.indexWhere((task) {
+    final payload = task['payload'];
+    return task['type'] == 'update_memo' &&
+        payload is Map &&
+        payload[pendingKey] == true;
+  });
+  if (edit < 0) return tasks;
+  final uploads = [
+    for (final task in tasks.skip(edit + 1))
+      if (task['type'] == 'upload_attachment') task,
+  ];
+  final waiting = Map<String, Object?>.from(tasks[edit]['payload'] as Map)
+    ..remove(pendingKey)
+    ..['sync_attachments'] = true;
+  return [
+    ...tasks.take(edit),
+    ...uploads,
+    {...tasks[edit], 'payload': waiting},
+    for (final task in tasks.skip(edit + 1))
+      if (task['type'] != 'upload_attachment') task,
+  ];
 }
 
 /// Whether the body of a memo waits for its inline attachment uploads on a
@@ -90,14 +122,15 @@ bool hadGuardedMemoQueueRules(String? serverVersion) =>
 ///
 /// * a version that names no supported family: nothing is known about what
 ///   such a server accepts, and the guarded rules send less;
-/// * 0.31 on a client that sends location changes to it (every platform but
-///   Android): those rules are what confirms a queued location from the
-///   server's answer and recovers one that was not confirmed, and location
-///   writes are left as they are.
+/// * 0.31 on every client but Android, as before location writes were
+///   switched on everywhere: those rules confirm a queued location from the
+///   server's answer even when the server leaves the location of a mixed
+///   write unchanged, and recover one that was not confirmed. Field intents
+///   send the same requests to a server that applies what it is sent, but
+///   do not retire the older tasks such a recovery retires.
 ///
-/// Where location writes are held back (0.31 on Android, the calendar
-/// releases everywhere) no location is ever sent, and the queue records
-/// field intents like every older family.
+/// 0.31 on Android and the calendar releases on every platform record field
+/// intents like every older family, and send locations under them.
 ///
 /// Every place that chooses between the two sets of rules asks here, so that
 /// the code that queues a task and the code that sends it cannot disagree.
@@ -105,7 +138,8 @@ bool keepsGuardedMemoQueueRules(String? serverVersion) {
   final family = parseMemoApiVersion(serverVersion);
   if (family == null) return true;
   return family.usesGuardedTextWrites &&
-      !pausesMemoLocationWrites(serverVersion);
+      !family.isCalendarTextPilot &&
+      !isNativeAndroidMemoClient;
 }
 
 /// Whether a server that reports [serverVersion] changes a memo's creation

@@ -66,6 +66,15 @@ class AppDatabase {
   /// The task needs a write the app does not send to its server yet.
   static const String outboxFailureWriteNotEnabled = 'memo_write_not_enabled';
 
+  /// The server refused a file because a usage limit of the account is
+  /// reached (26.10 and later). Kept for the user to retry.
+  static const String outboxFailureQuotaExceeded = 'attachment_quota_exceeded';
+
+  /// The server refused a file as larger than its upload size limit
+  /// (`upload_size_limit_mb`, 0.31). Kept for the user to retry once the
+  /// limit is raised.
+  static const String outboxFailureAttachmentTooLarge = 'attachment_too_large';
+
   /// The server refused the write because of the memo's Space.
   static const String outboxFailureSpaceWriteDenied = 'memo_space_write_denied';
 

@@ -169,42 +169,6 @@ class SyncQueueScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _viewPausedLocationDraft(
-    BuildContext context,
-    WidgetRef ref,
-    SyncQueueItem item,
-  ) async {
-    final uid = item.memoUid;
-    final controller = ref.read(syncQueueControllerProvider);
-    final body = (uid == null || uid.isEmpty)
-        ? null
-        : await controller.readPausedLocationDraft(uid, item.id);
-    if (!context.mounted) return;
-    if (body == null || body.isEmpty) {
-      showTopToast(
-        context,
-        context.tr(
-          zh: '这项任务没有保存的正文。可打开本地笔记查看。',
-          en: 'This task has no saved text. Open the local memo to view it.',
-        ),
-      );
-      return;
-    }
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.t.strings.legacy.msg_sync_task_saved_text),
-        content: SingleChildScrollView(child: SelectableText(body)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.tr(zh: '关闭', en: 'Close')),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _retryItem(
     BuildContext context,
     WidgetRef ref,
@@ -456,20 +420,12 @@ class SyncQueueScreen extends ConsumerWidget {
                       textMuted: textMuted,
                       activeOutboxId: null,
                       activeProgress: null,
-                      actionLabel: item.isAndroidLocationWritePaused
-                          ? context
-                                .t
-                                .strings
-                                .legacy
-                                .msg_sync_task_view_saved_text
-                          : context.tr(zh: '重试', en: 'Retry'),
+                      actionLabel: context.tr(zh: '重试', en: 'Retry'),
                       onDelete: () => _confirmDelete(context, ref, item),
                       onOpenMemo: item.memoUid?.trim().isNotEmpty == true
                           ? () => _openMemo(context, ref, item)
                           : null,
-                      onSync: item.isAndroidLocationWritePaused
-                          ? () => _viewPausedLocationDraft(context, ref, item)
-                          : (syncing || bridgeBulkPushing)
+                      onSync: (syncing || bridgeBulkPushing)
                           ? null
                           : () => _retryItem(context, ref, item),
                     ),
@@ -632,9 +588,6 @@ String? _friendlyFailureText(BuildContext context, SyncQueueItem item) {
   if (item.isHeldByEarlierVersion) {
     return strings.msg_sync_task_held_by_earlier_version;
   }
-  if (item.isAndroidLocationWritePaused) {
-    return strings.msg_sync_task_location_not_sent;
-  }
   if (item.needsWriteNotEnabled) {
     return strings.msg_sync_task_write_not_enabled;
   }
@@ -646,6 +599,9 @@ String? _friendlyFailureText(BuildContext context, SyncQueueItem item) {
   }
   if (item.isCreateUnconfirmed) {
     return strings.msg_sync_task_create_unconfirmed;
+  }
+  if (item.isAttachmentTooLarge) {
+    return strings.msg_sync_task_attachment_too_large;
   }
   final failureCode = item.failureCode?.trim();
   if (failureCode != null && failureCode.isNotEmpty) {

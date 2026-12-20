@@ -235,23 +235,15 @@ void main() {
     for (final platform in _platforms) {
       debugDefaultTargetPlatformOverride = platform;
       for (final family in _families) {
-        // 0.31 keeps the guarded rules where the client sends it location
-        // changes: those rules confirm and recover a queued location.
+        // 0.31 keeps the guarded rules on desktop, as before: those rules
+        // confirm and recover a queued location. Every platform sends
+        // locations now.
         final guarded =
             family.api == MemoApiVersion.v031 &&
             platform != TargetPlatform.android;
         expect(
           keepsGuardedMemoQueueRules(family.server),
           guarded,
-          reason: '$family on ${platform.name}',
-        );
-        expect(
-          pausesMemoLocationWrites(family.server),
-          switch (family.api) {
-            MemoApiVersion.v030 => false,
-            MemoApiVersion.v031 => platform == TargetPlatform.android,
-            _ => true,
-          },
           reason: '$family on ${platform.name}',
         );
       }
@@ -607,8 +599,8 @@ void main() {
     });
 
     _everywhere(
-      'restoring a version of a memo with files leaves the files and the '
-      'location as they are',
+      'restoring a version of a memo with files keeps the files and the '
+      'location',
       (family) async {
         final f = await FamilySyncFixture.start(family);
         final location = {
@@ -631,25 +623,25 @@ void main() {
         expect(f.remote['location'], location);
         expect(f.server.attachments['attachments/att1']?['memo'], _uid);
         for (final write in f.server.writes) {
+          // Nothing is uploaded or deleted: the file still on the memo is
+          // kept, and named again with the restored text.
           expect(write.path, '${family.prefix}/memos/$_uid');
-          expect(
-            _mask(write).intersection({'attachments', 'location'}),
-            isEmpty,
-          );
+          if (_mask(write).contains('attachments')) {
+            expect((write.body as Map)['attachments'], [
+              {'name': 'attachments/att1'},
+            ]);
+          }
         }
         _record('restore a version of a memo with files', family, f.server);
         await f.expectSettled(_uid);
         expect((await f.local(_uid))?.attachments, hasLength(1));
         expect((await f.local(_uid))?.location?.placeholder, 'Taipei');
       },
-      // Where attachment and location writes are switched off: the calendar
-      // releases on every platform.
       families: _released.where((family) => family.calendar).toList(),
     );
 
     _everywhere(
-      'a save that needs an attachment or a relation is refused before '
-      'anything is stored',
+      'a save that needs an attachment or a relation is stored and queued',
       (family) async {
         final f = await _synced(family);
         final draft = (await f.local(_uid))!;
@@ -678,62 +670,49 @@ void main() {
               pendingAttachments: const [],
             );
 
-        await expectLater(
-          save(attachments: true),
-          throwsA(
-            isA<MemoWriteNotAvailableError>().having(
-              (e) => e.write,
-              'write',
-              MemoWriteNotAvailable.attachments,
-            ),
-          ),
-        );
-        await expectLater(
-          save(relations: true),
-          throwsA(
-            isA<MemoWriteNotAvailableError>().having(
-              (e) => e.write,
-              'write',
-              MemoWriteNotAvailable.relations,
-            ),
-          ),
-        );
-        expect((await f.local(_uid))?.content, 'first body');
-        expect(await f.tasksOf(_uid), isEmpty);
-        expect(await f.syncStateOf(_uid), 0);
+        await save(attachments: true);
+        await save(relations: true);
+        expect((await f.local(_uid))?.content, 'second body');
+        expect(await f.tasksOf(_uid), isNotEmpty);
+
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(f.remote['content'], 'second body');
+        await f.expectSettled(_uid);
       },
       families: _released.where((family) => family.calendar).toList(),
     );
 
     _everywhere(
-      'an entry with files stays in the recycle bin, untouched',
+      'an entry with files is restored with its files',
       (family) async {
-        final f = await FamilySyncFixture.start(family);
+        final f = await FamilySyncFixture.start(family, attachmentWork: true);
         f.server.addMemo(_uid, content: 'first body');
         f.server.addMemo(_witness, content: 'witness');
         f.server.addAttachment('attachments/att1', memo: _uid);
+        f.server.attachmentBytes['attachments/att1'] = [1, 2, 3];
         expect(await f.sync(), isA<MemoSyncSuccess>());
         f.server.deleteOnServer(_uid);
         expect(await f.sync(), isA<MemoSyncSuccess>());
         final item = await f.recycleItem(_uid);
         f.server.requests.clear();
 
-        await expectLater(
-          f.timeline.restoreRecycleBinItem(item),
-          throwsA(
-            isA<MemoWriteNotAvailableError>().having(
-              (e) => e.write,
-              'write',
-              MemoWriteNotAvailable.attachments,
-            ),
-          ),
+        // The file is read back from the (local fake) server.
+        final outcome = await HttpOverrides.runWithHttpOverrides(
+          () => f.timeline.restoreRecycleBinItem(item),
+          RealHttp(),
         );
+        expect(outcome.missingAttachments, isEmpty);
 
-        expect(await f.local(_uid), isNull);
-        expect(await f.recycledMemos(), hasLength(1));
-        expect(await f.tasksOf(_uid), isEmpty);
+        expect((await f.local(_uid))?.content, 'first body');
+        expect(await f.recycledMemos(), isEmpty);
         expect(await f.sync(), isA<MemoSyncSuccess>());
-        expect(f.server.writes, isEmpty);
+        expect(f.server.memos[_uid]?['content'], 'first body');
+        expect(
+          f.server.attachments.values.where((a) => a['memo'] == _uid),
+          hasLength(1),
+        );
+        await f.expectSettled(_uid);
+        expect((await f.local(_uid))?.attachments, hasLength(1));
       },
       families: _released.where((family) => family.calendar).toList(),
     );

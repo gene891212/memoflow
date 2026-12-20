@@ -629,16 +629,17 @@ mixin _MemosApiMemos on _MemosApiBase {
 
   /// The recovery write cannot carry content, audience, or other fields. A
   /// dropped/ignored mask is not a successful location acknowledgement.
+  /// 0.31 and the calendar releases only, where queued locations are
+  /// confirmed from the answer.
   Future<void> patchV031QueuedMemoLocation({
     required String memoUid,
     required MemoLocation? location,
   }) async {
-    _ensureNotSwitchedOffOnCalendar('Memo locations');
-    if (_effectiveApiFamily != MemoApiVersion.v031 || _useLegacyMemos) {
+    if (!_confirmsQueuedLocations || _useLegacyMemos) {
       throw const FormatException('Queued location update is unsupported');
     }
     final response = await _dio.patch(
-      'api/v1/memos/$memoUid',
+      _restPath('memos/$memoUid'),
       queryParameters: const {'updateMask': 'location'},
       data: {'name': 'memos/$memoUid', 'location': location?.toJson()},
     );
@@ -648,6 +649,11 @@ mixin _MemosApiMemos on _MemosApiBase {
       throw const FormatException('Queued location was not acknowledged');
     }
   }
+
+  /// 0.31 and the calendar releases: a queued location is confirmed from the
+  /// memo the server answers with, which omits an unset location.
+  bool get _confirmsQueuedLocations =>
+      _effectiveApiFamily?.usesGuardedTextWrites == true;
 
   static MemoLocation? _decodeV031Location(Map<String, dynamic> body) {
     // The tagged gateway omits an unset optional message, never emits null.
@@ -788,7 +794,6 @@ mixin _MemosApiMemos on _MemosApiBase {
     if (_usesCalendarRest) {
       // The last guard of what is still switched off on these servers: no
       // caller gets a create out that carries one of them.
-      if (location != null) _ensureNotSwitchedOffOnCalendar('Memo locations');
       if (normalizedAttachmentNames.isNotEmpty) {
         _ensureWriteEnabled(MemosPilotWrite.attachments);
       }
@@ -852,10 +857,19 @@ mixin _MemosApiMemos on _MemosApiBase {
     DateTime? displayTime,
     DateTime? updateTime,
     Object? location = _unset,
+    List<String>? attachmentNames,
     void Function(bool)? onV031QueuedLocationAck,
     void Function(Object error)? onPinnedNotWritten,
   }) async {
     await _ensureServerHints();
+    if (attachmentNames != null) {
+      if (!updatesAttachmentsWithMemo) {
+        throw UnsupportedError(
+          'This server does not take a memo\'s attachments with its update',
+        );
+      }
+      _ensureWriteEnabled(MemosPilotWrite.attachments);
+    }
     final canUseLegacyUpdateEndpoint = _legacyMemoUpdateEndpointAllowed();
     if (_useLegacyMemos) {
       if (!canUseLegacyUpdateEndpoint ||
@@ -887,10 +901,19 @@ mixin _MemosApiMemos on _MemosApiBase {
       displayTime: displayTime,
       updateTime: updateTime,
       location: location,
+      attachmentNames: attachmentNames,
       onV031QueuedLocationAck: onV031QueuedLocationAck,
       onPinnedNotWritten: onPinnedNotWritten,
     );
   }
+
+  /// Whether a memo's update takes its attachment list with the rest of it
+  /// (`attachments` in the update mask), checked against its text as one
+  /// change: 0.31 and the calendar releases, which refuse a text that shows
+  /// a managed image not bound to the memo
+  /// (`resolveMemoAttachmentReferences`, v0.31.0 to 26.11.3).
+  bool get updatesAttachmentsWithMemo =>
+      _effectiveApiFamily?.usesGuardedTextWrites == true;
 
   Future<Memo> _updateMemoModern({
     required String memoUid,
@@ -902,6 +925,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     DateTime? displayTime,
     DateTime? updateTime,
     required Object? location,
+    List<String>? attachmentNames,
     void Function(bool)? onV031QueuedLocationAck,
     void Function(Object error)? onPinnedNotWritten,
   }) async {
@@ -946,12 +970,17 @@ mixin _MemosApiMemos on _MemosApiBase {
     }
     final supportsLocation = _supportsMemoLocationField();
     final locationRequested = !identical(location, _unset);
-    if (locationRequested) _ensureNotSwitchedOffOnCalendar('Memo locations');
     if (locationRequested && supportsLocation) {
       updateMask.add('location');
       data['location'] = location == null
           ? null
           : (location as MemoLocation).toJson();
+    }
+    if (attachmentNames != null) {
+      updateMask.add('attachments');
+      data['attachments'] = [
+        for (final name in attachmentNames) <String, Object?>{'name': name},
+      ];
     }
     final droppedUnsupportedLocation = locationRequested && !supportsLocation;
     final droppedUnsupportedDisplayTime =
@@ -1019,8 +1048,7 @@ mixin _MemosApiMemos on _MemosApiBase {
       data: data,
     );
     final body = _expectJsonMap(response.data);
-    if (onV031QueuedLocationAck != null &&
-        _effectiveApiFamily == MemoApiVersion.v031) {
+    if (onV031QueuedLocationAck != null && _confirmsQueuedLocations) {
       final confirmed =
           locationRequested &&
           supportsLocation &&

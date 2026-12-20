@@ -996,12 +996,13 @@ extension _RemoteSyncStateSync on RemoteSyncController {
 
     // v0.31 off Android, as before: a memo whose only queued rows are records
     // kept for review also leaves once the strict read confirms it is gone.
+    // That is where the queue keeps the guarded rules.
     final goneWithHistory = <String>[];
     if (trusted &&
         validHistoryPages &&
         missingWithQueuedRows.isNotEmpty &&
         _protectsQueuedLocations &&
-        !_pausesLocationWrites &&
+        _keepsGuardedQueueRules &&
         !_isDisposed) {
       final drafts = await db.listPendingOutboxMemoUids(
         includeReviewOnly: false,

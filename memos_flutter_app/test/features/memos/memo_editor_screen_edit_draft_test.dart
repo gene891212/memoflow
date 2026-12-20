@@ -115,8 +115,9 @@ void main() {
       final chip = tester.widget<InputChip>(
         find.widgetWithText(InputChip, 'Existing place'),
       );
-      expect(chip.onPressed, version == '0.31.0' ? isNull : isNotNull);
-      expect(chip.onDeleted, version == '0.31.0' ? isNull : isNotNull);
+      // Every family, 0.31 included, lets the location be changed.
+      expect(chip.onPressed, isNotNull);
+      expect(chip.onDeleted, isNotNull);
       debugDefaultTargetPlatformOverride = null;
     });
   }

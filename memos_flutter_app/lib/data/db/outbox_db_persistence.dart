@@ -18,6 +18,9 @@ final class OutboxDbPersistence {
   static const String supersededMemoMetadata =
       'superseded_memo_metadata_review';
   static const String heldRecoveredLocation = 'recovered_memo_location_review';
+  /// A task an earlier build held because it carried a location that
+  /// build did not send to the server (0.31 on Android, the calendar
+  /// releases). It is kept until the user retries or deletes it.
   static const String androidLocationWritePaused =
       'v031_android_location_write_paused';
   static const String recoveredLocationSourceKey = 'superseded_location_source';
@@ -29,9 +32,7 @@ final class OutboxDbPersistence {
       code == supersededMemoBody || code == supersededMemoMetadata;
 
   static bool isNonRetryableReviewCode(Object? code) =>
-      isReviewHistoryCode(code) ||
-      code == heldRecoveredLocation ||
-      code == androidLocationWritePaused;
+      isReviewHistoryCode(code) || code == heldRecoveredLocation;
 
   static bool hasQueuedLocationField(Map<String, dynamic> payload) =>
       payload.containsKey('location') ||
@@ -1177,7 +1178,7 @@ SET state = ?, retry_at = NULL, last_error = NULL, failure_code = NULL,
       WHEN type <> 'update_memo' THEN NULL
       WHEN state IN (?, ?) THEN COALESCE(quarantined_at, created_time)
       ELSE quarantined_at END
-WHERE id = ? AND COALESCE(failure_code, '') NOT IN (?, ?, ?, ?)
+WHERE id = ? AND COALESCE(failure_code, '') NOT IN (?, ?, ?)
 ''',
       [
         statePending,
@@ -1187,7 +1188,6 @@ WHERE id = ? AND COALESCE(failure_code, '') NOT IN (?, ?, ?, ?)
         supersededMemoBody,
         supersededMemoMetadata,
         heldRecoveredLocation,
-        androidLocationWritePaused,
       ],
     );
   }

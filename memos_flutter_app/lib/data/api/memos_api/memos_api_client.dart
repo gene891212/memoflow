@@ -175,7 +175,7 @@ abstract class _MemosApiBase {
   bool get _usesCalendarRest => _routeAdapter.apiPrefix == 'api';
 
   /// Writes the app does not send to the calendar (26.x) servers yet and
-  /// that have no switch in [MemosPilotWrites]: reactions and locations.
+  /// that have no switch in [MemosPilotWrites]: reactions.
   /// [what] names the write for the message.
   void _ensureNotSwitchedOffOnCalendar(String what) {
     if (_usesCalendarRest) {
@@ -581,6 +581,16 @@ class MemosApi extends _MemosApiBase
   /// The chunk size `attachments:upload` accepts when the server does not
   /// report one: 2 MiB of data in a request of at most 4 MiB.
   static const int defaultAttachmentUploadChunkBytes = 2 << 20;
+
+  /// The largest request body these servers take (`MaxAPIRequestBytes`,
+  /// 256 MiB, v0.31.0 to 26.11.3). CreateAttachment carries the file in
+  /// it as base64.
+  static const int maxApiRequestBytes = 256 << 20;
+
+  /// Whether a file of [bytes] fits in one CreateAttachment request, the
+  /// base64 of the file and room for the rest of the body.
+  static bool attachmentFitsOneRequest(int bytes) =>
+      (bytes + 2) ~/ 3 * 4 + (64 << 10) <= maxApiRequestBytes;
 
   MemosApi._(
     super.dio, {

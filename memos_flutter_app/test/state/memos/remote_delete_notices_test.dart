@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/application/sync/sync_types.dart';
 import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 import 'package:memos_flutter_app/data/models/recycle_bin_item.dart';
-import 'package:memos_flutter_app/state/memos/memo_sync_constraints.dart';
-
 import '../../test_support.dart';
 import 'support/family_sync_fixture.dart';
 import 'support/memos_family_server.dart';
@@ -191,24 +189,6 @@ void main() {
         expect(await f.sync(), isA<MemoSyncSuccess>());
         final entry = await _entryOf(f, '102');
 
-        if (family.calendar) {
-          // Attachment changes are not sent to the calendar releases yet:
-          // an entry with files stays in the recycle bin, whole.
-          await expectLater(
-            f.timeline.restoreRecycleBinItem(entry),
-            throwsA(
-              isA<MemoWriteNotAvailableError>().having(
-                (error) => error.write,
-                'write',
-                MemoWriteNotAvailable.attachments,
-              ),
-            ),
-          );
-          expect(await f.local('102'), isNull);
-          expect(await f.recycledMemos(), hasLength(1));
-          expect(await f.db.listOutboxByMemoUid('102'), isEmpty);
-          return;
-        }
         final outcome = await f.timeline.restoreRecycleBinItem(entry);
 
         expect(outcome.missingAttachments, ['a.txt']);

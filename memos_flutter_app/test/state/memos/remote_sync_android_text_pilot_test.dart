@@ -63,9 +63,8 @@ void main() {
   tearDownAll(() async => support.dispose());
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
-  // The calendar (26.x) releases write text memos like 0.30 on every
-  // platform that can sign in; what stays switched off there (locations,
-  // attachments) is held. 0.31 keeps holding locations on Android only.
+  // The calendar (26.x) releases write memos like 0.30 on every platform
+  // that can sign in, locations included; so does 0.31 on Android.
   for (final platform in _calendarPilotPlatforms) {
     group('calendar releases on ${platform.name}:', () {
       _calendarPilotTests(platform);
@@ -113,7 +112,7 @@ void _calendarPilotTests(TargetPlatform platform) {
   }
 
   test(
-    '26.11.3 sends a queued edit after restart; an edit with a location stays held; a cached note the server deleted goes to the recycle bin',
+    '26.11.3 sends a queued edit after restart, and an edit with a location; a cached note the server deleted goes to the recycle bin',
     () async {
       debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(
@@ -148,41 +147,23 @@ void _calendarPilotTests(TargetPlatform platform) {
       expect(f.absenceReads, ['absent']);
       expect(f.routes.where((r) => r.startsWith('DELETE ')), isEmpty);
 
-      // Location changes are still not sent to this server: an edit that
-      // carries one is kept whole, for review, and nothing of it is sent.
+      // An edit that carries a location is sent with it, also after a
+      // restart.
       f.writes.clear();
       await f.edit(
         'note',
-        'recoverable draft',
+        'edit with a place',
         locationChanged: true,
         location: second,
       );
-      final original = (await f.db.listOutboxByMemoUid('note')).single;
       await f.restart();
-      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-      final kept = (await f.db.listOutboxByMemoUid('note')).single;
-      expect(kept['failure_code'], heldCode);
-      expect(kept['payload'], original['payload']);
-      expect(f.writes, isEmpty);
-      expect(f.remote['note']!['content'], 'local edit');
-      expect(f.remote['note'], isNot(contains('location')));
-      final id = kept['id'] as int;
-      expect(
-        await f.container
-            .read(syncQueueControllerProvider)
-            .readPausedLocationDraft('note', id),
-        'recoverable draft',
-      );
-      expect(
-        (await f.db.getMemoByUid('note'))!['content'],
-        'recoverable draft',
-      );
-      // The user removes the held task; the queue is no longer read-only.
-      await f.container
-          .read(memoMutationServiceProvider)
-          .deleteSyncQueueItem(outboxId: id, memoUid: 'note');
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.writes.single.mask.split(','), contains('location'));
+      expect(f.writes.single.body['location'], second.toJson());
+      expect(f.remote['note']!['content'], 'edit with a place');
+      expect(f.remote['note']!['location'], second.toJson());
       expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
-      expect(f.writes, isEmpty);
+      expect((await f.db.getMemoByUid('note'))!['sync_state'], 0);
     },
   );
 
@@ -194,13 +175,12 @@ void _calendarPilotTests(TargetPlatform platform) {
         reportedVersion: tag,
         useWorkspaceProviders: true,
       );
-      // What stays switched off on these servers.
-      expect(pausesMemoLocationWrites(tag), isTrue);
-      expect(f.container.read(v031AndroidLocationWritesPausedProvider), isTrue);
+      // What stays switched off on these servers, and a memo's files,
+      // which are sent there now.
       expect(f.container.read(serverViewsReadOnlyProvider), isTrue);
       expect(
         releasedAppSendsMemoWrite(tag, MemosPilotWrite.attachments),
-        isFalse,
+        isTrue,
       );
       // Their text memos are queued by the rules of 0.30.
       expect(keepsGuardedMemoQueueRules(tag), isFalse);
@@ -739,7 +719,7 @@ void _calendarPilotTests(TargetPlatform platform) {
   );
 
   test(
-    '26.10.0 keeps queued location draft while pulling other notes; a cached note the server deleted goes to the recycle bin',
+    '26.10.0 sends a queued location edit while pulling other notes; a cached note the server deleted goes to the recycle bin',
     () async {
       debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
@@ -755,18 +735,16 @@ void _calendarPilotTests(TargetPlatform platform) {
       await f.restart();
       f.remote.remove('absent');
       f.remote['control']!['content'] = 'pulled';
-      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-      expect(f.writes, isEmpty);
+      expect(old['failure_code'], isNull);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.writes.single.body['location'], second.toJson());
       expect(f.absenceReads, ['absent']);
-      expect(f.remote['note']!['location'], first.toJson());
-      final kept = (await f.db.listOutboxByMemoUid('note')).single;
-      // Location changes are still not sent to this server.
-      expect(kept['failure_code'], heldCode);
-      expect(kept['payload'], old['payload']);
-      expect(
-        (await f.db.getMemoByUid('note'))!['content'],
-        'saved location draft',
-      );
+      expect(f.remote['note']!['location'], second.toJson());
+      expect(f.remote['note']!['content'], 'saved location draft');
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+      final note = (await f.db.getMemoByUid('note'))!;
+      expect(note['content'], 'saved location draft');
+      expect(note['sync_state'], 0);
       expect(await f.db.getMemoByUid('absent'), isNull);
       expect(await f.serverRemovedInRecycleBin(), {'absent': 'cached'});
       expect((await f.db.getMemoByUid('control'))!['content'], 'pulled');
@@ -774,34 +752,21 @@ void _calendarPilotTests(TargetPlatform platform) {
   );
 
   test(
-    '26.10.0 sends the text of an edit that also asks for an attachment list, and holds the list',
+    '26.10.0 sends the text of an edit and its attachment list in one write',
     () async {
       debugDefaultTargetPlatformOverride = platform;
       final f = await _Fixture.start(version: MemoApiVersion.v2610);
       expect(await f.sync(), isA<MemoSyncSuccess>());
       await f.seedOldEdit('text depending on attachment');
       await f.editPayload((payload) => payload['sync_attachments'] = true);
-      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-      // Attachment changes are not sent to this server yet: the text goes,
-      // the list is left as the server has it, and the task says so.
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      // The server checks the text against the list it is given with it.
       expect(f.remote['note']!['content'], 'text depending on attachment');
       final write = f.writes.single;
-      expect(write.mask.split(','), contains('content'));
-      expect(write.mask.split(','), isNot(contains('attachments')));
-      expect(write.body, isNot(contains('attachments')));
-      final kept = (await f.db.listOutboxByMemoUid('note')).single;
-      expect(kept['failure_code'], AppDatabase.outboxFailureWriteNotEnabled);
-      final remaining = jsonDecode(kept['payload'] as String) as Map;
-      expect(remaining['sync_attachments'], true);
-      expect(remaining['content_changed'], false);
-      expect(
-        (await f.db.getMemoByUid('note'))!['content'],
-        'text depending on attachment',
-      );
-      // Another sync sends nothing more.
-      f.writes.clear();
-      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-      expect(f.writes, isEmpty);
+      expect(write.mask.split(','), containsAll(['content', 'attachments']));
+      expect(write.body['attachments'], isEmpty);
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+      expect((await f.db.getMemoByUid('note'))!['sync_state'], 0);
     },
   );
 }
@@ -816,7 +781,7 @@ void _v031PilotTests() {
     'location only',
     'recovered',
   ]) {
-    test('cold retry retains $mode and still pulls and pins', () async {
+    test('cold retry sends $mode, then pulls and pins', () async {
       final f = await _Fixture.start();
       f.remote['note']!['location'] = first.toJson();
       expect(await f.sync(), isA<MemoSyncSuccess>());
@@ -860,20 +825,33 @@ void _v031PilotTests() {
           .read(memoMutationServiceProvider)
           .updateMemo(memo, pinned: true);
       f.remote['control']!['content'] = 'pull applied';
-      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-      expect(f.writes.map((p) => p.mask), ['pinned,update_time']);
-      expect(f.writes.single.body, isNot(contains('location')));
-      expect(f.remote['note']!['location'], first.toJson());
-      final retained = (await f.db.listOutboxByMemoUid('note')).single;
-      expect(retained['id'], oldId);
-      expect(retained['payload'], old['payload']);
-      expect(retained['failure_code'], heldCode);
-      expect((await f.db.getMemoByUid('note'))!['content'], localDraft);
+      expect(old['id'], oldId);
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      // The retried task goes first, with its location; a location that is
+      // not one (malformed) is not sent and the server's stays.
+      expect(f.writes, hasLength(2));
+      expect(f.writes.last.mask, 'pinned,update_time');
+      final sent = f.writes.first;
+      final expected = switch (mode) {
+        'clear' => null,
+        'malformed' => first,
+        _ => second,
+      };
+      if (mode == 'malformed') {
+        expect(sent.mask.split(','), isNot(contains('location')));
+      } else {
+        expect(sent.mask.split(','), contains('location'));
+        expect(sent.body['location'], expected?.toJson());
+      }
+      expect(f.remote['note']!['location'], expected?.toJson());
+      expect(f.remote['note']!['content'], localDraft);
+      expect(f.remote['note']!['pinned'], isTrue);
+      expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+      final local = (await f.db.getMemoByUid('note'))!;
+      expect(local['content'], localDraft);
+      expect(local['location_lat'], expected?.latitude);
+      expect(local['sync_state'], 0);
       expect((await f.db.getMemoByUid('control'))!['content'], 'pull applied');
-      expect(await f.db.retryOutboxErrors(memoUid: 'note'), 0);
-      await f.db.retryOutboxItem(oldId);
-      expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-      expect(f.writes, hasLength(1));
     });
   }
 
@@ -882,7 +860,7 @@ void _v031PilotTests() {
     AppDatabase.outboxStateRetry,
   ]) {
     test(
-      'cold recovery does not let paused work block a later pin: $state',
+      'cold recovery sends a location edit before a later pin, as on 0.30: $state',
       () async {
         final f = await _Fixture.start();
         expect(await f.sync(), isA<MemoSyncSuccess>());
@@ -907,13 +885,39 @@ void _v031PilotTests() {
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
         await f.pin();
         f.remote['control']!['content'] = 'pull applied';
-        expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-        expect(f.writes.single.mask, 'pinned,update_time');
+        final waits = state == AppDatabase.outboxStateRetry;
         expect(
-          (await f.db.listOutboxByMemoUid('note')).single['payload'],
-          old['payload'],
+          await f.sync(),
+          waits ? isA<MemoSyncFailure>() : isA<MemoSyncSuccess>(),
         );
-        expect((await f.db.getMemoByUid('note'))!['content'], 'old draft');
+        if (waits) {
+          // A task that waits for its retry time holds the queue behind it,
+          // as on every family (the sync says the queue is blocked); the pin
+          // is not sent before it.
+          expect(f.writes, isEmpty);
+          expect(
+            (await f.db.listOutboxByMemoUid('note')).first['payload'],
+            old['payload'],
+          );
+          await (await f.db.db).update(
+            'outbox',
+            {'retry_at': 0},
+            where: 'id = ?',
+            whereArgs: [old['id']],
+          );
+          expect(await f.sync(), isA<MemoSyncSuccess>());
+        }
+        expect(f.writes.map((w) => w.mask), [
+          'content,update_time,location',
+          'pinned,update_time',
+        ]);
+        expect(f.writes.first.body['location'], second.toJson());
+        expect(f.remote['note']!['location'], second.toJson());
+        expect(f.remote['note']!['pinned'], isTrue);
+        expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+        final note = (await f.db.getMemoByUid('note'))!;
+        expect(note['content'], 'old draft');
+        expect(note['sync_state'], 0);
         expect(
           (await f.db.getMemoByUid('control'))!['content'],
           'pull applied',
@@ -922,7 +926,7 @@ void _v031PilotTests() {
     );
   }
 
-  test('new text ACK cannot replace the frozen location job', () async {
+  test('a location edit and a later text edit are both sent', () async {
     final f = await _Fixture.start();
     expect(await f.sync(), isA<MemoSyncSuccess>());
     await f.edit(
@@ -931,31 +935,25 @@ void _v031PilotTests() {
       locationChanged: true,
       location: second,
     );
-    final old = (await f.db.listOutboxByMemoUid('note')).single;
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
+    expect(await f.sync(), isA<MemoSyncSuccess>());
+    expect(f.writes.single.body['location'], second.toJson());
     await f.edit('note', 'next independent text');
     f.remote['control']!['content'] = 'pull applied';
-    expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-    expect(f.writes.single.body['content'], 'next independent text');
-    expect(f.writes.single.body, isNot(contains('location')));
-    final kept = (await f.db.listOutboxByMemoUid('note')).single;
-    expect(kept['id'], old['id']);
-    expect(kept['failure_code'], heldCode);
-    expect(kept['payload'], old['payload']);
-    expect(
-      jsonDecode(kept['payload'] as String)['content'],
-      'retrievable original draft',
-    );
-    expect(
-      (await f.db.getMemoByUid('note'))!['content'],
-      'next independent text',
-    );
+    expect(await f.sync(), isA<MemoSyncSuccess>());
+    expect(f.writes.last.body['content'], 'next independent text');
+    expect(f.writes.last.body, isNot(contains('location')));
+    expect(await f.db.listOutboxByMemoUid('note'), isEmpty);
+    expect(f.remote['note']!['content'], 'next independent text');
+    expect(f.remote['note']!['location'], second.toJson());
+    final note = (await f.db.getMemoByUid('note'))!;
+    expect(note['content'], 'next independent text');
+    expect(note['sync_state'], 0);
     expect((await f.db.getMemoByUid('control'))!['content'], 'pull applied');
   });
 
   for (final shape in ['ordinary editor', 'legacy snapshot']) {
-    test('Android text edit omits $shape location without clearing', () async {
+    test('Android text edit keeps the server location: $shape', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final f = await _Fixture.start();
       f.remote['note']!['location'] = first.toJson();
@@ -970,8 +968,17 @@ void _v031PilotTests() {
         );
       }
       expect(await f.sync(), isA<MemoSyncSuccess>());
-      expect(f.writes.single.mask.split(','), isNot(contains('location')));
-      expect(f.writes.single.body, isNot(contains('location')));
+      // The ordinary editor sends no location for a text edit. A snapshot
+      // of a build before field intents names the memo's location, and is
+      // sent whole, as on 0.30: the location it names is the one it had.
+      final mask = f.writes.single.mask.split(',');
+      if (shape == 'legacy snapshot') {
+        expect(mask, contains('location'));
+        expect(f.writes.single.body['location'], first.toJson());
+      } else {
+        expect(mask, isNot(contains('location')));
+        expect(f.writes.single.body, isNot(contains('location')));
+      }
       expect(f.remote['note']!['location'], first.toJson());
       expect(f.remote['note']!['content'], 'private change');
       expect(
@@ -1038,16 +1045,31 @@ void _v031PilotTests() {
         expect(await f.db.getMemoByUid('new-note'), isNull);
         expect(await f.db.listOutboxByMemoUid('new-note'), isEmpty);
       } else {
-        expect(await f.sync(), isA<MemoSyncSuccessWithAttention>());
-        expect(f.writes, isEmpty);
-        final row = (await f.db.listOutboxByMemoUid('new-note')).first;
-        expect(row['id'], prior['id']);
-        expect(row['payload'], prior['payload']);
-        expect(row['failure_code'], heldCode);
+        // The create is sent with the location the queue or the memo
+        // names; a later clear follows it.
+        expect(prior['failure_code'], isNull);
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        final create = f.writes.first.body;
+        final wanted = switch (shape) {
+          'queue location' || 'local location' => first,
+          _ => null,
+        };
+        expect(create['location'], wanted?.toJson());
+        if (shape == 'later clear') {
+          expect(f.writes.last.mask.split(','), contains('location'));
+          expect(f.writes.last.body['location'], isNull);
+        } else {
+          expect(f.writes, hasLength(1));
+        }
+        expect(f.remote['new-note']!['location'], wanted?.toJson());
+        expect(await f.db.listOutboxByMemoUid('new-note'), isEmpty);
+        final local = (await f.db.getMemoByUid('new-note'))!;
         expect(
-          (await f.db.getMemoByUid('new-note'))!['content'],
+          local['content'],
           shape == 'later clear' ? 'new local draft' : 'private draft',
         );
+        expect(local['location_lat'], wanted?.latitude);
+        expect(local['sync_state'], 0);
       }
     });
   }

@@ -101,12 +101,19 @@ void main() {
       '伺服器的回應無法確認這則筆記已建立，因此不會自動重送。可以重試以確認：'
           '伺服器已有的筆記不會被重複建立。',
     ),
+    // 0.31 takes no file over its upload size limit.
+    'attachment_too_large': (
+      'This file is larger than the server\'s upload size limit. It is kept '
+          'on this device and has not been synced. Retry once the server\'s '
+          'administrator raises the limit.',
+      '這個檔案超過了伺服器的上傳大小上限。檔案保留在這台裝置上，尚未同步。請在伺服器管理員提高上限後重試。',
+    ),
+    // An earlier build held it; this one sends attachment and relation
+    // changes to every server.
     'memo_write_not_enabled': (
-      'This task needs attachment or linked-memo changes, which the app does '
-          'not send to this server version yet. It is kept here and has not '
-          'been synced.',
-      '這項任務需要變更附件或關聯筆記，App 尚未向此伺服器版本送出這類變更。'
-          '任務保留在此處，尚未同步。',
+      'An earlier version of the app held this task instead of sending it. '
+          'Retry to sync it now, or delete it.',
+      '舊版本的 App 保留了這項任務而沒有送出。可以重試以立即同步，或刪除它。',
     ),
   };
 
@@ -128,7 +135,7 @@ void main() {
           for (final code in heldTexts.keys)
             _held(
               ++id,
-              code == 'memo_write_not_enabled'
+              code == 'memo_write_not_enabled' || code == 'attachment_too_large'
                   ? 'upload_attachment'
                   : 'create_memo',
               code,
@@ -142,7 +149,7 @@ void main() {
       expect(find.textContaining('raw worker error'), findsNothing);
     });
 
-    testWidgets('a task held with its text offers the text in '
+    testWidgets('a location task an earlier build held offers a retry in '
         '${locale.languageTag}', (tester) async {
       tester.view.physicalSize = const Size(1000, 2400);
       tester.view.devicePixelRatio = 1;
@@ -155,7 +162,18 @@ void main() {
         ],
       );
 
-      expect(find.text(pick(('View saved text', '檢視已儲存的內文'))), findsOneWidget);
+      expect(
+        find.text(
+          pick((
+            'An earlier version of the app held this task instead of sending '
+                'it. Retry to sync it now, or delete it.',
+            '舊版本的 App 保留了這項任務而沒有送出。可以重試以立即同步，或刪除它。',
+          )),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(pick(('Retry', '重试'))), findsOneWidget);
+      expect(find.text(pick(('View saved text', '檢視已儲存的內文'))), findsNothing);
     });
   }
 }
