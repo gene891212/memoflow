@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../application/sync/sync_error.dart';
 import '../../data/api/memo_api_version.dart';
 import '../../data/api/memos_pilot_writes.dart';
+import '../../data/api/memos_quota_error.dart';
 import '../../data/db/app_database.dart';
 import '../../data/models/local_memo.dart';
 
@@ -200,6 +201,8 @@ int? tryParseRemoteMemoLengthLimit(Object errorOrRawText) {
 }
 
 bool looksLikeRemoteMemoTooLongError(Object errorOrRawText) {
+  // The calendar releases refuse it by a usage limit, not in words.
+  if (isMemosMemoContentQuotaExceeded(errorOrRawText)) return true;
   final normalized = _normalizeRemoteMemoErrorText(
     errorOrRawText,
   ).toLowerCase();

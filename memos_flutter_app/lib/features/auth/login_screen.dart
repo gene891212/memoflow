@@ -707,10 +707,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return proceed == true && _isLoginOpActive(opId);
   }
 
+  /// Reports a probe that passed. It names [reportedVersion], the release
+  /// the server reported, where it has one, and not the release its route
+  /// family is named after: a 26.11.2 server uses the family of 26.11.3.
   Future<void> _showProbeSuccessDialog(
     int opId,
-    LoginApiVersion version,
-  ) async {
+    LoginApiVersion version, {
+    required String reportedVersion,
+  }) async {
+    final shown = reportedVersion.trim().isEmpty
+        ? version.versionString
+        : reportedVersion.trim();
     await _showDialogIfActive<void>(
       opId,
       barrierDismissible: false,
@@ -718,9 +725,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         return AlertDialog(
           title: Text(context.t.strings.legacy.msg_version_probe_complete),
           content: Text(
-            context.t.strings.legacy.msg_currently_using_api(
-              version: version.versionString,
-            ),
+            context.t.strings.legacy.msg_currently_using_api(version: shown),
           ),
           actions: [
             TextButton(
@@ -1063,7 +1068,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         loginController: loginController,
       );
       if (!_isLoginOpActive(opId)) return;
-      await _showProbeSuccessDialog(opId, resolved);
+      await _showProbeSuccessDialog(
+        opId,
+        resolved,
+        reportedVersion: account.instanceProfile.version,
+      );
       if (!_isLoginOpActive(opId)) return;
     }
     if (resolved.isV025) _requestHomeLoadingOverlayForNextEntry();

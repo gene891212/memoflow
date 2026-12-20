@@ -8,19 +8,34 @@ import 'package:dio/dio.dart';
 /// 26.11.3). Unlike a rate limit, which answers 429 with reason
 /// `RATE_LIMITED`, it does not lift with time: the user must free space or
 /// an admin must raise the limit, so asking again changes nothing.
-bool isMemosQuotaExceeded(Object? error) {
+bool isMemosQuotaExceeded(Object? error) => _quotaErrorInfoOf(error) != null;
+
+/// Whether [error] is a calendar release's refusal of a memo whose text is
+/// longer than its `memo_content_bytes` usage limit (8192 bytes by
+/// default): [isMemosQuotaExceeded] with metric `MEMO_CONTENT_BYTES`, as
+/// real 26.10.0, 26.11.2 and 26.11.3 servers answer CreateMemo and
+/// UpdateMemo. It is the same refusal 0.30 and 0.31 word as 400 `content
+/// too long`: the text, not a file, is over the limit.
+bool isMemosMemoContentQuotaExceeded(Object? error) {
+  final metadata = _quotaErrorInfoOf(error)?['metadata'];
+  return metadata is Map && metadata['metric'] == 'MEMO_CONTENT_BYTES';
+}
+
+/// The `google.rpc.ErrorInfo` of reason `QUOTA_EXCEEDED` that [error]
+/// carries when it is an HTTP 429 answer.
+Map<Object?, Object?>? _quotaErrorInfoOf(Object? error) {
   final data = _statusBodyOf(error, 429);
-  if (data == null) return false;
+  if (data == null) return null;
   final details = data['details'];
-  if (details is! List) return false;
+  if (details is! List) return null;
   for (final detail in details) {
     if (detail is Map &&
         detail['reason'] == 'QUOTA_EXCEEDED' &&
         '${detail['@type']}'.endsWith('google.rpc.ErrorInfo')) {
-      return true;
+      return detail;
     }
   }
-  return false;
+  return null;
 }
 
 /// Whether [error] is 0.31's refusal of a file larger than its upload size

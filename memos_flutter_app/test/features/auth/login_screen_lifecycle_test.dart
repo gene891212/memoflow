@@ -1466,6 +1466,45 @@ void main() {
     });
   }
 
+  // The probe's report names the release the server reported, not the
+  // release its route family is named after (a real 26.11.2 server was
+  // reported as 26.11.3, phase 7a).
+  for (final reported in ['26.11.2', '26.10.0', '0.30.0']) {
+    testWidgets('the probe report names the reported $reported', (
+      tester,
+    ) async {
+      prepareViewport(tester);
+      final session = _TestSessionController(detectedVersion: reported);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appSessionProvider.overrideWith((ref) => session),
+            loginControllerProvider.overrideWith(
+              (ref) => _FakeLoginController(ref),
+            ),
+          ],
+          child: _LoginTestHost(observer: _RecordingNavigatorObserver()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(LoginScreen));
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'example.com');
+      await tester.enterText(fields.at(1), 'fixture-user');
+      await tester.enterText(fields.at(2), 'fixture-password');
+      await tester.tap(connectButtonFinder(context));
+      await tester.pumpAndSettle();
+
+      final strings = context.t.strings.legacy;
+      expect(find.text(strings.msg_version_probe_complete), findsOneWidget);
+      expect(
+        find.text(strings.msg_currently_using_api(version: reported)),
+        findsOneWidget,
+      );
+      expect(find.textContaining('26.11.3'), findsNothing);
+    });
+  }
+
   testWidgets(
     'password login success callback is ignored after screen disposal',
     (tester) async {

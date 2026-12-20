@@ -26,11 +26,11 @@
 | 路由 | `PATCH /api/v1/{memo.name=memos/*}` | 同左 | `PATCH /api/{memo.name=memos/*}` |
 | update_mask | 必填，空的會回 `update mask is required` | 同左 | 同左 |
 | 支援的 path | content、visibility、pinned、state、create_time、update_time、location、attachments、relations | 另加 `space` | content、visibility、space、pinned、state、create_time、update_time、location、attachments、relations（`memo_service.proto@26.11.3:384-386`） |
-| `display_time` | 明確拒絕，回 `InvalidArgument "display_time is not supported"` | 同左 | 同左（`server/api/memo_service.go@26.11.3` 的 UpdateMemo） |
+| `display_time` | 拒絕。實測（phase 7a，真實 0.30.0、0.31.0）在解碼 body 時就回 400 `{"code":3,"message":"could not find field \"displayTime\" in \"memos.api.v1.Memo\""}`，不會走到 UpdateMemo 的 `display_time is not supported` | 同左 | 同左，訊息中的型別是 `memos.api.Memo`（實測 26.10.0、26.11.2、26.11.3）。App 每版都不送這個欄位 |
 | 只改 content 會不會動到 visibility | 不會。content 分支只改 Content 與 Payload | 不會 | 不會。visibility 只在 mask 含 `visibility` 時才寫入（`memo_service.go@26.11.3:378-385`） |
 | visibility 的特殊規則 | comment 的 visibility 會被強制設成 parent 的值（`server/router/api/v1/memo_service.go@v0.30.0:452-464`） | 不再強制同步 parent。`SPACE` 需要 space；移動 SPACE memo 時 mask 必須同時含 visibility | 同 v0.31；`VISIBILITY_UNSPECIFIED` 會被拒絕（`memo_service_converter.go@26.11.3:444`） |
 | 樂觀並行控制（etag / If-Match / update_time 前置條件） | **無** | **無** | **無**。memo 相關原始碼沒有 etag、If-Match 或 update_time 比對；`update_time` 只是可寫入的值。`ErrMemoMutationConflict` 是 server 內部 transaction 的衝突，對應 `FailedPrecondition "memo state changed"`，不是 client 能用的版本前置條件 |
-| 其他限制 | content 長度受 `content_length_limit` 限制 | 同左 | content 改走 usage limit（`checkMemoContentQuota`）。memo 放在 Space 時，作者必須是該 Space 的 active 成員才能修改（`memoWritePolicy`；設計文件 `docs/design/multi-spaces.md@26.11.3:117`） |
+| 其他限制 | content 長度受 `content_length_limit` 限制；實測超過回 400 `content too long (max 8192 characters)` | 同左 | content 改走 usage limit（`checkMemoContentQuota`）。實測（26.10.0、26.11.2、26.11.3，預設 8192 bytes）CreateMemo 與 UpdateMemo 都回 429 `quota exceeded`，`ErrorInfo.reason = QUOTA_EXCEEDED`、metadata `metric = MEMO_CONTENT_BYTES`、`limit`、`usage`，另附 `QuotaFailure`（description `The content is larger than the limit of 8192 bytes per memo.`）。一般使用者可讀 `users/{u}/usage` 的 `limits.memoContentBytes`，讀不到 `USAGE_LIMITS` 設定（403）。memo 放在 Space 時，作者必須是該 Space 的 active 成員才能修改（`memoWritePolicy`；設計文件 `docs/design/multi-spaces.md@26.11.3:117`） |
 
 ✅ 全部 CONFIRMED。
 

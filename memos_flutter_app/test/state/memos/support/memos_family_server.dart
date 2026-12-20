@@ -178,6 +178,14 @@ class MemosFamilyServer {
   /// v0.31.0); earlier releases with INVALID_ARGUMENT, 400.
   int? uploadBytesLimit;
 
+  /// The most bytes a memo's text may hold; null is no limit. 0.30 and 0.31
+  /// refuse longer text with 400 `content too long (max N characters)`;
+  /// the calendar releases by their `memo_content_bytes` usage limit (8192
+  /// by default), with 429 and an ErrorInfo of reason QUOTA_EXCEEDED and
+  /// metric MEMO_CONTENT_BYTES (answers of real 0.30.0, 0.31.0, 26.10.0,
+  /// 26.11.2 and 26.11.3 servers, phase 7a).
+  int? memoContentLimit;
+
   /// The largest request body CreateAttachment takes: 256 MiB upstream
   /// (`MaxAPIRequestBytes`, v0.31.0 and the calendar releases). A test
   /// lowers it to stand for a file that does not fit in one request.
@@ -382,6 +390,60 @@ class MemosFamilyServer {
     return [for (final item in list) (item as Map)['name'] as String];
   }
 
+  /// The answer to a memo whose text is [content] when it is longer than
+  /// [memoContentLimit], as the real servers gave it.
+  (int, Object?)? _contentRefusal(Object? content) {
+    final limit = memoContentLimit;
+    if (limit == null || content is! String) return null;
+    final size = utf8.encode(content).length;
+    if (size <= limit) return null;
+    if (!family.servesUsageLimits) {
+      return (
+        400,
+        {
+          'code': 3,
+          'message': 'content too long (max $limit characters)',
+          'details': const <Object?>[],
+        },
+      );
+    }
+    return (
+      429,
+      {
+        'code': 8,
+        'message': 'quota exceeded',
+        'details': [
+          {
+            '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+            'reason': 'QUOTA_EXCEEDED',
+            'domain': 'memos.api',
+            'metadata': {
+              'limit': '$limit',
+              'metric': 'MEMO_CONTENT_BYTES',
+              'usage': '$size',
+            },
+          },
+          {
+            '@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+            'violations': [
+              {
+                'subject': ownerName,
+                'description':
+                    'The content is larger than the limit of $limit bytes '
+                    'per memo.',
+                'apiService': '',
+                'quotaMetric': '',
+                'quotaId': '',
+                'quotaDimensions': <String, Object?>{},
+                'quotaValue': '0',
+              },
+            ],
+          },
+        ],
+      },
+    );
+  }
+
   Map<String, Object?> _quotaExceeded(int size) => {
     'code': 8,
     'message': 'quota exceeded',
@@ -545,8 +607,11 @@ class MemosFamilyServer {
       final uid = family.namesMemosById || asked == null || asked.isEmpty
           ? '${_nextId++}'
           : asked;
+      final tooLong = _contentRefusal(data['content']);
       if (createsBeforeRateLimit == 0) {
         fail(429, 8, 'rate limit exceeded');
+      } else if (tooLong != null) {
+        (status, body) = tooLong;
       } else if (memos.containsKey(uid)) {
         fail(409, 6, 'memo already exists');
       } else {
@@ -672,6 +737,9 @@ class MemosFamilyServer {
           fail(400, 3, 'display_time is not supported');
         } else if (unknown.isNotEmpty) {
           fail(400, 3, 'invalid update path: ${unknown.first}');
+        } else if (mask.contains('content') &&
+            _contentRefusal(data['content']) != null) {
+          (status, body) = _contentRefusal(data['content'])!;
         } else if (mask.contains('content') || mask.contains('attachments')) {
           final refusal = _unboundManagedImage(
             mask.contains('content')

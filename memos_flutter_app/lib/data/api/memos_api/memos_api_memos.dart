@@ -1824,12 +1824,16 @@ mixin _MemosApiMemos on _MemosApiBase {
   }) async {
     final response = await _dio.get(
       _restPath('memos/$memoUid/reactions'),
+      // 26.11.3 refuses a field named in both spellings (400 `duplicate
+      // field`): the calendar releases are asked in one.
       queryParameters: <String, Object?>{
         if (pageSize > 0) 'pageSize': pageSize,
-        if (pageSize > 0) 'page_size': pageSize,
+        if (pageSize > 0 && !_usesCalendarRest) 'page_size': pageSize,
         if (pageToken != null && pageToken.trim().isNotEmpty)
           'pageToken': pageToken,
-        if (pageToken != null && pageToken.trim().isNotEmpty)
+        if (pageToken != null &&
+            pageToken.trim().isNotEmpty &&
+            !_usesCalendarRest)
           'page_token': pageToken,
       },
     );

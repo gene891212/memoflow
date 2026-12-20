@@ -117,6 +117,49 @@ void main() {
     ),
   };
 
+  // A calendar (26.x) server refuses a long memo by its usage limit in
+  // bytes: the queue gives the same sentence as for 0.30 and 0.31, names
+  // no limit in characters, and shows none of the raw answer.
+  testWidgets('a memo too long for a 26.x server is explained', (tester) async {
+    tester.view.physicalSize = const Size(1000, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final held = _held(1, 'update_memo', 'content_too_long');
+    await _pumpQueue(
+      tester,
+      locale: AppLocale.en,
+      attention: [
+        SyncQueueItem(
+          id: held.id,
+          type: held.type,
+          state: held.state,
+          attempts: held.attempts,
+          createdAt: held.createdAt,
+          preview: held.preview,
+          filename: null,
+          lastError:
+              'HTTP 429 | PATCH http://127.0.0.1:15230/api/memos/memo1'
+              '?updateMask=content%2Cupdate_time | quota exceeded',
+          memoUid: held.memoUid,
+          attachmentUid: null,
+          retryAt: null,
+          failureCode: held.failureCode,
+        ),
+      ],
+    );
+
+    expect(
+      find.text(
+        'This server limits memo length. Increase the server memo length '
+        'limit and retry. If you cannot change the server, shorten this memo '
+        'and retry.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('HTTP 429'), findsNothing);
+    expect(find.textContaining('quota'), findsNothing);
+  });
+
   for (final (locale, pick) in <(AppLocale, String Function((String, String)))>[
     (AppLocale.en, (texts) => texts.$1),
     (AppLocale.zhHantTw, (texts) => texts.$2),

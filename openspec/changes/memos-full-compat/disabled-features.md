@@ -106,7 +106,7 @@
 - 上傳在前：附件先上傳（`POST attachments?attachmentId=…`），再以一個 PATCH 送內容與附件清單（`update_mask` 含 `content` 與 `attachments`）。伺服器會用「最終內容」比對「最終清單」，所以內文顯示的受管圖片一定已綁在筆記上。只移除附件、內容沒變時送 `SetMemoAttachments`（`PATCH memos/{uid}/attachments`）。建立時附件清單直接放在建立請求裡。
 - 大檔：單次請求放不下（上游 `MaxAPIRequestBytes` 256 MiB，base64 後計算）或伺服器回 413 時，改用 `attachments:upload` 分段上傳（每段 4 MiB 以內）。0.30 以下不變。
 - 清單只列伺服器已有的檔案：上傳還在佇列中（待送或被保留）的檔案不列入，等它上傳完成時再寫一次清單；否則上游會以 404 `attachment not found` 拒絕整個寫入（v0.31.0／26.10.0／26.11.3 `prepareMemoAttachments`）。這個 404 不再被當成「筆記已不在伺服器」（保留為 `http_client_fatal`）。
-- 超過使用量上限（26.x 回 429，`ErrorInfo.reason = QUOTA_EXCEEDED`）或 0.31 的單檔上限（`upload_size_limit_mb`，預設 32 MiB；回 429 `file size exceeds the limit`，沒有 reason，v0.31.0 `checkUploadSize`）：上傳工作保留為 `attachment_quota_exceeded`／`attachment_too_large`，不自動重送，佇列照常往下送；同一次儲存的文字與其他檔案照常送出。使用者騰出空間或管理員提高上限後在佇列畫面重試。一般 429（`RATE_LIMITED`、`too many image processing requests`）仍是稍後重試。
+- 超過使用量上限（26.x 回 429，`ErrorInfo.reason = QUOTA_EXCEEDED`；metric 為 `MEMO_CONTENT_BYTES` 的是筆記文字太長，見下方「已知限制（7a 修正）」）或 0.31 的單檔上限（`upload_size_limit_mb`，預設 32 MiB；回 429 `file size exceeds the limit`，沒有 reason，v0.31.0 `checkUploadSize`）：上傳工作保留為 `attachment_quota_exceeded`／`attachment_too_large`，不自動重送，佇列照常往下送；同一次儲存的文字與其他檔案照常送出。使用者騰出空間或管理員提高上限後在佇列畫面重試。一般 429（`RATE_LIMITED`、`too many image processing requests`）仍是稍後重試。
 - 還原歷史版本：筆記目前仍有的附件原樣保留（不重新上傳）；已不在的附件以原本的 ID 重新上傳，內文裡的圖片連結因此仍然有效。
 - 從回收桶還原：附件先上傳（沿用原本的 ID），再建立筆記並帶附件清單。
 - 只有在沒有任何待送工作時，筆記才標為已同步；26.x 含附件的筆記在上傳完成後會成為已同步。
@@ -166,6 +166,13 @@
 - **26.x 內文引用受管圖片**：上游要求圖片附件綁在筆記上，否則回 400。附件不送時，這種建立會被伺服器拒絕並保留為 `http_client_fatal`；假伺服器沒有模擬這條規則。
 - **伺服器拒絕刪除時**（筆記所在的 Space 不可寫：403 或 400；或 0.31 以上回 400「memo changed or no longer exists」）：刪除工作保留（前者 `memo_space_write_denied`，後者 `http_client_fatal`），不自動重送；筆記在本機的回收桶裡，伺服器上仍在。沒有資料遺失，但畫面上沒有專屬說明。
 - **寫入頻率限制（0.31 以上，429）**：被拒的建立進入稍後重試，佇列在該處停下，之後的同步接著送，每則只建立一次。大量匯入會因此分成多次同步完成。
+
+### 已知限制（7a 修正）
+- **26.x 筆記文字超過上限**（預設 8192 bytes，429 `QUOTA_EXCEEDED`、metric `MEMO_CONTENT_BYTES`）：與 0.30／0.31 的 400 `content too long` 一樣保留為 `content_too_long`，不自動重送，佇列顯示同一段「伺服器限制了筆記長度」說明；上限是 bytes，不是字元，所以說明不寫數字。管理員提高上限後在佇列畫面重試。附件的 `UPLOAD_BYTES`／`STORAGE_BYTES` 仍是 `attachment_quota_exceeded`，一般 429 仍是稍後重試。
+- **送出前不先檢查長度**：0.30／0.31 也沒有用戶端檢查（`guardMemoContentForRemoteSync` 刻意不擋），26.x 照做，不讀 `users/{u}/usage` 的 `memoContentBytes`。超長的筆記要送出後才被伺服器拒絕。
+- **0.30 UpdateMemo（attachments mask）找不到附件時**，訊息是 `failed to set memo attachments: rpc error: code = NotFound desc = attachment not found: …`，不以 `attachment not found` 開頭，`isMemosAttachmentNotFound` 不會命中。App 在 0.30 改附件走 `SetMemoAttachments`（訊息正確），目前不會遇到；若日後 0.30 改用 UpdateMemo 送附件，這個 404 會被當成「筆記已不在伺服器」。
+- **26.x 的 reactions 清單**只送 `pageSize`／`pageToken` 一種寫法（26.11.3 拒絕同一欄位的兩種寫法：400 `duplicate field "page_size"`）；0.30／0.31 不變。
+- **登入完成的診斷對話框**顯示伺服器回報的版本（例如 26.11.2），不再顯示路由家族名稱（26.11.3）；行為不變。
 
 ### 已知限制（第 4b 階段）
 - **試用期間存在裝置上的 View 不會自動搬到伺服器**：仍標示「本機」，可在本機編輯或刪除；之後新增的 View 都在伺服器。
