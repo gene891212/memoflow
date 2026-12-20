@@ -759,6 +759,7 @@ legacy:
   msg_restored_missing_attachments: "已恢复，但以下附件无法恢复：$names"
   msg_sync_remote_deleted_moved: "有 $count 条笔记已在服务器上被删除，已移至回收站。"
   msg_sync_many_missing_nothing_removed: "服务器上缺少大量笔记，未移除任何内容。请检查服务器地址和账号。"
+  msg_account_user_unconfirmed_sign_in_again: "服务器无法确认它指的仍是此账号的用户，因此暂不套用来自服务器的更改。请重新登录此账号。"
   msg_recycle_bin_deleted_on_server: "已在服务器上删除 · 保留至你手动删除"
   msg_recycle_bin_item_no_longer_available: "此项目已不在回收站中。"
   msg_no_contributors_yet: "暂无致谢名单"

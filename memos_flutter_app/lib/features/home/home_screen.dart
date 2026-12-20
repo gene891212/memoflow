@@ -17,14 +17,17 @@ import '../../i18n/strings.g.dart';
 import '../../data/logs/log_manager.dart';
 import '../../data/logs/sync_queue_progress_tracker.dart';
 import '../../state/memos/memo_sync_constraints.dart';
+import '../../state/system/account_identity.dart';
 import '../../state/system/home_loading_overlay_provider.dart';
 import '../../state/system/logging_provider.dart';
+import '../../state/system/session_provider.dart';
 import '../../state/memos/memos_providers.dart';
 import '../../state/settings/device_preferences_provider.dart';
 import '../../state/memos/stats_providers.dart';
 import '../../state/settings/user_settings_provider.dart';
 import '../../data/models/home_navigation_preferences.dart';
 import 'home_navigation_host.dart';
+import 'account_identity_notice_message.dart';
 import 'home_root_destination_registry.dart';
 import 'sync_notice_message.dart';
 
@@ -42,6 +45,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Timer? _showCloseTimer;
   ProviderSubscription<SyncFlowStatus>? _syncSubscription;
   ProviderSubscription<bool>? _forceOverlaySubscription;
+  ProviderSubscription<UnconfirmedAccountIdentity?>? _identitySubscription;
   late bool _overlayVisible;
   bool _overlayShownPersisted = false;
   bool _showCloseAction = false;
@@ -77,6 +81,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _forceOverlaySubscription = ref.listenManual<bool>(
       homeLoadingOverlayForceProvider,
       _handleForceOverlayChanged,
+    );
+    _identitySubscription = ref.listenManual<UnconfirmedAccountIdentity?>(
+      unconfirmedAccountIdentityProvider,
+      _maybeShowSignInAgain,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_overlayVisible) return;
@@ -229,6 +237,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     showTopToast(context, message, duration: const Duration(seconds: 8));
   }
 
+  /// The server answered for a user it could not be proven to be this
+  /// account's: nothing was changed, and memos from the server are not taken
+  /// in until the user signs in again. A snack bar, so that the toast of the
+  /// sync that follows does not cover it.
+  void _maybeShowSignInAgain(
+    UnconfirmedAccountIdentity? previous,
+    UnconfirmedAccountIdentity? next,
+  ) {
+    if (!mounted) return;
+    final message = accountIdentityNoticeMessage(
+      context.t,
+      notice: next,
+      currentAccountKey: ref.read(appSessionProvider).valueOrNull?.currentKey,
+    );
+    if (message == null) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 12),
+          showCloseIcon: true,
+        ),
+      );
+  }
+
   void _completeSyncTracking({required bool success}) {
     if (!mounted || _syncFinished) return;
     _logOverlayLifecycle(
@@ -295,6 +331,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _showCloseTimer?.cancel();
     _syncSubscription?.close();
     _forceOverlaySubscription?.close();
+    _identitySubscription?.close();
     super.dispose();
   }
 
