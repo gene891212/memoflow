@@ -228,6 +228,63 @@ void main() {
     expect(find.byType(TextField), findsNothing);
   });
 
+  // Phase 7d, D2: another device commented after the card had read the
+  // comments; opening the panel shows the server's list of now.
+  testWidgets('opening the comment panel reads the comments and likes again, '
+      'and nothing more while it stays open', (tester) async {
+    final client = _FakeMemoEngagementClient(
+      comments: [_remoteMemo('old comment', creator: 'users/alice')],
+    );
+    final registry = MemoEngagementLiveRefreshRegistry();
+
+    await tester.pumpWidget(
+      _buildCardHarness(
+        memo: _localMemo(),
+        showEngagement: true,
+        client: client,
+        users: _testUsers,
+        liveRefreshRegistry: registry,
+      ),
+    );
+    await tester.pumpAndSettle();
+    // A card is no open panel: a server event's read leaves it alone.
+    expect(registry.openPanelMemoUids, isEmpty);
+    expect(client.commentLoadCalls, 1);
+    expect(client.reactionLoadCalls, 1);
+    expect(find.text('Comment 1'), findsOneWidget);
+
+    client.comments = [
+      _remoteMemo(
+        'new from the other device',
+        name: 'memos/comment-2',
+        creator: 'users/bob',
+      ),
+      _remoteMemo('old comment', creator: 'users/alice'),
+    ];
+    await tester.tap(find.byKey(memoEngagementCommentButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(memoEngagementSurfaceKey), findsOneWidget);
+    expect(registry.openPanelMemoUids, {'memo-1'});
+    expect(client.commentLoadCalls, 2);
+    expect(client.reactionLoadCalls, 2);
+    expect(find.textContaining('new from the other device'), findsWidgets);
+    expect(find.text('Comment 2'), findsWidgets);
+
+    // Frames and rebuilds of the open panel read nothing.
+    await tester.enterText(find.byType(TextField), 'typing');
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
+    expect(client.commentLoadCalls, 2);
+    expect(client.reactionLoadCalls, 2);
+
+    Navigator.of(tester.element(find.byKey(memoEngagementSurfaceKey))).pop();
+    await tester.pumpAndSettle();
+    expect(registry.openPanelMemoUids, isEmpty);
+  });
+
   testWidgets('card shows zero-state compact engagement when enabled', (
     tester,
   ) async {
