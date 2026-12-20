@@ -191,6 +191,21 @@ Map<String, Object?> fixtureMemo(
   ...extra,
 };
 
+const fixtureNotification = <String, Object?>{
+  'name': 'users/demo/notifications/7',
+  'sender': 'users/alice',
+  'status': 'UNREAD',
+  'type': 'MEMO_COMMENT',
+  'createTime': '2026-11-01T00:00:00Z',
+  'memoComment': {'memo': 'memos/reply', 'relatedMemo': 'memos/one'},
+};
+
+const fixtureWebhook = <String, Object?>{
+  'name': 'users/demo/webhooks/w1',
+  'displayName': 'Hook',
+  'url': 'https://example.com/hook',
+};
+
 /// Answers every route under the server's prefix with a plausible body, so
 /// a test that uses it decides only where a call was sent, or whether it
 /// was sent at all.
@@ -271,8 +286,39 @@ Object? fixtureAnyRoute(RecordedRequest request) {
         ? {'memos': [], 'comments': []}
         : fixtureMemo('reply', parent: 'memos/one');
   }
+  if (route == 'users/demo/notifications') {
+    return {
+      'notifications': [fixtureNotification],
+      'nextPageToken': '',
+    };
+  }
+  if (route.startsWith('users/demo/notifications/')) {
+    return request.method == 'DELETE'
+        ? <String, Object?>{}
+        : fixtureNotification;
+  }
+  if (route == 'users/demo/webhooks') {
+    return request.method == 'GET'
+        ? {
+            'webhooks': [fixtureWebhook],
+          }
+        : fixtureWebhook;
+  }
+  if (route.startsWith('users/demo/webhooks/')) {
+    return request.method == 'DELETE' ? <String, Object?>{} : fixtureWebhook;
+  }
+  if (route == 'users/demo/personalAccessTokens') {
+    return {'personalAccessTokens': [], 'nextPageToken': ''};
+  }
+  if (route == 'users/demo:getStats') {
+    return {'name': 'users/demo', 'totalMemoCount': 1};
+  }
   if (route.endsWith('/relations')) return {'relations': []};
-  if (route.endsWith('/reactions')) return {'reactions': []};
+  if (route.endsWith('/reactions')) {
+    return request.method == 'GET'
+        ? {'reactions': []}
+        : {'name': '$route/r1', 'creator': 'users/demo', 'reactionType': '👍'};
+  }
   if (route.endsWith('/attachments')) return {'attachments': []};
   if (route.startsWith('memos/')) return fixtureMemo(route.substring(6));
   return null;

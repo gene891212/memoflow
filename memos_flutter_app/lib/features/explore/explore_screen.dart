@@ -19,6 +19,7 @@ import '../../core/memo_relations.dart';
 import '../../core/memoflow_palette.dart';
 import '../../core/platform_layout.dart';
 import '../../core/url.dart';
+import '../../data/api/memos_pilot_writes.dart';
 import '../../data/models/attachment.dart';
 import '../../data/models/app_preferences.dart';
 import '../../data/models/content_fingerprint.dart';
@@ -41,6 +42,7 @@ import '../memos/memo_media_grid.dart';
 import '../memos/memo_video_grid.dart';
 import '../memos/memo_markdown.dart';
 import '../memos/memos_list_screen.dart';
+import '../settings/server_write_availability.dart';
 import '../../i18n/strings.g.dart';
 
 const _pageSize = 30;
@@ -902,6 +904,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final currentUser = _currentUserName();
     if (currentUser.isEmpty) return;
     if (_reactionUpdating.contains(uid)) return;
+    if (!ref.read(serverWriteAllowedProvider(MemosPilotWrite.reactions))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.t.strings.legacy.msg_likes_unavailable_server_version,
+          ),
+        ),
+      );
+      return;
+    }
 
     setState(() => _reactionUpdating.add(uid));
     final reactions = _reactionListFor(memo);
@@ -952,7 +964,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       _updateMemoReactions(uid, reactions);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_failed_react(e: e)),
+          content: Text(
+            context.t.strings.legacy.msg_failed_react(
+              e: presentServerWriteError(context, e),
+            ),
+          ),
         ),
       );
     } finally {

@@ -12,6 +12,7 @@ import '../../core/memoflow_palette.dart';
 import '../../core/platform_layout.dart';
 import '../../core/top_toast.dart';
 import '../../core/url.dart';
+import '../../data/api/memos_pilot_writes.dart';
 import '../../data/models/attachment.dart';
 import '../../data/models/local_memo.dart';
 import '../../data/models/memo.dart';
@@ -28,11 +29,43 @@ import '../home/home_entry_screen.dart';
 import '../home/home_navigation_host.dart';
 import '../memos/memo_detail_screen.dart';
 import '../memos/memos_list_screen.dart';
+import '../settings/server_write_availability.dart';
 import '../../platform/platform_route.dart';
 import '../../platform/widgets/platform_page.dart';
 import '../../i18n/strings.g.dart';
 
 enum _NotificationAction { markRead, delete }
+
+/// The actions offered for [item]; where this client may not change
+/// notifications on its server, a line saying so instead.
+List<PopupMenuEntry<_NotificationAction>> _notificationActionItems(
+  BuildContext context,
+  AppNotification item, {
+  required bool canChange,
+}) => [
+  if (!canChange)
+    PopupMenuItem(
+      enabled: false,
+      child: Text(
+        context
+            .t
+            .strings
+            .legacy
+            .msg_notification_actions_unavailable_server_version,
+      ),
+    )
+  else ...[
+    if (item.isUnread)
+      PopupMenuItem(
+        value: _NotificationAction.markRead,
+        child: Text(context.t.strings.legacy.msg_mark_read),
+      ),
+    PopupMenuItem(
+      value: _NotificationAction.delete,
+      child: Text(context.t.strings.legacy.msg_delete),
+    ),
+  ],
+];
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({
@@ -106,6 +139,9 @@ class NotificationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notificationsAsync = ref.watch(notificationsProvider);
+    final canChange = ref.watch(
+      serverWriteAllowedProvider(MemosPilotWrite.notifications),
+    );
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textMain = isDark
         ? MemoFlowPalette.textDark
@@ -164,6 +200,7 @@ class NotificationsScreen extends ConsumerWidget {
                   onTap: () => _handleNotificationTap(context, ref, item),
                   onAction: (action) =>
                       _handleAction(context, ref, item, action),
+                  canChange: canChange,
                 );
               }
 
@@ -197,17 +234,11 @@ class NotificationsScreen extends ConsumerWidget {
                       tooltip: context.t.strings.legacy.msg_actions,
                       onSelected: (action) =>
                           _handleAction(context, ref, item, action),
-                      itemBuilder: (context) => [
-                        if (item.isUnread)
-                          PopupMenuItem(
-                            value: _NotificationAction.markRead,
-                            child: Text(context.t.strings.legacy.msg_mark_read),
-                          ),
-                        PopupMenuItem(
-                          value: _NotificationAction.delete,
-                          child: Text(context.t.strings.legacy.msg_delete),
-                        ),
-                      ],
+                      itemBuilder: (context) => _notificationActionItems(
+                        context,
+                        item,
+                        canChange: canChange,
+                      ),
                     ),
                   ],
                 ),
@@ -323,8 +354,12 @@ class NotificationsScreen extends ConsumerWidget {
     AppNotification item,
   ) async {
     final type = item.type.toUpperCase();
+    // Opening marks a notification read only where this client may change it.
+    final canChange = ref.read(
+      serverWriteAllowedProvider(MemosPilotWrite.notifications),
+    );
     if (type != 'MEMO_COMMENT') {
-      if (item.isUnread) {
+      if (item.isUnread && canChange) {
         await _handleAction(context, ref, item, _NotificationAction.markRead);
       }
       return;
@@ -391,7 +426,7 @@ class NotificationsScreen extends ConsumerWidget {
         ),
       );
 
-      if (item.isUnread) {
+      if (item.isUnread && canChange) {
         try {
           await api.updateNotificationStatus(
             name: item.name,
@@ -406,8 +441,19 @@ class NotificationsScreen extends ConsumerWidget {
         Navigator.of(context, rootNavigator: true).pop();
       }
       if (!context.mounted) return;
+      if (e is UnsupportedError) {
+        // The server no longer offers a way to find this notification's memo.
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              context.t.strings.legacy.msg_notification_content_unavailable,
+            ),
+          ),
+        );
+        return;
+      }
       if (_isMissingMemoError(e)) {
-        if (item.isUnread) {
+        if (item.isUnread && canChange) {
           try {
             await api.updateNotificationStatus(
               name: item.name,
@@ -463,7 +509,11 @@ class NotificationsScreen extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_action_failed(e: e)),
+          content: Text(
+            context.t.strings.legacy.msg_action_failed(
+              e: presentServerWriteError(context, e),
+            ),
+          ),
         ),
       );
     }
@@ -517,6 +567,7 @@ class _NotificationMemoCommentTile extends ConsumerStatefulWidget {
     required this.textMuted,
     required this.onTap,
     required this.onAction,
+    required this.canChange,
   });
 
   final AppNotification item;
@@ -526,6 +577,7 @@ class _NotificationMemoCommentTile extends ConsumerStatefulWidget {
   final Color textMuted;
   final VoidCallback onTap;
   final void Function(_NotificationAction action) onAction;
+  final bool canChange;
 
   @override
   ConsumerState<_NotificationMemoCommentTile> createState() =>
@@ -701,17 +753,11 @@ class _NotificationMemoCommentTileState
                 PopupMenuButton<_NotificationAction>(
                   tooltip: context.t.strings.legacy.msg_actions,
                   onSelected: widget.onAction,
-                  itemBuilder: (context) => [
-                    if (item.isUnread)
-                      PopupMenuItem(
-                        value: _NotificationAction.markRead,
-                        child: Text(context.t.strings.legacy.msg_mark_read),
-                      ),
-                    PopupMenuItem(
-                      value: _NotificationAction.delete,
-                      child: Text(context.t.strings.legacy.msg_delete),
-                    ),
-                  ],
+                  itemBuilder: (context) => _notificationActionItems(
+                    context,
+                    item,
+                    canChange: widget.canChange,
+                  ),
                 ),
               ],
             ),
