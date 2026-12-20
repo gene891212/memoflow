@@ -69,6 +69,7 @@ import 'package:memos_flutter_app/features/memos/widgets/floating_collapse_butto
 import 'package:memos_flutter_app/features/memos/widgets/memos_list_floating_actions.dart';
 import 'package:memos_flutter_app/features/memos/widgets/memos_list_memo_card.dart';
 import 'package:memos_flutter_app/features/memos/widgets/memos_list_screen_body.dart';
+import 'package:memos_flutter_app/features/memos/widgets/memos_list_search_header.dart';
 import 'package:memos_flutter_app/features/settings/shortcut_editor_screen.dart';
 import 'package:memos_flutter_app/features/share/share_inline_image_content.dart';
 import 'package:memos_flutter_app/features/stats/stats_screen.dart';
@@ -210,6 +211,83 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('the title names the View the home shows while one is applied', (
+    tester,
+  ) async {
+    const profile = InstanceProfile(
+      version: '0.31.0',
+      mode: '',
+      instanceUrl: '',
+      owner: '',
+    );
+    final session = _TestSessionController(
+      Account(
+        key: 'account-a',
+        baseUrl: Uri.parse('https://example.invalid/a/'),
+        personalAccessToken: '',
+        user: const User(
+          name: 'users/42',
+          username: 'demo',
+          displayName: '',
+          avatarUrl: '',
+          description: '',
+        ),
+        instanceProfile: profile,
+      ),
+    );
+    final api = _ViewCreationApi()..memos.complete(const []);
+    await tester.pumpWidget(
+      _buildHarness(
+        memosStream: Stream.value([
+          _buildMemo(uid: 'offline', content: 'Local-only note'),
+        ]),
+        showDrawer: true,
+        enableTitleMenu: true,
+        shortcutSession: session,
+        useRealShortcutsProvider: true,
+        overrides: [memosApiProvider.overrideWithValue(api)],
+      ),
+    );
+    final title = find.byType(MemosListHeaderTitle);
+    String shownTitle() => tester.widget<MemosListHeaderTitle>(title).title;
+    Iterable<String> visible() => tester
+        .widget<MemosListScreenBody>(find.byType(MemosListScreenBody))
+        .data
+        .visibleMemos
+        .map((memo) => memo.content);
+    await _pumpScreenFrames(tester);
+    expect(shownTitle(), 'Memos');
+
+    // Creating a View applies it at once (on main too): the title says so.
+    await tester.tap(title);
+    await _pumpScreenFrames(tester);
+    await tester.tap(find.text(t.strings.legacy.msg_shortcut));
+    await _pumpScreenFrames(tester);
+    Navigator.of(tester.element(find.byType(ShortcutEditorScreen))).pop(
+      const ShortcutEditorResult(title: 'Sample', filter: 'pinned == true'),
+    );
+    await _pumpScreenFrames(tester);
+    expect(api.created, 1);
+    expect(shownTitle(), 'Sample');
+    expect(
+      find.descendant(of: title, matching: find.text('Sample')),
+      findsOneWidget,
+    );
+    expect(visible(), isEmpty);
+    expect(api.filters, ['content.contains("Sample")']);
+
+    // Back to every memo: the screen's own title again.
+    await tester.tap(title);
+    await _pumpScreenFrames(tester);
+    await tester.tap(find.text(t.strings.legacy.msg_all_memos_2));
+    await _pumpScreenFrames(tester);
+    expect(shownTitle(), 'Memos');
+    expect(visible(), ['Local-only note']);
+    expect(api.filters, ['content.contains("Sample")']);
+    api.views.complete(const []);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   for (final reloadFails in [false, true]) {
     testWidgets(

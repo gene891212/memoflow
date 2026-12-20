@@ -72,6 +72,14 @@ class MemosListScreenQueryState {
         !useQuickSearch &&
         !useAiSearch;
   }
+
+  /// The header title of a screen titled [screenTitle]: the name of the
+  /// shortcut or View it shows while one is applied, so that memos it
+  /// leaves out do not look as if they were lost.
+  String headerTitle(String screenTitle) {
+    final viewTitle = selectedShortcut?.title.trim() ?? '';
+    return viewTitle.isEmpty ? screenTitle : viewTitle;
+  }
 }
 
 @immutable

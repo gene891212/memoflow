@@ -2166,6 +2166,20 @@ class AppDatabase {
     return MemoQueryDbPersistence.getMemoByUid(db, uid);
   }
 
+  /// The rows of the memos named in [uids], by uid, in as few queries as
+  /// SQLite allows. Read only.
+  Future<Map<String, Map<String, dynamic>>> listMemosByUids(
+    Iterable<String> uids,
+  ) async {
+    final wanted = [
+      for (final uid in uids)
+        if (uid.trim().isNotEmpty) uid.trim(),
+    ];
+    if (wanted.isEmpty) return const <String, Map<String, dynamic>>{};
+    final db = await this.db;
+    return MemoQueryDbPersistence.listMemosByUids(db, wanted);
+  }
+
   Future<Map<String, dynamic>?> getMemoClipCardByUid(String memoUid) async {
     final db = await this.db;
     return MemoAuxiliaryDbPersistence.getMemoClipCardByUid(db, memoUid);

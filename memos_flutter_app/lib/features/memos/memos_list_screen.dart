@@ -4101,7 +4101,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     ];
 
     final titleChild = MemosListHeaderTitle(
-      title: widget.title,
+      title: viewState.query.headerTitle(widget.title),
       enableTitleMenu: widget.enableTitleMenu,
       anchorKey: _routeDelegate.titleAnchorKey,
       onOpenTitleMenu: () => unawaited(_routeDelegate.openTitleMenu()),

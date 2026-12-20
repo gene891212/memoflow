@@ -334,13 +334,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(client.upsertedReactions, isEmpty);
+      // The sentence made for likes, as the explore screen shows it.
       expect(
-        find.text(
-          'Failed to react: This change is not available on this server '
-          'version yet.',
-        ),
+        find.text('Likes are not available on this server version yet.'),
         findsOneWidget,
       );
+      expect(find.textContaining('Failed to react'), findsNothing);
       expect(find.textContaining('Memos 26.10.0'), findsNothing);
       expect(find.text('Like 1'), findsNothing);
     },

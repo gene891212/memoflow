@@ -517,6 +517,164 @@ void main() {
     });
   }
 
+  // Phase 7c-a: a 26.11.3 server refused a too-long edit while a View was
+  // applied, and the card showed the server's text until a cold start,
+  // when the home list showed the local text again.
+  for (final (version, userName) in [
+    ('0.31.0', 'users/42'),
+    ('26.10.0', 'users/demo'),
+    ('26.11.1', 'users/demo'),
+    ('26.11.2', 'users/demo'),
+    ('26.11.3', 'users/demo'),
+  ]) {
+    test('$version View shows an edit not on the server yet at once, from '
+        'the same server list', () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+      const filter = 'visibility == "PRIVATE"';
+      Map<String, Object?> memo(String uid, String content) => {
+        'name': 'memos/$uid',
+        'creator': userName,
+        'content': content,
+        'visibility': 'PRIVATE',
+        'state': 'NORMAL',
+        'createTime': '2024-01-01T00:00:00Z',
+        'updateTime': '2024-01-01T00:00:00Z',
+      };
+      Future<void> writeLocal(
+        AppDatabase db,
+        String uid,
+        String content, {
+        required int syncState,
+        String state = 'NORMAL',
+      }) => db.upsertMemo(
+        uid: uid,
+        content: content,
+        visibility: 'PRIVATE',
+        pinned: false,
+        state: state,
+        createTimeSec: 1704067200,
+        updateTimeSec: 1704067200,
+        tags: const [],
+        attachments: const <Map<String, dynamic>>[],
+        location: null,
+        syncState: syncState,
+        lastError: syncState == 2 ? 'content too long' : null,
+      );
+      final dbName = uniqueDbName('view_unsent_edit');
+      final db = AppDatabase(dbName: dbName);
+      final server = await _FakeSearchServer.start(
+        memos: [],
+        calendarDateFilter: version.startsWith('26.') ? filter : null,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          appSessionProvider.overrideWith(
+            (ref) => _TestSessionController(
+              server.baseUrl,
+              version: version,
+              userName: userName,
+            ),
+          ),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await server.close();
+        await db.close();
+        await deleteTestDatabase(dbName);
+      });
+      final provider = scopedShortcutMemosProvider((
+        source: container.read(shortcutSourceProvider)!,
+        isMemoView: true,
+        query: (
+          searchQuery: '',
+          state: 'NORMAL',
+          tag: null,
+          startTimeSec: null,
+          endTimeSecExclusive: null,
+          advancedFilters: AdvancedSearchFilters.empty,
+          pageSize: 20,
+          shortcutFilter: filter,
+        ),
+      ));
+      Map<String, String> shown() => {
+        for (final memo in container.read(provider).valueOrNull ?? const [])
+          memo.uid: memo.content,
+      };
+      Future<void> until(bool Function() done) async {
+        for (var i = 0; i < 200 && !done(); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      }
+
+      const long = 'edited, longer than the server takes';
+      await HttpOverrides.runWithHttpOverrides(() async {
+        server.pages = [
+          [memo('edited', 'short'), memo('other', 'server other')],
+        ];
+        await writeLocal(db, 'edited', 'short', syncState: 0);
+        var updates = 0;
+        container.listen(provider, (_, _) => updates++);
+        await container.read(provider.future);
+        expect(shown(), {'edited': 'short', 'other': 'server other'});
+        expect(server.pageTokens, [null]);
+
+        // A write the View does not show builds nothing again.
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        final settled = updates;
+        await writeLocal(db, 'elsewhere', 'not in the View', syncState: 1);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(updates, settled);
+
+        // Saved on the device, not sent yet: the card shows it at once.
+        await writeLocal(db, 'edited', long, syncState: 1);
+        await until(() => shown()['edited'] == long);
+        expect(shown(), {'edited': long, 'other': 'server other'});
+
+        // A burst of writes ends on the last one.
+        for (var i = 0; i < 30; i++) {
+          await writeLocal(db, 'edited', '$long $i', syncState: 1);
+        }
+        await until(() => shown()['edited'] == '$long 29');
+        expect(shown()['edited'], '$long 29');
+
+        // The server refused it: the local text stays, as after a restart.
+        await writeLocal(db, 'edited', long, syncState: 2);
+        await until(() => shown()['edited'] == long);
+        expect(shown(), {'edited': long, 'other': 'server other'});
+
+        // A memo the device moved out of the View still shows as the
+        // server lists it: the server alone decides what the View holds.
+        await writeLocal(
+          db,
+          'other',
+          'archived here',
+          syncState: 1,
+          state: 'ARCHIVED',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(shown(), {'edited': long, 'other': 'server other'});
+        expect(server.pageTokens, [null], reason: 'no request to the server');
+
+        // Asking the server again keeps the edit that is not there yet: the
+        // server's list comes first, the device text right after it.
+        container.invalidate(provider);
+        await container.read(provider.future);
+        expect(server.pageTokens, [null, null]);
+        await until(() => shown()['edited'] == long);
+        expect(shown(), {'edited': long, 'other': 'server other'});
+
+        // Sent at last: the device row is the server's memo now.
+        await writeLocal(db, 'edited', long, syncState: 0);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(shown(), {'edited': long, 'other': 'server other'});
+      }, _PassthroughHttpOverrides());
+      expect(server.filters, everyElement(contains(filter)));
+    });
+  }
+
   for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
     test('26.11.3 server Views are changed on the server on '
         '${platform.name}', () async {

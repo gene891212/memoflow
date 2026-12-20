@@ -73,6 +73,10 @@ class MemosPilotWrites {
     attachments: true,
     chunkedUpload: true,
     views: true,
+    // 26.10.0 to 26.11.3 serve the same UpsertMemoReaction and
+    // DeleteMemoReaction (`memo_service.proto`, `reaction_service.go` at
+    // each tag), and a real 26.11.3 took both (phase 7c).
+    reactions: true,
   );
 
   final bool comments;

@@ -10,6 +10,7 @@ import '../../../core/memoflow_palette.dart';
 import '../../../core/url.dart';
 import '../../../core/windows_adaptive_surface.dart';
 import '../../../data/api/server_route_adapter.dart';
+import '../../../data/api/memos_pilot_writes.dart';
 import '../../../data/models/attachment.dart';
 import '../../../data/models/memo.dart';
 import '../../../data/models/reaction.dart';
@@ -271,12 +272,16 @@ class _MemoEngagementSurfaceState extends ConsumerState<MemoEngagementSurface> {
           .toggleLike();
     } catch (error) {
       if (!mounted) return;
+      final strings = context.t.strings.legacy;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            context.t.strings.legacy.msg_failed_react(
-              e: presentServerWriteError(context, error),
-            ),
+            error is MemosWriteNotEnabledError &&
+                    error.write == MemosPilotWrite.reactions
+                ? strings.msg_likes_unavailable_server_version
+                : strings.msg_failed_react(
+                    e: presentServerWriteError(context, error),
+                  ),
           ),
         ),
       );

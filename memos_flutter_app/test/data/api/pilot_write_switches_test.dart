@@ -220,18 +220,20 @@ bool _exists(_Write write, String reported) =>
 void main() {
   // A memo's attachments and relations are sent through the queue on
   // every server (phase 4a), saved Views are written like on 0.31
-  // (phase 4b), and comments are added, changed and deleted (phase 4c);
-  // every other switched write stays off.
+  // (phase 4b), comments are added, changed and deleted (phase 4c), and
+  // likes are added and taken back (phase 7c); every other switched write
+  // stays off.
   const releasedOn = {
     MemosPilotWrite.comments,
     MemosPilotWrite.relations,
     MemosPilotWrite.attachments,
     MemosPilotWrite.chunkedUpload,
     MemosPilotWrite.views,
+    MemosPilotWrite.reactions,
   };
 
-  test('the released app has the writes of a memo, comments and Views on, '
-      'the others off', () {
+  test('the released app has the writes of a memo, comments, Views and '
+      'likes on, the others off', () {
     for (final write in MemosPilotWrite.values) {
       expect(
         MemosPilotWrites.released.allows(write),

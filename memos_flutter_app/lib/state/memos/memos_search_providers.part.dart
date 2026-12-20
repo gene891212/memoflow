@@ -73,7 +73,22 @@ Stream<List<LocalMemo>> _watchShortcutMemos(
       isMemoView: true,
       isCurrent: isCurrent,
     );
-    if (isCurrent?.call() != false) yield results;
+    if (isCurrent?.call() == false) return;
+    // The server alone decides which memos a View holds. A memo changed on
+    // this device and not on the server yet is shown as the device has it,
+    // as the home list shows it, and is followed as it changes here; the
+    // server is not asked again for that.
+    yield results;
+    final db = ref.watch(databaseProvider);
+    final unsent = _UnsentLocalEdits(results);
+    // The first event reads the device rows once the changes are listened
+    // to, so a write that lands meanwhile is not missed.
+    await for (final _ in _coalescedWhileBusy(db.changes)) {
+      if (isCurrent?.call() == false) return;
+      final changed = await unsent.refresh(db);
+      if (isCurrent?.call() == false) return;
+      if (changed) yield unsent.shown;
+    }
     return;
   }
   final db = ref.watch(databaseProvider);
@@ -698,6 +713,101 @@ Future<List<LocalMemo>> _refreshShortcutSeedWithLocal({
     }
   }
   return _sortShortcutMemos(refreshed);
+}
+
+/// The memos a server View holds ([listed]), each shown as the device has
+/// it when the device row has changes the server does not have yet, or had
+/// them while this list was shown: the list was read before they were
+/// sent. A memo the device holds in another state (archived, say) stays as
+/// the server lists it, and the device is only read: what the View holds
+/// and what is sent do not change.
+class _UnsentLocalEdits {
+  _UnsentLocalEdits(this.listed) : shown = listed;
+
+  final List<LocalMemo> listed;
+
+  /// What to show, as of the last [refresh].
+  List<LocalMemo> shown;
+
+  final _editedHere = <String>{};
+  Map<String, Map<String, dynamic>> _rowsShown = const {};
+
+  /// Reads the device rows of [listed] in one query (a few for a long
+  /// list). Whether [shown] changed: when no shown row changed, the list
+  /// is not built again.
+  Future<bool> refresh(AppDatabase db) async {
+    if (listed.isEmpty) return false;
+    final Map<String, Map<String, dynamic>> rows;
+    try {
+      rows = await db.listMemosByUids([for (final memo in listed) memo.uid]);
+    } catch (_) {
+      return false; // Only what is shown: the last list stands.
+    }
+    final picked = <String, Map<String, dynamic>>{};
+    final next = <LocalMemo>[];
+    for (final memo in listed) {
+      final uid = memo.uid.trim();
+      final row = rows[uid];
+      final local = row == null ? null : LocalMemo.fromDb(row);
+      if (local != null &&
+          local.state == memo.state &&
+          (local.syncState != SyncState.synced || _editedHere.contains(uid))) {
+        _editedHere.add(uid);
+        picked[uid] = row!;
+        next.add(local);
+      } else {
+        next.add(memo);
+      }
+    }
+    if (_sameRows(picked, _rowsShown)) return false;
+    _rowsShown = picked;
+    shown = next;
+    return true;
+  }
+
+  static bool _sameRows(
+    Map<String, Map<String, dynamic>> a,
+    Map<String, Map<String, dynamic>> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (final entry in a.entries) {
+      if (!mapEquals(entry.value, b[entry.key])) return false;
+    }
+    return true;
+  }
+}
+
+/// [source] for a reader that is sometimes busy, starting with one event
+/// of its own as soon as it is listened to: the events that arrive while
+/// the reader is paused are passed on as one, once it reads again, so a
+/// burst of writes is answered by one more read, not one per write.
+Stream<void> _coalescedWhileBusy(Stream<void> source) {
+  StreamSubscription<void>? subscription;
+  var missed = false;
+  late final StreamController<void> out;
+  out = StreamController<void>(
+    onListen: () {
+      subscription = source.listen(
+        (_) {
+          if (out.isPaused) {
+            missed = true;
+          } else {
+            out.add(null);
+          }
+        },
+        onError: out.addError,
+        onDone: out.close,
+      );
+      out.add(null);
+    },
+    onResume: () {
+      if (!missed) return;
+      missed = false;
+      out.add(null);
+    },
+    onCancel: () => subscription?.cancel(),
+  );
+  return out.stream;
 }
 
 _MemoPredicate? _buildShortcutPredicate(String filter) {
