@@ -55,6 +55,7 @@ import '../../state/settings/memo_template_settings_provider.dart';
 import '../../state/settings/resolved_preferences_provider.dart';
 import '../../state/settings/user_settings_provider.dart';
 import '../../state/settings/workspace_preferences_provider.dart';
+import '../../state/sync/pull_refresh_extras_provider.dart';
 import '../../state/sync/sync_coordinator_provider.dart';
 import '../../state/system/database_provider.dart';
 import '../../state/system/debug_screenshot_mode_provider.dart';
@@ -1704,16 +1705,19 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
             _handlePageNavigationShortcut(down: down, source: source),
         onOpenPasswordLock: _routeDelegate.openPasswordLockFromShortcut,
         onToggleSidebar: _routeDelegate.toggleDesktopDrawerFromShortcut,
-        onRefresh: () => unawaited(
-          ref
-              .read(syncCoordinatorProvider.notifier)
-              .requestSync(
-                const SyncRequest(
-                  kind: SyncRequestKind.memos,
-                  reason: SyncRequestReason.manual,
+        onRefresh: () {
+          unawaited(ref.read(pullRefreshExtrasProvider).refresh());
+          unawaited(
+            ref
+                .read(syncCoordinatorProvider.notifier)
+                .requestSync(
+                  const SyncRequest(
+                    kind: SyncRequestKind.memos,
+                    reason: SyncRequestReason.manual,
+                  ),
                 ),
-              ),
-        ),
+          );
+        },
         onBackHome: _routeDelegate.backToAllMemos,
         onOpenSettings: () => unawaited(_routeDelegate.openSettings()),
         onToggleMemoFlowVisibility: () =>
@@ -4647,9 +4651,12 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
         onDesktopPreviewPaneWidthChanged: _setDesktopPreviewPaneWidthPreference,
         floatingActionButton: floatingActionButton,
         onRefresh: () async {
+          // Comments, likes and Views another device changed (phase 7d).
+          final extras = ref.read(pullRefreshExtrasProvider).refresh();
           if (queryState.sourceKind ==
               MemosListMemoSourceKind.unavailableView) {
             ref.invalidate(shortcutsProvider(shortcutSource));
+            await extras;
             return;
           }
           await _handleRefresh(
@@ -4659,6 +4666,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
             quickSearchQuery: quickSearchQuery,
             aiSearchQuery: aiSearchQuery,
           );
+          await extras;
         },
         onScrollNotification: _handleViewportScrollNotification,
         onPointerSignal: _handleViewportPointerSignal,

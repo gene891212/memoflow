@@ -9,6 +9,7 @@ import '../../data/api/memos_change_signal_api.dart';
 import '../../data/api/server_route_adapter.dart';
 import '../memos/memos_providers.dart';
 import '../system/session_provider.dart';
+import 'pull_refresh_extras_provider.dart';
 import 'sync_coordinator_provider.dart';
 
 /// The change stream of the signed-in account's server, where the server
@@ -77,8 +78,10 @@ final memosChangeSyncMinGapProvider = Provider<Duration>(
 /// it to go quiet), at most one per [memosChangeSyncMinGapProvider].
 ///
 /// A read sends nothing (`SyncRequest.pullOnly`): an event never makes the
-/// app write. Signing out or switching accounts closes the stream. A stream
-/// the server or a proxy refuses (401, 403, 404, 410, a redirect) is not
+/// app write. After it, the server Views and the comments and likes of an
+/// open comment panel are read again ([pullRefreshExtrasProvider]). Signing
+/// out or switching accounts closes the stream. A stream the server or a
+/// proxy refuses (401, 403, 404, 410, a redirect) is not
 /// asked for again until the account changes, and signs nobody out: the
 /// stream uses its own client, outside the session's.
 final memosChangeSyncProvider = Provider.autoDispose<void>((ref) {
@@ -99,6 +102,12 @@ final memosChangeSyncProvider = Provider.autoDispose<void>((ref) {
               pullOnly: true,
             ),
           );
+      // The event names no memo, and a comment, a like or a View of another
+      // device changes nothing the memo sync reads: read again the Views
+      // and the open comment panel (not every card on screen).
+      if (active) {
+        await ref.read(pullRefreshExtrasProvider).refreshAfterServerEvent();
+      }
       // Changes that come in meanwhile are asked for once, after the gap.
       if (active && minGap > Duration.zero) await Future<void>.delayed(minGap);
     },

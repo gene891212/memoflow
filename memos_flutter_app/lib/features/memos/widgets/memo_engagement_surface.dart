@@ -188,11 +188,18 @@ class _MemoEngagementSurfaceState extends ConsumerState<MemoEngagementSurface> {
     super.dispose();
   }
 
+  // Once per opening, never per frame. The panel (the detail screen, its
+  // sheet, the desktop preview) shows what the server has now: another
+  // device may have commented since a card read the list. A card reads only
+  // what it has not read since the latest pull.
   void _scheduleLoad() {
+    final force = widget.mode == MemoEngagementSurfaceMode.detail;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(
-        ref.read(memoEngagementControllerProvider(_request).notifier).load(),
+        ref
+            .read(memoEngagementControllerProvider(_request).notifier)
+            .load(force: force),
       );
     });
   }
@@ -1598,6 +1605,10 @@ class _MemoEngagementSurfaceState extends ConsumerState<MemoEngagementSurface> {
   Widget build(BuildContext context) {
     final request = _request;
     ref.watch(memoEngagementLiveRefreshRegistrationProvider(request));
+    if (widget.mode == MemoEngagementSurfaceMode.detail) {
+      // An open panel: the read a server event asks for reads it again.
+      ref.watch(memoEngagementOpenPanelProvider(request));
+    }
     final state = ref.watch(memoEngagementControllerProvider(request));
     final snapshot = state.snapshot;
     _schedulePrefetchCreators(snapshot);

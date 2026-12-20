@@ -91,6 +91,7 @@ import 'package:memos_flutter_app/state/settings/preferences_migration_service.d
 import 'package:memos_flutter_app/state/settings/reminder_settings_provider.dart';
 import 'package:memos_flutter_app/state/settings/user_settings_provider.dart';
 import 'package:memos_flutter_app/state/sync/sync_coordinator_provider.dart';
+import 'package:memos_flutter_app/state/sync/pull_refresh_extras_provider.dart';
 import 'package:memos_flutter_app/state/system/local_library_provider.dart';
 import 'package:memos_flutter_app/state/system/logging_provider.dart';
 import 'package:memos_flutter_app/state/system/notifications_provider.dart';
@@ -455,6 +456,46 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     debugDefaultTargetPlatformOverride = null;
   });
+
+  // Phase 7d, D2 and D3: comments, likes and server Views changed on another
+  // device are read again by a pull, whether a sync was running or not.
+  for (final running in [false, true]) {
+    testWidgets('pull-to-refresh also reads the comments, likes and Views '
+        'again${running ? ' while a sync runs' : ''}', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final coordinator = _TestSyncCoordinator();
+      if (running) coordinator.setMemosRunning();
+      final extras = _RecordingPullRefreshExtras();
+      await tester.pumpWidget(
+        _buildHarness(
+          memosStream: Stream.value([
+            _buildMemo(uid: 'fixture', content: 'Memo'),
+          ]),
+          overrides: [
+            syncCoordinatorProvider.overrideWith((_) => coordinator),
+            pullRefreshExtrasProvider.overrideWithValue(extras),
+          ],
+        ),
+      );
+      await _pumpScreenFrames(tester);
+      expect(extras.calls, 0);
+
+      final refresh = tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      if (running) {
+        coordinator.finishMemosWithAttention();
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await refresh;
+      await tester.pump();
+
+      expect(extras.calls, 1);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 4));
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
 
   testWidgets('refresh does not announce success for a held queued edit', (
     tester,
@@ -4888,6 +4929,17 @@ class _TestMemoTemplateSettingsRepository
 class _TestSceneMicroGuideController extends SceneMicroGuideController {
   _TestSceneMicroGuideController()
     : super(SceneMicroGuideRepository(_MemorySecureStorage()));
+}
+
+/// Counts the pulls that ask for the reads beyond the memos.
+class _RecordingPullRefreshExtras implements PullRefreshExtras {
+  var calls = 0;
+
+  @override
+  Future<void> refresh() async => calls++;
+
+  @override
+  Future<void> refreshAfterServerEvent() async {}
 }
 
 class _TestSyncCoordinator extends SyncCoordinator {

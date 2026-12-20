@@ -73,6 +73,17 @@ final memoEngagementLiveRefreshRegistrationProvider = Provider.autoDispose
       });
     });
 
+/// While watched: a comment panel of the memo is open (the detail screen,
+/// its sheet, the desktop preview), not only a card. The read a server event
+/// asks for (0.31, 26.x) reads again the comments and likes of these memos
+/// alone, so a busy server does not keep every card on screen reading.
+final memoEngagementOpenPanelProvider = Provider.autoDispose
+    .family<void, MemoEngagementRequest>((ref, request) {
+      final registry = ref.watch(memoEngagementLiveRefreshRegistryProvider);
+      registry.openPanel(request);
+      ref.onDispose(() => registry.closePanel(request));
+    });
+
 final memoEngagementControllerProvider =
     StateNotifierProvider.family<
       MemoEngagementController,
@@ -196,8 +207,14 @@ class MemoEngagementLiveRefreshRegistry {
   final Map<String, _PendingEngagementRefresh> _pendingRefreshes =
       <String, _PendingEngagementRefresh>{};
   final Map<String, Timer> _pendingTimers = <String, Timer>{};
+  final Set<MemoEngagementRequest> _openPanels = <MemoEngagementRequest>{};
+  int _generation = 0;
 
   bool get hasActiveRequests => _activeRequests.isNotEmpty;
+
+  /// Counts the pulls of the server. Comments and likes read before the
+  /// latest pull are out of date: a memo shown again reads them once more.
+  int get generation => _generation;
 
   Set<String> get activeMemoUids {
     return _activeRequests
@@ -213,6 +230,21 @@ class MemoEngagementLiveRefreshRegistry {
 
   void deactivate(MemoEngagementRequest request) {
     _activeRequests.remove(request);
+  }
+
+  /// The memos whose comment panel is open now.
+  Set<String> get openPanelMemoUids => {
+    for (final request in _openPanels)
+      if (request.normalizedMemoUid.isNotEmpty) request.normalizedMemoUid,
+  };
+
+  void openPanel(MemoEngagementRequest request) {
+    if (request.normalizedMemoUid.isEmpty) return;
+    _openPanels.add(request);
+  }
+
+  void closePanel(MemoEngagementRequest request) {
+    _openPanels.remove(request);
   }
 
   void scheduleEvent(Ref ref, MemosLiveRefreshEvent event) {
@@ -254,6 +286,29 @@ class MemoEngagementLiveRefreshRegistry {
     );
   }
 
+  /// After pull-to-refresh: every memo on screen reads its comments
+  /// and likes again now, and every other memo the next time it is shown.
+  /// Another device's comments, edited comments and likes change nothing the
+  /// memo sync reads (not even the memo's update time), so only this shows
+  /// them before the app starts again.
+  Future<void> refreshAfterPull(Ref ref) {
+    _generation += 1;
+    return refreshAll(ref);
+  }
+
+  /// After the read a server event asks for (0.31, 26.x): the memos whose
+  /// comment panel is open read their comments and likes again; cards do
+  /// not, and nothing is marked out of date.
+  Future<void> refreshOpenPanels(Ref ref) async {
+    final requests = List<MemoEngagementRequest>.from(_openPanels);
+    await Future.wait(
+      requests.map(
+        (request) =>
+            _refreshRequest(ref, request, reactions: true, comments: true),
+      ),
+    );
+  }
+
   Future<void> refreshAll(Ref ref) async {
     final requests = List<MemoEngagementRequest>.from(_activeRequests);
     await Future.wait(
@@ -271,6 +326,7 @@ class MemoEngagementLiveRefreshRegistry {
     _pendingTimers.clear();
     _pendingRefreshes.clear();
     _activeRequests.clear();
+    _openPanels.clear();
   }
 
   bool _hasActiveRequestForUid(String uid) {
@@ -598,6 +654,16 @@ class MemoEngagementController extends StateNotifier<MemoEngagementState> {
   Future<void>? _reactionsLoadFuture;
   Future<void>? _commentsLoadFuture;
 
+  // The pull generation each list was last read in, and the one the read on
+  // its way was sent in (see MemoEngagementLiveRefreshRegistry.generation).
+  int? _reactionsGeneration;
+  int? _commentsGeneration;
+  int? _reactionsLoadGeneration;
+  int? _commentsLoadGeneration;
+
+  int get _generation =>
+      _ref.read(memoEngagementLiveRefreshRegistryProvider).generation;
+
   Future<void> load({bool force = false}) async {
     await Future.wait(<Future<void>>[
       loadReactions(force: force),
@@ -608,11 +674,19 @@ class MemoEngagementController extends StateNotifier<MemoEngagementState> {
   Future<void> loadReactions({bool force = false}) {
     final uid = _request.normalizedMemoUid;
     if (uid.isEmpty) return Future<void>.value();
-    if (!force && state.reactionsLoaded) return Future<void>.value();
+    final generation = _generation;
+    if (!force && state.reactionsLoaded && _reactionsGeneration == generation) {
+      return Future<void>.value();
+    }
     final inFlight = _reactionsLoadFuture;
-    if (inFlight != null) return inFlight;
-    final future = _loadReactions(uid);
+    if (inFlight != null) {
+      // A read sent before the latest pull does not stand for it.
+      if (_reactionsLoadGeneration == generation) return inFlight;
+      return inFlight.then((_) => loadReactions(force: force));
+    }
+    final future = _loadReactions(uid, generation);
     _reactionsLoadFuture = future;
+    _reactionsLoadGeneration = generation;
     future.whenComplete(() {
       if (identical(_reactionsLoadFuture, future)) {
         _reactionsLoadFuture = null;
@@ -624,11 +698,19 @@ class MemoEngagementController extends StateNotifier<MemoEngagementState> {
   Future<void> loadComments({bool force = false}) {
     final uid = _request.normalizedMemoUid;
     if (uid.isEmpty) return Future<void>.value();
-    if (!force && state.commentsLoaded) return Future<void>.value();
+    final generation = _generation;
+    if (!force && state.commentsLoaded && _commentsGeneration == generation) {
+      return Future<void>.value();
+    }
     final inFlight = _commentsLoadFuture;
-    if (inFlight != null) return inFlight;
-    final future = _loadComments(uid);
+    if (inFlight != null) {
+      // A read sent before the latest pull does not stand for it.
+      if (_commentsLoadGeneration == generation) return inFlight;
+      return inFlight.then((_) => loadComments(force: force));
+    }
+    final future = _loadComments(uid, generation);
     _commentsLoadFuture = future;
+    _commentsLoadGeneration = generation;
     future.whenComplete(() {
       if (identical(_commentsLoadFuture, future)) {
         _commentsLoadFuture = null;
@@ -637,7 +719,7 @@ class MemoEngagementController extends StateNotifier<MemoEngagementState> {
     return future;
   }
 
-  Future<void> _loadReactions(String uid) async {
+  Future<void> _loadReactions(String uid, int generation) async {
     state = state.copyWith(reactionsLoading: true, reactionsError: null);
     try {
       final result = await _client.listMemoReactions(
@@ -653,6 +735,7 @@ class MemoEngagementController extends StateNotifier<MemoEngagementState> {
         reactionsLoaded: true,
         reactionsError: null,
       );
+      _reactionsGeneration = generation;
     } catch (error) {
       state = state.copyWith(reactionsError: error.toString());
     } finally {
@@ -660,7 +743,7 @@ class MemoEngagementController extends StateNotifier<MemoEngagementState> {
     }
   }
 
-  Future<void> _loadComments(String uid) async {
+  Future<void> _loadComments(String uid, int generation) async {
     state = state.copyWith(commentsLoading: true, commentsError: null);
     try {
       final result = await _client.listMemoComments(memoUid: uid, pageSize: 50);
@@ -674,6 +757,7 @@ class MemoEngagementController extends StateNotifier<MemoEngagementState> {
         commentsLoaded: true,
         commentsError: null,
       );
+      _commentsGeneration = generation;
     } catch (error) {
       state = state.copyWith(commentsError: error.toString());
     } finally {
@@ -763,6 +847,9 @@ class MemoEngagementController extends StateNotifier<MemoEngagementState> {
         commentsLoaded: true,
         commentsError: null,
       );
+      // A list never read counts as read now, as it did before pulls were
+      // counted; one read before the latest pull stays out of date.
+      _commentsGeneration ??= _generation;
       return created;
     } catch (_) {
       rethrow;
@@ -853,6 +940,8 @@ class MemoEngagementController extends StateNotifier<MemoEngagementState> {
       reactionsLoaded: true,
       reactionsError: null,
     );
+    // As for a new comment: never read counts as read now.
+    _reactionsGeneration ??= _generation;
   }
 
   String _currentUserName() {
