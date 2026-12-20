@@ -752,6 +752,7 @@ legacy:
   msg_restored_missing_attachments: "Restored, but these attachments could not be restored: $names"
   msg_sync_remote_deleted_moved: "$count memo(s) deleted on the server were moved to the recycle bin."
   msg_sync_many_missing_nothing_removed: "Many memos are missing on the server; nothing was removed. Check the server address and account."
+  msg_account_user_unconfirmed_sign_in_again: "The server could not confirm that it still means this account's user, so changes from the server are not being applied. Please sign in to this account again."
   msg_recycle_bin_deleted_on_server: "Deleted on the server · Kept until you delete it"
   msg_recycle_bin_item_no_longer_available: "This item is no longer in the recycle bin."
   msg_delete_memo_also_deletes_comments: "Its comments on the server will be deleted with it."

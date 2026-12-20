@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 14998 (2142 per locale)
+/// Strings: 15001 (2143 per locale)
 ///
-/// Built on 2026-12-20 at 08:29 UTC
+/// Built on 2026-12-20 at 08:30 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -812,6 +812,7 @@ class _StringsStringsLegacyEn {
 	String msg_restored_missing_attachments({required Object names}) => 'Restored, but these attachments could not be restored: ${names}';
 	String msg_sync_remote_deleted_moved({required Object count}) => '${count} memo(s) deleted on the server were moved to the recycle bin.';
 	String get msg_sync_many_missing_nothing_removed => 'Many memos are missing on the server; nothing was removed. Check the server address and account.';
+	String get msg_account_user_unconfirmed_sign_in_again => 'The server could not confirm that it still means this account\'s user, so changes from the server are not being applied. Please sign in to this account again.';
 	String get msg_recycle_bin_deleted_on_server => 'Deleted on the server · Kept until you delete it';
 	String get msg_recycle_bin_item_no_longer_available => 'This item is no longer in the recycle bin.';
 	String get msg_delete_memo_also_deletes_comments => 'Its comments on the server will be deleted with it.';
@@ -14486,6 +14487,7 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String msg_restored_missing_attachments({required Object names}) => '已恢复，但以下附件无法恢复：${names}';
 	@override String msg_sync_remote_deleted_moved({required Object count}) => '有 ${count} 条笔记已在服务器上被删除，已移至回收站。';
 	@override String get msg_sync_many_missing_nothing_removed => '服务器上缺少大量笔记，未移除任何内容。请检查服务器地址和账号。';
+	@override String get msg_account_user_unconfirmed_sign_in_again => '服务器无法确认它指的仍是此账号的用户，因此暂不套用来自服务器的更改。请重新登录此账号。';
 	@override String get msg_recycle_bin_deleted_on_server => '已在服务器上删除 · 保留至你手动删除';
 	@override String get msg_recycle_bin_item_no_longer_available => '此项目已不在回收站中。';
 	@override String get msg_delete_memo_also_deletes_comments => '服务器上这条笔记的评论也会一并删除。';
@@ -17293,6 +17295,7 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String msg_restored_missing_attachments({required Object names}) => '已恢復，但以下附件無法恢復：${names}';
 	@override String msg_sync_remote_deleted_moved({required Object count}) => '有 ${count} 則筆記已在伺服器上被刪除，已移至回收站。';
 	@override String get msg_sync_many_missing_nothing_removed => '伺服器上缺少大量筆記，未移除任何內容。請檢查伺服器位址與帳號。';
+	@override String get msg_account_user_unconfirmed_sign_in_again => '伺服器無法確認它指的仍是此帳號的使用者，因此暫不套用來自伺服器的變更。請重新登入此帳號。';
 	@override String get msg_recycle_bin_deleted_on_server => '已在伺服器上刪除 · 保留至你手動刪除';
 	@override String get msg_recycle_bin_item_no_longer_available => '此項目已不在回收站中。';
 	@override String get msg_delete_memo_also_deletes_comments => '伺服器上這則筆記的留言也會一併刪除。';
@@ -20069,6 +20072,7 @@ extension on Translations {
 			case 'strings.legacy.msg_restored_missing_attachments': return ({required Object names}) => 'Restored, but these attachments could not be restored: ${names}';
 			case 'strings.legacy.msg_sync_remote_deleted_moved': return ({required Object count}) => '${count} memo(s) deleted on the server were moved to the recycle bin.';
 			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return 'Many memos are missing on the server; nothing was removed. Check the server address and account.';
+			case 'strings.legacy.msg_account_user_unconfirmed_sign_in_again': return 'The server could not confirm that it still means this account\'s user, so changes from the server are not being applied. Please sign in to this account again.';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return 'Deleted on the server · Kept until you delete it';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return 'This item is no longer in the recycle bin.';
 			case 'strings.legacy.msg_delete_memo_also_deletes_comments': return 'Its comments on the server will be deleted with it.';
@@ -30763,6 +30767,7 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_restored_missing_attachments': return ({required Object names}) => '已恢复，但以下附件无法恢复：${names}';
 			case 'strings.legacy.msg_sync_remote_deleted_moved': return ({required Object count}) => '有 ${count} 条笔记已在服务器上被删除，已移至回收站。';
 			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return '服务器上缺少大量笔记，未移除任何内容。请检查服务器地址和账号。';
+			case 'strings.legacy.msg_account_user_unconfirmed_sign_in_again': return '服务器无法确认它指的仍是此账号的用户，因此暂不套用来自服务器的更改。请重新登录此账号。';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return '已在服务器上删除 · 保留至你手动删除';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return '此项目已不在回收站中。';
 			case 'strings.legacy.msg_delete_memo_also_deletes_comments': return '服务器上这条笔记的评论也会一并删除。';
@@ -32955,6 +32960,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_restored_missing_attachments': return ({required Object names}) => '已恢復，但以下附件無法恢復：${names}';
 			case 'strings.legacy.msg_sync_remote_deleted_moved': return ({required Object count}) => '有 ${count} 則筆記已在伺服器上被刪除，已移至回收站。';
 			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return '伺服器上缺少大量筆記，未移除任何內容。請檢查伺服器位址與帳號。';
+			case 'strings.legacy.msg_account_user_unconfirmed_sign_in_again': return '伺服器無法確認它指的仍是此帳號的使用者，因此暫不套用來自伺服器的變更。請重新登入此帳號。';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return '已在伺服器上刪除 · 保留至你手動刪除';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return '此項目已不在回收站中。';
 			case 'strings.legacy.msg_delete_memo_also_deletes_comments': return '伺服器上這則筆記的留言也會一併刪除。';

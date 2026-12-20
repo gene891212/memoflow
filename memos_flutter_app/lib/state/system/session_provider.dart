@@ -17,6 +17,7 @@ import '../../data/api/password_sign_in_api.dart';
 import '../../data/logs/log_manager.dart';
 import '../../data/models/account.dart';
 import '../../data/models/instance_profile.dart';
+import '../../data/models/user.dart';
 import '../../data/repositories/accounts_repository.dart';
 import '../../data/repositories/ephemeral_secure_storage.dart';
 import '../../data/repositories/queued_secure_storage.dart';
@@ -24,6 +25,7 @@ import '../../data/repositories/windows_locked_secure_storage.dart';
 import '../../core/url.dart';
 import '../../core/uid.dart';
 import '../../core/debug_ephemeral_storage.dart';
+import 'account_identity.dart';
 import 'storage_error_provider.dart';
 
 class AppSessionState {
@@ -1524,6 +1526,7 @@ class AppSessionNotifier extends AppSessionController {
     if (current == null) return;
     final account = current.currentAccount;
     if (account == null) return;
+    bool superseded() => !mounted || !identical(state, startingState);
 
     try {
       final parsedVersion = _resolveMemoApiVersionForAccount(account: account);
@@ -1534,19 +1537,44 @@ class AppSessionNotifier extends AppSessionController {
         serverVersion: account.instanceProfile.version,
         logManager: LogManager.instance,
       );
-      final user = await api.getCurrentUser();
-      if (!mounted || !identical(state, startingState)) return;
+      var user = await api.getCurrentUser();
+      if (superseded()) return;
+      // The server may now name the saved user another way (users/{id} up to
+      // Memos 0.26, users/{username} from 0.27). The saved name decides which
+      // memos are the account's, so it is corrected only when the answer
+      // proves the same user, and otherwise left as it is: the memo sync then
+      // keeps holding back, and the user is asked to sign in again.
+      final identity = matchAccountIdentity(
+        saved: account.user,
+        reported: user,
+      );
+      if (identity == AccountIdentityMatch.unproven) {
+        _reportUnconfirmedIdentity(account);
+        return;
+      }
+      final renamed = identity == AccountIdentityMatch.renamed;
+      if (renamed) {
+        final again = await _readSameUserAgain(api, account, user, superseded);
+        if (superseded()) return;
+        if (again == null) {
+          _reportUnconfirmedIdentity(account);
+          return;
+        }
+        user = again;
+      }
       var instanceProfile = account.instanceProfile;
       if (instanceProfile.version.trim().isEmpty) {
         try {
           instanceProfile = await api.getInstanceProfile();
         } catch (_) {}
-      } else if (parsedVersion.isCalendarTextPilot) {
+      } else if (parsedVersion.isCalendarTextPilot || renamed) {
         // Calendar families span releases whose capabilities differ (26.11.1
         // vs 26.11.2). Re-read the anonymous metadata and follow a release
         // change inside the family; a different family keeps today's
         // behaviour (the saved route stays until a fresh login validates it).
-        // Older families have no such split and keep today's requests.
+        // Older families have no such split and keep today's requests, unless
+        // the user name had to be corrected: the server changed then, and
+        // capabilities are derived from its exact version.
         try {
           final fresh = await discoverMemoApiProfile(account.baseUrl);
           if (fresh.version.trim() != instanceProfile.version.trim() &&
@@ -1561,7 +1589,8 @@ class AppSessionNotifier extends AppSessionController {
 
       // An older refresh must not restore credentials or routing superseded
       // by a login (or switch) while the HTTP request was in flight.
-      if (!mounted || !identical(state, startingState)) return;
+      if (superseded()) return;
+      _clearUnconfirmedIdentity(account.key);
       final updatedAccount = Account(
         key: account.key,
         baseUrl: account.baseUrl,
@@ -1582,6 +1611,49 @@ class AppSessionNotifier extends AppSessionController {
     } catch (e) {
       if (!ignoreErrors) rethrow;
     }
+  }
+
+  /// Reads the signed-in user once more, from the account's own origin only:
+  /// a redirect to another origin is refused, not followed. Returns the user
+  /// when the answer names [first] again; null when it proves nothing.
+  Future<User?> _readSameUserAgain(
+    MemosApi api,
+    Account account,
+    User first,
+    bool Function() superseded,
+  ) async {
+    final User again;
+    try {
+      again = await withMemoLoginDispatchGate(account.baseUrl, () async {
+        if (superseded()) throw const _LoginSuperseded();
+      }, api.getCurrentUser);
+    } catch (error) {
+      final cause = error is DioException ? error.error : error;
+      if (cause is MemoLoginRedirectRefusedException) return null;
+      // A client that does not follow redirects at all (26.x) sees the
+      // redirect itself: the answer did not come from the account's origin.
+      final status = error is DioException ? error.response?.statusCode : null;
+      if (status != null && status >= 300 && status < 400) return null;
+      if (superseded() && isWithheldMemoLoginRequest(error)) return null;
+      rethrow;
+    }
+    return again.name == first.name && again.username == first.username
+        ? again
+        : null;
+  }
+
+  void _reportUnconfirmedIdentity(Account account) {
+    LogManager.instance.warn(
+      'Session: saved user not confirmed by server',
+      context: <String, Object?>{'accountKey': account.key},
+    );
+    _ref.read(unconfirmedAccountIdentityProvider.notifier).state =
+        UnconfirmedAccountIdentity(account.key);
+  }
+
+  void _clearUnconfirmedIdentity(String accountKey) {
+    final notifier = _ref.read(unconfirmedAccountIdentityProvider.notifier);
+    if (notifier.state?.accountKey == accountKey) notifier.state = null;
   }
 
   MemoApiVersion _resolveMemoApiVersionForAccount({required Account account}) {
