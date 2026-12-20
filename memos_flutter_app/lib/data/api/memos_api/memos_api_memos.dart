@@ -1545,7 +1545,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     required String memoUid,
     required List<Map<String, dynamic>> relations,
   }) async {
-    _ensureCalendarMemoWriteAllowed();
+    _ensureWriteEnabled(MemosPilotWrite.relations);
     if (_useLegacyMemos) {
       return;
     }
@@ -1557,10 +1557,24 @@ mixin _MemosApiMemos on _MemosApiBase {
     List<Map<String, dynamic>> relations,
   ) async {
     await _dio.patch(
-      'api/v1/memos/$memoUid/relations',
-      data: <String, Object?>{'name': 'memos/$memoUid', 'relations': relations},
+      _restPath('memos/$memoUid/relations'),
+      data: <String, Object?>{
+        'name': 'memos/$memoUid',
+        'relations': _relationWritesAcceptOnlyReferences
+            ? [
+                for (final relation in relations)
+                  if (relation['type'] != 'COMMENT') relation,
+              ]
+            : relations,
+      },
     );
   }
+
+  /// 0.31 and later refuse a whole relation write that carries a COMMENT
+  /// entry (26.11.2+ cannot even parse one); 0.30 and earlier skip such an
+  /// entry themselves. A comment's link to its parent is never client-set.
+  bool get _relationWritesAcceptOnlyReferences =>
+      _usesCalendarRest || _effectiveApiFamily == MemoApiVersion.v031;
 
   Future<(List<MemoRelation> relations, String nextPageToken)>
   listMemoRelations({
@@ -1568,18 +1582,15 @@ mixin _MemosApiMemos on _MemosApiBase {
     int pageSize = 50,
     String? pageToken,
   }) async {
-    final usesTaggedRoute = _effectiveApiFamily == MemoApiVersion.v26113;
     try {
       final response = await _dio.get(
-        usesTaggedRoute
-            ? _restPath('memos/$memoUid/relations')
-            : 'api/v1/memos/$memoUid/relations',
+        _restPath('memos/$memoUid/relations'),
         queryParameters: <String, Object?>{
           if (pageSize > 0) 'pageSize': pageSize,
-          if (!usesTaggedRoute && pageSize > 0) 'page_size': pageSize,
+          if (!_usesCalendarRest && pageSize > 0) 'page_size': pageSize,
           if (pageToken != null && pageToken.trim().isNotEmpty)
             'pageToken': pageToken,
-          if (!usesTaggedRoute &&
+          if (!_usesCalendarRest &&
               pageToken != null &&
               pageToken.trim().isNotEmpty)
             'page_token': pageToken,
@@ -1620,12 +1631,38 @@ mixin _MemosApiMemos on _MemosApiBase {
     if (_useLegacyMemos) {
       return _listMemoCommentsLegacyV2(memoUid: memoUid);
     }
-    return _listMemoCommentsModern(
-      memoUid: memoUid,
-      pageSize: pageSize,
-      pageToken: pageToken,
-      orderBy: orderBy,
-    );
+    if (_commentsAreMemosWithParent) {
+      return _listMemoCommentsByParent(
+        memoUid: memoUid,
+        pageSize: pageSize,
+        pageToken: pageToken,
+        orderBy: orderBy,
+      );
+    }
+    try {
+      return await _listMemoCommentsModern(
+        memoUid: memoUid,
+        pageSize: pageSize,
+        pageToken: pageToken,
+        orderBy: orderBy,
+      );
+    } on DioException catch (error, stackTrace) {
+      if (!_usesCalendarRest || error.response?.statusCode != 404) rethrow;
+      // 404 is a memo that is gone, or a server upgraded to 26.11.2+ since
+      // this route was resolved, which has no comment endpoints any more.
+      // Reading through the parent filter tells them apart: a server that
+      // still has the endpoints refuses that filter.
+      try {
+        return await _listMemoCommentsByParent(
+          memoUid: memoUid,
+          pageSize: pageSize,
+          pageToken: pageToken,
+          orderBy: orderBy,
+        );
+      } on DioException {
+        Error.throwWithStackTrace(error, stackTrace);
+      }
+    }
   }
 
   Future<({List<Memo> memos, String nextPageToken, int totalSize})>
@@ -1635,23 +1672,56 @@ mixin _MemosApiMemos on _MemosApiBase {
     String? pageToken,
     String? orderBy,
   }) async {
+    final hasToken = pageToken != null && pageToken.trim().isNotEmpty;
+    final hasOrder = orderBy != null && orderBy.trim().isNotEmpty;
     final response = await _dio.get(
-      'api/v1/memos/$memoUid/comments',
+      _restPath('memos/$memoUid/comments'),
       queryParameters: <String, Object?>{
         if (pageSize > 0) 'pageSize': pageSize,
-        if (pageSize > 0) 'page_size': pageSize,
-        if (pageToken != null && pageToken.trim().isNotEmpty)
-          'pageToken': pageToken,
-        if (pageToken != null && pageToken.trim().isNotEmpty)
-          'page_token': pageToken,
-        if (orderBy != null && orderBy.trim().isNotEmpty)
-          'orderBy': orderBy.trim(),
-        if (orderBy != null && orderBy.trim().isNotEmpty)
-          'order_by': orderBy.trim(),
+        if (!_usesCalendarRest && pageSize > 0) 'page_size': pageSize,
+        if (hasToken) 'pageToken': pageToken,
+        if (!_usesCalendarRest && hasToken) 'page_token': pageToken,
+        if (hasOrder) 'orderBy': orderBy.trim(),
+        if (!_usesCalendarRest && hasOrder) 'order_by': orderBy.trim(),
       },
     );
-    final body = _expectJsonMap(response.data);
-    final list = body['memos'];
+    return _decodeMemoCommentPage(
+      _expectJsonMap(response.data),
+      // 26.10 renamed the response field from `memos` to `comments`.
+      _usesCalendarRest ? 'comments' : 'memos',
+    );
+  }
+
+  /// 26.11.2 and later have no comment endpoints: a comment is a memo whose
+  /// `parent` names the memo it comments on.
+  bool get _commentsAreMemosWithParent =>
+      _usesCalendarRest && _routeAdapter.hasCommentEndpoints == false;
+
+  Future<({List<Memo> memos, String nextPageToken, int totalSize})>
+  _listMemoCommentsByParent({
+    required String memoUid,
+    required int pageSize,
+    String? pageToken,
+    String? orderBy,
+  }) async {
+    final hasToken = pageToken != null && pageToken.trim().isNotEmpty;
+    final order = _compatibleMemoListOrderBy(orderBy);
+    final response = await _dio.get(
+      _restPath('memos'),
+      queryParameters: <String, Object?>{
+        if (pageSize > 0) 'pageSize': pageSize,
+        if (hasToken) 'pageToken': pageToken,
+        // A CEL string literal takes the same escapes as a JSON string.
+        'filter': 'parent == ${jsonEncode('memos/$memoUid')}',
+        if (order != null && order.isNotEmpty) 'orderBy': order,
+      },
+    );
+    return _decodeMemoCommentPage(_expectJsonMap(response.data), 'memos');
+  }
+
+  ({List<Memo> memos, String nextPageToken, int totalSize})
+  _decodeMemoCommentPage(Map<String, dynamic> body, String listKey) {
+    final list = body[listKey];
     final memos = <Memo>[];
     if (list is List) {
       for (final item in list) {
@@ -1716,7 +1786,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     String? pageToken,
   }) async {
     final response = await _dio.get(
-      'api/v1/memos/$memoUid/reactions',
+      _restPath('memos/$memoUid/reactions'),
       queryParameters: <String, Object?>{
         if (pageSize > 0) 'pageSize': pageSize,
         if (pageSize > 0) 'page_size': pageSize,
@@ -1800,7 +1870,7 @@ mixin _MemosApiMemos on _MemosApiBase {
   }) async {
     final name = 'memos/$memoUid';
     final response = await _dio.post(
-      'api/v1/memos/$memoUid/reactions',
+      _restPath('memos/$memoUid/reactions'),
       data: <String, Object?>{
         'name': name,
         'reaction': <String, Object?>{
@@ -1897,8 +1967,8 @@ mixin _MemosApiMemos on _MemosApiBase {
     }
     final path =
         (trimmed.startsWith('memos/') || trimmed.startsWith('reactions/'))
-        ? 'api/v1/$trimmed'
-        : 'api/v1/memos/$trimmed';
+        ? _restPath(trimmed)
+        : _restPath('memos/$trimmed');
     await _dio.delete(path);
   }
 
@@ -1916,14 +1986,24 @@ mixin _MemosApiMemos on _MemosApiBase {
     await _dio.delete('api/v2/reactions/$reactionId');
   }
 
+  /// [visibility] left out is PUBLIC where the server has comment endpoints,
+  /// as it always was. Where a comment is a memo with a parent it is left to
+  /// the server, which then stores a private one.
   Future<Memo> createMemoComment({
     required String memoUid,
     required String content,
-    String visibility = 'PUBLIC',
+    String? visibility,
   }) async {
-    _ensureCalendarMemoWriteAllowed();
+    _ensureWriteEnabled(MemosPilotWrite.comments);
     if (_useLegacyMemos) {
       return _createMemoCommentLegacyV2(
+        memoUid: memoUid,
+        content: content,
+        visibility: visibility ?? 'PUBLIC',
+      );
+    }
+    if (_commentsAreMemosWithParent) {
+      return _createMemoCommentAsMemo(
         memoUid: memoUid,
         content: content,
         visibility: visibility,
@@ -1932,8 +2012,49 @@ mixin _MemosApiMemos on _MemosApiBase {
     return _createMemoCommentModern(
       memoUid: memoUid,
       content: content,
-      visibility: visibility,
+      visibility: visibility ?? 'PUBLIC',
     );
+  }
+
+  /// 26.11.2 and later: `CreateMemo` with a `parent`. A server older than
+  /// this client was told ignores the parent and would keep the text as a
+  /// top-level memo, with the visibility meant for the comment. So nothing
+  /// is created before the server has shown that it knows a memo's parent,
+  /// and a memo that still comes back without it is deleted again.
+  Future<Memo> _createMemoCommentAsMemo({
+    required String memoUid,
+    required String content,
+    required String? visibility,
+  }) async {
+    final parent = 'memos/$memoUid';
+    try {
+      // Only a server that stores comments as memos accepts this filter.
+      await _listMemoCommentsByParent(memoUid: memoUid, pageSize: 1);
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 400) rethrow;
+      throw MemoCommentNotRecordedException(parent: parent);
+    }
+    final response = await _dio.post(
+      _restPath('memos'),
+      data: <String, Object?>{
+        'content': content,
+        'visibility': ?visibility,
+        'parent': parent,
+      },
+    );
+    final comment = _memoFromJson(_expectJsonMap(response.data));
+    if (comment.parent == parent) return comment;
+
+    String? stray = comment.name;
+    if (comment.uid.isNotEmpty && comment.name == 'memos/${comment.uid}') {
+      try {
+        await _deleteMemoModern(memoUid: comment.uid, force: false);
+        stray = null;
+      } on DioException {
+        // Reported to the caller, which can try again.
+      }
+    }
+    throw MemoCommentNotRecordedException(parent: parent, strayMemo: stray);
   }
 
   Future<Memo> _createMemoCommentModern({
@@ -1942,7 +2063,7 @@ mixin _MemosApiMemos on _MemosApiBase {
     required String visibility,
   }) async {
     final response = await _dio.post(
-      'api/v1/memos/$memoUid/comments',
+      _restPath('memos/$memoUid/comments'),
       data: <String, Object?>{'content': content, 'visibility': visibility},
     );
     return _memoFromJson(_expectJsonMap(response.data));

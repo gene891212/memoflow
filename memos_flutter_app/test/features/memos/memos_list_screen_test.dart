@@ -25,6 +25,7 @@ import 'package:memos_flutter_app/core/storage_read.dart';
 import 'package:memos_flutter_app/data/ai/ai_provider_adapter.dart';
 import 'package:memos_flutter_app/data/ai/ai_semantic_memo_search_service.dart';
 import 'package:memos_flutter_app/data/api/memos_api.dart';
+import 'package:memos_flutter_app/data/api/memos_pilot_writes.dart';
 import 'package:memos_flutter_app/data/logs/sync_queue_progress_tracker.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/attachment.dart';
@@ -4536,6 +4537,9 @@ class _ViewCreationApi implements MemosApi {
   bool get usesLegacySearchFilterDialect => false;
   @override
   bool? get shortcutsSupportedHint => true;
+  // 0.31: no write is switched off.
+  @override
+  bool allowsWrite(MemosPilotWrite write) => true;
   @override
   Future<void> ensureServerHintsLoaded() async {}
   @override

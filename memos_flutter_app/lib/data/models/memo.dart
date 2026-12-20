@@ -23,6 +23,9 @@ class Memo {
     this.reactions = const [],
     this.isTopLevel = true,
     this.isReply = false,
+    this.parent,
+    this.commentCount,
+    this.space,
   });
 
   final String name;
@@ -40,6 +43,7 @@ class Memo {
   final List<Attachment> attachments;
   final List<MemoRelation> relations;
   final List<Reaction> reactions;
+
   /// False whenever the server sent a `parent` key at all, even null, empty
   /// or malformed: callers use it to avoid caching a possible reply.
   final bool isTopLevel;
@@ -49,7 +53,23 @@ class Memo {
   /// with `"parent": ""` or `null`.
   final bool isReply;
 
-  String get uid => name.startsWith('memos/') ? name.substring('memos/'.length) : name;
+  /// The memo this one comments on (`memos/{id}`), when [isReply].
+  final String? parent;
+
+  /// Comments directly on this memo that the caller can read. Null when the
+  /// server does not report it (before 26.11.2).
+  final int? commentCount;
+
+  /// The Space the memo is placed in (`spaces/{space}`), if any. Placement
+  /// is separate from [visibility]: a private memo may be placed in a Space.
+  final String? space;
+
+  bool get isInSpace => space != null;
+
+  MemoAudience get audience => memoAudienceOf(visibility);
+
+  String get uid =>
+      name.startsWith('memos/') ? name.substring('memos/'.length) : name;
 
   factory Memo.fromJson(Map<String, dynamic> json) {
     final content = (json['content'] as String?) ?? '';
@@ -64,18 +84,42 @@ class Memo {
       state: (json['state'] as String?) ?? 'NORMAL',
       createTime: _parseTime(json['createTime']),
       updateTime: _parseTime(json['updateTime']),
-      displayTime: _parseOptionalTime(json['displayTime'] ?? json['display_time']),
+      displayTime: _parseOptionalTime(
+        json['displayTime'] ?? json['display_time'],
+      ),
       location: _parseLocation(json['location']),
       tags: _parseStringList(json['tags']),
-      attachments: _parseAttachmentList(json['attachments'] ?? json['resources']),
+      attachments: _parseAttachmentList(
+        json['attachments'] ?? json['resources'],
+      ),
       relations: _parseRelations(json['relations']),
       reactions: _parseReactions(json['reactions']),
       // The tagged gateway omits the optional parent for top-level memos.
       // A present but malformed parent is not evidence of a top-level memo.
       isTopLevel: !json.containsKey('parent'),
-      isReply: json['parent'] is String &&
+      isReply:
+          json['parent'] is String &&
           (json['parent'] as String).trim().isNotEmpty,
+      parent: _parseResourceName(json['parent']),
+      commentCount: _parseCount(json['commentCount'] ?? json['comment_count']),
+      space: _parseResourceName(json['space']),
     );
+  }
+
+  // A resource name, or null when absent, empty or not a string.
+  static String? _parseResourceName(dynamic v) {
+    if (v is! String) return null;
+    final trimmed = v.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  static int? _parseCount(dynamic v) {
+    if (v is int) return v < 0 ? null : v;
+    if (v is String) {
+      final parsed = int.tryParse(v.trim());
+      return parsed == null || parsed < 0 ? null : parsed;
+    }
+    return null;
   }
 
   Map<String, dynamic> toJson() {
@@ -88,7 +132,8 @@ class Memo {
       'state': state,
       'createTime': createTime.toUtc().toIso8601String(),
       'updateTime': updateTime.toUtc().toIso8601String(),
-      if (displayTime != null) 'displayTime': displayTime!.toUtc().toIso8601String(),
+      if (displayTime != null)
+        'displayTime': displayTime!.toUtc().toIso8601String(),
       if (location != null) 'location': location!.toJson(),
       'tags': tags,
       'attachments': attachments.map((a) => a.toJson()).toList(),
@@ -96,20 +141,22 @@ class Memo {
           .map(
             (r) => {
               'memo': {'name': r.memo.name, 'snippet': r.memo.snippet},
-              'relatedMemo': {'name': r.relatedMemo.name, 'snippet': r.relatedMemo.snippet},
+              'relatedMemo': {
+                'name': r.relatedMemo.name,
+                'snippet': r.relatedMemo.snippet,
+              },
               'type': r.type,
             },
           )
           .toList(),
-      'reactions': reactions
-          .map((r) => r.toJson())
-          .toList(),
+      'reactions': reactions.map((r) => r.toJson()).toList(),
     };
   }
 
   static DateTime _parseTime(dynamic v) {
     if (v is String && v.isNotEmpty) {
-      return DateTime.tryParse(v) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+      return DateTime.tryParse(v) ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     }
     return DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
   }
@@ -165,3 +212,17 @@ class Memo {
     return null;
   }
 }
+
+/// Who may read a memo, as far as this app understands the server's
+/// `visibility`. [unknown] is a value the app does not know, or none: show
+/// it as unknown, never as private or public.
+enum MemoAudience { private, protected, public, space, unknown }
+
+MemoAudience memoAudienceOf(String? visibility) =>
+    switch (visibility?.trim().toUpperCase()) {
+      'PRIVATE' => MemoAudience.private,
+      'PROTECTED' => MemoAudience.protected,
+      'PUBLIC' => MemoAudience.public,
+      'SPACE' => MemoAudience.space,
+      _ => MemoAudience.unknown,
+    };

@@ -148,7 +148,7 @@ mixin _MemosApiAuth on _MemosApiBase {
 
     Future<User> callModern() async {
       final normalized = raw.startsWith('users/') ? raw : 'users/$raw';
-      final response = await _dio.get('api/v1/$normalized');
+      final response = await _dio.get(_restPath(normalized));
       final body = _expectJsonMap(response.data);
       final userJson = body['user'];
       if (userJson is Map) {
@@ -748,6 +748,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required UserGeneralSetting setting,
     required List<String> updateMask,
   }) async {
+    _ensureWriteEnabled(MemosPilotWrite.userSettings);
     await _ensureServerHints();
     final resolvedName = await _resolveUserName(userName: userName);
     final modernMask = _normalizeGeneralSettingMask(updateMask);
@@ -786,17 +787,23 @@ mixin _MemosApiAuth on _MemosApiBase {
   Shortcut _decodeShortcut(Map<String, dynamic> json) =>
       Shortcut.fromJson(usesMemoViews ? {...json, 'id': null} : json);
 
+  /// The id of the View [name] under [parent] (`users/{user}`).
+  String _memoViewId(String parent, String name) {
+    final prefix = '$parent/views/';
+    if (!name.startsWith(prefix)) {
+      throw ArgumentError('Expected a View name under $parent');
+    }
+    final id = name.substring(prefix.length);
+    if (id.isEmpty || id.contains('/') || id == '.' || id == '..') {
+      throw ArgumentError('Invalid View name');
+    }
+    return id;
+  }
+
   String _shortcutItemPath(String parent, Shortcut shortcut) {
     if (usesMemoViews) {
-      final prefix = '$parent/views/';
-      if (!shortcut.name.startsWith(prefix)) {
-        throw ArgumentError('Expected a View name under $parent');
-      }
-      final id = shortcut.name.substring(prefix.length);
-      if (id.isEmpty || id.contains('/') || id == '.' || id == '..') {
-        throw ArgumentError('Invalid View name');
-      }
-      return 'api/v1/$prefix${Uri.encodeComponent(id)}';
+      final id = _memoViewId(parent, shortcut.name);
+      return _restPath('$parent/views/${Uri.encodeComponent(id)}');
     }
     final id = shortcut.shortcutId;
     if (id.isEmpty) throw ArgumentError('Expected a shortcut id');
@@ -824,9 +831,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String title,
     required String filter,
   }) async {
-    if (_usesCalendarRest) {
-      throw UnsupportedError('Server Views are read-only on $effectiveServerVersion.');
-    }
+    _ensureWriteEnabled(MemosPilotWrite.views);
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
       throw UnsupportedError('Shortcuts are not supported on this server');
@@ -839,7 +844,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     }
     final submittedFilter = _shortcutFilterForServer(filter);
     final response = await _dio.post(
-      'api/v1/$parent/$_shortcutCollection',
+      _restPath('$parent/$_shortcutCollection'),
       data: <String, Object?>{'title': trimmedTitle, 'filter': submittedFilter},
     );
     _shortcutsSupported = true;
@@ -859,9 +864,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String title,
     required String filter,
   }) async {
-    if (_usesCalendarRest) {
-      throw UnsupportedError('Server Views are read-only on $effectiveServerVersion.');
-    }
+    _ensureWriteEnabled(MemosPilotWrite.views);
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
       throw UnsupportedError('Shortcuts are not supported on this server');
@@ -899,9 +902,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     String? userName,
     required Shortcut shortcut,
   }) async {
-    if (_usesCalendarRest) {
-      throw UnsupportedError('Server Views are read-only on $effectiveServerVersion.');
-    }
+    _ensureWriteEnabled(MemosPilotWrite.views);
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
       throw UnsupportedError('Shortcuts are not supported on this server');
@@ -910,6 +911,35 @@ mixin _MemosApiAuth on _MemosApiBase {
     final parent = await _resolveUserName(userName: userName);
     await _dio.delete(_shortcutItemPath(parent, shortcut));
     _shortcutsSupported = true;
+  }
+
+  /// Stores a new order for the user's saved Views and returns them in it.
+  /// [names] must list every View of the user exactly once: the server
+  /// refuses the request otherwise, so a View added on another device is
+  /// never dropped or moved by a stale list.
+  Future<List<Shortcut>> reorderMemoViews({
+    String? userName,
+    required List<String> names,
+  }) async {
+    await _ensureServerHints();
+    if (!supportsMemoViewReorder) {
+      throw UnsupportedError(
+        'Reordering Views is not supported on this server',
+      );
+    }
+    _ensureWriteEnabled(MemosPilotWrite.views);
+    final parent = await _resolveUserName(userName: userName);
+    for (final name in names) {
+      _memoViewId(parent, name);
+    }
+    if (names.toSet().length != names.length) {
+      throw ArgumentError('A View is listed more than once');
+    }
+    final response = await _dio.post(
+      _restPath('$parent/views:reorder'),
+      data: <String, Object?>{'names': names},
+    );
+    return _decodeShortcutList(_expectJsonMap(response.data));
   }
 
   Future<List<UserWebhook>> listUserWebhooks({String? userName}) async {
@@ -1062,10 +1092,10 @@ mixin _MemosApiAuth on _MemosApiBase {
   }) async {
     final settingName = '$userName/settings/$settingKey';
     final response = await _dio.patch(
-      'api/v1/$settingName',
+      _restPath(settingName),
       queryParameters: <String, Object?>{
         'updateMask': updateMask,
-        'update_mask': updateMask,
+        if (!_usesCalendarRest) 'update_mask': updateMask,
       },
       data: UserSetting(name: settingName, generalSetting: setting).toJson(),
     );
@@ -1124,7 +1154,10 @@ mixin _MemosApiAuth on _MemosApiBase {
 
   Future<List<Shortcut>> _listShortcutsModern({required String parent}) async {
     final response = await _dio.get(_restPath('$parent/$_shortcutCollection'));
-    final body = _expectJsonMap(response.data);
+    return _decodeShortcutList(_expectJsonMap(response.data));
+  }
+
+  List<Shortcut> _decodeShortcutList(Map<String, dynamic> body) {
     final list = body[usesMemoViews ? 'memoViews' : 'shortcuts'];
     final shortcuts = <Shortcut>[];
     if (list is List) {

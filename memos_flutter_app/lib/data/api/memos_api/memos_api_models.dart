@@ -32,6 +32,9 @@ enum AttachmentUploadSizeLimitSource {
   systemStatus,
   workspaceStorageSetting,
   instanceStorageSetting,
+
+  /// The limits in effect for the signed-in user (26.10 and later).
+  userUsageLimits,
 }
 
 enum AttachmentUploadSizeLimitUnknownReason {
@@ -47,18 +50,61 @@ class AttachmentUploadSizeLimit {
   const AttachmentUploadSizeLimit.known({
     required this.bytes,
     required this.source,
-  }) : unknownReason = null;
+  }) : unknownReason = null,
+       isUnlimited = false;
 
   const AttachmentUploadSizeLimit.unknown(this.unknownReason)
     : bytes = null,
-      source = null;
+      source = null,
+      isUnlimited = false;
+
+  /// The server answered, and sets no limit on the size of one file.
+  const AttachmentUploadSizeLimit.unlimited({required this.source})
+    : bytes = null,
+      unknownReason = null,
+      isUnlimited = true;
 
   final int? bytes;
   final AttachmentUploadSizeLimitSource? source;
   final AttachmentUploadSizeLimitUnknownReason? unknownReason;
+  final bool isUnlimited;
 
   bool get isKnown => bytes != null && bytes! > 0;
-  bool get isUnknown => !isKnown;
+  bool get isUnknown => !isKnown && !isUnlimited;
+}
+
+/// One answer of `attachments:upload`.
+class _AttachmentUploadStep {
+  const _AttachmentUploadStep({
+    required this.uploadId,
+    required this.committedSize,
+    required this.maxChunkSize,
+    required this.attachment,
+  });
+
+  factory _AttachmentUploadStep.fromJson(Map<String, dynamic> json) {
+    int readInt(Object? value) => value is num
+        ? value.toInt()
+        : value is String
+        ? int.tryParse(value.trim()) ?? 0
+        : 0;
+    final attachment = json['attachment'];
+    return _AttachmentUploadStep(
+      uploadId: _readStringField(json, 'uploadId', 'upload_id').trim(),
+      committedSize: readInt(json['committedSize'] ?? json['committed_size']),
+      maxChunkSize: readInt(json['maxChunkSize'] ?? json['max_chunk_size']),
+      attachment: attachment is Map
+          ? Attachment.fromJson(attachment.cast<String, dynamic>())
+          : null,
+    );
+  }
+
+  final String uploadId;
+  final int committedSize;
+  final int maxChunkSize;
+
+  /// Set once the upload is finished.
+  final Attachment? attachment;
 }
 
 enum _CurrentUserEndpoint {

@@ -4,6 +4,9 @@ final memoSearchCoordinatorProvider = Provider<MemoSearchCoordinator>((ref) {
   return MemoSearchCoordinator(ref);
 });
 
+/// The most pages of a saved View's memos read for one window.
+const _maxViewSeedPages = 20;
+
 class MemoSearchCoordinator {
   MemoSearchCoordinator(this._ref);
 
@@ -473,31 +476,56 @@ class MemoSearchCoordinator {
     );
 
     try {
-      final (memos, _) = await api.listMemos(
-        pageSize: pageSize,
-        state: query.state,
-        filter: filter,
-        parent: parent,
-        filterIsServerCel: isMemoView,
-      );
-
       final results = <LocalMemo>[];
-      for (final memo in memos) {
-        final uid = memo.uid.trim();
-        LocalMemo localMemo;
-        if (db != null && uid.isNotEmpty) {
-          final row = await db.getMemoByUid(uid);
-          if (row != null) {
-            localMemo = LocalMemo.fromDb(row);
+      // A saved View is only on the server, so one page must not pass for
+      // the whole View: follow the page token until the window is filled,
+      // for at most [_maxViewSeedPages] pages (extra filters that match
+      // almost nothing would otherwise read a large View to its end).
+      // Shortcuts keep their single request.
+      final seenUids = <String>{};
+      final seenPageTokens = <String>{};
+      var pagesRead = 0;
+      String? pageToken;
+      do {
+        pagesRead++;
+        final (memos, nextToken) = await api.listMemos(
+          pageSize: pageSize,
+          pageToken: pageToken,
+          state: query.state,
+          filter: filter,
+          parent: parent,
+          filterIsServerCel: isMemoView,
+        );
+        for (final memo in memos) {
+          final uid = memo.uid.trim();
+          // Pages are cut by offset: a memo created meanwhile on another
+          // device shifts one already listed onto the next page.
+          if (isMemoView && uid.isNotEmpty && !seenUids.add(uid)) continue;
+          LocalMemo localMemo;
+          if (db != null && uid.isNotEmpty) {
+            final row = await db.getMemoByUid(uid);
+            if (row != null) {
+              localMemo = LocalMemo.fromDb(row);
+            } else {
+              localMemo = _localMemoFromRemote(memo);
+            }
           } else {
             localMemo = _localMemoFromRemote(memo);
           }
-        } else {
-          localMemo = _localMemoFromRemote(memo);
+          if (!advancedFilters.matches(localMemo)) continue;
+          results.add(localMemo);
         }
-        if (!advancedFilters.matches(localMemo)) continue;
-        results.add(localMemo);
-      }
+        final next = nextToken.trim();
+        pageToken =
+            isMemoView &&
+                results.length < pageSize &&
+                pagesRead < _maxViewSeedPages &&
+                isCurrent?.call() != false &&
+                next.isNotEmpty &&
+                seenPageTokens.add(next)
+            ? next
+            : null;
+      } while (pageToken != null);
 
       return _applyAdvancedFiltersToMemos(
         _sortShortcutMemos(results),
