@@ -335,7 +335,9 @@ abstract class _MemosApiBase {
           ? null
           : parsed,
     );
-    if (_usesCalendarRest) _dio.options.followRedirects = false;
+    // A calendar client follows redirects only inside the server's origin:
+    // the token is never sent to another one, parent domain included.
+    if (_usesCalendarRest) keepMemoRedirectsInOrigin(_dio);
     _capabilities = _ApiCapabilities.resolve(
       flavor: flavor,
       useLegacyApi: useLegacyApi,

@@ -1183,10 +1183,16 @@ void main() {
       });
     }
 
-    // Releases that follow redirects today; the calendar releases never do.
-    for (final version in ['0.23.0', '0.30.0', '0.31.0']) {
-      test('$version: a redirect inside the origin is followed with the '
-          'token when nothing changed', () async {
+    // Every release follows a redirect inside the origin, the calendar
+    // releases included, on Android as on the desktop.
+    for (final (version, platform) in [
+      for (final version in ['0.23.0', ...verifiedFamilies])
+        for (final platform in [TargetPlatform.windows, TargetPlatform.android])
+          (version, platform),
+    ]) {
+      test('$version on ${platform.name}: a redirect inside the origin is '
+          'followed with the token when nothing changed', () async {
+        debugDefaultTargetPlatformOverride = platform;
         final server = await _Server.start(version);
         final desktop = _Desktop();
         final window = await desktop.open();
@@ -1219,8 +1225,9 @@ void main() {
         );
       });
 
-      test('$version: a redirect inside the origin is not followed once '
-          'another window rejects the endpoint', () async {
+      test('$version on ${platform.name}: a redirect inside the origin is '
+          'not followed once another window rejects the endpoint', () async {
+        debugDefaultTargetPlatformOverride = platform;
         final server = await _Server.start(version);
         final desktop = _Desktop();
         final window = await desktop.open();

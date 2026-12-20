@@ -118,9 +118,9 @@ class MemoPasswordSignInApi {
     required String username,
     required String password,
   }) async {
-    final response = await _newDio(baseUrl).post(
+    // Same-origin redirects only, also outside a login scope.
+    final response = await keepMemoRedirectsInOrigin(_newDio(baseUrl)).post(
       'api/auth/signin',
-      options: Options(followRedirects: false),
       data: {
         'passwordCredentials': {'username': username, 'password': password},
       },
@@ -134,12 +134,10 @@ class MemoPasswordSignInApi {
         !User.hasCanonicalResourceName(userJson)) {
       throw const FormatException('Missing signed-in user resource.');
     }
-    if (token is! String ||
-        token.trim().isEmpty ||
-        expiry == null ||
-        !expiry.isUtc ||
-        !expiry.isAfter(DateTime.now())) {
-      throw const FormatException('Missing or expired sign-in access token.');
+    // The server decides whether the bearer is still valid (it refuses an
+    // expired one with 401); the device clock may run ahead of it.
+    if (token is! String || token.trim().isEmpty) {
+      throw const FormatException('Missing sign-in access token.');
     }
     return MemoPasswordSignInResult(
       user: User.fromJson(userJson),
