@@ -21,6 +21,7 @@ import '../../image_preview/image_preview_item.dart';
 import '../../image_preview/image_preview_launcher.dart';
 import '../../image_preview/image_preview_open_request.dart';
 import '../../image_preview/widgets/image_preview_tile.dart';
+import '../../settings/server_write_availability.dart';
 
 @visibleForTesting
 const Key memoEngagementCompactBarKey = ValueKey<String>(
@@ -258,7 +259,11 @@ class _MemoEngagementSurfaceState extends ConsumerState<MemoEngagementSurface> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_failed_react(e: error)),
+          content: Text(
+            context.t.strings.legacy.msg_failed_react(
+              e: presentServerWriteError(context, error),
+            ),
+          ),
         ),
       );
     }

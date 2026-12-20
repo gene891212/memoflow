@@ -304,6 +304,101 @@ void main() {
     },
   );
 
+  for (final heldCode in [
+    AppDatabase.outboxFailureWriteNotEnabled,
+    'http_client_fatal',
+  ]) {
+    _everywhere(
+      'retrying a held upload ($heldCode) sends the file and its list, '
+      'not the text another device wrote meanwhile',
+      (family) async {
+        final f = await synced(family);
+        final x = await aFile(name: 'x.txt');
+        final upload = await heldByEarlierBuild(f, x);
+        if (heldCode != AppDatabase.outboxFailureWriteNotEnabled) {
+          await f.db.markOutboxQuarantined(
+            upload['id'] as int,
+            error: 'held',
+            failureCode: heldCode,
+            failureKind: 'remote_conflict',
+          );
+        }
+        await f.sync();
+        // Another device edits the memo while the file is held.
+        f.server.memos[_uid]!
+          ..['content'] = 'other device text'
+          ..['visibility'] = 'PUBLIC'
+          ..['updateTime'] = '2026-12-20T00:00:00Z';
+        await f.sync();
+        final staged = f.stagedPathOf(upload);
+        // A held upload keeps its copy: the user may still send it.
+        expect(File(staged).existsSync(), isTrue);
+        f.server.requests.clear();
+
+        await f.retry((await f.uploadOf(x))!);
+        expect(await f.sync(), isA<MemoSyncSuccess>());
+        expect(f.server.memos[_uid]?['content'], 'other device text');
+        expect(f.server.memos[_uid]?['visibility'], 'PUBLIC');
+        expect([
+          for (final w in f.server.writes)
+            if (w.path.endsWith('memos/$_uid')) w.query['updateMask'],
+        ], isEmpty);
+        await f.expectSyncedWithFiles(_uid, [x.uid]);
+        // The file is bound on the server: its copy is gone.
+        expect(File(staged).existsSync(), isFalse);
+      },
+    );
+  }
+
+  _everywhere(
+    'retrying a held upload with the held edit that added it still sends '
+    'that edit',
+    (family) async {
+      final f = await synced(family);
+      final x = await aFile(name: 'x.txt');
+      await f.saveEdit(_uid, content: 'second body', pending: [x]);
+      for (final row in await f.db.listOutboxByMemoUid(_uid)) {
+        await f.db.markOutboxQuarantined(
+          row['id'] as int,
+          error: 'held',
+          failureCode: 'http_client_fatal',
+          failureKind: 'remote_conflict',
+        );
+      }
+      await f.sync();
+      expect(f.server.memos[_uid]?['content'], 'first body');
+
+      // The user retries the file. Where the queue retries one task at a
+      // time (0.31 on desktop) the user retries the edit too.
+      await f.retry((await f.uploadOf(x))!);
+      for (final row in await f.db.listOutboxByMemoUid(_uid)) {
+        if (row['state'] == AppDatabase.outboxStateQuarantined) {
+          await f.retry(row);
+        }
+      }
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      expect(f.server.memos[_uid]?['content'], 'second body');
+      await f.expectSyncedWithFiles(_uid, [x.uid]);
+    },
+  );
+
+  _everywhere(
+    'an upload whose list goes with the edit after it drops its local copy '
+    'once the file is bound',
+    (family) async {
+      final f = await synced(family);
+      final y = await aFile(name: 'y.txt');
+      await f.saveEdit(_uid, content: 'second body', pending: [y]);
+      final staged = f.stagedPathOf((await f.uploadOf(y))!);
+      expect(File(staged).existsSync(), isTrue);
+
+      expect(await f.sync(), isA<MemoSyncSuccess>());
+      await f.expectSyncedWithFiles(_uid, [y.uid]);
+      expect(f.server.memos[_uid]?['content'], 'second body');
+      expect(File(staged).existsSync(), isFalse);
+    },
+  );
+
   _everywhere('a rate limit is still waited out, not held', (family) async {
     final f = await synced(family);
     f.server.createsBeforeRateLimit = 0;
@@ -357,6 +452,10 @@ extension on FamilySyncFixture {
     }
     return null;
   }
+
+  /// The local copy the upload task [row] sends.
+  String stagedPathOf(Map<String, dynamic> row) =>
+      (jsonDecode(row['payload'] as String) as Map)['file_path'] as String;
 
   /// Saves [uid] as the editor does: [keep] of its files stay (all of them
   /// when null), [remove] go, and [pending] are new files.

@@ -588,6 +588,11 @@ extension _RemoteSyncOutbox on RemoteSyncController {
             } else {
               await _completeMemoOutboxTask(id, canMarkSynced ? memoUid : null);
             }
+            if (outcome == _UploadOutcome.listLeftToLaterEdit) {
+              // The file is on the server, and the edit after it binds it:
+              // no task sends this copy again.
+              await _deleteUploadedCopyUnlessQueued(payload);
+            }
             break;
           case 'delete_attachment':
             await _handleDeleteAttachment(payload);

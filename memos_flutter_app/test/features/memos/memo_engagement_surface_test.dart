@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/data/api/memos_live_refresh_api.dart';
+import 'package:memos_flutter_app/data/api/memos_pilot_writes.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/app_preferences.dart';
 import 'package:memos_flutter_app/data/models/content_fingerprint.dart';
@@ -307,6 +308,42 @@ void main() {
     expect(find.text('Like 1'), findsOneWidget);
   });
 
+  testWidgets(
+    'card like action on a server the app does not send likes to shows '
+    'the sentence for it',
+    (tester) async {
+      final client = _FakeMemoEngagementClient(
+        upsertError: MemosWriteNotEnabledError(
+          write: MemosPilotWrite.reactions,
+          serverVersion: '26.10.0',
+        ),
+      );
+
+      await tester.pumpWidget(
+        _buildCardHarness(
+          memo: _localMemo(),
+          showEngagement: true,
+          client: client,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(memoEngagementLikeButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(client.upsertedReactions, isEmpty);
+      expect(
+        find.text(
+          'Failed to react: This change is not available on this server '
+          'version yet.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Memos 26.10.0'), findsNothing);
+      expect(find.text('Like 1'), findsNothing);
+    },
+  );
+
   testWidgets('card comment action opens composer and submits comment', (
     tester,
   ) async {
@@ -547,9 +584,12 @@ class _FakeMemoEngagementClient implements MemoEngagementClient {
   _FakeMemoEngagementClient({
     List<Reaction> reactions = const <Reaction>[],
     List<Memo> comments = const <Memo>[],
+    this.upsertError,
   }) : reactions = List<Reaction>.from(reactions),
        comments = List<Memo>.from(comments);
 
+  /// What adding a reaction throws, as the API does before any request.
+  final Object? upsertError;
   List<Reaction> reactions;
   List<Memo> comments;
   final upsertedReactions = <Reaction>[];
@@ -587,6 +627,8 @@ class _FakeMemoEngagementClient implements MemoEngagementClient {
     required String memoUid,
     required String reactionType,
   }) async {
+    final error = upsertError;
+    if (error != null) throw error;
     final reaction = _reaction(
       name: 'reactions/${_nextReaction++}',
       reactionType: reactionType,

@@ -706,6 +706,37 @@ extension _RemoteSyncAttachments on RemoteSyncController {
     return false;
   }
 
+  /// Deletes the local copy that the finished upload [payload] sent, once
+  /// its task is done, unless an upload task of the memo, queued, waiting or
+  /// held for the user, still sends that copy.
+  Future<void> _deleteUploadedCopyUnlessQueued(
+    Map<String, dynamic> payload,
+  ) async {
+    final memoUid = (payload['memo_uid'] as String? ?? '').trim();
+    final path = (payload['file_path'] as String? ?? '').trim();
+    if (memoUid.isEmpty || path.isEmpty) return;
+    final List<Map<String, dynamic>> rows;
+    try {
+      rows = await db.listOutboxByMemoUid(
+        memoUid,
+        types: const {'upload_attachment'},
+      );
+    } catch (_) {
+      // The task is done; the copy is kept rather than fail it.
+      return;
+    }
+    for (final row in rows) {
+      final payloadRaw = row['payload'];
+      if (payloadRaw is! String) continue;
+      try {
+        final decoded = jsonDecode(payloadRaw);
+        if (decoded is! Map) continue;
+        if ((decoded['file_path'] as String? ?? '').trim() == path) return;
+      } catch (_) {}
+    }
+    await _deleteManagedUploadSourceIfUnused(path);
+  }
+
   Future<bool> _isLastPendingAttachmentUpload(String memoUid) async {
     final pending = await _countPendingAttachmentUploads(memoUid);
     return pending <= 1;

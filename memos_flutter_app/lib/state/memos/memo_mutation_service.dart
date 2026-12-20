@@ -314,7 +314,18 @@ class MemoMutationService {
       }
     } else {
       final owed = _recordsFieldIntents
-          ? await _fieldsOwedByTasks(memo.uid, attentionIds)
+          ? await _fieldsOwedByTasks(
+              memo.uid,
+              attentionIds,
+              // Where a memo's text goes with its files (0.31, the calendar
+              // releases), retrying only its uploads or deletes owes the
+              // file list alone: the text is not resent over what another
+              // device wrote. An inline image upload still owes the text it
+              // rewrites.
+              nothingOwedWithoutEdit:
+                  sendsMemoTextWithItsFiles(_routedServerVersion) &&
+                  !uploadPayloads.any(_rewritesMemoText),
+            )
           : null;
       final outboxItems = <Map<String, Object?>>[
         <String, Object?>{
@@ -1248,8 +1259,13 @@ class MemoMutationService {
   /// An edit that was given up for a newer one is on record: with none of
   /// [ids] an `update_memo`, it says that nothing is owed. Sending the whole
   /// local memo instead would write over fields that no task was to send.
+  /// So, with [nothingOwedWithoutEdit], does none of [ids] an `update_memo`.
   Future<({UpdateMemoUnsentFields fields, bool everyTaskSetsTime})?>
-  _fieldsOwedByTasks(String memoUid, List<int> ids) async {
+  _fieldsOwedByTasks(
+    String memoUid,
+    List<int> ids, {
+    bool nothingOwedWithoutEdit = false,
+  }) async {
     final rows = await db.listOutboxByMemoUid(
       memoUid,
       types: const {'update_memo'},
@@ -1278,12 +1294,22 @@ class MemoMutationService {
       everyTaskSetsTime = everyTaskSetsTime && fields.createTime;
     }
     if (owed == null) {
-      return hasGivenUpEdit
+      return hasGivenUpEdit || nothingOwedWithoutEdit
           ? (fields: const UpdateMemoUnsentFields(), everyTaskSetsTime: false)
           : null;
     }
     return (fields: owed, everyTaskSetsTime: everyTaskSetsTime);
   }
+
+  /// Whether the upload [payload] rewrites its memo's text when it is done
+  /// (an inline image): the text is owed until then.
+  static bool _rewritesMemoText(Map<String, dynamic> payload) =>
+      switch (payload['share_inline_image']) {
+        final bool value => value,
+        final num value => value != 0,
+        final String value => value.trim().toLowerCase() == 'true',
+        _ => false,
+      };
 
   /// The update that writes the fields of [memo] that [owed] names.
   Map<String, Object?> _updateOfOwedFields(
