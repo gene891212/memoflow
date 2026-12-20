@@ -221,20 +221,19 @@ void main() {
   }
 
   for (final reported in kCalendarFixtureServerVersions) {
-    test(
-      '$reported refuses a comment until the pilot gate is lifted',
-      () async {
-        final fake = await _CommentServer.start(reported);
-        addTearDown(fake.server.close);
+    test('$reported refuses a comment while its switch is off', () async {
+      final fake = await _CommentServer.start(reported);
+      addTearDown(fake.server.close);
 
-        await expectLater(
-          fake.server.api().createMemoComment(memoUid: 'top', content: 'hello'),
-          throwsUnsupportedError,
-        );
+      await expectLater(
+        fake.server
+            .api(writes: const MemosPilotWrites())
+            .createMemoComment(memoUid: 'top', content: 'hello'),
+        throwsUnsupportedError,
+      );
 
-        expect(fake.server.requests, isEmpty);
-      },
-    );
+      expect(fake.server.requests, isEmpty);
+    });
   }
 
   group('a route resolved for another 26.11 release', () {

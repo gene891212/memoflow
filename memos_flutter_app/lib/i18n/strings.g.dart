@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 15007 (2143 per locale)
+/// Strings: 15034 (2147 per locale)
 ///
-/// Built on 2026-12-20 at 09:18 UTC
+/// Built on 2026-12-20 at 10:11 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -1468,6 +1468,15 @@ class _StringsStringsLegacyEn {
 	String get msg_webhooks_not_supported_server => 'Webhooks are not supported on this server.';
 	String get msg_webhooks_read_only_server_version => 'Adding, editing and deleting webhooks is not available on this server version yet.';
 	String get msg_change_not_available_server_version => 'This change is not available on this server version yet.';
+	String get msg_comment_actions => 'Comment actions';
+	String get msg_edit_comment => 'Edit comment';
+	String get msg_delete_comment_confirm => 'Delete this comment?';
+	String get msg_delete_comment_also_deletes_replies => 'Replies to it on the server, with their attachments, will be deleted with it.';
+	String get msg_comment_write_denied => 'The server refused this: you do not have permission to change or delete this comment.';
+	String get msg_comment_create_denied => 'The server refused this: you do not have permission to comment on this memo.';
+	String get msg_comment_not_recorded => 'The server did not save this as a comment. Nothing was posted; try again later.';
+	String msg_failed_change_comment({required Object e}) => 'Could not change the comment: ${e}';
+	String msg_failed_delete_comment({required Object e}) => 'Could not delete the comment: ${e}';
 	String get msg_reorder_shortcuts => 'Reorder shortcuts';
 	String get msg_reorder_shortcuts_hint => 'Drag to change the order. Shortcuts kept only on this device are not included.';
 	String get msg_may_delayed => ' (may be delayed)';
@@ -15132,6 +15141,15 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_webhooks_not_supported_server => '当前服务器不支持网络回调';
 	@override String get msg_webhooks_read_only_server_version => '当前服务器版本暂不支持新增、编辑或删除网络回调';
 	@override String get msg_change_not_available_server_version => '当前服务器版本暂不支持这项更改';
+	@override String get msg_comment_actions => '评论操作';
+	@override String get msg_edit_comment => '编辑评论';
+	@override String get msg_delete_comment_confirm => '删除这条评论？';
+	@override String get msg_delete_comment_also_deletes_replies => '服务器上对它的回复，连同其附件，也会一并删除。';
+	@override String get msg_comment_write_denied => '服务器拒绝了这项操作：你没有权限修改或删除这条评论。';
+	@override String get msg_comment_create_denied => '服务器拒绝了这项操作：你没有权限评论这条笔记。';
+	@override String get msg_comment_not_recorded => '服务器没有把它保存为评论，什么都没有发出；请稍后再试。';
+	@override String msg_failed_change_comment({required Object e}) => '修改评论失败：${e}';
+	@override String msg_failed_delete_comment({required Object e}) => '删除评论失败：${e}';
 	@override String get msg_reorder_shortcuts => '调整快捷筛选顺序';
 	@override String get msg_reorder_shortcuts_hint => '拖动以调整顺序。只保存在本设备上的快捷筛选不包含在内。';
 	@override String get msg_may_delayed => '（可能延迟）';
@@ -17941,6 +17959,15 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_webhooks_not_supported_server => '目前伺服器不支援網路回呼';
 	@override String get msg_webhooks_read_only_server_version => '目前的伺服器版本暫不支援新增、編輯或刪除網路回呼';
 	@override String get msg_change_not_available_server_version => '目前的伺服器版本暫不支援這項變更';
+	@override String get msg_comment_actions => '留言操作';
+	@override String get msg_edit_comment => '編輯留言';
+	@override String get msg_delete_comment_confirm => '刪除這則留言？';
+	@override String get msg_delete_comment_also_deletes_replies => '伺服器上對它的回覆，連同其附件，也會一併刪除。';
+	@override String get msg_comment_write_denied => '伺服器拒絕了這項操作：你沒有權限修改或刪除這則留言。';
+	@override String get msg_comment_create_denied => '伺服器拒絕了這項操作：你沒有權限在這則筆記留言。';
+	@override String get msg_comment_not_recorded => '伺服器沒有把它存成留言，什麼都沒有送出；請稍後再試。';
+	@override String msg_failed_change_comment({required Object e}) => '修改留言失敗：${e}';
+	@override String msg_failed_delete_comment({required Object e}) => '刪除留言失敗：${e}';
 	@override String get msg_reorder_shortcuts => '調整快捷篩選順序';
 	@override String get msg_reorder_shortcuts_hint => '拖曳以調整順序。只存在這台裝置上的快捷篩選不包含在內。';
 	@override String get msg_may_delayed => '（可能延迟）';
@@ -20734,6 +20761,15 @@ extension on Translations {
 			case 'strings.legacy.msg_webhooks_not_supported_server': return 'Webhooks are not supported on this server.';
 			case 'strings.legacy.msg_webhooks_read_only_server_version': return 'Adding, editing and deleting webhooks is not available on this server version yet.';
 			case 'strings.legacy.msg_change_not_available_server_version': return 'This change is not available on this server version yet.';
+			case 'strings.legacy.msg_comment_actions': return 'Comment actions';
+			case 'strings.legacy.msg_edit_comment': return 'Edit comment';
+			case 'strings.legacy.msg_delete_comment_confirm': return 'Delete this comment?';
+			case 'strings.legacy.msg_delete_comment_also_deletes_replies': return 'Replies to it on the server, with their attachments, will be deleted with it.';
+			case 'strings.legacy.msg_comment_write_denied': return 'The server refused this: you do not have permission to change or delete this comment.';
+			case 'strings.legacy.msg_comment_create_denied': return 'The server refused this: you do not have permission to comment on this memo.';
+			case 'strings.legacy.msg_comment_not_recorded': return 'The server did not save this as a comment. Nothing was posted; try again later.';
+			case 'strings.legacy.msg_failed_change_comment': return ({required Object e}) => 'Could not change the comment: ${e}';
+			case 'strings.legacy.msg_failed_delete_comment': return ({required Object e}) => 'Could not delete the comment: ${e}';
 			case 'strings.legacy.msg_reorder_shortcuts': return 'Reorder shortcuts';
 			case 'strings.legacy.msg_reorder_shortcuts_hint': return 'Drag to change the order. Shortcuts kept only on this device are not included.';
 			case 'strings.legacy.msg_may_delayed': return ' (may be delayed)';
@@ -31418,6 +31454,15 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_webhooks_not_supported_server': return '当前服务器不支持网络回调';
 			case 'strings.legacy.msg_webhooks_read_only_server_version': return '当前服务器版本暂不支持新增、编辑或删除网络回调';
 			case 'strings.legacy.msg_change_not_available_server_version': return '当前服务器版本暂不支持这项更改';
+			case 'strings.legacy.msg_comment_actions': return '评论操作';
+			case 'strings.legacy.msg_edit_comment': return '编辑评论';
+			case 'strings.legacy.msg_delete_comment_confirm': return '删除这条评论？';
+			case 'strings.legacy.msg_delete_comment_also_deletes_replies': return '服务器上对它的回复，连同其附件，也会一并删除。';
+			case 'strings.legacy.msg_comment_write_denied': return '服务器拒绝了这项操作：你没有权限修改或删除这条评论。';
+			case 'strings.legacy.msg_comment_create_denied': return '服务器拒绝了这项操作：你没有权限评论这条笔记。';
+			case 'strings.legacy.msg_comment_not_recorded': return '服务器没有把它保存为评论，什么都没有发出；请稍后再试。';
+			case 'strings.legacy.msg_failed_change_comment': return ({required Object e}) => '修改评论失败：${e}';
+			case 'strings.legacy.msg_failed_delete_comment': return ({required Object e}) => '删除评论失败：${e}';
 			case 'strings.legacy.msg_reorder_shortcuts': return '调整快捷筛选顺序';
 			case 'strings.legacy.msg_reorder_shortcuts_hint': return '拖动以调整顺序。只保存在本设备上的快捷筛选不包含在内。';
 			case 'strings.legacy.msg_may_delayed': return '（可能延迟）';
@@ -33612,6 +33657,15 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_webhooks_not_supported_server': return '目前伺服器不支援網路回呼';
 			case 'strings.legacy.msg_webhooks_read_only_server_version': return '目前的伺服器版本暫不支援新增、編輯或刪除網路回呼';
 			case 'strings.legacy.msg_change_not_available_server_version': return '目前的伺服器版本暫不支援這項變更';
+			case 'strings.legacy.msg_comment_actions': return '留言操作';
+			case 'strings.legacy.msg_edit_comment': return '編輯留言';
+			case 'strings.legacy.msg_delete_comment_confirm': return '刪除這則留言？';
+			case 'strings.legacy.msg_delete_comment_also_deletes_replies': return '伺服器上對它的回覆，連同其附件，也會一併刪除。';
+			case 'strings.legacy.msg_comment_write_denied': return '伺服器拒絕了這項操作：你沒有權限修改或刪除這則留言。';
+			case 'strings.legacy.msg_comment_create_denied': return '伺服器拒絕了這項操作：你沒有權限在這則筆記留言。';
+			case 'strings.legacy.msg_comment_not_recorded': return '伺服器沒有把它存成留言，什麼都沒有送出；請稍後再試。';
+			case 'strings.legacy.msg_failed_change_comment': return ({required Object e}) => '修改留言失敗：${e}';
+			case 'strings.legacy.msg_failed_delete_comment': return ({required Object e}) => '刪除留言失敗：${e}';
 			case 'strings.legacy.msg_reorder_shortcuts': return '調整快捷篩選順序';
 			case 'strings.legacy.msg_reorder_shortcuts_hint': return '拖曳以調整順序。只存在這台裝置上的快捷篩選不包含在內。';
 			case 'strings.legacy.msg_may_delayed': return '（可能延迟）';

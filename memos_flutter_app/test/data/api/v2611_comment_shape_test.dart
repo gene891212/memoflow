@@ -149,23 +149,20 @@ void main() {
   );
 
   for (final emitted in [null, '']) {
-    test(
-      'the stale-route guard keeps top-level memos serialised with parent '
-      '${emitted == null ? 'null' : '""'}',
-      () async {
-        final server = await _CalendarListServer.start(includesComments: true);
-        server.topLevelParent = emitted;
-        addTearDown(server.close);
-        final api = MemoApiFacade.authenticated(
-          baseUrl: server.baseUrl,
-          personalAccessToken: 'fixture-pat',
-          version: MemoApiVersion.v26113,
-          serverVersion: '26.11.1',
-        );
-        final (memos, _) = await api.listMemos(pageSize: 50, state: 'NORMAL');
-        expect(memos.map((memo) => memo.uid), ['top']);
-      },
-    );
+    test('the stale-route guard keeps top-level memos serialised with parent '
+        '${emitted == null ? 'null' : '""'}', () async {
+      final server = await _CalendarListServer.start(includesComments: true);
+      server.topLevelParent = emitted;
+      addTearDown(server.close);
+      final api = MemoApiFacade.authenticated(
+        baseUrl: server.baseUrl,
+        personalAccessToken: 'fixture-pat',
+        version: MemoApiVersion.v26113,
+        serverVersion: '26.11.1',
+      );
+      final (memos, _) = await api.listMemos(pageSize: 50, state: 'NORMAL');
+      expect(memos.map((memo) => memo.uid), ['top']);
+    });
   }
 
   test('sessionAuthenticated keeps the reported exact version', () {
@@ -235,6 +232,33 @@ void main() {
     );
     expect(server.queries.single['filter'], 'pinned');
   });
+
+  // The web client of 26.11.2 adds `parent == null` to a saved View's filter
+  // unless the viewer chose to see comments (`buildMemoFilter`,
+  // `useCommentScopeFilter` in web/src/hooks/useMemoFilters.ts@26.11.2).
+  for (final reported in ['26.11.2', '26.11.3']) {
+    test('saved server View filters list no comments on $reported', () async {
+      final server = await _CalendarListServer.start(includesComments: true);
+      addTearDown(server.close);
+      final api = MemoApiFacade.authenticated(
+        baseUrl: server.baseUrl,
+        personalAccessToken: 'fixture-pat',
+        version: MemoApiVersion.v26113,
+        serverVersion: reported,
+      );
+      final (memos, _) = await api.listMemos(
+        pageSize: 50,
+        state: 'NORMAL',
+        filter: 'pinned || tag in ["a"]',
+        filterIsServerCel: true,
+      );
+      expect(
+        server.queries.single['filter'],
+        '(pinned || tag in ["a"]) && parent == null',
+      );
+      expect(memos.map((memo) => memo.uid), ['top']);
+    });
+  }
 
   test('without the reported version the family identifier is used', () {
     final api = MemoApiFacade.authenticated(

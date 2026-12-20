@@ -509,7 +509,11 @@ void main() {
         expect(await load(40), ['m1']);
         expect(server.pageTokens, [null, 'page-0']);
       }, _PassthroughHttpOverrides());
-      expect(server.filters.toSet(), {filter});
+      // From 26.11.2 a View lists top-level memos only, as the web client
+      // of 26.11.2 shows it by default.
+      expect(server.filters.toSet(), {
+        version == '26.11.3' ? '($filter) && parent == null' : filter,
+      });
     });
   }
 
@@ -574,7 +578,7 @@ void main() {
   }
 
   test(
-    '26.11.3 saved date View keeps the server set including replies',
+    '26.11.3 saved date View keeps the server set of top-level memos',
     () async {
       FlutterSecureStorage.setMockInitialValues({});
       addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
@@ -659,14 +663,17 @@ void main() {
         final result = await container.read(selection.future);
         expect(
           {for (final memo in result) memo.uid: memo.content},
-          {'top': 'server top', 'reply': 'server reply'},
+          {'top': 'server top'},
         );
         expect(await db.getMemoByUid('reply'), isNull);
         server.memoStatus = HttpStatus.badRequest;
         container.invalidate(selection);
         await expectLater(container.read(selection.future), throwsException);
       }, _PassthroughHttpOverrides());
-      expect(server.filters, [date, date]);
+      // Comments are memos with a parent from 26.11.2: a View leaves them
+      // out, as the web client of 26.11.2 does by default.
+      const topLevel = '($date) && parent == null';
+      expect(server.filters, [topLevel, topLevel]);
       expect(server.requests, [
         'GET /api/users/demo/views',
         'GET /api/memos',
@@ -1513,6 +1520,17 @@ class _FakeSearchServer {
                     (memo) => (memo['createTime']! as String).startsWith(
                       '2024-01-01',
                     ),
+                  )
+                  .toList()
+            // 26.11.2 and later: the same View, top-level memos only.
+            : filter == '($calendarDateFilter) && parent == null'
+            ? memos
+                  .where(
+                    (memo) =>
+                        (memo['createTime']! as String).startsWith(
+                          '2024-01-01',
+                        ) &&
+                        memo['parent'] == null,
                   )
                   .toList()
             : [],

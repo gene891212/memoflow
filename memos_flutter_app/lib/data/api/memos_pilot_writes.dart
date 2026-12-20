@@ -5,7 +5,7 @@
 /// 0.31 and earlier already send those writes. [chunkedUpload] is a new
 /// request on every server that offers it (0.31 and 26.x).
 enum MemosPilotWrite {
-  /// Creating a comment.
+  /// Creating, changing and deleting a comment.
   comments,
 
   /// Replacing the references of a memo.
@@ -68,6 +68,7 @@ class MemosPilotWrites {
   /// of its writes is ready for the server family: the API layer is the last
   /// guard, a hidden button is not one.
   static const MemosPilotWrites released = MemosPilotWrites(
+    comments: true,
     relations: true,
     attachments: true,
     chunkedUpload: true,

@@ -1114,9 +1114,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       if (!hasMine) {
         _commentedByMe.remove(uid);
       }
+      final presented = presentServerWriteError(context, e);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_failed_comment(e: e)),
+          content: Text(
+            identical(presented, e)
+                ? context.t.strings.legacy.msg_failed_comment(e: e)
+                : '$presented',
+          ),
         ),
       );
     } finally {

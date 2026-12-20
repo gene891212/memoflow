@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/api/memo_api_version.dart';
 import '../../data/api/memos_api.dart';
 import '../../data/api/memos_live_refresh_api.dart';
+import '../../data/api/memos_pilot_writes.dart';
 import '../../data/models/memo.dart';
 import '../../data/models/reaction.dart';
 import '../system/session_provider.dart';
@@ -104,6 +105,17 @@ abstract class MemoEngagementClient {
     required String content,
     required String visibility,
   });
+
+  /// Whether this server's comments may be changed and deleted from the
+  /// app: 0.31 and the calendar releases, with the comment write on.
+  bool get editsMemoComments;
+
+  Future<Memo> updateMemoComment({
+    required String commentUid,
+    required String content,
+  });
+
+  Future<void> deleteMemoComment({required String commentUid});
 }
 
 class _MemosApiMemoEngagementClient implements MemoEngagementClient {
@@ -152,6 +164,25 @@ class _MemosApiMemoEngagementClient implements MemoEngagementClient {
       content: content,
       visibility: visibility,
     );
+  }
+
+  @override
+  bool get editsMemoComments {
+    final api = _api;
+    return api.editsMemoComments && api.allowsWrite(MemosPilotWrite.comments);
+  }
+
+  @override
+  Future<Memo> updateMemoComment({
+    required String commentUid,
+    required String content,
+  }) {
+    return _api.updateMemoComment(commentUid: commentUid, content: content);
+  }
+
+  @override
+  Future<void> deleteMemoComment({required String commentUid}) {
+    return _api.deleteMemoComment(commentUid: commentUid);
   }
 }
 
@@ -735,6 +766,79 @@ class MemoEngagementController extends StateNotifier<MemoEngagementState> {
       return created;
     } catch (_) {
       rethrow;
+    } finally {
+      state = state.copyWith(commentSending: false);
+    }
+  }
+
+  /// Whether the app offers to change and delete [comment]: the user's own
+  /// comment, on a server where comments are changed from the app. Only its
+  /// author or an instance admin may change a comment; the app offers it to
+  /// the author alone, and the server stays the judge (403).
+  bool canChangeComment(Memo comment) {
+    final currentUser = _currentUserName();
+    if (currentUser.isEmpty || comment.creator.trim() != currentUser) {
+      return false;
+    }
+    if (comment.uid.trim().isEmpty || comment.name.startsWith('local/')) {
+      return false;
+    }
+    try {
+      return _client.editsMemoComments;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Changes the text of [comment] on the server and shows the server's
+  /// answer. Nothing changes here when the server refuses.
+  Future<Memo?> updateComment(Memo comment, String content) async {
+    final trimmed = content.trim();
+    final uid = comment.uid.trim();
+    if (uid.isEmpty || trimmed.isEmpty || state.commentSending) return null;
+    if (trimmed == comment.content.trim()) return comment;
+
+    state = state.copyWith(commentSending: true);
+    try {
+      final updated = await _client.updateMemoComment(
+        commentUid: uid,
+        content: trimmed,
+      );
+      state = state.copyWith(
+        snapshot: state.snapshot.copyWith(
+          comments: [
+            for (final current in state.snapshot.comments)
+              current.uid == uid ? updated : current,
+          ],
+        ),
+      );
+      return updated;
+    } finally {
+      state = state.copyWith(commentSending: false);
+    }
+  }
+
+  /// Deletes [comment] on the server, then drops it from the list and the
+  /// count. Nothing changes here when the server refuses.
+  Future<void> deleteComment(Memo comment) async {
+    final uid = comment.uid.trim();
+    if (uid.isEmpty || state.commentSending) return;
+
+    state = state.copyWith(commentSending: true);
+    try {
+      await _client.deleteMemoComment(commentUid: uid);
+      final remaining = [
+        for (final current in state.snapshot.comments)
+          if (current.uid != uid) current,
+      ];
+      final removed = state.snapshot.comments.length - remaining.length;
+      final total = state.snapshot.visibleCommentCount - removed;
+      state = state.copyWith(
+        snapshot: state.snapshot.copyWith(
+          comments: remaining,
+          commentTotal: total < 0 ? 0 : total,
+        ),
+      );
     } finally {
       state = state.copyWith(commentSending: false);
     }

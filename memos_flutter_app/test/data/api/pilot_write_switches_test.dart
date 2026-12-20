@@ -51,6 +51,16 @@ final _writes = <_Write>[
     ),
   ),
   (
+    label: 'change a comment',
+    owner: MemosPilotWrite.comments,
+    send: (api) => api.updateMemoComment(commentUid: 'one', content: 'edit'),
+  ),
+  (
+    label: 'delete a comment',
+    owner: MemosPilotWrite.comments,
+    send: (api) => api.deleteMemoComment(commentUid: 'one'),
+  ),
+  (
     label: 'set relations',
     owner: MemosPilotWrite.relations,
     send: (api) => api.setMemoRelations(memoUid: 'one', relations: const []),
@@ -209,17 +219,19 @@ bool _exists(_Write write, String reported) =>
 
 void main() {
   // A memo's attachments and relations are sent through the queue on
-  // every server (phase 4a), and saved Views are written like on 0.31
-  // (phase 4b); every other switched write stays off.
+  // every server (phase 4a), saved Views are written like on 0.31
+  // (phase 4b), and comments are added, changed and deleted (phase 4c);
+  // every other switched write stays off.
   const releasedOn = {
+    MemosPilotWrite.comments,
     MemosPilotWrite.relations,
     MemosPilotWrite.attachments,
     MemosPilotWrite.chunkedUpload,
     MemosPilotWrite.views,
   };
 
-  test('the released app has the writes of a memo and Views on, the others '
-      'off', () {
+  test('the released app has the writes of a memo, comments and Views on, '
+      'the others off', () {
     for (final write in MemosPilotWrite.values) {
       expect(
         MemosPilotWrites.released.allows(write),

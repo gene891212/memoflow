@@ -5,6 +5,28 @@
 本文件分兩部分：先列「第 3 階段後的現況」，再保留起點清單並逐項標註狀態。
 標註為「第 3 階段已解除」的項目是這個階段改的；未標註的項目這個階段沒有動，也沒有重新驗證。
 
+## 第 4c 階段後的現況（留言）
+
+適用版本：v0.31.x、26.10–26.11.x（以家族與能力旗標判斷）。適用平台：Android 與桌面。
+0.21–0.30：請求不變（含留言列表、新增、View 與探索列表，與 `git archive HEAD` 匯出版逐筆比對相同）。
+
+### 已可使用
+- 讀取與新增留言（筆記詳情與卡片的互動區、探索頁）：26.11.1 以前用 `memos/{id}/comments`；26.11.2 起用 `ListMemos filter: parent == "memos/{id}"` 與 `CreateMemo{parent}`（建立前先確認伺服器認得 `parent`）。`MemosPilotWrites.released` 打開 `comments`。
+- 編輯與刪除自己的留言（0.31、26.x）：互動區每則自己的留言旁有選單。編輯送 `PATCH …/memos/{id}?updateMask=content`（只改內文），刪除送 `DELETE …/memos/{id}`。26.10 起刪除確認會說明「回覆與其附件也會一併刪除」。刪除後留言數減一。
+- 別人的留言不顯示選單。伺服器回 403 時顯示本地化原因（新增：沒有權限在這則筆記留言；編輯／刪除：沒有權限修改或刪除這則留言），不再顯示英文錯誤。
+- 留言從不寫進本機資料庫：時間線、搜尋、統計、小工具、回收桶都不會出現留言；伺服器上的留言消失不會讓任何筆記進回收桶，筆記被刪也不會牽動其他筆記。26.11.2 起儲存的 View 也加上 `parent == null`（與上游網頁版預設相同）。
+- 送出方式與 0.30 相同：直接送伺服器，不經同步佇列。離線時顯示錯誤；在互動區新增留言時文字留在輸入框（探索頁照舊會清掉）。
+
+### 已知限制（第 4c 階段）
+- **0.30 以下沒有編輯或刪除留言**：App 原本在任何版本都沒有這兩個功能；這個階段只在 0.31、26.x 提供。
+- **只對自己的留言提供編輯／刪除**：上游也允許管理員改刪別人的留言（`CanManageMemo`），App 不提供。
+- **編輯被拒或失敗時**，對話框已關閉，改過的文字不保留。
+- **0.31 刪除筆記時留言不刪**：上游只移除留言與筆記的關聯（`memo_delete_policy.go@v0.31.0`），而 `ListMemos` 以這個關聯排除留言（`store/db/sqlite/memo.go@v0.31.0`），所以這些留言之後在伺服器上是一般筆記，自己的或公開的會同步成 App 裡的一般筆記。刪除確認沒有提示。
+- **巢狀回覆**：App 的「回覆」是在同一則筆記下新增留言，不建立巢狀回覆；其他用戶端建立的巢狀回覆不顯示，但 26.10 起刪除留言時會被一併刪除（確認視窗有說明）。
+- **一次只讀 50 則留言**；26.11.2 起 `ListMemos` 沒有 `total_size`（`memo_service.proto@26.11.2`），留言數最多顯示 50。
+- **26.11.2 起的 View 若本身就是要選留言**（篩選含 `parent`），加上 `parent == null` 後結果為空。
+- **探索頁**可以新增留言，沒有編輯／刪除。
+
 ## 第 4b 階段後的現況（Views 寫入、即時更新）
 
 適用版本：v0.31.x、26.10–26.11.x（以家族判斷）。適用平台：Android 與桌面。
@@ -30,7 +52,7 @@
 - 位置：新增、修改、清除；含位置的建立、還原歷史版本、回收桶還原。`v031AndroidLocationWritesPausedProvider` 與 `pausesMemoLocationWrites` 已移除。
 - 附件：新增、移除、替換；含附件的建立與匯入；還原歷史版本與回收桶還原會帶回附件。
 - 關聯：建立時帶關聯、編輯時新增／更換／全部移除（`PATCH memos/{uid}/relations`）。
-- `MemosPilotWrites.released` 打開 `relations`、`attachments`、`chunkedUpload`；`comments`、`views`、`userSettings` 仍關閉。
+- `MemosPilotWrites.released` 打開 `relations`、`attachments`、`chunkedUpload`；`comments`、`views`、`userSettings` 仍關閉。（`views` 第 4b 階段打開，`comments` 第 4c 階段打開）
 
 ### 送出方式（0.31、26.x）
 - 上傳在前：附件先上傳（`POST attachments?attachmentId=…`），再以一個 PATCH 送內容與附件清單（`update_mask` 含 `content` 與 `attachments`）。伺服器會用「最終內容」比對「最終清單」，所以內文顯示的受管圖片一定已綁在筆記上。只移除附件、內容沒變時送 `SetMemoAttachments`（`PATCH memos/{uid}/attachments`）。建立時附件清單直接放在建立請求裡。
@@ -130,7 +152,7 @@
 ### 26.10.0、26.11.3（`isCalendarTextPilot`）
 - 【第 3 階段已解除】已同步筆記全面唯讀：編輯、刪除、置頂、封存、調整時間、回收桶、還原。
 - 【第 3 階段已解除（文字部分）】只能建立 PRIVATE 純文字筆記。含圖片、附件的內容仍不送附件。
-- 【第 4a 階段已解除（附件、位置、關聯）】附件、位置、關聯寫入、留言、Views 寫入皆不可用；日期 View 丟棄 `nextPageToken`。留言仍關閉。【第 4b 階段已解除】Views 寫入；日期 View 的分頁已在 API 階段改為依 `nextPageToken` 讀取。
+- 【第 4a 階段已解除（附件、位置、關聯）】附件、位置、關聯寫入、留言、Views 寫入皆不可用；日期 View 丟棄 `nextPageToken`。【第 4c 階段已解除】留言。【第 4b 階段已解除】Views 寫入；日期 View 的分頁已在 API 階段改為依 `nextPageToken` 讀取。
 - 遠端刪除不會同步到本機。（2c 階段已處理；這個階段補上還原。）
 - 【第 3 階段已解除】同步佇列重試／刪除、flomo 與 Swashbuckler 匯入被擋。
 - 只允許 Android + 自動選版 + 帳號密碼登入；PAT、手動選版、非 Android 平台直接拒絕（`session_provider.dart`）。

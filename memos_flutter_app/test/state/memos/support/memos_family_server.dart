@@ -30,7 +30,14 @@ import 'package:memos_flutter_app/data/api/memo_api_version.dart';
 ///   (`memo_create_helpers.go` at v0.31.0 and 26.11.3) and takes the create
 ///   time of the body, and a memo may be placed in a Space, whose members
 ///   alone may write it: anyone else is refused with a bare 403, and a Space
-///   that takes no writes with 400 `memo space is no longer writable`.
+///   that takes no writes with 400 `memo space is no longer writable`;
+/// * comments (§8): up to 26.11.1 `memos/{id}/comments` lists (as `memos`,
+///   from 26.10 as `comments`) and creates them, ListMemos leaves them out
+///   and the calendar releases refuse a `parent` filter; from 26.11.2 that
+///   route is gone, ListMemos lists comments unless the filter says
+///   `parent == null`, `parent == "memos/{id}"` lists those of one memo and
+///   CreateMemo takes a `parent`. Only a memo's author may change or delete
+///   it, a comment included (403 for anyone else).
 class MemosFamily {
   const MemosFamily(this.api, this.server);
 
@@ -524,6 +531,12 @@ class MemosFamilyServer {
         memo['pinned'] = (requestBody as Map)['pinned'] == true;
         body = memoJson(memo);
       }
+    } else if (path == '$prefix/memos' &&
+        request.method == 'GET' &&
+        family.calendar &&
+        !family.listsComments &&
+        (query['filter'] ?? '').contains('parent')) {
+      fail(400, 3, 'undeclared reference to parent');
     } else if (path == '$prefix/memos' && request.method == 'GET') {
       body = _list(query);
     } else if (path == '$prefix/memos' && request.method == 'POST') {
@@ -548,6 +561,13 @@ class MemosFamilyServer {
           pinned: !family.ignoresPinOnCreate && data['pinned'] == true,
         );
         if (data['location'] != null) memo['location'] = data['location'];
+        // Before 26.11.2 a memo's parent is output only.
+        final parent = data['parent'];
+        if (family.listsComments &&
+            parent is String &&
+            parent.startsWith('memos/')) {
+          memo['parent'] = parent.substring('memos/'.length);
+        }
         if (family.takesCreateTimeOnCreate && data['createTime'] is String) {
           memo['createTime'] = data['createTime'];
         }
@@ -574,6 +594,30 @@ class MemosFamilyServer {
       final memo = memos[uid];
       if (memo == null) {
         fail(404, 5, 'memo not found');
+      } else if (rest.length == 2 &&
+          rest[1] == 'comments' &&
+          !family.listsComments) {
+        if (request.method == 'GET') {
+          body = {
+            family.calendar ? 'comments' : 'memos': [
+              for (final comment in memos.values)
+                if (comment['parent'] == uid && _viewerMayList(comment))
+                  memoJson(comment),
+            ],
+          };
+        } else if (request.method == 'POST') {
+          final data = (requestBody as Map).cast<String, Object?>();
+          final comment = addMemo(
+            '${_nextId++}',
+            content: (data['content'] as String?) ?? '',
+            owner: viewerId,
+            visibility: (data['visibility'] as String?) ?? 'PRIVATE',
+            parent: uid,
+          );
+          body = memoJson(comment);
+        } else {
+          fail(404, 5, 'Not Found');
+        }
       } else if (rest.length == 1 && request.method == 'GET') {
         if (memo['owner'] != viewer &&
             memo['state'] == 'ARCHIVED' &&
@@ -880,6 +924,9 @@ class MemosFamilyServer {
       RegExp(r'creator_id\s*==\s*(\d+)').firstMatch(filter)?.group(1) ?? '',
     );
     final parent = query['parent'];
+    final commentsOf = family.listsComments
+        ? RegExp(r'parent == "memos/([^"]+)"').firstMatch(filter)?.group(1)
+        : null;
     final topLevelOnly =
         !family.listsComments || filter.contains('parent == null');
     final scoped = creatorName != null || creatorId != null || parent != null;
@@ -888,6 +935,7 @@ class MemosFamilyServer {
       if ((memo['state'] == 'ARCHIVED') != archived) continue;
       if (hiddenFromLists.contains(memo['uid'])) continue;
       if (topLevelOnly && memo['parent'] != null) continue;
+      if (commentsOf != null && memo['parent'] != commentsOf) continue;
       if (!_viewerMayList(memo)) continue;
       final creator = userName(memo['owner'] as int);
       if (creatorName != null && creator != creatorName) continue;

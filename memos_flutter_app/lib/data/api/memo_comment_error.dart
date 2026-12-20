@@ -19,3 +19,24 @@ class MemoCommentNotRecordedException implements Exception {
       : 'The server did not record the comment on $parent and kept '
             '$strayMemo instead.';
 }
+
+/// The server refused to add, change or delete a comment for this user
+/// (403): the comment is someone else's, or the memo is in a Space the user
+/// may no longer write to. Only its author or an instance admin may change
+/// or delete a comment (`CanManageMemo`, `core/access/memo.go@26.11.2`).
+class MemoCommentWriteDeniedException implements Exception {
+  const MemoCommentWriteDeniedException({
+    required this.memo,
+    this.newComment = false,
+  });
+
+  /// The comment that was to change, or for a new comment the memo it was
+  /// for (`memos/{id}`).
+  final String memo;
+
+  /// Whether the refused write was a new comment on [memo].
+  final bool newComment;
+
+  @override
+  String toString() => 'The server did not let this user change $memo.';
+}

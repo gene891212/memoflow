@@ -229,12 +229,12 @@ mixin _MemosApiMemos on _MemosApiBase {
         : filterIsServerCel
         ? effectiveFilter
         : _memoFilterForServer(effectiveFilter);
-    // 26.11.2+ includes comments in ListMemos by default. Keep ordinary
-    // lists top-level without changing what a saved server View selects.
+    // 26.11.2+ includes comments in ListMemos by default. Keep every list
+    // top-level, a saved server View's too, as the web client of 26.11.2
+    // does unless the viewer asks for comments (`buildMemoFilter`,
+    // web/src/hooks/useMemoFilters.ts@26.11.2).
     // 26.11.0/.1 exclude comments and reject a `parent` filter.
-    if (_usesCalendarRest &&
-        _routeAdapter.listMemosIncludesComments == true &&
-        !filterIsServerCel) {
+    if (_usesCalendarRest && _routeAdapter.listMemosIncludesComments == true) {
       wireFilter = wireFilter == null || wireFilter.trim().isEmpty
           ? 'parent == null'
           : '($wireFilter) && parent == null';
@@ -2040,6 +2040,88 @@ mixin _MemosApiMemos on _MemosApiBase {
     String? visibility,
   }) async {
     _ensureWriteEnabled(MemosPilotWrite.comments);
+    return _commentWrite(
+      'memos/$memoUid',
+      newComment: true,
+      () => _createMemoComment(
+        memoUid: memoUid,
+        content: content,
+        visibility: visibility,
+      ),
+    );
+  }
+
+  /// Whether the app offers changing and deleting a comment: 0.31 and the
+  /// calendar releases. A comment is a memo of its own there, changed with
+  /// `UpdateMemo` and removed with `DeleteMemo` by its author or an
+  /// instance admin. Older releases keep what the app always offered them:
+  /// comments are read and added.
+  bool get editsMemoComments =>
+      !_useLegacyMemos && _effectiveApiFamily?.usesGuardedTextWrites == true;
+
+  /// Changes the text of the comment [commentUid] and nothing else
+  /// (`update_mask=content`): its visibility and its parent stay as the
+  /// server has them.
+  Future<Memo> updateMemoComment({
+    required String commentUid,
+    required String content,
+  }) async {
+    _ensureWriteEnabled(MemosPilotWrite.comments);
+    _ensureEditsMemoComments();
+    final uid = _normalizeMemoUid(commentUid);
+    return _commentWrite('memos/$uid', () async {
+      final response = await _dio.patch(
+        _restPath('memos/$uid'),
+        queryParameters: const <String, Object?>{'updateMask': 'content'},
+        data: <String, Object?>{'name': 'memos/$uid', 'content': content},
+      );
+      return _memoFromJson(_expectJsonMap(response.data));
+    });
+  }
+
+  /// Deletes the comment [commentUid]. From 26.10 the server deletes the
+  /// replies under it with it (upstream-facts §2); 0.31 deletes it alone.
+  Future<void> deleteMemoComment({required String commentUid}) async {
+    _ensureWriteEnabled(MemosPilotWrite.comments);
+    _ensureEditsMemoComments();
+    final uid = _normalizeMemoUid(commentUid);
+    await _commentWrite(
+      'memos/$uid',
+      () => _deleteMemoModern(memoUid: uid, force: false),
+    );
+  }
+
+  void _ensureEditsMemoComments() {
+    if (!editsMemoComments) {
+      throw UnsupportedError(
+        'Comments are not changed or deleted on Memos '
+        '$effectiveServerVersion servers.',
+      );
+    }
+  }
+
+  /// Runs a comment write; a 403 becomes [MemoCommentWriteDeniedException].
+  Future<T> _commentWrite<T>(
+    String memo,
+    Future<T> Function() write, {
+    bool newComment = false,
+  }) async {
+    try {
+      return await write();
+    } on DioException catch (error, stackTrace) {
+      if (error.response?.statusCode != 403) rethrow;
+      Error.throwWithStackTrace(
+        MemoCommentWriteDeniedException(memo: memo, newComment: newComment),
+        stackTrace,
+      );
+    }
+  }
+
+  Future<Memo> _createMemoComment({
+    required String memoUid,
+    required String content,
+    String? visibility,
+  }) async {
     if (_useLegacyMemos) {
       return _createMemoCommentLegacyV2(
         memoUid: memoUid,
