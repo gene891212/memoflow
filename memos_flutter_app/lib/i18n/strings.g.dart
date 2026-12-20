@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 15049 (2149 per locale)
+/// Strings: 15085 (2155 per locale)
 ///
-/// Built on 2026-12-20 at 10:52 UTC
+/// Built on 2026-12-20 at 11:55 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -812,6 +812,18 @@ class _StringsStringsLegacyEn {
 	String msg_restored_missing_attachments({required Object names}) => 'Restored, but these attachments could not be restored: ${names}';
 	String msg_sync_remote_deleted_moved({required Object count}) => '${count} memo(s) deleted on the server were moved to the recycle bin.';
 	String get msg_sync_many_missing_nothing_removed => 'Many memos are missing on the server; nothing was removed. Check the server address and account.';
+	String get action_sync_confirm_remote_deleted => 'These were deleted';
+	String get msg_sync_mass_missing_checking => 'Checking with the server…';
+	String get msg_sync_mass_missing_confirm_title => 'Move to the recycle bin?';
+	String msg_sync_mass_missing_confirm_body({required Object count}) => '${count} memo(s) were not found on the server and will be moved to the recycle bin on this device. They are kept there until you delete them, and you can restore them.';
+	String get msg_sync_mass_missing_confirm_changed => 'The memos missing on the server changed since the last check.';
+	String msg_sync_mass_missing_confirm_some_stay({required Object count}) => '${count} other missing memo(s) could not be confirmed deleted and stay.';
+	String get msg_sync_mass_missing_confirm_action => 'Move to recycle bin';
+	String get msg_sync_mass_missing_none => 'None of these memos could be confirmed deleted on the server. Nothing was changed.';
+	String get msg_sync_mass_missing_unconfirmed => 'The server\'s answers could not be confirmed as your account\'s. Nothing was changed. Check the server address and account.';
+	String get msg_sync_mass_missing_resolved => 'Memos are no longer missing on the server. Nothing to confirm.';
+	String get msg_sync_mass_missing_busy => 'A sync is running. Try again in a moment.';
+	String get msg_sync_mass_missing_failed => 'Could not read the server. Nothing was changed.';
 	String get msg_account_user_unconfirmed_sign_in_again => 'The server could not confirm that it still means this account\'s user, so changes from the server are not being applied. Please sign in to this account again.';
 	String get msg_recycle_bin_deleted_on_server => 'Deleted on the server · Kept until you delete it';
 	String get msg_recycle_bin_item_no_longer_available => 'This item is no longer in the recycle bin.';
@@ -14503,6 +14515,18 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String msg_restored_missing_attachments({required Object names}) => '已恢复，但以下附件无法恢复：${names}';
 	@override String msg_sync_remote_deleted_moved({required Object count}) => '有 ${count} 条笔记已在服务器上被删除，已移至回收站。';
 	@override String get msg_sync_many_missing_nothing_removed => '服务器上缺少大量笔记，未移除任何内容。请检查服务器地址和账号。';
+	@override String get action_sync_confirm_remote_deleted => '这些笔记确实已删除';
+	@override String get msg_sync_mass_missing_checking => '正在向服务器确认…';
+	@override String get msg_sync_mass_missing_confirm_title => '移至回收站？';
+	@override String msg_sync_mass_missing_confirm_body({required Object count}) => '有 ${count} 条笔记在服务器上找不到，将移至本机的回收站。它们会一直保留到你手动删除，也可以恢复。';
+	@override String get msg_sync_mass_missing_confirm_changed => '自上次确认以来，服务器上缺少的笔记已有变化。';
+	@override String msg_sync_mass_missing_confirm_some_stay({required Object count}) => '另有 ${count} 条缺少的笔记无法确认已删除，会继续保留。';
+	@override String get msg_sync_mass_missing_confirm_action => '移至回收站';
+	@override String get msg_sync_mass_missing_none => '无法确认这些笔记已在服务器上删除，未做任何更改。';
+	@override String get msg_sync_mass_missing_unconfirmed => '无法确认服务器的回应来自你的账号，未做任何更改。请检查服务器地址和账号。';
+	@override String get msg_sync_mass_missing_resolved => '服务器上的笔记已不再大量缺少，无需确认。';
+	@override String get msg_sync_mass_missing_busy => '正在同步，请稍后再试。';
+	@override String get msg_sync_mass_missing_failed => '无法读取服务器，未做任何更改。';
 	@override String get msg_account_user_unconfirmed_sign_in_again => '服务器无法确认它指的仍是此账号的用户，因此暂不套用来自服务器的更改。请重新登录此账号。';
 	@override String get msg_recycle_bin_deleted_on_server => '已在服务器上删除 · 保留至你手动删除';
 	@override String get msg_recycle_bin_item_no_longer_available => '此项目已不在回收站中。';
@@ -17327,6 +17351,18 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String msg_restored_missing_attachments({required Object names}) => '已恢復，但以下附件無法恢復：${names}';
 	@override String msg_sync_remote_deleted_moved({required Object count}) => '有 ${count} 則筆記已在伺服器上被刪除，已移至回收站。';
 	@override String get msg_sync_many_missing_nothing_removed => '伺服器上缺少大量筆記，未移除任何內容。請檢查伺服器位址與帳號。';
+	@override String get action_sync_confirm_remote_deleted => '這些筆記確實已刪除';
+	@override String get msg_sync_mass_missing_checking => '正在向伺服器確認…';
+	@override String get msg_sync_mass_missing_confirm_title => '移至回收站？';
+	@override String msg_sync_mass_missing_confirm_body({required Object count}) => '有 ${count} 則筆記在伺服器上找不到，將移至本機的回收站。它們會一直保留到你手動刪除，也可以還原。';
+	@override String get msg_sync_mass_missing_confirm_changed => '自上次確認以來，伺服器上缺少的筆記已有變化。';
+	@override String msg_sync_mass_missing_confirm_some_stay({required Object count}) => '另有 ${count} 則缺少的筆記無法確認已刪除，會繼續保留。';
+	@override String get msg_sync_mass_missing_confirm_action => '移至回收站';
+	@override String get msg_sync_mass_missing_none => '無法確認這些筆記已在伺服器上刪除，未做任何變更。';
+	@override String get msg_sync_mass_missing_unconfirmed => '無法確認伺服器的回應來自你的帳號，未做任何變更。請檢查伺服器位址與帳號。';
+	@override String get msg_sync_mass_missing_resolved => '伺服器上的筆記已不再大量缺少，無須確認。';
+	@override String get msg_sync_mass_missing_busy => '正在同步，請稍後再試。';
+	@override String get msg_sync_mass_missing_failed => '無法讀取伺服器，未做任何變更。';
 	@override String get msg_account_user_unconfirmed_sign_in_again => '伺服器無法確認它指的仍是此帳號的使用者，因此暫不套用來自伺服器的變更。請重新登入此帳號。';
 	@override String get msg_recycle_bin_deleted_on_server => '已在伺服器上刪除 · 保留至你手動刪除';
 	@override String get msg_recycle_bin_item_no_longer_available => '此項目已不在回收站中。';
@@ -20120,6 +20156,18 @@ extension on Translations {
 			case 'strings.legacy.msg_restored_missing_attachments': return ({required Object names}) => 'Restored, but these attachments could not be restored: ${names}';
 			case 'strings.legacy.msg_sync_remote_deleted_moved': return ({required Object count}) => '${count} memo(s) deleted on the server were moved to the recycle bin.';
 			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return 'Many memos are missing on the server; nothing was removed. Check the server address and account.';
+			case 'strings.legacy.action_sync_confirm_remote_deleted': return 'These were deleted';
+			case 'strings.legacy.msg_sync_mass_missing_checking': return 'Checking with the server…';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_title': return 'Move to the recycle bin?';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_body': return ({required Object count}) => '${count} memo(s) were not found on the server and will be moved to the recycle bin on this device. They are kept there until you delete them, and you can restore them.';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_changed': return 'The memos missing on the server changed since the last check.';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_some_stay': return ({required Object count}) => '${count} other missing memo(s) could not be confirmed deleted and stay.';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_action': return 'Move to recycle bin';
+			case 'strings.legacy.msg_sync_mass_missing_none': return 'None of these memos could be confirmed deleted on the server. Nothing was changed.';
+			case 'strings.legacy.msg_sync_mass_missing_unconfirmed': return 'The server\'s answers could not be confirmed as your account\'s. Nothing was changed. Check the server address and account.';
+			case 'strings.legacy.msg_sync_mass_missing_resolved': return 'Memos are no longer missing on the server. Nothing to confirm.';
+			case 'strings.legacy.msg_sync_mass_missing_busy': return 'A sync is running. Try again in a moment.';
+			case 'strings.legacy.msg_sync_mass_missing_failed': return 'Could not read the server. Nothing was changed.';
 			case 'strings.legacy.msg_account_user_unconfirmed_sign_in_again': return 'The server could not confirm that it still means this account\'s user, so changes from the server are not being applied. Please sign in to this account again.';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return 'Deleted on the server · Kept until you delete it';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return 'This item is no longer in the recycle bin.';
@@ -30831,6 +30879,18 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_restored_missing_attachments': return ({required Object names}) => '已恢复，但以下附件无法恢复：${names}';
 			case 'strings.legacy.msg_sync_remote_deleted_moved': return ({required Object count}) => '有 ${count} 条笔记已在服务器上被删除，已移至回收站。';
 			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return '服务器上缺少大量笔记，未移除任何内容。请检查服务器地址和账号。';
+			case 'strings.legacy.action_sync_confirm_remote_deleted': return '这些笔记确实已删除';
+			case 'strings.legacy.msg_sync_mass_missing_checking': return '正在向服务器确认…';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_title': return '移至回收站？';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_body': return ({required Object count}) => '有 ${count} 条笔记在服务器上找不到，将移至本机的回收站。它们会一直保留到你手动删除，也可以恢复。';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_changed': return '自上次确认以来，服务器上缺少的笔记已有变化。';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_some_stay': return ({required Object count}) => '另有 ${count} 条缺少的笔记无法确认已删除，会继续保留。';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_action': return '移至回收站';
+			case 'strings.legacy.msg_sync_mass_missing_none': return '无法确认这些笔记已在服务器上删除，未做任何更改。';
+			case 'strings.legacy.msg_sync_mass_missing_unconfirmed': return '无法确认服务器的回应来自你的账号，未做任何更改。请检查服务器地址和账号。';
+			case 'strings.legacy.msg_sync_mass_missing_resolved': return '服务器上的笔记已不再大量缺少，无需确认。';
+			case 'strings.legacy.msg_sync_mass_missing_busy': return '正在同步，请稍后再试。';
+			case 'strings.legacy.msg_sync_mass_missing_failed': return '无法读取服务器，未做任何更改。';
 			case 'strings.legacy.msg_account_user_unconfirmed_sign_in_again': return '服务器无法确认它指的仍是此账号的用户，因此暂不套用来自服务器的更改。请重新登录此账号。';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return '已在服务器上删除 · 保留至你手动删除';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return '此项目已不在回收站中。';
@@ -33040,6 +33100,18 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_restored_missing_attachments': return ({required Object names}) => '已恢復，但以下附件無法恢復：${names}';
 			case 'strings.legacy.msg_sync_remote_deleted_moved': return ({required Object count}) => '有 ${count} 則筆記已在伺服器上被刪除，已移至回收站。';
 			case 'strings.legacy.msg_sync_many_missing_nothing_removed': return '伺服器上缺少大量筆記，未移除任何內容。請檢查伺服器位址與帳號。';
+			case 'strings.legacy.action_sync_confirm_remote_deleted': return '這些筆記確實已刪除';
+			case 'strings.legacy.msg_sync_mass_missing_checking': return '正在向伺服器確認…';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_title': return '移至回收站？';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_body': return ({required Object count}) => '有 ${count} 則筆記在伺服器上找不到，將移至本機的回收站。它們會一直保留到你手動刪除，也可以還原。';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_changed': return '自上次確認以來，伺服器上缺少的筆記已有變化。';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_some_stay': return ({required Object count}) => '另有 ${count} 則缺少的筆記無法確認已刪除，會繼續保留。';
+			case 'strings.legacy.msg_sync_mass_missing_confirm_action': return '移至回收站';
+			case 'strings.legacy.msg_sync_mass_missing_none': return '無法確認這些筆記已在伺服器上刪除，未做任何變更。';
+			case 'strings.legacy.msg_sync_mass_missing_unconfirmed': return '無法確認伺服器的回應來自你的帳號，未做任何變更。請檢查伺服器位址與帳號。';
+			case 'strings.legacy.msg_sync_mass_missing_resolved': return '伺服器上的筆記已不再大量缺少，無須確認。';
+			case 'strings.legacy.msg_sync_mass_missing_busy': return '正在同步，請稍後再試。';
+			case 'strings.legacy.msg_sync_mass_missing_failed': return '無法讀取伺服器，未做任何變更。';
 			case 'strings.legacy.msg_account_user_unconfirmed_sign_in_again': return '伺服器無法確認它指的仍是此帳號的使用者，因此暫不套用來自伺服器的變更。請重新登入此帳號。';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return '已在伺服器上刪除 · 保留至你手動刪除';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return '此項目已不在回收站中。';

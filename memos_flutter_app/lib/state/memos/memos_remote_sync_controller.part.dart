@@ -128,7 +128,38 @@ class RemoteSyncController extends SyncControllerBase {
   /// changed (0.31 and later), so that an event never makes the app write.
   Future<MemoSyncResult> pullNow() => _sync(sendQueued: false);
 
-  Future<MemoSyncResult> _sync({required bool sendQueued}) async {
+  /// The user says that the memos a sync held back, because so many were
+  /// missing on the server at once, really were deleted. Reads the lists
+  /// again, then each memo they leave out by its name, as a sync does, and
+  /// says how many a confirmation would move. Sends nothing queued and moves
+  /// nothing.
+  Future<MassMissingCheck> checkMassMissingDeletes() =>
+      _checkMassMissing(_MassMissingRun(seen: null));
+
+  /// Moves to the recycle bin the memos of [review] that still read as not
+  /// found, when the lists still leave out exactly the memos they did when
+  /// [review] was made. When they do not, or [review] is of another sync
+  /// worker, nothing moves: the lists as they are now are checked instead,
+  /// for the user to confirm again.
+  Future<MassMissingCheck> confirmMassMissingDeletes(
+    MassMissingReview review,
+  ) => _checkMassMissing(_MassMissingRun(seen: review));
+
+  Future<MassMissingCheck> _checkMassMissing(_MassMissingRun run) async {
+    final result = await _sync(sendQueued: false, massMissing: run);
+    return switch (result) {
+      MemoSyncSkipped() when run.outcome == null => const MassMissingNotChecked(
+        busy: true,
+      ),
+      MemoSyncFailure() => const MassMissingNotChecked(busy: false),
+      _ => run.outcome ?? const MassMissingNotChecked(busy: false),
+    };
+  }
+
+  Future<MemoSyncResult> _sync({
+    required bool sendQueued,
+    _MassMissingRun? massMissing,
+  }) async {
     final runId =
         'run_${DateTime.now().toUtc().millisecondsSinceEpoch}_${++_syncRunSeq}';
     final queueSnapshot = syncQueueProgressTracker.snapshot;
@@ -233,6 +264,7 @@ class RemoteSyncController extends SyncControllerBase {
             ? null
             : allowPrivateVisibilityPrune,
         authRefused: () => authRefused,
+        massMissing: massMissing,
       );
     }
 

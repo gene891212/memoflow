@@ -25,10 +25,12 @@ import '../../state/memos/memos_providers.dart';
 import '../../state/settings/device_preferences_provider.dart';
 import '../../state/memos/stats_providers.dart';
 import '../../state/settings/user_settings_provider.dart';
+import '../../state/sync/memo_sync_service.dart';
 import '../../data/models/home_navigation_preferences.dart';
 import 'home_navigation_host.dart';
 import 'account_identity_notice_message.dart';
 import 'home_root_destination_registry.dart';
+import 'mass_missing_confirm_flow.dart';
 import 'sync_notice_message.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -227,14 +229,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   /// Tells the user what the memo sync that just finished did on its own,
   /// or held back from: memos the server deleted were moved to the recycle
-  /// bin, or so many are missing there that none was removed.
+  /// bin, or so many are missing there that none was removed. In that last
+  /// case, when the sync offers it, the user may say that those memos really
+  /// were deleted: a snack bar with that action, which checks with the
+  /// server and asks before anything moves.
   void _maybeShowSyncNotices(SyncFlowStatus? previous, SyncFlowStatus next) {
     if (!mounted) return;
     if (previous?.running != true || next.running) return;
     if (next.notices.isEmpty) return;
     final message = syncNoticesMessage(context.t, next.notices);
     if (message.isEmpty) return;
-    showTopToast(context, message, duration: const Duration(seconds: 8));
+    final offered = next.notices.any(
+      (notice) =>
+          notice.canConfirm &&
+          notice.code == SyncNotice.remoteDeletesHeldMassMissing,
+    );
+    final confirmer = offered
+        ? ref.read(massMissingDeleteConfirmerProvider)
+        : null;
+    final messenger = confirmer == null
+        ? null
+        : ScaffoldMessenger.maybeOf(context);
+    if (confirmer == null || messenger == null) {
+      showTopToast(context, message, duration: const Duration(seconds: 8));
+      return;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 30),
+          showCloseIcon: true,
+          action: SnackBarAction(
+            label: context.t.strings.legacy.action_sync_confirm_remote_deleted,
+            onPressed: () {
+              if (!mounted) return;
+              unawaited(
+                confirmMassMissingDeletes(
+                  context,
+                  confirmer,
+                  tell: (words) {
+                    if (mounted) showTopToast(context, words);
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      );
   }
 
   /// The server answered for a user it could not be proven to be this

@@ -26,7 +26,11 @@ class MemoSyncSuccessWithAttention extends MemoSyncResult {
 /// Something a memo sync did on its own, or held back from, that the user is
 /// told of. The layer that shows it picks the words from [code].
 class SyncNotice {
-  const SyncNotice({required this.code, this.count = 0});
+  const SyncNotice({
+    required this.code,
+    this.count = 0,
+    this.canConfirm = false,
+  });
 
   /// [count] memos were deleted on the server and moved to the recycle bin.
   static const String remoteDeletesRecycled = 'remote_deletes_recycled';
@@ -39,9 +43,18 @@ class SyncNotice {
   final String code;
   final int count;
 
+  /// The user may say the memos of a [remoteDeletesHeldMassMissing] notice
+  /// really were deleted: the sync found nothing that makes the server's
+  /// answers doubtful (a refused request, a list of what a visitor sees, a
+  /// list that names nothing only the signed-in author reads, or another
+  /// user signed in). Saying so starts a check of its own; this offers it
+  /// and moves nothing.
+  final bool canConfirm;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'code': code,
     'count': count,
+    if (canConfirm) 'canConfirm': true,
   };
 
   factory SyncNotice.fromJson(Map<String, dynamic> json) {
@@ -49,18 +62,23 @@ class SyncNotice {
     return SyncNotice(
       code: json['code'] as String? ?? '',
       count: count is num ? count.toInt() : int.tryParse('$count'.trim()) ?? 0,
+      canConfirm: json['canConfirm'] == true,
     );
   }
 
   @override
   bool operator ==(Object other) =>
-      other is SyncNotice && other.code == code && other.count == count;
+      other is SyncNotice &&
+      other.code == code &&
+      other.count == count &&
+      other.canConfirm == canConfirm;
 
   @override
-  int get hashCode => Object.hash(code, count);
+  int get hashCode => Object.hash(code, count, canConfirm);
 
   @override
-  String toString() => 'SyncNotice($code, $count)';
+  String toString() =>
+      'SyncNotice($code, $count${canConfirm ? ', canConfirm' : ''})';
 }
 
 class MemoSyncSkipped extends MemoSyncResult {
@@ -130,10 +148,7 @@ sealed class WebDavRestoreResult {
 }
 
 class WebDavRestoreSuccess extends WebDavRestoreResult {
-  const WebDavRestoreSuccess({
-    this.missingAttachments = 0,
-    this.exportPath,
-  });
+  const WebDavRestoreSuccess({this.missingAttachments = 0, this.exportPath});
 
   final int missingAttachments;
   final String? exportPath;
@@ -158,10 +173,7 @@ class WebDavRestoreFailure extends WebDavRestoreResult {
 }
 
 class LocalScanConflict {
-  const LocalScanConflict({
-    required this.memoUid,
-    required this.isDeletion,
-  });
+  const LocalScanConflict({required this.memoUid, required this.isDeletion});
 
   final String memoUid;
   final bool isDeletion;
@@ -436,10 +448,7 @@ SyncRunResult syncRunResultFromJson(Map<String, dynamic> json) {
           ? (SyncError.fromJson(
                   Map<Object?, Object?>.from(rawError).cast<String, Object?>(),
                 ) ??
-                const SyncError(
-                  code: SyncErrorCode.unknown,
-                  retryable: true,
-                ))
+                const SyncError(code: SyncErrorCode.unknown, retryable: true))
           : const SyncError(code: SyncErrorCode.unknown, retryable: true),
     ),
     'conflict' => SyncRunConflict(
@@ -453,21 +462,21 @@ SyncRunResult syncRunResultFromJson(Map<String, dynamic> json) {
 
 Map<String, dynamic> webDavRestoreResultToJson(WebDavRestoreResult result) {
   return switch (result) {
-    WebDavRestoreSuccess(
-      :final missingAttachments,
-      :final exportPath,
-    ) => <String, dynamic>{
-      'type': 'success',
-      'missingAttachments': missingAttachments,
-      'exportPath': exportPath,
-    },
+    WebDavRestoreSuccess(:final missingAttachments, :final exportPath) =>
+      <String, dynamic>{
+        'type': 'success',
+        'missingAttachments': missingAttachments,
+        'exportPath': exportPath,
+      },
     WebDavRestoreSkipped(:final reason) => <String, dynamic>{
       'type': 'skipped',
       'reason': reason?.toJson(),
     },
     WebDavRestoreConflict(:final conflicts) => <String, dynamic>{
       'type': 'conflict',
-      'conflicts': conflicts.map((item) => item.toJson()).toList(growable: false),
+      'conflicts': conflicts
+          .map((item) => item.toJson())
+          .toList(growable: false),
     },
     WebDavRestoreFailure(:final error) => <String, dynamic>{
       'type': 'failure',
@@ -509,10 +518,7 @@ WebDavRestoreResult webDavRestoreResultFromJson(Map<String, dynamic> json) {
           ? (SyncError.fromJson(
                   Map<Object?, Object?>.from(rawError).cast<String, Object?>(),
                 ) ??
-                const SyncError(
-                  code: SyncErrorCode.unknown,
-                  retryable: true,
-                ))
+                const SyncError(code: SyncErrorCode.unknown, retryable: true))
           : const SyncError(code: SyncErrorCode.unknown, retryable: true),
     ),
     _ => const WebDavRestoreSkipped(),

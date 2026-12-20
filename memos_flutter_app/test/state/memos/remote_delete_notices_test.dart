@@ -82,14 +82,18 @@ void main() {
         });
 
         test('when much of the library is missing the sync says that nothing '
-            'was removed: once, and again only after the library was '
-            'whole', () async {
+            'was removed, and offers to confirm that it was deleted: once, '
+            'and again only after the library was whole', () async {
           final f = await _synced(family, five);
           final gone = five.take(4).toList();
           gone.forEach(f.server.deleteOnServer);
 
           expect(_noticesOf(await f.sync()), const [
-            SyncNotice(code: SyncNotice.remoteDeletesHeldMassMissing, count: 4),
+            SyncNotice(
+              code: SyncNotice.remoteDeletesHeldMassMissing,
+              count: 4,
+              canConfirm: true,
+            ),
           ]);
           expect(await f.recycledMemos(), isEmpty);
           for (final uid in five) {
@@ -106,7 +110,11 @@ void main() {
           expect(_noticesOf(await f.sync()), isEmpty);
           gone.forEach(f.server.deleteOnServer);
           expect(_noticesOf(await f.sync()), const [
-            SyncNotice(code: SyncNotice.remoteDeletesHeldMassMissing, count: 4),
+            SyncNotice(
+              code: SyncNotice.remoteDeletesHeldMassMissing,
+              count: 4,
+              canConfirm: true,
+            ),
           ]);
           expect(await f.recycledMemos(), isEmpty);
           expect(f.server.writes, isEmpty);

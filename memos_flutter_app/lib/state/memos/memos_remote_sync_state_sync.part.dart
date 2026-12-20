@@ -843,6 +843,7 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     required bool validHistoryPages,
     required bool? signedInAsAccountUser,
     required bool Function() authRefused,
+    _MassMissingRun? massMissing,
   }) async {
     final locals = await db.listMemoUidSyncStates();
     final queued = await db.listPendingOutboxMemoUids();
@@ -873,10 +874,27 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     _missingMemoReadAfter.removeWhere((uid, _) => !candidates.contains(uid));
     if (missing.isEmpty && missingWithQueuedRows.isEmpty) {
       _massMissingNoticeGiven = false;
+      massMissing?.outcome = const MassMissingNoLongerHeld(0);
       return const <SyncNotice>[];
     }
 
-    if (_isMassMissing(missing: missing.length, synced: synced)) {
+    final massMissingHeld = _isMassMissing(
+      missing: missing.length,
+      synced: synced,
+    );
+    if (massMissingHeld && massMissing != null) {
+      return _reviewMassMissing(
+        runId: runId,
+        run: massMissing,
+        missing: missing,
+        missingNotPublic: missingNotPublic,
+        normal: normal,
+        archived: archived,
+        signedInAsAccountUser: signedInAsAccountUser,
+        authRefused: authRefused,
+      );
+    }
+    if (massMissingHeld) {
       LogManager.instance.warn(
         'RemoteSync: remote_delete_skipped_mass_missing',
         context: <String, Object?>{
@@ -893,6 +911,13 @@ extension _RemoteSyncStateSync on RemoteSyncController {
         SyncNotice(
           code: SyncNotice.remoteDeletesHeldMassMissing,
           count: missing.length,
+          canConfirm: await _massMissingMayBeConfirmed(
+            normal: normal,
+            archived: archived,
+            missingNotPublic: missingNotPublic,
+            signedInAsAccountUser: signedInAsAccountUser,
+            authRefused: authRefused,
+          ),
         ),
       ];
     }
@@ -913,12 +938,10 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     if (authRefused()) {
       skip('request_refused');
       trusted = false;
-    } else if (missingNotPublic.isNotEmpty &&
-        normal.isNotEmpty &&
-        normal.values.every((visibility) => visibility == 'PUBLIC') &&
-        (await db.listMemoUidSyncStates(
-          state: 'NORMAL',
-        )).any((row) => missingNotPublic.contains(row['uid']))) {
+    } else if (await _listIsWhatAVisitorSees(
+      normal: normal,
+      missingNotPublic: missingNotPublic,
+    )) {
       // What a visitor is shown: the account's own memos that are not
       // public are missing from a list of public memos.
       skip('normal_list_public_only');
@@ -967,30 +990,19 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     if (trusted &&
         due.isNotEmpty &&
         (signedInAsAccountUser ?? await _isAuthenticatedAsCurrentUser())) {
-      for (final uid in due) {
-        if (_isDisposed) return const <SyncNotice>[];
-        if (reads >= _maxMissingMemoReadsPerSync ||
-            unanswered >= _maxUnansweredMissingMemoReads) {
-          break;
-        }
-        reads++;
-        final presence = await api.probeMemoPresence(memoUid: uid);
-        if (authRefused()) {
-          // This memo waits its turn; the others are read on the next sync.
-          _missingMemoReadAfter[uid] = now.add(_unansweredMemoReadAgainAfter);
-          skip('read_refused');
-          trusted = false;
-          break;
-        }
-        switch (presence) {
-          case MemoRemotePresence.notFound:
-            gone.add(uid);
-          case MemoRemotePresence.present:
-            _missingMemoReadAfter[uid] = now.add(_presentMemoReadAgainAfter);
-          case MemoRemotePresence.unknown:
-            unanswered++;
-            _missingMemoReadAfter[uid] = now.add(_unansweredMemoReadAgainAfter);
-        }
+      final read = await _readMissingMemos(
+        due,
+        maxReads: _maxMissingMemoReadsPerSync,
+        now: now,
+        authRefused: authRefused,
+      );
+      if (read == null) return const <SyncNotice>[];
+      gone.addAll(read.gone);
+      reads = read.reads;
+      unanswered = read.unanswered;
+      if (read.refused) {
+        skip('read_refused');
+        trusted = false;
       }
     }
 
@@ -1026,23 +1038,13 @@ extension _RemoteSyncStateSync on RemoteSyncController {
     // that the reads are done.
     if (gone.isNotEmpty || goneWithHistory.isNotEmpty) {
       if (_isDisposed) return const <SyncNotice>[];
-      final String? doubt;
-      if (!trusted || authRefused()) {
-        doubt = 'request_refused';
-      } else if (!await _isAuthenticatedAsCurrentUser()) {
-        doubt = 'identity_not_confirmed_after_reads';
-      } else if (goneWithHistory.isNotEmpty &&
-          !await api.verifyV031HistoryPruneAccount(currentUserName)) {
-        doubt = 'identity_not_confirmed_after_reads';
-      } else if (proofUid != null &&
-          await api.probeMemoPresence(memoUid: proofUid) !=
-              MemoRemotePresence.present) {
-        doubt = 'memo_only_a_signed_in_user_reads_not_returned';
-      } else if (authRefused()) {
-        doubt = 'request_refused';
-      } else {
-        doubt = null;
-      }
+      final doubt = trusted
+          ? await _doubtAfterMissingReads(
+              authRefused: authRefused,
+              proofUid: proofUid,
+              historyAccount: goneWithHistory.isNotEmpty,
+            )
+          : 'request_refused';
       if (doubt != null) {
         if (trusted) {
           skip(doubt);
@@ -1077,9 +1079,248 @@ extension _RemoteSyncStateSync on RemoteSyncController {
         'movedToRecycleBin': moved,
       },
     );
+    massMissing?.outcome = MassMissingNoLongerHeld(moved);
     return <SyncNotice>[
       if (moved > 0)
         SyncNotice(code: SyncNotice.remoteDeletesRecycled, count: moved),
     ];
   }
+
+  /// Whether the NORMAL list is what a visitor is shown: public memos only,
+  /// while memos of the account that are not public are missing from it.
+  Future<bool> _listIsWhatAVisitorSees({
+    required Map<String, String> normal,
+    required Set<String> missingNotPublic,
+  }) async =>
+      missingNotPublic.isNotEmpty &&
+      normal.isNotEmpty &&
+      normal.values.every((visibility) => visibility == 'PUBLIC') &&
+      (await db.listMemoUidSyncStates(
+        state: 'NORMAL',
+      )).any((row) => missingNotPublic.contains(row['uid']));
+
+  /// Reads [uids] by name, as the signed-in user, until [maxReads] were read
+  /// or too many got no plain answer. Null once the controller is disposed.
+  /// When a request is refused the reads stop there: [refused].
+  Future<({List<String> gone, int reads, int unanswered, bool refused})?>
+  _readMissingMemos(
+    List<String> uids, {
+    required int? maxReads,
+    required DateTime now,
+    required bool Function() authRefused,
+  }) async {
+    final gone = <String>[];
+    var reads = 0;
+    var unanswered = 0;
+    for (final uid in uids) {
+      if (_isDisposed) return null;
+      if ((maxReads != null && reads >= maxReads) ||
+          unanswered >= _maxUnansweredMissingMemoReads) {
+        break;
+      }
+      reads++;
+      final presence = await api.probeMemoPresence(memoUid: uid);
+      if (authRefused()) {
+        // This memo waits its turn; the others are read on the next sync.
+        _missingMemoReadAfter[uid] = now.add(_unansweredMemoReadAgainAfter);
+        return (
+          gone: gone,
+          reads: reads,
+          unanswered: unanswered,
+          refused: true,
+        );
+      }
+      switch (presence) {
+        case MemoRemotePresence.notFound:
+          gone.add(uid);
+        case MemoRemotePresence.present:
+          _missingMemoReadAfter[uid] = now.add(_presentMemoReadAgainAfter);
+        case MemoRemotePresence.unknown:
+          unanswered++;
+          _missingMemoReadAfter[uid] = now.add(_unansweredMemoReadAgainAfter);
+      }
+    }
+    return (gone: gone, reads: reads, unanswered: unanswered, refused: false);
+  }
+
+  /// Why the answers of the reads just made do not count, or null when they
+  /// do: the session is still the account's own now that they are done.
+  Future<String?> _doubtAfterMissingReads({
+    required bool Function() authRefused,
+    required String? proofUid,
+    required bool historyAccount,
+  }) async {
+    if (authRefused()) return 'request_refused';
+    if (!await _isAuthenticatedAsCurrentUser()) {
+      return 'identity_not_confirmed_after_reads';
+    }
+    if (historyAccount &&
+        !await api.verifyV031HistoryPruneAccount(currentUserName)) {
+      return 'identity_not_confirmed_after_reads';
+    }
+    if (proofUid != null &&
+        await api.probeMemoPresence(memoUid: proofUid) !=
+            MemoRemotePresence.present) {
+      return 'memo_only_a_signed_in_user_reads_not_returned';
+    }
+    if (authRefused()) return 'request_refused';
+    return null;
+  }
+
+  /// Whether the user may be offered to confirm a library held back as
+  /// mostly missing. Sends no request: it goes by what the sync already
+  /// knows. Nothing in it may make the server's answers doubtful: no request
+  /// was refused, the account's user was not found to be someone else, the
+  /// lists named a memo of the account, where the server hides memos one of
+  /// them only the signed-in author reads, and the NORMAL list is not what a
+  /// visitor sees. A server that lost the token, or whose lists are empty
+  /// or broken, is never offered.
+  Future<bool> _massMissingMayBeConfirmed({
+    required Map<String, String> normal,
+    required Map<String, String> archived,
+    required Set<String> missingNotPublic,
+    required bool? signedInAsAccountUser,
+    required bool Function() authRefused,
+  }) async {
+    if (authRefused() || signedInAsAccountUser == false) return false;
+    if (normal.isEmpty && archived.isEmpty) return false;
+    if (api.hidesMemosAsNotFound &&
+        _memoOnlyASignedInUserReads(normal: normal, archived: archived) ==
+            null) {
+      return false;
+    }
+    return !await _listIsWhatAVisitorSees(
+      normal: normal,
+      missingNotPublic: missingNotPublic,
+    );
+  }
+
+  /// The user said the memos held back as mostly missing really were
+  /// deleted ([run]). [missing] are the memos the lists of this run leave
+  /// out, synced and with nothing queued.
+  ///
+  /// The checks of every sync hold, and those that offer the confirmation:
+  /// see [_massMissingMayBeConfirmed]. When the lists leave out what they did
+  /// when the user was shown the count ([MassMissingRun.seen]), the memos of
+  /// that review are read again and those that still read as not found
+  /// move to the recycle bin. Otherwise every memo of [missing] is read, and
+  /// the count of those not found is returned for the user to confirm;
+  /// nothing moves. The identity is confirmed before the reads and after
+  /// them, as on every sync; the memos of a confirmation are read whatever
+  /// their number.
+  Future<List<SyncNotice>> _reviewMassMissing({
+    required String runId,
+    required _MassMissingRun run,
+    required List<String> missing,
+    required Set<String> missingNotPublic,
+    required Map<String, String> normal,
+    required Map<String, String> archived,
+    required bool? signedInAsAccountUser,
+    required bool Function() authRefused,
+  }) async {
+    void unconfirmed(String reason) {
+      LogManager.instance.warn(
+        'RemoteSync: mass_missing_confirm_unconfirmed',
+        context: <String, Object?>{
+          'controllerId': _controllerId,
+          'runId': runId,
+          'reason': reason,
+          'missing': missing.length,
+        },
+      );
+      run.outcome = const MassMissingUnconfirmed();
+    }
+
+    if (!await _massMissingMayBeConfirmed(
+      normal: normal,
+      archived: archived,
+      missingNotPublic: missingNotPublic,
+      signedInAsAccountUser: signedInAsAccountUser,
+      authRefused: authRefused,
+    )) {
+      unconfirmed('not_offered');
+      return const <SyncNotice>[];
+    }
+    if (_isDisposed) return const <SyncNotice>[];
+    final current = missing.toSet();
+    final seen = run.seen;
+    final confirmed =
+        seen != null &&
+        identical(seen.owner, this) &&
+        setEquals(seen.missing, current);
+    final toRead = confirmed ? seen.memoUids : missing;
+    if (!(signedInAsAccountUser ?? await _isAuthenticatedAsCurrentUser())) {
+      unconfirmed('identity_not_confirmed');
+      return const <SyncNotice>[];
+    }
+    final now = _clock();
+    final read = await _readMissingMemos(
+      toRead,
+      maxReads: null,
+      now: now,
+      authRefused: authRefused,
+    );
+    if (read == null) return const <SyncNotice>[];
+    if (read.refused) {
+      unconfirmed('read_refused');
+      return const <SyncNotice>[];
+    }
+    if (read.gone.isNotEmpty) {
+      if (_isDisposed) return const <SyncNotice>[];
+      final doubt = await _doubtAfterMissingReads(
+        authRefused: authRefused,
+        proofUid: api.hidesMemosAsNotFound
+            ? _memoOnlyASignedInUserReads(normal: normal, archived: archived)
+            : null,
+        historyAccount: false,
+      );
+      if (doubt != null) {
+        unconfirmed(doubt);
+        return const <SyncNotice>[];
+      }
+    }
+    if (_isDisposed) return const <SyncNotice>[];
+    LogManager.instance.info(
+      'RemoteSync: mass_missing_confirm',
+      context: <String, Object?>{
+        'controllerId': _controllerId,
+        'runId': runId,
+        'missing': missing.length,
+        'confirmed': confirmed,
+        'reads': read.reads,
+        'unanswered': read.unanswered,
+        'notFound': read.gone.length,
+      },
+    );
+    if (!confirmed) {
+      run.outcome = MassMissingReady(
+        MassMissingReview(owner: this, missing: current, memoUids: read.gone),
+        changed: seen != null,
+      );
+      return const <SyncNotice>[];
+    }
+    final moved = read.gone.isEmpty
+        ? 0
+        : await _mutations.recycleRemotelyDeletedMemos(
+            memoUids: read.gone,
+            historyOnlyUids: const <String>[],
+            deletedTimeMs: now.toUtc().millisecondsSinceEpoch,
+          );
+    run.outcome = MassMissingMoved(moved);
+    return <SyncNotice>[
+      if (moved > 0)
+        SyncNotice(code: SyncNotice.remoteDeletesRecycled, count: moved),
+    ];
+  }
+}
+
+/// One check, or confirmation, the user asked for of a library held back
+/// as mostly missing on the server, and what it found.
+class _MassMissingRun {
+  _MassMissingRun({required this.seen});
+
+  /// The review the user confirmed; null for a check.
+  final MassMissingReview? seen;
+
+  MassMissingCheck? outcome;
 }
