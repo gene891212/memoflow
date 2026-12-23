@@ -263,3 +263,11 @@ Spaces（第 6 階段：只做顯示與安全，見上方）、表情回應（�
 
 ## 尚未以真實伺服器驗證
 這個階段沒有可用的真實伺服器。所有 26.x 與 v0.31 的結論都來自公開原始碼與本機假伺服器；upstream-facts.md 中標為 INFERRED 的項目仍未證實。
+
+## 26.12.0-rc.2 核對（2026-12-24，記錄，未修）
+26.12 尚未正式發布，App 把它當成「較新、未驗證」的 26.11 系列處理。依上游 `proto/api/CHANGELOG.md`，跟 App 有關的變更：
+- 筆記內容超過長度改回 HTTP 413（原本 429），仍帶 `QUOTA_EXCEEDED`／`MEMO_CONTENT_BYTES`。`isMemosMemoContentQuotaExceeded` 只認 429，所以在 26.12 上會變成一般同步失敗，不會顯示「內容太長」。筆記不會遺失。
+- Space 管理員封存別人的筆記或改成私人時，`UpdateMemo` 只回傳筆記名稱。
+- `disallowPasswordAuth` 開啟時連管理員也不能密碼登入；App 顯示登入失敗。
+- `MEMO_RELATED` 設定移除；App 在 26.x 不讀它，不受影響。
+- 等 26.12.0 正式版：補認 413，並考慮提高 `kNewestVerifiedMemoServerVersion`（API 變更，需先取得同意）。
