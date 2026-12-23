@@ -426,7 +426,6 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
   }) async {
     if (_isLoading) return;
     final settings = ref.read(aiSettingsProvider);
-    final isZh = _isZhLocale();
     final hasGenerationConfig = hasConfiguredChatRoute(
       settings,
       routeId: AiTaskRouteId.analysisReport,
@@ -436,7 +435,6 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       showTopToast(
         context,
         _aiConfigPrimaryMessage(
-          isZh: isZh,
           hasGenerationConfig: hasGenerationConfig,
           hasEmbeddingConfig: hasEmbeddingConfig,
         ),
@@ -444,7 +442,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       return;
     }
     if (!hasEmbeddingConfig) {
-      showTopToast(context, _embeddingDegradedMessage(isZh: isZh));
+      showTopToast(context, _embeddingDegradedMessage());
     }
 
     final requestId = ++_requestId;
@@ -560,7 +558,6 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
   }
 
   String _aiConfigPrimaryMessage({
-    required bool isZh,
     required bool hasGenerationConfig,
     required bool hasEmbeddingConfig,
   }) {
@@ -570,7 +567,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
     return context.t.strings.aiSummary.pleaseConfigureAWorkingChat;
   }
 
-  String _embeddingDegradedMessage({required bool isZh}) {
+  String _embeddingDegradedMessage() {
     return context.t.strings.aiSummary.noEmbeddingModelIsConfigured;
   }
 
@@ -2046,10 +2043,6 @@ extension on _AiSummaryScreenState {
 
   bool _shouldShowReferenceSection(List<AiAnalysisEvidenceData> evidences) {
     return evidences.length >= 2;
-  }
-
-  bool _isZhLocale() {
-    return Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
   }
 
   String _reportBadgeTitle() {

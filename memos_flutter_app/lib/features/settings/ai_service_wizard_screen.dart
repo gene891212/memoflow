@@ -92,8 +92,6 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(aiSettingsProvider);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final bg = settingsPageTokens(context).background;
     final proxyConfigured = settings.proxySettings.isConfigured;
     final titleText = context.t.strings.aiServiceWizard.addService;
@@ -139,7 +137,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
               searchController: _templateSearchController,
               searchQuery: _templateSearchController.text,
               selectedTemplateId: _selectedTemplate?.templateId,
-              onSelected: (template) => _selectTemplate(template, isZh: isZh),
+              onSelected: (template) => _selectTemplate(template),
               onCustomRequested: _showCustomTemplateDialog,
             ),
           ),
@@ -345,7 +343,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: OutlinedButton.icon(
-                      onPressed: () => _addDraftModel(isZh: isZh),
+                      onPressed: () => _addDraftModel(),
                       icon: const Icon(Icons.add_rounded),
                       label: Text(context.t.strings.aiServiceWizard.addModel),
                     ),
@@ -362,7 +360,6 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
                         padding: const EdgeInsets.only(bottom: 8),
                         child: _QueuedModelCard(
                           draft: draft,
-                          isZh: isZh,
                           onRemove: () => _removeDraftModel(draft),
                         ),
                       ),
@@ -408,7 +405,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
     }
   }
 
-  void _selectTemplate(AiProviderTemplate template, {required bool isZh}) {
+  void _selectTemplate(AiProviderTemplate template) {
     setState(() {
       _selectedTemplate = template;
       _nameController.text = localizedAiProviderTemplateDisplayName(
@@ -435,14 +432,10 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
       builder: (context) => const _CustomTemplateTypeDialog(),
     );
     if (!mounted || template == null) return;
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    _selectTemplate(template, isZh: isZh);
+    _selectTemplate(template);
   }
 
   void _continue() async {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     if (_step == 0) {
       if (_selectedTemplate == null) return;
       setState(() => _step = 1);
@@ -457,7 +450,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
     }
     final template = _selectedTemplate;
     if (template == null) return;
-    final modelDrafts = _collectModelDrafts(isZh: isZh);
+    final modelDrafts = _collectModelDrafts();
     if (modelDrafts == null) {
       return;
     }
@@ -646,8 +639,8 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
     });
   }
 
-  void _addDraftModel({required bool isZh}) {
-    final draft = _buildCurrentDraft(isZh: isZh);
+  void _addDraftModel() {
+    final draft = _buildCurrentDraft();
     if (draft == null) return;
     setState(() {
       _upsertDraftModel(draft);
@@ -670,7 +663,7 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
     });
   }
 
-  _WizardModelDraft? _buildCurrentDraft({required bool isZh}) {
+  _WizardModelDraft? _buildCurrentDraft() {
     final modelKey = _modelKeyController.text.trim();
     final displayName = _modelNameController.text.trim();
     if (modelKey.isEmpty) {
@@ -700,13 +693,13 @@ class _AiServiceWizardScreenState extends ConsumerState<AiServiceWizardScreen> {
     );
   }
 
-  List<_WizardModelDraft>? _collectModelDrafts({required bool isZh}) {
+  List<_WizardModelDraft>? _collectModelDrafts() {
     final drafts = List<_WizardModelDraft>.from(_draftModels);
     final hasCurrentInput =
         _modelNameController.text.trim().isNotEmpty ||
         _modelKeyController.text.trim().isNotEmpty;
     if (hasCurrentInput) {
-      final currentDraft = _buildCurrentDraft(isZh: isZh);
+      final currentDraft = _buildCurrentDraft();
       if (currentDraft == null) return null;
       _upsertDraftModel(currentDraft, drafts: drafts);
     }
@@ -925,14 +918,9 @@ class _WizardModelDraft {
 }
 
 class _QueuedModelCard extends StatelessWidget {
-  const _QueuedModelCard({
-    required this.draft,
-    required this.isZh,
-    required this.onRemove,
-  });
+  const _QueuedModelCard({required this.draft, required this.onRemove});
 
   final _WizardModelDraft draft;
-  final bool isZh;
   final VoidCallback onRemove;
 
   @override
@@ -1044,8 +1032,6 @@ class _TemplatePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final normalizedQuery = searchQuery.trim().toLowerCase();
     final templates = aiProviderTemplates
         .where((template) => template.group != AiProviderTemplateGroup.custom)
@@ -1121,14 +1107,12 @@ class _TemplatePicker extends StatelessWidget {
                     child: _TemplateChoiceCard(
                       template: template,
                       isSelected: template.templateId == selectedTemplateId,
-                      isZh: isZh,
                       onTap: () => onSelected(template),
                     ),
                   ),
                 SizedBox(
                   width: itemWidth,
                   child: _CustomTemplateEntryCard(
-                    isZh: isZh,
                     isSelected: isCustomSelected,
                     selectedTemplate: isCustomSelected
                         ? selectedTemplate
@@ -1147,13 +1131,11 @@ class _TemplatePicker extends StatelessWidget {
 
 class _CustomTemplateEntryCard extends StatelessWidget {
   const _CustomTemplateEntryCard({
-    required this.isZh,
     required this.isSelected,
     required this.selectedTemplate,
     required this.onTap,
   });
 
-  final bool isZh;
   final bool isSelected;
   final AiProviderTemplate? selectedTemplate;
   final VoidCallback onTap;
@@ -1165,7 +1147,10 @@ class _CustomTemplateEntryCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final activeLabel = selectedTemplate == null
         ? (context.t.strings.aiServiceWizard.openaiCompatibleAnthropicGemini)
-        : localizedAiProviderTemplateDisplayName(selectedTemplate!, t: context.t);
+        : localizedAiProviderTemplateDisplayName(
+            selectedTemplate!,
+            t: context.t,
+          );
 
     return Material(
       color: Colors.transparent,
@@ -1369,13 +1354,11 @@ class _TemplateChoiceCard extends StatelessWidget {
   const _TemplateChoiceCard({
     required this.template,
     required this.isSelected,
-    required this.isZh,
     required this.onTap,
   });
 
   final AiProviderTemplate template;
   final bool isSelected;
-  final bool isZh;
   final VoidCallback onTap;
 
   @override
@@ -1383,7 +1366,10 @@ class _TemplateChoiceCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final title = localizedAiProviderTemplateDisplayName(template, t: context.t);
+    final title = localizedAiProviderTemplateDisplayName(
+      template,
+      t: context.t,
+    );
     final subtitle = template.defaultBaseUrl.trim().isNotEmpty
         ? template.defaultBaseUrl
         : (context.t.strings.aiServiceWizard.configureEndpointManually);

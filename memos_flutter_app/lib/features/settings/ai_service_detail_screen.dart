@@ -193,8 +193,6 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     final settings = ref.watch(aiSettingsProvider);
     final service = settings.services.firstById(widget.serviceId);
     final tokens = settingsPageTokens(context);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final bg = tokens.background;
     final textMain = tokens.textMain;
     final textMuted = tokens.textMuted;
@@ -221,7 +219,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     final template = findAiProviderTemplate(service.templateId);
     final impactedRoutes = settings.taskRouteBindings
         .where((binding) => binding.serviceId == widget.serviceId)
-        .map((binding) => _routeLabel(binding.routeId, isZh))
+        .map((binding) => _routeLabel(binding.routeId))
         .toList(growable: false);
     final proxyConfigured = settings.proxySettings.isConfigured;
 
@@ -256,7 +254,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                     ),
                   ),
                   _StatusBadge(
-                    label: _validationLabel(service.lastValidationStatus, isZh),
+                    label: _validationLabel(service.lastValidationStatus),
                     status: service.lastValidationStatus,
                   ),
                 ],
@@ -464,7 +462,6 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                           ? service.lastValidationMessage!.trim()
                           : _validationDescription(
                               service.lastValidationStatus,
-                              isZh,
                             ),
                       style: TextStyle(color: textMain),
                     ),
@@ -824,12 +821,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     final settings = ref.read(aiSettingsProvider);
     final impactedRoutes = settings.taskRouteBindings
         .where((binding) => binding.serviceId == widget.serviceId)
-        .map(
-          (binding) => _routeLabel(
-            binding.routeId,
-            Localizations.localeOf(context).languageCode.toLowerCase() == 'zh',
-          ),
-        )
+        .map((binding) => _routeLabel(binding.routeId))
         .toList(growable: false);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -862,7 +854,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     context.safePop();
   }
 
-  String _routeLabel(AiTaskRouteId routeId, bool isZh) {
+  String _routeLabel(AiTaskRouteId routeId) {
     return switch (routeId) {
       AiTaskRouteId.summary => context.t.strings.aiServiceDetail.aiSummary,
       AiTaskRouteId.analysisReport =>
@@ -874,7 +866,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     };
   }
 
-  String _validationLabel(AiValidationStatus status, bool isZh) {
+  String _validationLabel(AiValidationStatus status) {
     return switch (status) {
       AiValidationStatus.success => context.t.strings.aiServiceDetail.ready,
       AiValidationStatus.failed => context.t.strings.aiServiceDetail.failed,
@@ -883,7 +875,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     };
   }
 
-  String _validationDescription(AiValidationStatus status, bool isZh) {
+  String _validationDescription(AiValidationStatus status) {
     return switch (status) {
       AiValidationStatus.success =>
         context.t.strings.aiServiceDetail.theLastConnectivityCheckPassed,

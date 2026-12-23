@@ -328,7 +328,6 @@ class _AiInsightSettingsSheetState
   }
 
   String _aiConfigTitle({
-    required bool isZh,
     required bool hasGeneration,
     required bool hasEmbedding,
   }) {
@@ -342,7 +341,6 @@ class _AiInsightSettingsSheetState
   }
 
   String _aiConfigDescription({
-    required bool isZh,
     required bool hasGeneration,
     required bool hasEmbedding,
   }) {
@@ -355,14 +353,14 @@ class _AiInsightSettingsSheetState
     return context.t.strings.aiInsightSettings.chatIsConfiguredSoAi;
   }
 
-  String _promptSectionTitle(bool isZh) {
+  String _promptSectionTitle() {
     if (_isCustomTemplateMode) {
       return context.t.strings.aiInsightSettings.editCustomTemplate;
     }
     return context.t.strings.aiInsight.promptSettings.editPromptTemplate;
   }
 
-  String _promptSectionDescription(bool isZh) {
+  String _promptSectionDescription() {
     if (_isCustomTemplateMode) {
       return context.t.strings.aiInsightSettings.updateTheTitlePromptIcon;
     }
@@ -387,8 +385,6 @@ class _AiInsightSettingsSheetState
     final minHeight = mediaQuery.size.height * 0.5;
     final hasGeneration = _hasGenerationConfig(settings);
     final hasEmbedding = _hasEmbeddingConfig(settings);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
 
     return SafeArea(
       child: Center(
@@ -600,7 +596,7 @@ class _AiInsightSettingsSheetState
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        _promptSectionTitle(isZh),
+                                        _promptSectionTitle(),
                                         style: TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w600,
@@ -609,7 +605,7 @@ class _AiInsightSettingsSheetState
                                       ),
                                       const SizedBox(height: 6),
                                       Text(
-                                        _promptSectionDescription(isZh),
+                                        _promptSectionDescription(),
                                         style: TextStyle(
                                           fontSize: 13,
                                           height: 1.5,
@@ -653,7 +649,6 @@ class _AiInsightSettingsSheetState
                                     Expanded(
                                       child: Text(
                                         _aiConfigTitle(
-                                          isZh: isZh,
                                           hasGeneration: hasGeneration,
                                           hasEmbedding: hasEmbedding,
                                         ),
@@ -669,7 +664,6 @@ class _AiInsightSettingsSheetState
                                 const SizedBox(height: 10),
                                 Text(
                                   _aiConfigDescription(
-                                    isZh: isZh,
                                     hasGeneration: hasGeneration,
                                     hasEmbedding: hasEmbedding,
                                   ),
