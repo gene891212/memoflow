@@ -102,8 +102,6 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
         ? const <AiBuiltinModelPreset>[]
         : builtinModelPresetsForTemplate(template);
     final tokens = settingsPageTokens(context);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final card = tokens.card;
     final textMuted = tokens.textMuted;
     final query = _searchController.text.trim().toLowerCase();
@@ -188,14 +186,14 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
                         .map(
                           (value) => PopupMenuItem<_ModelSourceFilter>(
                             value: value,
-                            child: Text(_sourceFilterLabel(value, isZh)),
+                            child: Text(_sourceFilterLabel(value)),
                           ),
                         )
                         .toList(growable: false),
                     child: _ToolbarChip(
                       icon: Icons.filter_alt_rounded,
                       label:
-                          '${context.t.strings.aiServiceModel.filter} · ${_sourceFilterLabel(_sourceFilter, isZh)}',
+                          '${context.t.strings.aiServiceModel.filter} · ${_sourceFilterLabel(_sourceFilter)}',
                     ),
                   ),
                   PopupMenuButton<_ModelSortMode>(
@@ -205,14 +203,14 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
                         .map(
                           (value) => PopupMenuItem<_ModelSortMode>(
                             value: value,
-                            child: Text(_sortModeLabel(value, isZh)),
+                            child: Text(_sortModeLabel(value)),
                           ),
                         )
                         .toList(growable: false),
                     child: _ToolbarChip(
                       icon: Icons.swap_vert_rounded,
                       label:
-                          '${context.t.strings.aiServiceModel.sort} · ${_sortModeLabel(_sortMode, isZh)}',
+                          '${context.t.strings.aiServiceModel.sort} · ${_sortModeLabel(_sortMode)}',
                     ),
                   ),
                 ],
@@ -248,7 +246,6 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
                     child: _PresetCard(
                       preset: preset,
                       added: exists,
-                      isZh: isZh,
                       onAdd: exists
                           ? null
                           : () => _addPresetModel(service, preset),
@@ -322,12 +319,10 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
                                         binding.modelId == model.modelId,
                                   )
                                   .map(
-                                    (binding) =>
-                                        _routeLabel(binding.routeId, isZh),
+                                    (binding) => _routeLabel(binding.routeId),
                                   )
                                   .toList(growable: false),
-                              sourceLabel: _sourceLabel(model.source, isZh),
-                              isZh: isZh,
+                              sourceLabel: _sourceLabel(model.source),
                               onEdit: () => _openEditor(
                                 context,
                                 ref,
@@ -655,7 +650,7 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
     };
   }
 
-  String _sourceFilterLabel(_ModelSourceFilter filter, bool isZh) {
+  String _sourceFilterLabel(_ModelSourceFilter filter) {
     return switch (filter) {
       _ModelSourceFilter.all => context.t.strings.aiServiceModel.allModels,
       _ModelSourceFilter.manual => context.t.strings.aiServiceModel.manualAdded,
@@ -665,7 +660,7 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
     };
   }
 
-  String _sortModeLabel(_ModelSortMode mode, bool isZh) {
+  String _sortModeLabel(_ModelSortMode mode) {
     return switch (mode) {
       _ModelSortMode.nameAsc => context.t.strings.aiServiceModel.nameAZ,
       _ModelSortMode.nameDesc => context.t.strings.aiServiceModel.nameZA,
@@ -766,7 +761,7 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
         .deleteServiceModel(widget.service.serviceId, model.modelId);
   }
 
-  String _sourceLabel(AiModelSource source, bool isZh) {
+  String _sourceLabel(AiModelSource source) {
     return switch (source) {
       AiModelSource.manual => context.t.strings.aiServiceModel.manual,
       AiModelSource.discovered => context.t.strings.aiServiceModel.discovered,
@@ -774,7 +769,7 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
     };
   }
 
-  String _routeLabel(AiTaskRouteId routeId, bool isZh) {
+  String _routeLabel(AiTaskRouteId routeId) {
     return switch (routeId) {
       AiTaskRouteId.summary => context.t.strings.aiServiceModel.aiSummary,
       AiTaskRouteId.analysisReport =>
@@ -850,13 +845,11 @@ class _PresetCard extends StatelessWidget {
   const _PresetCard({
     required this.preset,
     required this.added,
-    required this.isZh,
     required this.onAdd,
   });
 
   final AiBuiltinModelPreset preset;
   final bool added;
-  final bool isZh;
   final VoidCallback? onAdd;
 
   @override
@@ -923,7 +916,6 @@ class _ModelCard extends StatelessWidget {
     required this.model,
     required this.routeLabels,
     required this.sourceLabel,
-    required this.isZh,
     required this.onEdit,
     required this.onDelete,
   });
@@ -931,7 +923,6 @@ class _ModelCard extends StatelessWidget {
   final AiModelEntry model;
   final List<String> routeLabels;
   final String sourceLabel;
-  final bool isZh;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
