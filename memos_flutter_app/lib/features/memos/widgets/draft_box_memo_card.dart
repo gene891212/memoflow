@@ -12,6 +12,7 @@ import '../memo_card_preview.dart';
 import '../memo_location_line.dart';
 import '../memo_markdown.dart';
 import '../memo_media_grid.dart';
+import '../space_memo_notice.dart';
 
 class DraftBoxMemoCard extends StatefulWidget {
   const DraftBoxMemoCard({
@@ -25,7 +26,7 @@ class DraftBoxMemoCard extends StatefulWidget {
   final ComposeDraftRecord draft;
   final bool selected;
   final VoidCallback onTap;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   @override
   State<DraftBoxMemoCard> createState() => _DraftBoxMemoCardState();
@@ -270,6 +271,11 @@ class _DraftBoxMemoCardState extends State<DraftBoxMemoCard> {
     String raw,
   ) {
     switch (raw.trim().toUpperCase()) {
+      case 'SPACE':
+        return _DraftVisibilityPresentation(
+          label: spaceMemoVisibilityLabel(context),
+          color: const Color(0xFF7C7C7C),
+        );
       case 'PUBLIC':
         return _DraftVisibilityPresentation(
           label: context.t.strings.legacy.msg_public,

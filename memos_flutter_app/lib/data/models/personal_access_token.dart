@@ -19,19 +19,26 @@ class PersonalAccessToken {
     return PersonalAccessToken(
       name: (json['name'] as String?) ?? '',
       description: (json['description'] as String?) ?? '',
-      createdAt: _parseTime(json['createdAt'] ?? json['created_at']),
-      expiresAt: _parseTime(json['expiresAt'] ?? json['expires_at']),
-      lastUsedAt: _parseTime(json['lastUsedAt'] ?? json['last_used_at']),
+      // 26.10 renamed the times to create_time, expire_time, last_use_time.
+      createdAt: _parseTime(
+        json['createdAt'] ?? json['created_at'] ?? json['createTime'],
+      ),
+      expiresAt: _parseTime(
+        json['expiresAt'] ?? json['expires_at'] ?? json['expireTime'],
+      ),
+      lastUsedAt: _parseTime(
+        json['lastUsedAt'] ?? json['last_used_at'] ?? json['lastUseTime'],
+      ),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'description': description,
-        'createdAt': createdAt?.toUtc().toIso8601String(),
-        'expiresAt': expiresAt?.toUtc().toIso8601String(),
-        'lastUsedAt': lastUsedAt?.toUtc().toIso8601String(),
-      };
+    'name': name,
+    'description': description,
+    'createdAt': createdAt?.toUtc().toIso8601String(),
+    'expiresAt': expiresAt?.toUtc().toIso8601String(),
+    'lastUsedAt': lastUsedAt?.toUtc().toIso8601String(),
+  };
 
   static DateTime? _parseTime(dynamic v) {
     if (v is String && v.trim().isNotEmpty) {
@@ -40,4 +47,3 @@ class PersonalAccessToken {
     return null;
   }
 }
-

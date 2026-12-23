@@ -24,6 +24,8 @@ import 'package:memos_flutter_app/core/platform_layout.dart';
 import 'package:memos_flutter_app/core/storage_read.dart';
 import 'package:memos_flutter_app/data/ai/ai_provider_adapter.dart';
 import 'package:memos_flutter_app/data/ai/ai_semantic_memo_search_service.dart';
+import 'package:memos_flutter_app/data/api/memos_api.dart';
+import 'package:memos_flutter_app/data/api/memos_pilot_writes.dart';
 import 'package:memos_flutter_app/data/logs/sync_queue_progress_tracker.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/attachment.dart';
@@ -34,7 +36,10 @@ import 'package:memos_flutter_app/data/models/home_navigation_preferences.dart';
 import 'package:memos_flutter_app/data/models/instance_profile.dart';
 import 'package:memos_flutter_app/data/models/local_library.dart';
 import 'package:memos_flutter_app/data/models/local_memo.dart';
+import 'package:memos_flutter_app/data/models/memo.dart';
 import 'package:memos_flutter_app/data/models/location_settings.dart';
+import 'package:memos_flutter_app/data/models/shortcut.dart';
+import 'package:memos_flutter_app/data/models/user.dart';
 import 'package:memos_flutter_app/data/models/memo_reminder.dart';
 import 'package:memos_flutter_app/data/models/memo_template_settings.dart';
 import 'package:memos_flutter_app/data/models/user_setting.dart';
@@ -63,6 +68,9 @@ import 'package:memos_flutter_app/features/memos/memo_editor_screen.dart';
 import 'package:memos_flutter_app/features/memos/widgets/floating_collapse_button.dart';
 import 'package:memos_flutter_app/features/memos/widgets/memos_list_floating_actions.dart';
 import 'package:memos_flutter_app/features/memos/widgets/memos_list_memo_card.dart';
+import 'package:memos_flutter_app/features/memos/widgets/memos_list_screen_body.dart';
+import 'package:memos_flutter_app/features/memos/widgets/memos_list_search_header.dart';
+import 'package:memos_flutter_app/features/settings/shortcut_editor_screen.dart';
 import 'package:memos_flutter_app/features/share/share_inline_image_content.dart';
 import 'package:memos_flutter_app/features/stats/stats_screen.dart';
 import 'package:memos_flutter_app/features/voice/voice_record_screen.dart';
@@ -83,6 +91,7 @@ import 'package:memos_flutter_app/state/settings/preferences_migration_service.d
 import 'package:memos_flutter_app/state/settings/reminder_settings_provider.dart';
 import 'package:memos_flutter_app/state/settings/user_settings_provider.dart';
 import 'package:memos_flutter_app/state/sync/sync_coordinator_provider.dart';
+import 'package:memos_flutter_app/state/sync/pull_refresh_extras_provider.dart';
 import 'package:memos_flutter_app/state/system/local_library_provider.dart';
 import 'package:memos_flutter_app/state/system/logging_provider.dart';
 import 'package:memos_flutter_app/state/system/notifications_provider.dart';
@@ -117,6 +126,405 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_windowManagerChannel, null);
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets(
+    'title menu starts the returned View query before GET completes',
+    (tester) async {
+      const profile = InstanceProfile(
+        version: '0.31.0',
+        mode: '',
+        instanceUrl: '',
+        owner: '',
+      );
+      final session = _TestSessionController(
+        Account(
+          key: 'account-a',
+          baseUrl: Uri.parse('https://example.invalid/a/'),
+          personalAccessToken: '',
+          user: const User(
+            name: 'users/42',
+            username: 'demo',
+            displayName: '',
+            avatarUrl: '',
+            description: '',
+          ),
+          instanceProfile: profile,
+        ),
+      );
+      final api = _ViewCreationApi();
+      await tester.pumpWidget(
+        _buildHarness(
+          memosStream: Stream.value([
+            _buildMemo(uid: 'offline', content: 'Local-only note'),
+          ]),
+          showDrawer: true,
+          enableTitleMenu: true,
+          shortcutSession: session,
+          useRealShortcutsProvider: true,
+          overrides: [memosApiProvider.overrideWithValue(api)],
+        ),
+      );
+      MemosListScreenBody timeline() =>
+          tester.widget<MemosListScreenBody>(find.byType(MemosListScreenBody));
+      Iterable<String> visible() =>
+          timeline().data.visibleMemos.map((memo) => memo.content);
+      await _pumpScreenFrames(tester);
+      expect(visible(), ['Local-only note']);
+      await tester.tap(find.text('Memos').first);
+      await _pumpScreenFrames(tester);
+      await tester.tap(find.text(t.strings.legacy.msg_shortcut));
+      await _pumpScreenFrames(tester);
+      Navigator.of(tester.element(find.byType(ShortcutEditorScreen))).pop(
+        const ShortcutEditorResult(title: 'Sample', filter: 'pinned == true'),
+      );
+      await _pumpScreenFrames(tester);
+      expect(api.created, 1);
+      expect(api.views.isCompleted, isFalse);
+      expect(api.filters, ['content.contains("Sample")']);
+      expect(visible(), isEmpty);
+      final now = DateTime.utc(2024);
+      api.memos.complete([
+        Memo(
+          name: 'memos/server',
+          creator: 'users/42',
+          content: 'Sample from server',
+          contentFingerprint: '',
+          visibility: 'PRIVATE',
+          pinned: false,
+          state: 'NORMAL',
+          createTime: now,
+          updateTime: now,
+          tags: const [],
+          attachments: const [],
+        ),
+      ]);
+      await _pumpScreenFrames(tester);
+      expect(visible(), ['Sample from server']);
+
+      api.offline = true;
+      await timeline().onRefresh();
+      await _pumpScreenFrames(tester);
+      expect(api.filters, hasLength(2));
+      expect(find.text(t.strings.legacy.msg_failed_load_try), findsOneWidget);
+      expect(visible(), isEmpty);
+      api.views.complete(const []);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('the title names the View the home shows while one is applied', (
+    tester,
+  ) async {
+    const profile = InstanceProfile(
+      version: '0.31.0',
+      mode: '',
+      instanceUrl: '',
+      owner: '',
+    );
+    final session = _TestSessionController(
+      Account(
+        key: 'account-a',
+        baseUrl: Uri.parse('https://example.invalid/a/'),
+        personalAccessToken: '',
+        user: const User(
+          name: 'users/42',
+          username: 'demo',
+          displayName: '',
+          avatarUrl: '',
+          description: '',
+        ),
+        instanceProfile: profile,
+      ),
+    );
+    final api = _ViewCreationApi()..memos.complete(const []);
+    await tester.pumpWidget(
+      _buildHarness(
+        memosStream: Stream.value([
+          _buildMemo(uid: 'offline', content: 'Local-only note'),
+        ]),
+        showDrawer: true,
+        enableTitleMenu: true,
+        shortcutSession: session,
+        useRealShortcutsProvider: true,
+        overrides: [memosApiProvider.overrideWithValue(api)],
+      ),
+    );
+    final title = find.byType(MemosListHeaderTitle);
+    String shownTitle() => tester.widget<MemosListHeaderTitle>(title).title;
+    Iterable<String> visible() => tester
+        .widget<MemosListScreenBody>(find.byType(MemosListScreenBody))
+        .data
+        .visibleMemos
+        .map((memo) => memo.content);
+    await _pumpScreenFrames(tester);
+    expect(shownTitle(), 'Memos');
+
+    // Creating a View applies it at once (on main too): the title says so.
+    await tester.tap(title);
+    await _pumpScreenFrames(tester);
+    await tester.tap(find.text(t.strings.legacy.msg_shortcut));
+    await _pumpScreenFrames(tester);
+    Navigator.of(tester.element(find.byType(ShortcutEditorScreen))).pop(
+      const ShortcutEditorResult(title: 'Sample', filter: 'pinned == true'),
+    );
+    await _pumpScreenFrames(tester);
+    expect(api.created, 1);
+    expect(shownTitle(), 'Sample');
+    expect(
+      find.descendant(of: title, matching: find.text('Sample')),
+      findsOneWidget,
+    );
+    expect(visible(), isEmpty);
+    expect(api.filters, ['content.contains("Sample")']);
+
+    // Back to every memo: the screen's own title again.
+    await tester.tap(title);
+    await _pumpScreenFrames(tester);
+    await tester.tap(find.text(t.strings.legacy.msg_all_memos_2));
+    await _pumpScreenFrames(tester);
+    expect(shownTitle(), 'Memos');
+    expect(visible(), ['Local-only note']);
+    expect(api.filters, ['content.contains("Sample")']);
+    api.views.complete(const []);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final reloadFails in [false, true]) {
+    testWidgets(
+      'selected date View remains unavailable after ${reloadFails ? 'failed' : 'missing'} reload',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        try {
+          Account account(String key) => Account(
+            key: key,
+            baseUrl: Uri.parse('https://example.invalid/$key/'),
+            personalAccessToken: '',
+            user: const User(
+              name: 'users/demo',
+              username: 'demo',
+              displayName: '',
+              avatarUrl: '',
+              description: '',
+            ),
+            instanceProfile: const InstanceProfile(
+              version: '26.11.3',
+              mode: '',
+              instanceUrl: '',
+              owner: '',
+            ),
+          );
+          final session = _TestSessionController(account('a'));
+          const cel =
+              'created_ts >= timestamp("2026-11-01T00:00:00Z") && created_ts < timestamp("2026-11-02T00:00:00Z")';
+          const view = Shortcut(
+            name: 'users/demo/views/date',
+            id: '',
+            title: 'Selected date',
+            filter: cel,
+          );
+          final now = DateTime.utc(2026, 11, 1);
+          final api = _ViewCreationApi()
+            ..views.complete([view])
+            ..memos.complete([
+              Memo(
+                name: 'memos/server',
+                creator: 'users/demo',
+                content: 'Selected date result',
+                contentFingerprint: '',
+                visibility: 'PRIVATE',
+                pinned: false,
+                state: 'NORMAL',
+                createTime: now,
+                updateTime: now,
+                tags: const [],
+                attachments: const [],
+              ),
+            ]);
+          await tester.pumpWidget(
+            _buildHarness(
+              memosStream: Stream.value([
+                _buildMemo(uid: 'ordinary', content: 'Ordinary note'),
+              ]),
+              showDrawer: true,
+              enableTitleMenu: true,
+              shortcutSession: session,
+              useRealShortcutsProvider: true,
+              overrides: [memosApiProvider.overrideWithValue(api)],
+            ),
+          );
+          final body = find.byType(MemosListScreenBody);
+          Iterable<String> visible() => tester
+              .widget<MemosListScreenBody>(body)
+              .data
+              .visibleMemos
+              .map((memo) => memo.content);
+          Future<void> menu(String label) async {
+            await tester.tap(find.text('Memos').first);
+            await _pumpScreenFrames(tester);
+            await tester.tap(find.text(label));
+            await _pumpScreenFrames(tester);
+          }
+
+          await _pumpScreenFrames(tester);
+          expect(visible(), ['Ordinary note']);
+          await menu(view.title);
+          expect(api.filters, [cel]);
+          expect(visible(), ['Selected date result']);
+
+          final container = ProviderScope.containerOf(tester.element(body));
+          final provider = shortcutsProvider(
+            container.read(shortcutSourceProvider),
+          );
+          api.views = Completer<List<Shortcut>>();
+          container.invalidate(provider);
+          await _pumpScreenFrames(tester);
+          final visibleWhileReloading = visible().toList();
+          if (reloadFails) {
+            api.views.completeError(StateError('fixture views unavailable'));
+          } else {
+            api.views.complete(const []);
+          }
+          await _pumpScreenFrames(tester);
+          expect(container.read(provider).isLoading, isFalse);
+          expect(
+            visible(),
+            isEmpty,
+            reason:
+                'selected date View must not show stale or ordinary notes after reload',
+          );
+          expect(visibleWhileReloading, isEmpty);
+          expect(
+            find.text(t.strings.legacy.msg_failed_load_try),
+            findsOneWidget,
+          );
+          expect(api.filters, [cel]);
+
+          if (reloadFails) {
+            session.setFixtureAccount(account('b'));
+            api.views = Completer<List<Shortcut>>()..complete(const []);
+            await _pumpScreenFrames(tester);
+            expect(visible(), ['Ordinary note']);
+            expect(
+              find.text(t.strings.legacy.msg_failed_load_try),
+              findsNothing,
+            );
+            session.setFixtureAccount(account('a'));
+            await _pumpScreenFrames(tester);
+            expect(visible(), ['Ordinary note']);
+          } else {
+            await menu(t.strings.legacy.msg_all_memos_2);
+            expect(visible(), ['Ordinary note']);
+            expect(
+              find.text(t.strings.legacy.msg_failed_load_try),
+              findsNothing,
+            );
+          }
+        } finally {
+          await tester.pumpWidget(const SizedBox());
+          debugDefaultTargetPlatformOverride = null;
+        }
+      },
+    );
+  }
+
+  testWidgets('pending refresh stops when timeline is unmounted', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final coordinator = _TestSyncCoordinator()..setMemosRunning();
+    await tester.pumpWidget(
+      _buildHarness(
+        memosStream: Stream.value([
+          _buildMemo(uid: 'fixture', content: 'Memo'),
+        ]),
+        overrides: [syncCoordinatorProvider.overrideWith((_) => coordinator)],
+      ),
+    );
+    await _pumpScreenFrames(tester);
+    final refresh = tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    var finished = false;
+    unawaited(refresh.then<void>((_) => finished = true));
+    await tester.pump();
+    expect(finished, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.takeException(), isNull);
+    expect(finished, isTrue);
+    await tester.pump(const Duration(seconds: 4));
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  // Phase 7d, D2 and D3: comments, likes and server Views changed on another
+  // device are read again by a pull, whether a sync was running or not.
+  for (final running in [false, true]) {
+    testWidgets('pull-to-refresh also reads the comments, likes and Views '
+        'again${running ? ' while a sync runs' : ''}', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final coordinator = _TestSyncCoordinator();
+      if (running) coordinator.setMemosRunning();
+      final extras = _RecordingPullRefreshExtras();
+      await tester.pumpWidget(
+        _buildHarness(
+          memosStream: Stream.value([
+            _buildMemo(uid: 'fixture', content: 'Memo'),
+          ]),
+          overrides: [
+            syncCoordinatorProvider.overrideWith((_) => coordinator),
+            pullRefreshExtrasProvider.overrideWithValue(extras),
+          ],
+        ),
+      );
+      await _pumpScreenFrames(tester);
+      expect(extras.calls, 0);
+
+      final refresh = tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      if (running) {
+        coordinator.finishMemosWithAttention();
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await refresh;
+      await tester.pump();
+
+      expect(extras.calls, 1);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 4));
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  testWidgets('refresh does not announce success for a held queued edit', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final coordinator = _TestSyncCoordinator()..setMemosRunning();
+    await tester.pumpWidget(
+      _buildHarness(
+        memosStream: Stream.value([
+          _buildMemo(uid: 'fixture', content: 'Memo'),
+        ]),
+        overrides: [syncCoordinatorProvider.overrideWith((_) => coordinator)],
+      ),
+    );
+    await _pumpScreenFrames(tester);
+    final refresh = tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    coordinator.finishMemosWithAttention();
+    await tester.pump(const Duration(milliseconds: 200));
+    await refresh;
+    await tester.pump();
+    final announcedSuccess = find.text('Sync completed').evaluate().isNotEmpty;
+    final announcedFailure = find.text('Sync failed').evaluate().isNotEmpty;
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 4));
+    debugDefaultTargetPlatformOverride = null;
+    expect(announcedSuccess, isFalse);
+    expect(announcedFailure, isTrue);
   });
 
   testWidgets(
@@ -3827,6 +4235,9 @@ Widget _buildHarness({
   required Stream<List<LocalMemo>> memosStream,
   Size screenSize = const Size(1280, 1800),
   bool enableCompose = false,
+  bool enableTitleMenu = false,
+  _TestSessionController? shortcutSession,
+  bool useRealShortcutsProvider = false,
   bool enableDesktopResizableHomeInlineCompose = false,
   _TestDevicePreferencesRepository? devicePreferencesRepository,
   bool showDrawer = false,
@@ -3850,7 +4261,9 @@ Widget _buildHarness({
   return ProviderScope(
     overrides: [
       secureStorageProvider.overrideWithValue(_MemorySecureStorage()),
-      appSessionProvider.overrideWith((ref) => _TestSessionController()),
+      appSessionProvider.overrideWith(
+        (ref) => shortcutSession ?? _TestSessionController(),
+      ),
       appPreferencesProvider.overrideWith(
         (ref) => _TestAppPreferencesController(ref),
       ),
@@ -3881,7 +4294,8 @@ Widget _buildHarness({
       ),
       syncCoordinatorProvider.overrideWith((ref) => _TestSyncCoordinator()),
       memosStreamProvider.overrideWith((ref, query) => memosStream),
-      shortcutsProvider.overrideWith((ref) async => const []),
+      if (!useRealShortcutsProvider)
+        shortcutsProvider.overrideWith((ref, source) async => const []),
       tagStatsProvider.overrideWith((ref) => Stream.value(const <TagStat>[])),
       tagColorLookupProvider.overrideWith((ref) => TagColorLookup(const [])),
       memoReminderMapProvider.overrideWith(
@@ -3918,7 +4332,7 @@ Widget _buildHarness({
             enableDesktopResizableHomeInlineCompose:
                 enableDesktopResizableHomeInlineCompose,
             enableSearch: false,
-            enableTitleMenu: false,
+            enableTitleMenu: enableTitleMenu,
             showPillActions: false,
             presentation: presentation,
             embeddedNavigationHost: embeddedNavigationHost,
@@ -4225,13 +4639,84 @@ class _TestEmbeddedNavigationHost implements HomeEmbeddedNavigationHost {
   void clearGlobalSwipeExclusionRects(HomeRootDestination destination) {}
 }
 
+class _ViewCreationApi implements MemosApi {
+  var views = Completer<List<Shortcut>>();
+  final memos = Completer<List<Memo>>();
+  final filters = <String?>[];
+  var created = 0;
+  bool offline = false;
+
+  @override
+  bool get usesMemoViews => true;
+  @override
+  bool get namesUsersByUsername => true;
+  @override
+  bool get supportsMemoParentQuery => false;
+  @override
+  bool get usesLegacySearchFilterDialect => false;
+  @override
+  bool? get shortcutsSupportedHint => true;
+  // 0.31: no write is switched off.
+  @override
+  bool allowsWrite(MemosPilotWrite write) => true;
+  @override
+  Future<void> ensureServerHintsLoaded() async {}
+  @override
+  Future<List<Shortcut>> listShortcuts({String? userName}) => views.future;
+  @override
+  Future<Shortcut> createShortcut({
+    String? userName,
+    required String title,
+    required String filter,
+  }) async {
+    created++;
+    return Shortcut(
+      name: '$userName/views/sample',
+      id: '',
+      title: title,
+      filter: 'content.contains("Sample")',
+    );
+  }
+
+  @override
+  Future<(List<Memo>, String)> listMemos({
+    int pageSize = 50,
+    String? pageToken,
+    String? state,
+    String? filter,
+    String? parent,
+    String? orderBy,
+    String? oldFilter,
+    Duration? receiveTimeout,
+    bool preferModern = false,
+    bool filterIsServerCel = false,
+  }) async {
+    expect(filterIsServerCel, isTrue);
+    filters.add(filter);
+    if (offline) throw StateError('Fixture offline');
+    return (await memos.future, '');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _TestSessionController extends AppSessionController {
-  _TestSessionController()
+  _TestSessionController([Account? account])
     : super(
-        const AsyncValue.data(
-          AppSessionState(accounts: [], currentKey: 'test-account'),
+        AsyncValue.data(
+          AppSessionState(
+            accounts: [if (account != null) account],
+            currentKey: account?.key ?? 'test-account',
+          ),
         ),
       );
+
+  void setFixtureAccount(Account account) {
+    state = AsyncValue.data(
+      AppSessionState(accounts: [account], currentKey: account.key),
+    );
+  }
 
   @override
   Future<void> addAccountWithPat({
@@ -4446,7 +4931,32 @@ class _TestSceneMicroGuideController extends SceneMicroGuideController {
     : super(SceneMicroGuideRepository(_MemorySecureStorage()));
 }
 
+/// Counts the pulls that ask for the reads beyond the memos.
+class _RecordingPullRefreshExtras implements PullRefreshExtras {
+  var calls = 0;
+
+  @override
+  Future<void> refresh() async => calls++;
+
+  @override
+  Future<void> refreshAfterServerEvent() async {}
+}
+
 class _TestSyncCoordinator extends SyncCoordinator {
+  void setMemosRunning() =>
+      state = state.copyWith(memos: state.memos.copyWith(running: true));
+
+  void finishMemosWithAttention() => state = state.copyWith(
+    memos: state.memos.copyWith(
+      running: false,
+      attention: SyncAttentionInfo(
+        outboxId: 1,
+        failureCode: 'remote_memo_visibility_conflict',
+        occurredAt: DateTime(2026),
+      ),
+    ),
+  );
+
   _TestSyncCoordinator()
     : super(
         SyncDependencies(

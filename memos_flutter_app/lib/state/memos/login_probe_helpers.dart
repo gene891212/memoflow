@@ -8,6 +8,7 @@ class LoginApiVersion {
   String get versionString => _value.versionString;
   bool get isV023 => _value == MemoApiVersion.v023;
   bool get isV025 => _value == MemoApiVersion.v025;
+  bool get isCalendarTextPilot => _value.isCalendarTextPilot;
 }
 
 class LoginProbeCleanup {

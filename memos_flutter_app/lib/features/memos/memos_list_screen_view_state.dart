@@ -16,6 +16,7 @@ enum MemosListMemoSourceKind {
   remoteSearch,
   quickSearch,
   shortcut,
+  unavailableView,
   aiSearch,
 }
 
@@ -70,6 +71,14 @@ class MemosListScreenQueryState {
         !useShortcutFilter &&
         !useQuickSearch &&
         !useAiSearch;
+  }
+
+  /// The header title of a screen titled [screenTitle]: the name of the
+  /// shortcut or View it shows while one is applied, so that memos it
+  /// leaves out do not look as if they were lost.
+  String headerTitle(String screenTitle) {
+    final viewTitle = selectedShortcut?.title.trim() ?? '';
+    return viewTitle.isEmpty ? screenTitle : viewTitle;
   }
 }
 
@@ -166,8 +175,14 @@ MemosListScreenQueryState buildMemosListScreenQueryState({
   final dayRange = filterDay == null ? null : _dayRangeSeconds(filterDay);
   final normalizedFilters = advancedFilters.normalized();
   final selectedShortcut = _findShortcutById(shortcuts, selectedShortcutId);
+  final unavailableView =
+      selectedShortcut == null &&
+      Shortcut.isMemoViewSelectionKey(selectedShortcutId);
   final shortcutFilter = selectedShortcut?.filter ?? '';
-  final useShortcutFilter = shortcutFilter.trim().isNotEmpty;
+  final useShortcutFilter =
+      unavailableView ||
+      selectedShortcut?.isMemoView == true ||
+      shortcutFilter.trim().isNotEmpty;
   final useQuickSearch = !useShortcutFilter && selectedQuickSearchKind != null;
   final trimmedSearchQuery = MemoSearchMatcher.normalizeQuery(searchQuery);
   final useAiSearch =
@@ -180,7 +195,9 @@ MemosListScreenQueryState buildMemosListScreenQueryState({
       !useQuickSearch &&
       !useAiSearch &&
       trimmedSearchQuery.isNotEmpty;
-  final sourceKind = useShortcutFilter
+  final sourceKind = unavailableView
+      ? MemosListMemoSourceKind.unavailableView
+      : useShortcutFilter
       ? MemosListMemoSourceKind.shortcut
       : useQuickSearch
       ? MemosListMemoSourceKind.quickSearch
@@ -239,10 +256,13 @@ MemosListScreenQueryState buildMemosListScreenQueryState({
       '${dayRange?.startSec ?? ''}|${dayRange?.endSecExclusive ?? ''}|${useShortcutFilter ? 1 : 0}|'
       '${selectedQuickSearchKind?.name ?? ''}|${useQuickSearch ? 1 : 0}|'
       '${useAiSearch ? 1 : 0}|${useRemoteSearch ? 1 : 0}|'
-      '${sortOrder.name}|${normalizedFilters.signature}';
+      '${sortOrder.name}|${normalizedFilters.signature}'
+      '${unavailableView ? '|$selectedShortcutId' : ''}';
   final showSearchLanding =
       searching &&
       trimmedSearchQuery.isEmpty &&
+      !unavailableView &&
+      selectedShortcut?.isMemoView != true &&
       !useQuickSearch &&
       normalizedFilters.isEmpty;
   final enableHomeSort =
@@ -440,7 +460,7 @@ Shortcut? _findShortcutById(
   final id = selectedShortcutId;
   if (id == null || id.isEmpty) return null;
   for (final shortcut in shortcuts) {
-    if (shortcut.shortcutId == id) return shortcut;
+    if (shortcut.selectionKey == id) return shortcut;
   }
   return null;
 }

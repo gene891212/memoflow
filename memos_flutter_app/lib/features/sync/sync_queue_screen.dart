@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:intl/intl.dart';
 
 import '../../state/sync/sync_coordinator_provider.dart';
@@ -140,7 +141,7 @@ class SyncQueueScreen extends ConsumerWidget {
       overlayContext: context,
       messengerContext: context,
       language: language,
-      succeeded: syncStatus.lastError == null,
+      succeeded: syncStatus.lastError == null && syncStatus.attention == null,
     );
   }
 
@@ -579,6 +580,25 @@ String _contentTooLongFailureText(BuildContext context, SyncQueueItem item) {
 }
 
 String? _friendlyFailureText(BuildContext context, SyncQueueItem item) {
+  final strings = context.t.strings.legacy;
+  if (item.isHeldByEarlierVersion) {
+    return strings.msg_sync_task_held_by_earlier_version;
+  }
+  if (item.needsWriteNotEnabled) {
+    return strings.msg_sync_task_write_not_enabled;
+  }
+  if (item.isSpaceWriteDenied) {
+    return strings.msg_sync_task_space_write_denied;
+  }
+  if (item.isCreateConflict) {
+    return strings.msg_sync_task_create_conflict;
+  }
+  if (item.isCreateUnconfirmed) {
+    return strings.msg_sync_task_create_unconfirmed;
+  }
+  if (item.isAttachmentTooLarge) {
+    return strings.msg_sync_task_attachment_too_large;
+  }
   final failureCode = item.failureCode?.trim();
   if (failureCode != null && failureCode.isNotEmpty) {
     switch (failureCode) {
@@ -836,7 +856,7 @@ class _SyncQueueItemCard extends StatelessWidget {
   final int? activeOutboxId;
   final double? activeProgress;
   final String actionLabel;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
   final VoidCallback? onOpenMemo;
   final VoidCallback? onSync;
 

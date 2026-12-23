@@ -5,6 +5,44 @@ import 'package:sqflite/sqflite.dart';
 final class MemoWriteDbPersistence {
   const MemoWriteDbPersistence._();
 
+  static Future<Map<String, Object?>?> readMemoMetadataWriteState(
+    DatabaseExecutor executor,
+    String uid,
+  ) async {
+    final rows = await executor.query(
+      'memos',
+      columns: const ['visibility', 'sync_state', 'last_error'],
+      where: 'uid = ?',
+      whereArgs: [uid],
+      limit: 1,
+    );
+    return rows.firstOrNull;
+  }
+
+  static Future<void> updateMemoMetadataRow(
+    DatabaseExecutor executor, {
+    required String uid,
+    required int updateTimeSec,
+    bool? pinned,
+    String? state,
+    int? createTimeSec,
+    int? syncState,
+  }) async {
+    await executor.update(
+      'memos',
+      {
+        if (pinned != null) 'pinned': pinned ? 1 : 0,
+        if (state != null) 'state': state,
+        if (createTimeSec != null) 'create_time': createTimeSec,
+        if (createTimeSec != null) 'display_time': createTimeSec,
+        'update_time': updateTimeSec,
+        if (syncState != null) 'sync_state': syncState,
+      },
+      where: 'uid = ?',
+      whereArgs: [uid],
+    );
+  }
+
   static Future<void> updateMemoSyncState(
     DatabaseExecutor executor,
     String uid, {

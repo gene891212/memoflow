@@ -12,6 +12,7 @@ import '../../core/drawer_navigation.dart';
 import '../../core/platform_layout.dart';
 import '../../data/models/recycle_bin_item.dart';
 import '../../state/memos/memo_timeline_provider.dart';
+import 'memo_write_notice.dart';
 import '../../i18n/strings.g.dart';
 import '../home/app_drawer.dart';
 import '../home/app_drawer_destination_builder.dart';
@@ -36,6 +37,10 @@ class RecycleBinScreen extends ConsumerStatefulWidget {
 }
 
 class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
+  /// The entries a restore or a delete is under way for: a second tap on
+  /// one of them does nothing.
+  final Set<int> _busyItemIds = <int>{};
+
   void _backToAllMemos() {
     final embeddedNavigationHost = widget.embeddedNavigationHost;
     if (embeddedNavigationHost != null) {
@@ -153,25 +158,51 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
     );
 
     Future<void> handleRestore(RecycleBinItem item) async {
+      if (!_busyItemIds.add(item.id)) return;
       try {
-        await service.restoreRecycleBinItem(item);
+        final outcome = await service.restoreRecycleBinItem(item);
         if (!mounted) return;
+        final strings = context.t.strings.legacy;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.t.strings.legacy.msg_restored)),
+          SnackBar(
+            content: Text(
+              !outcome.restored
+                  ? strings.msg_recycle_bin_item_no_longer_available
+                  : outcome.missingAttachments.isEmpty
+                  ? strings.msg_restored
+                  : strings.msg_restored_missing_attachments(
+                      names: outcome.missingAttachments.join(', '),
+                    ),
+            ),
+          ),
         );
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(context.t.strings.legacy.msg_restore_failed(e: e)),
+            content: Text(
+              memoRestoreNotAvailableNotice(context, e) ??
+                  context.t.strings.legacy.msg_restore_failed(e: e),
+            ),
           ),
         );
+      } finally {
+        _busyItemIds.remove(item.id);
       }
     }
 
     Future<void> handleDelete(RecycleBinItem item) async {
+      if (!_busyItemIds.add(item.id)) return;
       try {
-        await service.deleteRecycleBinItem(item);
+        final deleted = await service.deleteRecycleBinItem(item);
+        if (deleted || !mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              context.t.strings.legacy.msg_recycle_bin_item_no_longer_available,
+            ),
+          ),
+        );
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -179,6 +210,8 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
             content: Text(context.t.strings.legacy.msg_delete_failed(e: e)),
           ),
         );
+      } finally {
+        _busyItemIds.remove(item.id);
       }
     }
 
@@ -225,7 +258,7 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
       }
     }
 
-    final pageBody = asyncItems.when(
+    final itemsBody = asyncItems.when(
       data: (items) {
         if (items.isEmpty) {
           return Center(
@@ -238,7 +271,16 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
           itemBuilder: (context, index) {
             final item = items[index];
             final deletedLabel = formatter.format(item.deletedTime);
-            final expireLabel = formatter.format(item.expireTime);
+            // An entry sync made for a memo the server deleted has no
+            // expiry, and one that cannot be restored on this server yet
+            // does not expire meanwhile: each says so in place of a date.
+            final expireLabel =
+                recycleBinEntryKeptNotice(
+                  context,
+                  item,
+                  restoreNotSent: service.restoreNotSent(item),
+                ) ??
+                formatter.format(item.expireTime);
             return ListTile(
               onTap: () => openPreview(item),
               leading: Icon(
@@ -282,6 +324,7 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
         child: Text(context.t.strings.legacy.msg_failed_load_4(e: error)),
       ),
     );
+    final pageBody = itemsBody;
 
     return PopScope(
       canPop: useEmbeddedBottomNav,

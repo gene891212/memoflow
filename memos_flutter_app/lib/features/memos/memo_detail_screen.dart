@@ -41,6 +41,7 @@ import '../reminders/memo_reminder_editor_screen.dart';
 import 'attachment_gallery_screen.dart';
 import 'memo_card_action.dart';
 import 'memo_editor_screen.dart';
+import 'space_memo_notice.dart';
 import 'memo_detail_view.dart';
 import 'memo_image_grid.dart';
 import 'memo_image_preview_adapters.dart';
@@ -60,6 +61,7 @@ import 'widgets/memo_detail_action_menu.dart';
 import 'widgets/memo_engagement_surface.dart';
 import 'widgets/memo_reader_content.dart';
 import '../../i18n/strings.g.dart';
+import 'memo_delete_notice.dart';
 
 const Key memoDetailActionMenuRegionKey = ValueKey<String>(
   'memo-detail-action-menu-region',
@@ -483,11 +485,26 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
     return (_memo?.state ?? widget.initialMemo.state) == 'ARCHIVED';
   }
 
+  bool get _writesBlocked => widget.readOnly;
+
   Future<void> _togglePinned() async {
-    if (widget.readOnly || _isArchivedMemo()) return;
+    if (_writesBlocked || _isArchivedMemo()) return;
     final memo = _memo;
     if (memo == null) return;
-    await _updateLocalAndEnqueue(memo: memo, pinned: !memo.pinned);
+    try {
+      await _updateLocalAndEnqueue(memo: memo, pinned: !memo.pinned);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            spaceMemoChangeNotice(context, e) ??
+                context.t.strings.legacy.msg_action_failed(e: e),
+          ),
+        ),
+      );
+      return;
+    }
     await _reload();
   }
 
@@ -504,7 +521,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
   }
 
   Future<void> _openMemoReminder() async {
-    if (widget.readOnly || _isArchivedMemo()) return;
+    if (_writesBlocked || _isArchivedMemo()) return;
     final memo = _memo;
     if (memo == null) return;
     await Navigator.of(context).push(
@@ -516,7 +533,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
   }
 
   Future<void> _openAddToCollection() async {
-    if (widget.readOnly || _isArchivedMemo()) return;
+    if (_writesBlocked || _isArchivedMemo()) return;
     final memo = _memo;
     if (memo == null) return;
     await showAddMemoToCollectionSheet(context: context, ref: ref, memo: memo);
@@ -534,7 +551,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_action_failed(e: e)),
+          content: Text(
+            spaceMemoChangeNotice(context, e) ??
+                context.t.strings.legacy.msg_action_failed(e: e),
+          ),
         ),
       );
       return;
@@ -638,7 +658,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
   }
 
   Future<void> _edit() async {
-    if (widget.readOnly || _isArchivedMemo()) return;
+    if (_writesBlocked || _isArchivedMemo()) return;
     final memo = _memo;
     if (memo == null) return;
     final onRequestEditExisting = widget.onRequestEditExisting;
@@ -659,7 +679,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
   }
 
   Future<void> _adjustMemoTime() async {
-    if (widget.readOnly || _isArchivedMemo()) return;
+    if (_writesBlocked || _isArchivedMemo()) return;
     final memo = _memo;
     if (memo == null) return;
     final selectedTime = await showMemoTimeAdjustmentSheet(
@@ -688,7 +708,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.memoTimeAdjustment.failed(error: e)),
+          content: Text(
+            spaceMemoChangeNotice(context, e) ??
+                context.t.strings.memoTimeAdjustment.failed(error: e),
+          ),
         ),
       );
     }
@@ -707,19 +730,26 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
   }
 
   Future<void> _delete() async {
-    if (widget.readOnly) return;
+    if (_writesBlocked) return;
     final memo = _memo;
     if (memo == null) return;
+    if (memo.isSpaceMemo) {
+      // Said before anything is asked: the app never deletes a SPACE memo.
+      showTopToast(
+        context,
+        context.t.strings.legacy.msg_space_memo_delete_not_supported,
+      );
+      return;
+    }
 
     final confirmed =
         await showPlatformAlertDialog<bool>(
           context: context,
           title: context.t.strings.legacy.msg_delete_memo,
-          message: context
-              .t
-              .strings
-              .legacy
-              .msg_removed_locally_now_deleted_server_when,
+          message: deleteMemoConfirmMessage(
+            context,
+            ref.read(memoDeleteCommentCascadeProvider),
+          ),
           actions: [
             PlatformDialogAction<bool>(
               value: false,
@@ -753,7 +783,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_delete_failed(e: e)),
+          content: Text(
+            spaceMemoChangeNotice(context, e) ??
+                context.t.strings.legacy.msg_delete_failed(e: e),
+          ),
         ),
       );
       return;
@@ -790,6 +823,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
     final memo = _memo;
     if (memo == null) return;
     if (_isArchivedMemo()) return;
+    if (memo.isSpaceMemo && !ref.read(spaceMemosEditableProvider)) {
+      showTopToast(context, spaceMemoEditNotice(context));
+      return;
+    }
     final updated = const MemoTaskListService().toggle(
       memo.content,
       request.taskIndex,
@@ -838,7 +875,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_update_failed(e: e)),
+          content: Text(
+            spaceMemoChangeNotice(context, e) ??
+                context.t.strings.legacy.msg_update_failed(e: e),
+          ),
         ),
       );
     }
@@ -915,7 +955,10 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_save_failed_3(e: e)),
+          content: Text(
+            spaceMemoChangeNotice(context, e) ??
+                context.t.strings.legacy.msg_save_failed_3(e: e),
+          ),
         ),
       );
     }
@@ -988,8 +1031,9 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
     }
 
     final isArchived = memo.state == 'ARCHIVED';
-    final canEditAttachments = !widget.readOnly && !isArchived;
-    final onDoubleTapEdit = widget.readOnly || isArchived
+    final readOnly = widget.readOnly;
+    final canEditAttachments = !readOnly && !isArchived;
+    final onDoubleTapEdit = readOnly || isArchived
         ? null
         : () {
             maybeHaptic();
@@ -1028,7 +1072,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       richContentEnabled: richContentEnabled && _routeSettled,
     );
     final resolvedData = deferredContent ?? immediateResolvedData;
-    final canToggleTasks = !widget.readOnly && !isArchived;
+    final canToggleTasks = !readOnly && !isArchived;
     final header = MemoDocumentPrimaryContent(
       resolvedData: resolvedData,
       readOnly: widget.readOnly,
@@ -1037,7 +1081,7 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
       markdownSelectable: _routeSettled,
       showMetadata: widget.showDocumentMetadata,
       onDoubleTapEdit: onDoubleTapEdit,
-      onTimeTap: widget.readOnly || isArchived ? null : _adjustMemoTime,
+      onTimeTap: readOnly || isArchived ? null : _adjustMemoTime,
       onReplaceAttachment: canEditAttachments ? _replaceMemoAttachment : null,
       onToggleTask: canToggleTasks
           ? (request) {
@@ -1055,13 +1099,13 @@ class _MemoDetailScreenState extends ConsumerState<MemoDetailScreen> {
           widget.showSupplementarySections && _routeSettled,
       shouldShowEngagement: shouldShowEngagement,
       boundDesktopReadWidth: !widget.embedded,
-      onLongPressStart: widget.readOnly
+      onLongPressStart: readOnly
           ? null
           : (details) {
               maybeHaptic();
               unawaited(_showDetailActionMenu(details));
             },
-      onSecondaryTapDown: widget.readOnly
+      onSecondaryTapDown: readOnly
           ? null
           : (details) {
               maybeHaptic();

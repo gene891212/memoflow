@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/memoflow_palette.dart';
+import '../../../data/models/shortcut.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../state/memos/memos_list_providers.dart';
 import '../../../state/settings/user_settings_provider.dart';
@@ -78,6 +79,7 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
     super.key,
     required this.selectedShortcutId,
     required this.showShortcuts,
+    this.source,
     required this.showAccountSwitcher,
     required this.maxHeight,
     required this.formatShortcutError,
@@ -85,6 +87,7 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
 
   final String? selectedShortcutId;
   final bool showShortcuts;
+  final ShortcutSource? source;
   final bool showAccountSwitcher;
   final double maxHeight;
   final String Function(BuildContext, Object) formatShortcutError;
@@ -111,7 +114,10 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
     final textMuted = textMain.withValues(alpha: isDark ? 0.55 : 0.6);
     final dividerColor = border.withValues(alpha: 0.6);
 
-    final shortcutsAsync = showShortcuts ? ref.watch(shortcutsProvider) : null;
+    final activeSource = ref.watch(shortcutSourceProvider);
+    final shortcutsAsync = showShortcuts && source == activeSource
+        ? ref.watch(shortcutsProvider(source))
+        : null;
     final canCreateShortcut = shortcutHints.canCreateShortcut;
     final items = <Widget>[];
 
@@ -123,14 +129,38 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
     }
 
     if (showShortcuts && shortcutsAsync != null) {
+      final visible = ref.watch(visibleShortcutsProvider);
+      final showLocalLabels =
+          ref
+              .watch(localViewShortcutsProvider(source))
+              .valueOrNull
+              ?.isNotEmpty ==
+          true;
+      final hasSelection = selectedShortcutId != null;
+      void addShortcutRows(List<Shortcut> shortcuts) {
+        for (var index = 0; index < shortcuts.length; index++) {
+          final shortcut = shortcuts[index];
+          final title = shortcut.title.trim().isNotEmpty
+              ? shortcut.title.trim()
+              : context.t.strings.legacy.msg_untitled;
+          final label = shortcut.isLocal && showLocalLabels
+              ? "$title (${context.t.strings.legacy.msg_local})"
+              : title;
+          addRow(
+            MemosListTitleMenuItem(
+              icon: _shortcutIcons[index % _shortcutIcons.length],
+              label: label,
+              selected: shortcut.selectionKey == selectedShortcutId,
+              onTap: () => Navigator.of(context).pop(
+                MemosListTitleMenuAction.selectShortcut(shortcut.selectionKey),
+              ),
+            ),
+          );
+        }
+      }
+
       shortcutsAsync.when(
         data: (shortcuts) {
-          final hasSelection =
-              selectedShortcutId != null &&
-              selectedShortcutId!.isNotEmpty &&
-              shortcuts.any(
-                (shortcut) => shortcut.shortcutId == selectedShortcutId,
-              );
           addRow(
             MemosListTitleMenuItem(
               icon: Icons.note_outlined,
@@ -153,24 +183,7 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
               ),
             );
           } else {
-            for (var index = 0; index < shortcuts.length; index++) {
-              final shortcut = shortcuts[index];
-              final label = shortcut.title.trim().isNotEmpty
-                  ? shortcut.title.trim()
-                  : context.t.strings.legacy.msg_untitled;
-              addRow(
-                MemosListTitleMenuItem(
-                  icon: _shortcutIcons[index % _shortcutIcons.length],
-                  label: label,
-                  selected: shortcut.shortcutId == selectedShortcutId,
-                  onTap: () => Navigator.of(context).pop(
-                    MemosListTitleMenuAction.selectShortcut(
-                      shortcut.shortcutId,
-                    ),
-                  ),
-                ),
-              );
-            }
+            addShortcutRows(shortcuts);
           }
 
           if (canCreateShortcut) {
@@ -191,8 +204,7 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
             MemosListTitleMenuItem(
               icon: Icons.note_outlined,
               label: context.t.strings.legacy.msg_all_memos_2,
-              selected:
-                  selectedShortcutId == null || selectedShortcutId!.isEmpty,
+              selected: !hasSelection,
               onTap: () => Navigator.of(
                 context,
               ).pop(const MemosListTitleMenuAction.clearShortcut()),
@@ -207,6 +219,7 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
               iconColor: textMuted,
             ),
           );
+          addShortcutRows(visible);
           if (canCreateShortcut) {
             addRow(
               MemosListTitleMenuItem(
@@ -225,8 +238,7 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
             MemosListTitleMenuItem(
               icon: Icons.note_outlined,
               label: context.t.strings.legacy.msg_all_memos_2,
-              selected:
-                  selectedShortcutId == null || selectedShortcutId!.isEmpty,
+              selected: !hasSelection,
               onTap: () => Navigator.of(
                 context,
               ).pop(const MemosListTitleMenuAction.clearShortcut()),
@@ -241,6 +253,7 @@ class MemosListTitleMenuDropdown extends ConsumerWidget {
               iconColor: textMuted,
             ),
           );
+          addShortcutRows(visible);
           if (canCreateShortcut) {
             addRow(
               MemosListTitleMenuItem(

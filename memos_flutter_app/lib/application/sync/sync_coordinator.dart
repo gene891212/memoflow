@@ -445,6 +445,7 @@ class SyncCoordinator extends DesktopSyncFacade {
           existing.showFeedbackToast || incoming.showFeedbackToast,
       forceWidgetUpdate:
           existing.forceWidgetUpdate || incoming.forceWidgetUpdate,
+      pullOnly: existing.pullOnly && incoming.pullOnly,
     );
   }
 
@@ -904,19 +905,36 @@ class SyncCoordinator extends DesktopSyncFacade {
     if (!hasWorkspace) {
       return const SyncRunSkipped();
     }
-    _cancelMemosRetryTimer();
+    // A read sends nothing and leaves the retry of queued work alone: it is
+    // neither the retry nor a reason for one.
+    final pullOnly = request.pullOnly;
+    final pull = _deps.runMemosPull;
+    if (pullOnly && pull == null) {
+      return const SyncRunSkipped();
+    }
+    if (!pullOnly) _cancelMemosRetryTimer();
     if (!_updateStateIfMounted(
       (current) => current.copyWith(
-        memos: current.memos.copyWith(running: true, lastError: null),
+        memos: current.memos.copyWith(
+          running: true,
+          lastError: null,
+          notices: const <SyncNotice>[],
+        ),
       ),
     )) {
       return const SyncRunSkipped();
     }
-    final result = await _deps.runMemosSync();
+    final result = pullOnly ? await pull!() : await _deps.runMemosSync();
     if (!mounted) {
       return const SyncRunSkipped();
     }
     final now = DateTime.now();
+    // What needs the user's attention is found by sending the queue: a read
+    // does not, so it keeps what the last sync found.
+    SyncAttentionInfo? attention(
+      SyncCoordinatorState current,
+      SyncAttentionInfo? found,
+    ) => pullOnly ? current.memos.attention : found;
     if (result is MemoSyncSuccessWithAttention) {
       _updateStateIfMounted(
         (current) => current.copyWith(
@@ -924,7 +942,8 @@ class SyncCoordinator extends DesktopSyncFacade {
             running: false,
             lastSuccessAt: now,
             lastError: null,
-            attention: result.attention,
+            attention: attention(current, result.attention),
+            notices: result.notices,
           ),
         ),
       );
@@ -935,7 +954,8 @@ class SyncCoordinator extends DesktopSyncFacade {
             running: false,
             lastSuccessAt: now,
             lastError: null,
-            attention: null,
+            attention: attention(current, null),
+            notices: result.notices,
           ),
         ),
       );
@@ -945,7 +965,7 @@ class SyncCoordinator extends DesktopSyncFacade {
           memos: current.memos.copyWith(
             running: false,
             lastError: result.error,
-            attention: null,
+            attention: attention(current, null),
           ),
         ),
       );
@@ -955,13 +975,13 @@ class SyncCoordinator extends DesktopSyncFacade {
           memos: current.memos.copyWith(
             running: false,
             lastError: result.reason,
-            attention: null,
+            attention: attention(current, null),
           ),
         ),
       );
     }
 
-    await _scheduleMemosRetryIfNeeded(result);
+    if (!pullOnly) await _scheduleMemosRetryIfNeeded(result);
 
     if (result is MemoSyncFailure) {
       return SyncRunFailure(result.error);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +12,10 @@ import '../../core/memoflow_palette.dart';
 import '../../core/top_toast.dart';
 import '../../core/url.dart';
 import '../../core/version_probe_gate.dart';
+import '../../data/api/memo_api_version.dart';
+import '../../data/api/memo_login_dispatch.dart';
+import '../../data/models/account.dart';
+import '../../data/models/instance_profile.dart';
 import '../../i18n/strings.g.dart';
 import '../../platform/widgets/platform_adaptive_layout.dart';
 import '../../platform/widgets/platform_dialog.dart';
@@ -23,17 +29,43 @@ import 'login_server_url_input.dart';
 
 enum _LoginMode { token, password }
 
+class _LoginCommitPopEntry extends PopEntry<Object?> {
+  _LoginCommitPopEntry(this._onRoutePop);
+
+  final void Function(bool) _onRoutePop;
+
+  @override
+  void onPopInvokedWithResult(bool didPop, Object? result) =>
+      _onRoutePop(didPop);
+
+  @override
+  final ValueNotifier<bool> canPopNotifier = ValueNotifier(true);
+}
+
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.initialError});
+  const LoginScreen({super.key, this.initialError}) : _embeddedInHome = false;
+
+  const LoginScreen.embeddedInHome({super.key, this.initialError})
+    : _embeddedInHome = true;
 
   final String? initialError;
+  final bool _embeddedInHome;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  static const _automaticVersion = 'auto';
+
+  /// What automatic detection uses for a PAT when the server discloses no
+  /// version: the family the PAT form preselected before it had Auto.
+  static const _undetectedTokenVersion = '0.29.0';
   static const List<String> _serverVersionOptions = <String>[
+    '26.11.3',
+    '26.10.0',
+    '0.31.0',
+    '0.30.0',
     '0.29.0',
     '0.28.0',
     '0.27.0',
@@ -45,6 +77,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     '0.21.0',
   ];
 
+  // A calendar entry selects its whole route family, whichever release of it
+  // the server reports.
+  static const Map<String, String> _calendarFamilyLabels = <String, String>{
+    '26.11.3': '26.11.x',
+    '26.10.0': '26.10.x',
+  };
+
   final _formKey = GlobalKey<FormState>();
   final _baseUrlController = TextEditingController();
   final _tokenController = TextEditingController();
@@ -52,12 +91,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
   var _loginMode = _LoginMode.password;
   var _useHttps = true;
-  var _selectedServerVersion = _serverVersionOptions.first;
+  var _selectedServerVersion = _automaticVersion;
   var _probing = false;
   var _versionMenuExpanded = false;
   var _shownInitialError = false;
   var _shownHttpsHandshakeHelp = false;
+  var _submitting = false;
   var _activeLoginOpId = 0;
+  Completer<bool>? _savingFrame;
+  late final _commitPopEntry = _LoginCommitPopEntry(_onRoutePop);
+  ModalRoute<Object?>? _commitRoute;
+  var _isCommitting = false;
+  var _cancelOnRootBack = false;
+
+  void _updatePopEntry() {
+    _commitPopEntry.canPopNotifier.value = !_isCommitting && !_cancelOnRootBack;
+  }
+
+  void _setCommitting(bool committing) {
+    // Update the route immediately, without waiting for a rebuild before
+    // rejecting system Back; storage starts in the same synchronous turn.
+    setState(() {
+      _isCommitting = committing;
+      _updatePopEntry();
+    });
+  }
+
+  void _onRoutePop(bool didPop) {
+    if (didPop ||
+        _isCommitting ||
+        !_cancelOnRootBack ||
+        _commitRoute?.isCurrent != true) {
+      return;
+    }
+    _activeLoginOpId++;
+    _cancelOnRootBack = false;
+    _updatePopEntry();
+    _clearSavingAccount();
+    // The root route has nothing to pop. Keep the normal Android exit, but
+    // invalidate the attempt before resuming its asynchronous validation.
+    unawaited(SystemNavigator.pop());
+  }
+
+  Future<bool> _showSavingAccount() {
+    final frame = Completer<bool>();
+    setState(() => _savingFrame = frame);
+    return frame.future;
+  }
+
+  void _clearSavingAccount() {
+    final frame = _savingFrame;
+    if (frame == null) return;
+    setState(() => _savingFrame = null);
+    if (!frame.isCompleted) frame.complete(false);
+  }
 
   @override
   void initState() {
@@ -67,8 +154,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (identical(route, _commitRoute)) return;
+    _commitRoute?.unregisterPopEntry(_commitPopEntry);
+    _commitRoute = route;
+    route?.registerPopEntry(_commitPopEntry);
+  }
+
+  @override
   void dispose() {
     _activeLoginOpId++;
+    final frame = _savingFrame;
+    if (frame != null && !frame.isCompleted) frame.complete(false);
+    _commitRoute?.unregisterPopEntry(_commitPopEntry);
+    _commitPopEntry.canPopNotifier.dispose();
     _baseUrlController.dispose();
     _tokenController.dispose();
     _usernameController.dispose();
@@ -134,7 +235,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return '';
   }
 
+  String? _formatVersionMismatch(Object error) {
+    if (error is! MemoServerVersionMismatchException) return null;
+    return context.t.strings.login.errors.serverVersionMismatch(
+      reported: error.reportedVersion,
+      selected: _serverVersionLabel(context, error.selected.versionString),
+    );
+  }
+
+  /// The server sent a sign-in request on to another address, which is never
+  /// followed. Says where, so that the user can enter that address instead.
+  String? _formatRefusedRedirect(Object error) {
+    final cause = error is DioException ? error.error : error;
+    if (cause is! MemoLoginRedirectRefusedException) return null;
+    final origin = cause.targetOrigin;
+    if (origin == null) return null;
+    return context.t.strings.login.errors.signInRedirected(origin: origin);
+  }
+
   String _formatLoginError(Object error, {required String token}) {
+    final versionMismatch = _formatVersionMismatch(error);
+    if (versionMismatch != null) return versionMismatch;
+    final refusedRedirect = _formatRefusedRedirect(error);
+    if (refusedRedirect != null) return refusedRedirect;
     if (error is DioException) {
       final status = error.response?.statusCode;
       if (status == 401) {
@@ -163,6 +286,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   String _formatPasswordLoginError(Object error) {
+    if (error is IssuedPatCleanupWithheldException) {
+      return context.t.strings.login.errors.issuedTokenMayRemain;
+    }
+    final versionMismatch = _formatVersionMismatch(error);
+    if (versionMismatch != null) return versionMismatch;
+    final refusedRedirect = _formatRefusedRedirect(error);
+    if (refusedRedirect != null) return refusedRedirect;
     if (error is DioException) {
       final status = error.response?.statusCode;
       if (status == 401 || status == 403) {
@@ -189,6 +319,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   bool _isLikelyHttpsHandshakeFailure(Object error) {
     if (error is! DioException) return false;
+    // Its text names an address, which must not be searched for "ssl".
+    if (error.error is MemoLoginRedirectRefusedException) return false;
 
     if (error.type == DioExceptionType.badCertificate) {
       return true;
@@ -252,7 +384,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (switchToHttp) {
       setState(() => _useHttps = false);
       _syncBaseUrlDraft();
-      await _connect();
+      await _submitLogin(opId);
     }
     return true;
   }
@@ -444,63 +576,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _connect() async {
+    // A second callback can arrive before the busy button is rebuilt.
+    if (!mounted || _submitting || _isCommitting) return;
+    _submitting = true;
     final opId = _beginLoginOp();
+    if (widget._embeddedInHome &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        _attemptMayUseCalendarFamily() &&
+        _commitRoute?.isCurrent == true &&
+        _commitRoute?.popDisposition == RoutePopDisposition.bubble) {
+      // A bubbling root Back does not notify PopEntry. Ask Flutter to handle
+      // Back during this attempt even before the version has been resolved.
+      _cancelOnRootBack = true;
+      _updatePopEntry();
+    }
+    try {
+      await _submitLogin(opId);
+    } finally {
+      _submitting = false;
+      _cancelOnRootBack = false;
+      if (mounted) _updatePopEntry();
+    }
+  }
+
+  Future<void> _submitLogin(int opId) {
     if (_loginMode == _LoginMode.password) {
       return _connectWithPassword(opId);
     }
     return _connectWithToken(opId);
   }
 
-  Future<bool> _addAccountWithPatSafe({
-    required int opId,
-    required AppSessionController sessionController,
-    required Uri baseUrl,
-    required String token,
-    required String serverVersionOverride,
-  }) async {
-    try {
-      await sessionController.addAccountWithPat(
-        baseUrl: baseUrl,
-        personalAccessToken: token,
-        serverVersionOverride: serverVersionOverride,
-      );
-      return true;
-    } catch (error) {
-      if (!_isLoginOpActive(opId)) return false;
-      final handled = await _maybeHandleHttpsHandshakeFailure(opId, error);
-      if (!_isLoginOpActive(opId)) return false;
-      if (handled) return false;
-      _showSnackIfActive(opId, _formatLoginError(error, token: token));
-      return false;
-    }
-  }
-
-  Future<bool> _addAccountWithPasswordSafe({
-    required int opId,
-    required AppSessionController sessionController,
-    required Uri baseUrl,
-    required String username,
-    required String password,
-    required String serverVersionOverride,
-  }) async {
-    try {
-      await sessionController.addAccountWithPassword(
-        baseUrl: baseUrl,
-        username: username,
-        password: password,
-        useLegacyApi: false,
-        serverVersionOverride: serverVersionOverride,
-      );
-      return true;
-    } catch (error) {
-      if (!_isLoginOpActive(opId)) return false;
-      final handled = await _maybeHandleHttpsHandshakeFailure(opId, error);
-      if (!_isLoginOpActive(opId)) return false;
-      if (handled) return false;
-      _passwordController.clear();
-      _showSnackIfActive(opId, _formatPasswordLoginError(error));
-      return false;
-    }
+  /// Auto can resolve to a calendar family; a manual entry may name one.
+  bool _attemptMayUseCalendarFamily() {
+    if (_selectedServerVersion == _automaticVersion) return true;
+    return _selectedProbeVersion()?.isCalendarTextPilot ?? false;
   }
 
   String _resolveInitialServerVersion() {
@@ -511,7 +620,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (normalized.isNotEmpty) {
       return normalized;
     }
-    return _serverVersionOptions.first;
+    return _automaticVersion;
   }
 
   String _normalizeServerVersion(String raw) {
@@ -521,14 +630,94 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   LoginApiVersion? _selectedProbeVersion() {
     final controller = ref.read(loginControllerProvider);
     return controller.parseVersion(
-      _normalizeServerVersion(_selectedServerVersion),
+      _normalizeServerVersion(_displayedServerVersion),
     );
   }
 
+  String get _displayedServerVersion => _selectedServerVersion;
+
+  String _serverVersionLabel(BuildContext context, String version) =>
+      version == _automaticVersion
+      ? context.t.strings.common.auto
+      : _calendarFamilyLabels[version] ?? 'v$version';
+
+  /// The server reports another family than the selected one. Offer to
+  /// retry with the reported family. True when the error was handled here.
+  Future<bool> _maybeOfferDetectedVersion(int opId, Object error) async {
+    final message = _formatVersionMismatch(error);
+    if (error is! MemoServerVersionMismatchException || message == null) {
+      return false;
+    }
+    final detected = error.detected.versionString;
+    if (!_serverVersionOptions.contains(detected)) return false;
+    final useDetected = await _showDialogIfActive<bool>(
+      opId,
+      builder: (context) => AlertDialog(
+        title: Text(context.t.strings.login.dialogs.versionMismatchTitle),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.t.strings.common.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(
+              context.t.strings.login.dialogs.useDetectedVersion(
+                version: _serverVersionLabel(context, detected),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (useDetected != true || !_isLoginOpActive(opId)) return true;
+    setState(() => _selectedServerVersion = detected);
+    await _submitLogin(opId);
+    return true;
+  }
+
+  /// The server is newer than every verified release. Say so and let the user
+  /// decide. Only anonymous discovery has run: no credential has been sent.
+  Future<bool> _confirmUnverifiedServerVersion(int opId, String version) async {
+    final proceed = await _showDialogIfActive<bool>(
+      opId,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(context.t.strings.login.dialogs.unverifiedVersionTitle),
+        content: Text(
+          context.t.strings.login.dialogs.unverifiedVersionMessage(
+            version: version,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.t.strings.common.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(
+              context.t.strings.login.dialogs.unverifiedVersionContinue,
+            ),
+          ),
+        ],
+      ),
+    );
+    return proceed == true && _isLoginOpActive(opId);
+  }
+
+  /// Reports a probe that passed. It names [reportedVersion], the release
+  /// the server reported, where it has one, and not the release its route
+  /// family is named after: a 26.11.2 server uses the family of 26.11.3.
   Future<void> _showProbeSuccessDialog(
     int opId,
-    LoginApiVersion version,
-  ) async {
+    LoginApiVersion version, {
+    required String reportedVersion,
+  }) async {
+    final shown = reportedVersion.trim().isEmpty
+        ? version.versionString
+        : reportedVersion.trim();
     await _showDialogIfActive<void>(
       opId,
       barrierDismissible: false,
@@ -536,9 +725,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         return AlertDialog(
           title: Text(context.t.strings.legacy.msg_version_probe_complete),
           content: Text(
-            context.t.strings.legacy.msg_currently_using_api(
-              version: version.versionString,
-            ),
+            context.t.strings.legacy.msg_currently_using_api(version: shown),
           ),
           actions: [
             TextButton(
@@ -582,27 +769,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Future<void> _rollbackProbeFailure({
-    required AppSessionController sessionController,
-    required String failedAccountKey,
-    required String? previousCurrentKey,
-    required bool accountExistedBefore,
-  }) async {
-    if (!accountExistedBefore) {
-      await sessionController.removeAccount(failedAccountKey);
-    }
-    final restoredKey = (previousCurrentKey ?? '').trim();
-    if (restoredKey.isNotEmpty) {
-      await sessionController.setCurrentKey(restoredKey);
-    }
-  }
-
   Future<LoginProbeReport?> _probeSingleVersion({
     required int opId,
     required Uri baseUrl,
     required String personalAccessToken,
     required LoginApiVersion version,
     required LoginController loginController,
+    required InstanceProfile discoveredProfile,
   }) async {
     _setStateIfActive(opId, () => _probing = true);
     final legacyStrings = context.t.strings.legacy;
@@ -612,8 +785,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         personalAccessToken: personalAccessToken,
         version: version,
         probeMemoNotice: legacyStrings.msg_probe_memo_can_delete,
+        discoveredProfile: discoveredProfile,
+        v030LoginReadsValidated: true,
       );
-      if (!_isLoginOpActive(opId)) return null;
+      // Also for an attempt that was left meanwhile: the caller still has to
+      // remove what the probe created.
       return report;
     } catch (error) {
       _showSnackIfActive(opId, legacyStrings.msg_probe_failed(error: error));
@@ -640,80 +816,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Future<bool> _runSelectedVersionProbeGate({
-    required int opId,
-    required AppSessionController sessionController,
-    required LoginApiVersion version,
-    required String? previousCurrentKey,
-    required Set<String> previousAccountKeys,
-    required LoginController loginController,
-  }) async {
-    if (!_isLoginOpActive(opId)) return false;
-    final currentAccount = ref
-        .read(appSessionProvider)
-        .valueOrNull
-        ?.currentAccount;
-    if (currentAccount == null) {
-      _showSnackIfActive(
-        opId,
-        context.t.strings.login.errors.connectionFailedWithMessage(
-          message: context.t.strings.legacy.msg_no_active_session_after_sign_in,
-        ),
-      );
-      return false;
-    }
-
-    final accountExistedBefore = previousAccountKeys.contains(
-      currentAccount.key,
-    );
-    final report = await _probeSingleVersion(
-      opId: opId,
-      baseUrl: currentAccount.baseUrl,
-      personalAccessToken: currentAccount.personalAccessToken,
-      version: version,
-      loginController: loginController,
-    );
-    if (!_isLoginOpActive(opId)) return false;
-    if (report == null) {
-      await _rollbackProbeFailure(
-        sessionController: sessionController,
-        failedAccountKey: currentAccount.key,
-        previousCurrentKey: previousCurrentKey,
-        accountExistedBefore: accountExistedBefore,
-      );
-      return false;
-    }
-    if (!report.passed) {
-      await _showProbeFailureDialog(opId, report.diagnostics);
-      if (!_isLoginOpActive(opId)) return false;
-      await _rollbackProbeFailure(
-        sessionController: sessionController,
-        failedAccountKey: currentAccount.key,
-        previousCurrentKey: previousCurrentKey,
-        accountExistedBefore: accountExistedBefore,
-      );
-      return false;
-    }
-
-    await sessionController.setCurrentAccountServerVersionOverride(
-      version.versionString,
-    );
-    if (!_isLoginOpActive(opId)) return false;
-    await _cleanupProbeArtifactsAfterSync(
-      opId: opId,
-      version: version,
-      cleanup: report.cleanup,
-      baseUrl: currentAccount.baseUrl,
-      personalAccessToken: currentAccount.personalAccessToken,
-      loginController: loginController,
-    );
-    if (!_isLoginOpActive(opId)) return false;
-    await _showProbeSuccessDialog(opId, version);
-    if (!_isLoginOpActive(opId)) return false;
-    return true;
-  }
-
-  void _navigateAfterLogin() {
+  void _navigateAfterLogin(LoginApiVersion version) {
+    // The home route observes the committed session and renders the workspace
+    // itself. Pushing another '/' while it is mounted reuses its GlobalKey.
+    if (widget._embeddedInHome && version.isCalendarTextPilot) return;
     if (Navigator.of(context).canPop()) {
       context.safePop();
     } else {
@@ -729,6 +835,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _handleBackPressed() async {
+    if (_isCommitting) return;
+    _activeLoginOpId++;
+    _clearSavingAccount();
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.pop();
@@ -740,8 +849,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _connectWithToken(int opId) async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final loginController = ref.read(loginControllerProvider);
-    final sessionController = ref.read(appSessionProvider.notifier);
     final tokenRaw = _tokenController.text.trim();
     final token = _normalizeTokenInput(tokenRaw);
     if (token != tokenRaw) {
@@ -752,7 +859,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return;
     }
     final selectedVersion = _selectedProbeVersion();
-    if (selectedVersion == null) {
+    if (selectedVersion == null &&
+        _selectedServerVersion != _automaticVersion) {
       _showSnackIfActive(
         opId,
         context.t.strings.common.selectValidServerVersion,
@@ -760,121 +868,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return;
     }
 
-    if (!isVersionProbeEnabled) {
-      final added = await _addAccountWithPatSafe(
-        opId: opId,
-        sessionController: sessionController,
-        baseUrl: baseUrl,
-        token: token,
-        serverVersionOverride: selectedVersion.versionString,
-      );
-      if (!added) return;
-      if (!_isLoginOpActive(opId)) return;
-
-      final sessionAsync = ref.read(appSessionProvider);
-      if (sessionAsync.hasError) {
-        final handled = await _maybeHandleHttpsHandshakeFailure(
-          opId,
-          sessionAsync.error!,
-        );
-        if (!_isLoginOpActive(opId)) return;
-        if (handled) return;
-        _showSnackIfActive(
-          opId,
-          _formatLoginError(sessionAsync.error!, token: token),
-        );
-        return;
-      }
-
-      if (selectedVersion.isV025) {
-        _requestHomeLoadingOverlayForNextEntry();
-      }
-      _navigateAfterLogin();
-      return;
-    }
-
-    final probeReport = await _probeSingleVersion(
+    await _connectAccount(
       opId: opId,
-      baseUrl: baseUrl,
-      personalAccessToken: token,
-      version: selectedVersion,
-      loginController: loginController,
-    );
-    if (probeReport == null) return;
-    if (!_isLoginOpActive(opId)) return;
-    if (!probeReport.passed) {
-      await _showProbeFailureDialog(opId, probeReport.diagnostics);
-      if (!_isLoginOpActive(opId)) return;
-      return;
-    }
-
-    final added = await _addAccountWithPatSafe(
-      opId: opId,
-      sessionController: sessionController,
       baseUrl: baseUrl,
       token: token,
-      serverVersionOverride: selectedVersion.versionString,
+      requestedVersion: selectedVersion,
+      undetectedVersionFallback: selectedVersion == null
+          ? _undetectedTokenVersion
+          : null,
     );
-    if (!added) return;
-    if (!_isLoginOpActive(opId)) return;
-
-    final sessionAsync = ref.read(appSessionProvider);
-    if (sessionAsync.hasError) {
-      final handled = await _maybeHandleHttpsHandshakeFailure(
-        opId,
-        sessionAsync.error!,
-      );
-      if (!_isLoginOpActive(opId)) return;
-      if (handled) return;
-      _showSnackIfActive(
-        opId,
-        _formatLoginError(sessionAsync.error!, token: token),
-      );
-      return;
-    }
-
-    final currentAccount = ref
-        .read(appSessionProvider)
-        .valueOrNull
-        ?.currentAccount;
-    if (currentAccount != null) {
-      await _cleanupProbeArtifactsAfterSync(
-        opId: opId,
-        version: selectedVersion,
-        cleanup: probeReport.cleanup,
-        baseUrl: currentAccount.baseUrl,
-        personalAccessToken: currentAccount.personalAccessToken,
-        loginController: loginController,
-      );
-    }
-
-    if (!_isLoginOpActive(opId)) return;
-    await _showProbeSuccessDialog(opId, selectedVersion);
-    if (!_isLoginOpActive(opId)) return;
-    if (selectedVersion.isV025) {
-      _requestHomeLoadingOverlayForNextEntry();
-    }
-    _navigateAfterLogin();
-    return;
   }
 
   Future<void> _connectWithPassword(int opId) async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final loginController = ref.read(loginControllerProvider);
-    final sessionController = ref.read(appSessionProvider.notifier);
     final baseUrl = _resolveBaseUrl();
     if (baseUrl == null) return;
 
-    final username = _usernameController.text.trim();
-    final password = _passwordController.text;
-    final previousSession = ref.read(appSessionProvider).valueOrNull;
-    final previousCurrentKey = previousSession?.currentKey;
-    final previousAccountKeys =
-        previousSession?.accounts.map((account) => account.key).toSet() ??
-        <String>{};
-    final selectedVersion = _selectedProbeVersion();
-    if (selectedVersion == null) {
+    final requestedVersion = _selectedProbeVersion();
+    if (requestedVersion == null &&
+        _selectedServerVersion != _automaticVersion) {
       _showSnackIfActive(
         opId,
         context.t.strings.common.selectValidServerVersion,
@@ -882,60 +895,188 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return;
     }
 
-    final added = await _addAccountWithPasswordSafe(
+    await _connectAccount(
       opId: opId,
-      sessionController: sessionController,
       baseUrl: baseUrl,
-      username: username,
-      password: password,
-      serverVersionOverride: selectedVersion.versionString,
+      requestedVersion: requestedVersion,
+      passwordCredentials: (
+        username: _usernameController.text.trim(),
+        password: _passwordController.text,
+      ),
     );
-    if (!added) return;
-    if (!_isLoginOpActive(opId)) return;
+  }
 
-    final sessionAsync = ref.read(appSessionProvider);
-    if (sessionAsync.hasError) {
-      final handled = await _maybeHandleHttpsHandshakeFailure(
+  Future<void> _connectAccount({
+    required int opId,
+    required Uri baseUrl,
+    required LoginApiVersion? requestedVersion,
+    ({String username, String password})? passwordCredentials,
+    String? token,
+    String? undetectedVersionFallback,
+  }) async {
+    final openingRoute = ModalRoute.of(context);
+    bool isLoginActive() =>
+        _isLoginOpActive(opId) && (openingRoute?.isCurrent ?? true);
+    final loginController = ref.read(loginControllerProvider);
+    final sessionController = ref.read(appSessionProvider.notifier);
+    Account? candidate;
+    LoginApiVersion? version;
+    LoginProbeReport? probeReport;
+
+    Future<void> showConnectError(Object error) async {
+      if (!_isLoginOpActive(opId)) return;
+      // Refused before any credential was sent: the form is kept for a retry.
+      if (await _maybeOfferDetectedVersion(opId, error)) return;
+      if (!_isLoginOpActive(opId)) return;
+      final handled = await _maybeHandleHttpsHandshakeFailure(opId, error);
+      if (!_isLoginOpActive(opId) || handled) return;
+      if (passwordCredentials != null) {
+        _passwordController.clear();
+        _showSnackIfActive(opId, _formatPasswordLoginError(error));
+      } else {
+        _showSnackIfActive(opId, _formatLoginError(error, token: token!));
+      }
+    }
+
+    Future<bool> showRejectedProbe(Object? secondaryError) async {
+      final report = probeReport;
+      if (report == null || report.passed) return false;
+      if (!_isLoginOpActive(opId)) return true;
+      final secondaryDiagnostic = secondaryError == null
+          ? null
+          : passwordCredentials != null
+          ? _formatPasswordLoginError(secondaryError)
+          : _formatLoginError(secondaryError, token: token!);
+      await _showProbeFailureDialog(
         opId,
-        sessionAsync.error!,
+        [
+          report.diagnostics,
+          if (secondaryDiagnostic != null) secondaryDiagnostic,
+        ].join('\n\n'),
+      );
+      return true;
+    }
+
+    // Without an account nothing will sync and then remove what the debug
+    // probe left on the server (releases before 0.30): remove it now, also
+    // when the attempt was cancelled or the screen is gone.
+    void discardProbeArtifacts() {
+      final report = probeReport;
+      final account = candidate;
+      final resolved = version;
+      if (report == null || account == null || resolved == null) return;
+      unawaited(
+        loginController.discardProbeArtifacts(
+          version: resolved,
+          cleanup: report.cleanup,
+          baseUrl: account.baseUrl,
+          personalAccessToken: account.personalAccessToken,
+        ),
+      );
+    }
+
+    final bool added;
+    try {
+      added = await sessionController.connectAccount(
+        baseUrl: baseUrl,
+        serverVersionOverride: requestedVersion?.versionString,
+        passwordCredentials: passwordCredentials,
+        personalAccessToken: token,
+        isLoginActive: isLoginActive,
+        undetectedVersionFallback: undetectedVersionFallback,
+        confirmUnverifiedVersion: (reported) =>
+            _confirmUnverifiedServerVersion(opId, reported),
+        onVersionResolved: (version) {
+          if (_cancelOnRootBack &&
+              !version.isCalendarTextPilot &&
+              _isLoginOpActive(opId)) {
+            // A resolved legacy attempt keeps the ordinary bubbling root exit.
+            _cancelOnRootBack = false;
+            _updatePopEntry();
+          }
+        },
+        onCommitStarted: () => _setCommitting(true),
+        beforePublish: (account, profile) async {
+          if (!_isLoginOpActive(opId)) return false;
+          candidate = account;
+          final resolved = loginController.parseVersion(
+            account.serverVersionOverride ?? account.instanceProfile.version,
+          );
+          if (resolved == null) {
+            _showSnackIfActive(
+              opId,
+              context.t.strings.common.selectValidServerVersion,
+            );
+            return false;
+          }
+          version = resolved;
+          // The session already performed the required text memo reads. Only debug
+          // diagnostics are optional; retain the 0.23 password bypass. The
+          // calendar families run the same probe under the same gate.
+          if (isVersionProbeEnabled &&
+              !(passwordCredentials != null && resolved.isV023)) {
+            final report = await _probeSingleVersion(
+              opId: opId,
+              baseUrl: account.baseUrl,
+              personalAccessToken: account.personalAccessToken,
+              version: resolved,
+              loginController: loginController,
+              discoveredProfile: profile,
+            );
+            probeReport = report;
+            if (report?.passed != true || !_isLoginOpActive(opId)) {
+              return false;
+            }
+          }
+          if (resolved.isCalendarTextPilot) {
+            // Stay cancellable until the status has been drawn. The session
+            // rechecks this attempt again under the lease before locking Back.
+            return await _showSavingAccount() && isLoginActive();
+          }
+          return true;
+        },
+      );
+    } catch (error) {
+      discardProbeArtifacts();
+      if (!await showRejectedProbe(error)) await showConnectError(error);
+      return;
+    } finally {
+      if (mounted) {
+        if (_isCommitting) _setCommitting(false);
+        _clearSavingAccount();
+      }
+    }
+    if (!added) discardProbeArtifacts();
+    if (!_isLoginOpActive(opId)) return;
+    final session = ref.read(appSessionProvider);
+    if (!added && await showRejectedProbe(session.error)) return;
+    if (session.hasError) {
+      await showConnectError(session.error!);
+      return;
+    }
+    if (!added) return;
+    final report = probeReport;
+    final resolved = version!;
+    final account = candidate!;
+    if (report != null) {
+      await _cleanupProbeArtifactsAfterSync(
+        opId: opId,
+        version: resolved,
+        cleanup: report.cleanup,
+        baseUrl: account.baseUrl,
+        personalAccessToken: account.personalAccessToken,
+        loginController: loginController,
       );
       if (!_isLoginOpActive(opId)) return;
-      if (handled) return;
-      _passwordController.clear();
-      _showSnackIfActive(opId, _formatPasswordLoginError(sessionAsync.error!));
-      return;
+      await _showProbeSuccessDialog(
+        opId,
+        resolved,
+        reportedVersion: account.instanceProfile.version,
+      );
+      if (!_isLoginOpActive(opId)) return;
     }
-
-    if (!isVersionProbeEnabled) {
-      if (selectedVersion.isV025) {
-        _requestHomeLoadingOverlayForNextEntry();
-      }
-      _navigateAfterLogin();
-      return;
-    }
-
-    // The full probe suite is expensive on 0.23 and significantly delays login.
-    // For an explicitly selected 0.23 target, proceed after successful sign-in.
-    if (selectedVersion.isV023) {
-      _navigateAfterLogin();
-      return;
-    }
-
-    final ready = await _runSelectedVersionProbeGate(
-      opId: opId,
-      sessionController: sessionController,
-      version: selectedVersion,
-      previousCurrentKey: previousCurrentKey,
-      previousAccountKeys: previousAccountKeys,
-      loginController: loginController,
-    );
-    if (!ready) return;
-    if (!_isLoginOpActive(opId)) return;
-    if (selectedVersion.isV025) {
-      _requestHomeLoadingOverlayForNextEntry();
-    }
-    _navigateAfterLogin();
-    return;
+    if (resolved.isV025) _requestHomeLoadingOverlayForNextEntry();
+    _navigateAfterLogin(resolved);
   }
 
   Widget _buildField({
@@ -1294,7 +1435,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           enabled: enabled,
           tooltip: '',
           padding: EdgeInsets.zero,
-          initialValue: _selectedServerVersion,
+          initialValue: _displayedServerVersion,
           position: PopupMenuPosition.under,
           offset: const Offset(0, 2),
           menuPadding: EdgeInsets.zero,
@@ -1330,11 +1471,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             });
           },
           itemBuilder: (context) {
-            return _serverVersionOptions
+            return [_automaticVersion, ..._serverVersionOptions]
                 .map(
                   (version) => PopupMenuItem<String>(
                     value: version,
-                    child: Text('v$version'),
+                    child: Text(_serverVersionLabel(context, version)),
                   ),
                 )
                 .toList(growable: false);
@@ -1351,7 +1492,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    'v$_selectedServerVersion',
+                    _serverVersionLabel(context, _displayedServerVersion),
                     style: TextStyle(
                       color: displayColor,
                       fontWeight: FontWeight.w600,
@@ -1378,7 +1519,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final sessionAsync = ref.watch(appSessionProvider);
-    final isBusy = sessionAsync.isLoading || _probing;
+    final savingFrame = _savingFrame;
+    final showSaving = savingFrame != null && (_commitRoute?.isCurrent ?? true);
+    final isBusy =
+        sessionAsync.isLoading || _probing || showSaving || _isCommitting;
+    if (savingFrame != null && !savingFrame.isCompleted) {
+      // Register from the build that supplies the status, not from the async
+      // request that merely scheduled the rebuild.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!savingFrame.isCompleted) savingFrame.complete(showSaving);
+      });
+    }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark
         ? MemoFlowPalette.backgroundDark
@@ -1417,12 +1568,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: IconButton(
             tooltip: context.t.strings.common.back,
             icon: const Icon(Icons.arrow_back_ios_new),
-            onPressed: () async {
-              await _handleBackPressed();
-            },
+            onPressed: _isCommitting ? null : _handleBackPressed,
           ),
         ),
-        title: Text(context.t.strings.login.title),
+        title: showSaving
+            ? Semantics(
+                liveRegion: true,
+                child: Text(context.t.strings.legacy.msg_saving_account),
+              )
+            : Text(context.t.strings.login.title),
         centerTitle: false,
         elevation: 0,
         scrolledUnderElevation: 0,

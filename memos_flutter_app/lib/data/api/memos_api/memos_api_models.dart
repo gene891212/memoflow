@@ -1,5 +1,14 @@
 part of '../memos_api.dart';
 
+/// A calendar-family create that the server answered with 2xx, but not with
+/// the memo that was asked for. Still a [FormatException] with the
+/// established message; [storedName] is the resource name in the answer.
+class UnconfirmedMemoCreateException extends FormatException {
+  const UnconfirmedMemoCreateException(super.message, {this.storedName});
+
+  final String? storedName;
+}
+
 enum _NotificationApiMode { modern, legacyV1, legacyV2 }
 
 enum _UserStatsApiMode {
@@ -13,10 +22,28 @@ enum _AttachmentApiMode { attachments, resources, legacy }
 
 enum _ServerApiFlavor { unknown, v0_25Plus, v0_24, v0_23, v0_22, v0_21 }
 
+/// What reading one memo by its own name says about it; see
+/// `probeMemoPresence`.
+enum MemoRemotePresence {
+  /// The server returned this memo.
+  present,
+
+  /// The server said, in the words its release uses for a memo that does not
+  /// exist, that there is no such memo.
+  notFound,
+
+  /// Anything else: no permission, not signed in, a server or network
+  /// failure, an answer from something other than the memo route.
+  unknown,
+}
+
 enum AttachmentUploadSizeLimitSource {
   systemStatus,
   workspaceStorageSetting,
   instanceStorageSetting,
+
+  /// The limits in effect for the signed-in user (26.10 and later).
+  userUsageLimits,
 }
 
 enum AttachmentUploadSizeLimitUnknownReason {
@@ -32,18 +59,61 @@ class AttachmentUploadSizeLimit {
   const AttachmentUploadSizeLimit.known({
     required this.bytes,
     required this.source,
-  }) : unknownReason = null;
+  }) : unknownReason = null,
+       isUnlimited = false;
 
   const AttachmentUploadSizeLimit.unknown(this.unknownReason)
     : bytes = null,
-      source = null;
+      source = null,
+      isUnlimited = false;
+
+  /// The server answered, and sets no limit on the size of one file.
+  const AttachmentUploadSizeLimit.unlimited({required this.source})
+    : bytes = null,
+      unknownReason = null,
+      isUnlimited = true;
 
   final int? bytes;
   final AttachmentUploadSizeLimitSource? source;
   final AttachmentUploadSizeLimitUnknownReason? unknownReason;
+  final bool isUnlimited;
 
   bool get isKnown => bytes != null && bytes! > 0;
-  bool get isUnknown => !isKnown;
+  bool get isUnknown => !isKnown && !isUnlimited;
+}
+
+/// One answer of `attachments:upload`.
+class _AttachmentUploadStep {
+  const _AttachmentUploadStep({
+    required this.uploadId,
+    required this.committedSize,
+    required this.maxChunkSize,
+    required this.attachment,
+  });
+
+  factory _AttachmentUploadStep.fromJson(Map<String, dynamic> json) {
+    int readInt(Object? value) => value is num
+        ? value.toInt()
+        : value is String
+        ? int.tryParse(value.trim()) ?? 0
+        : 0;
+    final attachment = json['attachment'];
+    return _AttachmentUploadStep(
+      uploadId: _readStringField(json, 'uploadId', 'upload_id').trim(),
+      committedSize: readInt(json['committedSize'] ?? json['committed_size']),
+      maxChunkSize: readInt(json['maxChunkSize'] ?? json['max_chunk_size']),
+      attachment: attachment is Map
+          ? Attachment.fromJson(attachment.cast<String, dynamic>())
+          : null,
+    );
+  }
+
+  final String uploadId;
+  final int committedSize;
+  final int maxChunkSize;
+
+  /// Set once the upload is finished.
+  final Attachment? attachment;
 }
 
 enum _CurrentUserEndpoint {

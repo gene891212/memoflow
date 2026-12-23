@@ -482,7 +482,12 @@ class MemosListScreenBody extends StatelessWidget {
         data.showBlankSearchWaiting || data.viewState.query.showSearchLanding
         ? null
         : data.memosError != null
-        ? _buildErrorStatus(context, data.memosError!, query.useAiSearch)
+        ? (query.selectedShortcut?.isMemoView == true ||
+                  query.sourceKind == MemosListMemoSourceKind.unavailableView)
+              ? Center(
+                  child: Text(context.t.strings.legacy.msg_failed_load_try),
+                )
+              : _buildErrorStatus(context, data.memosError!, query.useAiSearch)
         : (data.memosLoading && data.visibleMemos.isEmpty)
         ? _buildLoadingStatus(context, query.useAiSearch)
         : (data.visibleMemos.isEmpty)

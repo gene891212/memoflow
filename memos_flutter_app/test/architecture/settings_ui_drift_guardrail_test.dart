@@ -56,6 +56,7 @@ void main() {
       'lib/features/settings/preferences_settings_screen.dart',
       'lib/features/settings/quick_qr_action.dart',
       'lib/features/settings/server_settings_screen.dart',
+      'lib/features/settings/server_write_availability.dart',
       'lib/features/settings/self_repair_screen.dart',
       'lib/features/settings/settings_screen.dart',
       'lib/features/settings/settings_ui.dart',

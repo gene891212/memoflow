@@ -12,6 +12,7 @@ import '../../state/memos/memos_providers.dart';
 import '../../state/settings/device_preferences_provider.dart';
 import '../../state/settings/user_settings_provider.dart';
 import '../../state/system/session_provider.dart';
+import 'server_write_availability.dart';
 import 'settings_ui.dart';
 
 class UserGeneralSettingsScreen extends ConsumerStatefulWidget {
@@ -60,7 +61,11 @@ class _UserGeneralSettingsScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_update_failed(e: e)),
+          content: Text(
+            context.t.strings.legacy.msg_update_failed(
+              e: presentServerWriteError(context, e),
+            ),
+          ),
         ),
       );
     } finally {

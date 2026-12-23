@@ -10,6 +10,7 @@ import '../../data/models/local_memo.dart';
 import '../system/database_provider.dart';
 import '../sync/sync_coordinator_provider.dart';
 import 'memo_mutation_service.dart';
+import 'memo_queue_rules.dart';
 import 'sync_queue_models.dart';
 
 final syncQueueControllerProvider = Provider<SyncQueueController>((ref) {
@@ -20,6 +21,36 @@ class SyncQueueController {
   SyncQueueController(this._ref);
 
   final Ref _ref;
+
+  /// Read the exact saved body, not the current version of the local memo.
+  Future<String?> readPausedLocationDraft(String memoUid, int outboxId) async {
+    final db = _ref.read(databaseProvider);
+    final rows = await db.listOutboxByMemoUid(memoUid);
+    if (!identical(db, _ref.read(databaseProvider))) return null;
+    final row = rows.where((item) => item['id'] == outboxId).firstOrNull;
+    if (row == null) return null;
+    final code = row['failure_code'];
+    // A task an earlier build held on a calendar (26.x) server.
+    if (code == AppDatabase.outboxFailureCalendarTextOnly) {
+      final raw = row['payload'] as String?;
+      if (raw == null) return null;
+      try {
+        final payload = jsonDecode(raw);
+        if (payload is Map && payload['content'] is String) {
+          return payload['content'] as String;
+        }
+      } on FormatException {
+        // The raw payload is still recoverable when it cannot be decoded.
+      }
+      return raw;
+    }
+    if (code != AppDatabase.outboxFailureAndroidLocationWritePaused) {
+      return null;
+    }
+    final payload = jsonDecode(row['payload'] as String) as Map;
+    final content = payload['content'];
+    return content is String ? content : null;
+  }
 
   Future<void> deleteItem(SyncQueueItem item) async {
     final db = _ref.read(databaseProvider);
@@ -80,9 +111,15 @@ class SyncQueueController {
       return;
     }
     if (memoUid != null && memoUid.isNotEmpty) {
-      await _ref
-          .read(memoMutationServiceProvider)
-          .retryOutboxErrors(memoUid: memoUid);
+      final mutations = _ref.read(memoMutationServiceProvider);
+      final rows = await _ref
+          .read(databaseProvider)
+          .listOutboxByMemoUid(memoUid);
+      if (_shouldRetryOriginalPayload(item, rows)) {
+        await mutations.retryOutboxItem(outboxId: item.id);
+      } else {
+        await mutations.retryOutboxErrors(memoUid: memoUid);
+      }
       return;
     }
     await _ref
@@ -93,7 +130,20 @@ class SyncQueueController {
   Future<bool> retryQuarantinedMemoItem(SyncQueueItem item) async {
     final memoUid = item.memoUid?.trim();
     if (memoUid == null || memoUid.isEmpty) return false;
-    return rebuildMemoSyncTasks(
+    // Card metadata can predate the ACK that retired this row.
+    final rows = await _ref.read(databaseProvider).listOutboxByMemoUid(memoUid);
+    final current = rows.where((row) => row['id'] == item.id).firstOrNull;
+    if (AppDatabase.isOutboxNonRetryableReview(current?['failure_code'])) {
+      return true;
+    }
+    if (_shouldRetryOriginalPayload(item, rows)) {
+      // Retry just the selected task. A pin retry must not resend a held edit.
+      await _ref
+          .read(memoMutationServiceProvider)
+          .retryOutboxItem(outboxId: item.id);
+      return true;
+    }
+    return _rebuildMemoSyncTasks(
       memoUid,
       preferredRootType:
           item.type == 'create_memo' ||
@@ -103,7 +153,27 @@ class SyncQueueController {
     );
   }
 
-  Future<bool> rebuildMemoSyncTasks(
+  /// [memoRows] are the queued tasks of the item's memo. One of them that an
+  /// earlier build queued under the guarded rules keeps every retry of the
+  /// memo to the selected task: a rebuild would replace that task with the
+  /// local memo, audience included.
+  bool _shouldRetryOriginalPayload(
+    SyncQueueItem item,
+    List<Map<String, dynamic>> memoRows,
+  ) {
+    if (AppDatabase.isOutboxNonRetryableReview(item.failureCode) ||
+        item.failureCode == 'unverified_queued_memo_body_retry' ||
+        item.failureCode == 'remote_memo_visibility_conflict' ||
+        item.failureCode == 'inline_attachment_body_sync_paused' ||
+        item.failureCode == 'inline_attachment_dependency_pending' ||
+        item.failureCode == 'ambiguous_queued_pin_intent') {
+      return true;
+    }
+    return requiresItemScopedOutboxRetry(_ref) ||
+        memoRows.any((row) => isUpdateQueuedUnderGuardedRules(_ref, row));
+  }
+
+  Future<bool> _rebuildMemoSyncTasks(
     String memoUid, {
     String? preferredRootType,
   }) async {
@@ -116,7 +186,11 @@ class SyncQueueController {
       return false;
     }
     final memo = LocalMemo.fromDb(row);
-    final existingItems = await db.listOutboxByMemoUid(normalizedMemoUid);
+    final existingItems = (await db.listOutboxByMemoUid(normalizedMemoUid))
+        .where(
+          (row) => !AppDatabase.isOutboxNonRetryableReview(row['failure_code']),
+        )
+        .toList();
     final attentionIds = existingItems
         .where((row) => _isAttentionState(_stateFromOutboxRow(row)))
         .map((row) => row['id'])

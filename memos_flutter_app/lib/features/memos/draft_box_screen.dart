@@ -386,7 +386,7 @@ class _DraftBoxCardSlot extends StatelessWidget {
   final ComposeDraftRecord draft;
   final bool selected;
   final VoidCallback onTap;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {

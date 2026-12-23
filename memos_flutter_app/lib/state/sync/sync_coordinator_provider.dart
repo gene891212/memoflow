@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/sync/sync_coordinator.dart';
 import '../../application/sync/sync_dependencies.dart';
+import '../../application/sync/sync_types.dart';
 import '../../application/sync/desktop_remote_sync_facade.dart';
 import '../../application/sync/webdav_backup_service.dart';
 import '../../application/sync/webdav_sync_service.dart';
@@ -82,6 +83,13 @@ final syncCoordinatorProvider =
         readDatabase: () => container.read(databaseProvider),
         runMemosSync: () =>
             container.read(syncControllerProvider.notifier).syncNow(),
+        // Only a server account reads without sending.
+        runMemosPull: () {
+          final controller = container.read(syncControllerProvider.notifier);
+          return controller is RemoteSyncController
+              ? controller.pullNow()
+              : Future.value(const MemoSyncSkipped());
+        },
         logWriter: (entry) =>
             unawaited(container.read(webDavLogStoreProvider).add(entry)),
       );

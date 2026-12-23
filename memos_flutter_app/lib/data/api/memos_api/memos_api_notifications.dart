@@ -50,12 +50,13 @@ mixin _MemosApiNotifications on _MemosApiBase, _MemosApiAuth {
     }
 
     final response = await _dio.get(
-      'api/v1/$parent/notifications',
+      _restPath('$parent/notifications'),
       queryParameters: <String, Object?>{
         if (pageSize > 0) 'pageSize': pageSize,
-        if (pageSize > 0) 'page_size': pageSize,
+        if (!_usesCalendarRest && pageSize > 0) 'page_size': pageSize,
         if (normalizedToken.isNotEmpty) 'pageToken': normalizedToken,
-        if (normalizedToken.isNotEmpty) 'page_token': normalizedToken,
+        if (!_usesCalendarRest && normalizedToken.isNotEmpty)
+          'page_token': normalizedToken,
         if (normalizedFilter.isNotEmpty) 'filter': normalizedFilter,
       },
     );
@@ -156,6 +157,7 @@ mixin _MemosApiNotifications on _MemosApiBase, _MemosApiAuth {
     required String status,
     required NotificationSource source,
   }) async {
+    _ensureWriteEnabled(MemosPilotWrite.notifications);
     final trimmedName = name.trim();
     final trimmedStatus = status.trim();
     if (trimmedName.isEmpty) {
@@ -166,6 +168,7 @@ mixin _MemosApiNotifications on _MemosApiBase, _MemosApiAuth {
     }
 
     if (source == NotificationSource.legacy) {
+      _ensureInboxRoutes();
       await _updateInboxStatus(name: trimmedName, status: trimmedStatus);
       return;
     }
@@ -179,26 +182,30 @@ mixin _MemosApiNotifications on _MemosApiBase, _MemosApiAuth {
     required String name,
     required NotificationSource source,
   }) async {
+    _ensureWriteEnabled(MemosPilotWrite.notifications);
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
       throw ArgumentError('deleteNotification requires name');
     }
     if (source == NotificationSource.legacy) {
+      _ensureInboxRoutes();
       await _dio.delete('${_legacyInboxBasePath()}/$trimmedName');
       return;
     }
-    await _dio.delete('api/v1/$trimmedName');
+    await _dio.delete(_restPath(trimmedName));
   }
 
   Future<void> _updateUserNotificationStatus({
     required String name,
     required String status,
   }) async {
+    // 26.x refuses a missing mask: the gateway would take every body field,
+    // `name` included, which is not an updatable path.
     await _dio.patch(
-      'api/v1/$name',
-      queryParameters: const <String, Object?>{
+      _restPath(name),
+      queryParameters: <String, Object?>{
         'updateMask': 'status',
-        'update_mask': 'status',
+        if (!_usesCalendarRest) 'update_mask': 'status',
       },
       data: <String, Object?>{'name': name, 'status': status},
     );
@@ -216,6 +223,14 @@ mixin _MemosApiNotifications on _MemosApiBase, _MemosApiAuth {
       },
       data: <String, Object?>{'name': name, 'status': status},
     );
+  }
+
+  /// Inboxes exist only under `/api/v1` and `/api/v2`; a 26.x server lists
+  /// no inbox, so a legacy notification there is not one of its own.
+  void _ensureInboxRoutes() {
+    if (_usesCalendarRest) {
+      throw ArgumentError('This server has no inbox notifications');
+    }
   }
 
   String _legacyInboxBasePath() {
@@ -257,6 +272,13 @@ mixin _MemosApiNotifications on _MemosApiBase, _MemosApiAuth {
       return cachedRefs;
     }
 
+    if (_usesCalendarRest) {
+      // No activity service on these servers: a notification's memos come
+      // only with the notification list.
+      throw UnsupportedError(
+        'Notification activities are not available on this server',
+      );
+    }
     final activity = _serverFlavor == _ServerApiFlavor.v0_21
         ? await _getActivityLegacyV2(activityId)
         : await _getActivityModern(activityId);

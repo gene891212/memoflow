@@ -248,6 +248,7 @@ class _DesktopSettingsWindowScreenState
     extends State<DesktopSettingsWindowScreen> {
   Future<bool>? _mainWindowChannelProbe;
   ProviderSubscription<String?>? _sessionKeySub;
+  ProviderSubscription<int>? _routingCommitSub;
   ProviderSubscription<List<LocalLibrary>>? _localLibrariesSub;
   ProviderSubscription<AiSettings>? _aiSettingsSub;
   ProviderSubscription<DevicePreferences>? _devicePreferencesSub;
@@ -281,6 +282,7 @@ class _DesktopSettingsWindowScreenState
     unawaited(_notifyMainWindowVisibility(false));
     DesktopMultiWindow.setMethodHandler(null);
     _sessionKeySub?.close();
+    _routingCommitSub?.close();
     _localLibrariesSub?.close();
     _aiSettingsSub?.close();
     _devicePreferencesSub?.close();
@@ -337,8 +339,9 @@ class _DesktopSettingsWindowScreenState
   Future<void> _reloadWorkspaceStateFromStorage() async {
     final container = ProviderScope.containerOf(context, listen: false);
     await container.read(appSessionProvider.notifier).reloadFromStorage();
+    if (!mounted) return;
     await container.read(localLibrariesProvider.notifier).reloadFromStorage();
-    _syncWorkspaceSnapshotFromLocalState();
+    if (mounted) _syncWorkspaceSnapshotFromLocalState();
   }
 
   void _bindWorkspaceChangeListeners() {
@@ -356,6 +359,12 @@ class _DesktopSettingsWindowScreenState
           ),
         );
       },
+    );
+    _routingCommitSub = container.listen<int>(
+      sessionApiRoutingCommitProvider,
+      (_, _) => unawaited(
+        _notifyMainWindowWorkspaceChanged(reason: 'session_api_routing'),
+      ),
     );
     _localLibrariesSub = container.listen<List<LocalLibrary>>(
       localLibrariesProvider,

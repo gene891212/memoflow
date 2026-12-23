@@ -20,6 +20,18 @@ class User {
         avatarUrl = '',
         description = '';
 
+  // The calendar API names users by username, not numeric database ID.
+  static final usernameResource = RegExp(r'^users/[A-Za-z0-9_-]+$');
+
+  static bool hasCanonicalResourceName(Map<String, dynamic> json) {
+    final name = json['name'];
+    final username = json['username'];
+    return name is String &&
+        username is String &&
+        usernameResource.hasMatch(name) &&
+        name == 'users/$username';
+  }
+
   factory User.fromJson(Map<String, dynamic> json) {
     final username = (json['username'] as String?) ?? (json['email'] as String?) ?? '';
     final avatarUrl = (json['avatarUrl'] as String?) ?? (json['avatar_url'] as String?) ?? (json['avatarURL'] as String?) ?? '';

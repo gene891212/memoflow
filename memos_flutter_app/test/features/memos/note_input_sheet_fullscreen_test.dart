@@ -16,6 +16,7 @@ import 'package:memos_flutter_app/application/sync/webdav_sync_service.dart';
 import 'package:memos_flutter_app/core/storage_read.dart';
 import 'package:memos_flutter_app/core/desktop/shortcuts.dart';
 import 'package:memos_flutter_app/core/share_inline_image_content.dart';
+import 'package:memos_flutter_app/data/db/db_write_protocol.dart';
 import 'package:memos_flutter_app/data/models/app_preferences.dart';
 import 'package:memos_flutter_app/data/models/compose_draft.dart';
 import 'package:memos_flutter_app/data/models/device_preferences.dart';
@@ -441,6 +442,55 @@ void main() {
     await _disposeHarness(tester);
   });
 
+  testWidgets('private create failure keeps the draft and allows Send again', (
+    tester,
+  ) async {
+    await _withDefaultTargetPlatform(TargetPlatform.android, () async {
+      const draft = 'Retry this private draft';
+      const failure = DbWriteException(
+        code: 'private_note_create_failed',
+        message: 'Could not save the private note. Please try again.',
+        retryable: true,
+      );
+      final controller = _RecordingNoteInputController()
+        ..nextCreateFailure = failure;
+      await tester.pumpWidget(
+        _buildHarness(
+          noteInputController: controller,
+          child: const NoteInputSheet(
+            initialText: draft,
+            ignoreDraft: true,
+            autoFocus: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(_expandButton);
+      await tester.pumpAndSettle();
+      await tester.tap(_fullscreenSendButton);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(SnackBar),
+          matching: find.textContaining(failure.message),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(draft), findsOneWidget);
+      expect(controller.createdContents, isEmpty);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(_fullscreenSendButton.hitTestable());
+      await tester.pumpAndSettle();
+      expect(controller.createdContents, [draft]);
+      expect(controller.createdVisibilities, ['PRIVATE']);
+      expect(find.text(draft), findsNothing);
+      await _disposeHarness(tester);
+    });
+  });
+
   testWidgets('configured desktop submit shortcut sends note input content', (
     tester,
   ) async {
@@ -721,6 +771,7 @@ Widget _buildHarness({
 }
 
 class _RecordingNoteInputController implements NoteInputController {
+  DbWriteException? nextCreateFailure;
   final createdContents = <String>[];
   final createdVisibilities = <String>[];
   final createdLocations = <MemoLocation?>[];
@@ -742,6 +793,9 @@ class _RecordingNoteInputController implements NoteInputController {
     required List<NoteInputPendingAttachment> pendingAttachments,
     ShareClipMetadataDraft? clipMetadataDraft,
   }) async {
+    final failure = nextCreateFailure;
+    nextCreateFailure = null;
+    if (failure != null) throw failure;
     createdContents.add(content);
     createdVisibilities.add(visibility);
     createdLocations.add(location);

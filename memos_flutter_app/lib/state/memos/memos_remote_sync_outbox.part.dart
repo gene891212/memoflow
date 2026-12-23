@@ -1,5 +1,14 @@
 part of 'memos_providers.dart';
 
+bool _isInlineUpload(Map<String, dynamic> payload) {
+  return switch (payload['share_inline_image']) {
+    final bool value => value,
+    final num value => value != 0,
+    final String value => value.trim().toLowerCase() == 'true',
+    _ => false,
+  };
+}
+
 Future<String> _rewriteThirdPartyShareInlineUrlsForRemoteContent({
   required RemoteSyncController controller,
   required String memoUid,
@@ -29,6 +38,12 @@ Future<String> _rewriteThirdPartyShareInlineUrlsForRemoteContent({
     for (final attachment in memo.attachments) {
       final localUrl = attachment.externalLink.trim();
       if (!localUrlsInContent.contains(localUrl)) continue;
+      // A v1 attachments/<uid> with a local link is also the placeholder
+      // shape. Deriving a server URL from that name does not prove upload.
+      if (controller._pausesInlineAttachmentSync &&
+          !attachment.name.startsWith('resources/')) {
+        continue;
+      }
       final remoteUrl = resolveShareInlineAttachmentRemoteUrl(
         attachment,
         baseUrl: controller.serverBaseUrl,
@@ -37,6 +52,12 @@ Future<String> _rewriteThirdPartyShareInlineUrlsForRemoteContent({
       replacements[localUrl] = remoteUrl.trim();
       remoteLocalUrls.add(localUrl);
     }
+  }
+
+  if (controller._pausesInlineAttachmentSync &&
+      !localUrlsInContent.every(replacements.containsKey)) {
+    // Captured source URLs do not prove that a paused upload completed.
+    throw const _InlineAttachmentBodySyncPaused();
   }
 
   for (final entry in sourceMappings.entries) {
@@ -57,6 +78,9 @@ Future<String> _rewriteThirdPartyShareInlineUrlsForRemoteContent({
     removeLocalUrls: removeLocalUrls,
   );
   final remainingLocalUrls = extractShareInlineLocalImageUrls(rewritten);
+  if (controller._pausesInlineAttachmentSync && remainingLocalUrls.isNotEmpty) {
+    throw const _InlineAttachmentBodySyncPaused();
+  }
 
   final rewrittenToRemoteCount = remoteLocalUrls.length;
   final rewrittenToSourceCount = sourceLocalUrls
@@ -99,6 +123,100 @@ class _OutboxProcessResult {
 
 enum _OutboxFailureDisposition { retry, quarantine }
 
+class _QueuedMemoPinIntentUnknown implements Exception {
+  const _QueuedMemoPinIntentUnknown();
+
+  @override
+  String toString() =>
+      'This older edit may also change the pin. The original task is retained.';
+}
+
+/// The server answered a create with 409, and the memo it has under that
+/// id is not the one the task creates.
+class _CreateMeetsAnotherMemo implements Exception {
+  const _CreateMeetsAnotherMemo();
+
+  @override
+  String toString() =>
+      'The server already has another memo under this id. '
+      'Nothing was written to it; the local memo is retained.';
+}
+
+/// What the server has under the id of a create it answered with 409.
+enum _MemoOfRefusedCreate {
+  /// The memo the task creates: an earlier request arrived unanswered.
+  thisCreate,
+
+  /// A memo of the signed-in user with another text.
+  anotherText,
+
+  /// A memo of somebody else, or one the user may not read.
+  notThisUsers,
+}
+
+class _QueuedMemoVisibilityConflict implements Exception {
+  const _QueuedMemoVisibilityConflict();
+
+  @override
+  String toString() =>
+      'Remote memo visibility or Space prevents a safe update. '
+      'The local edit is retained for retry.';
+}
+
+class _QueuedMemoBodyRetryUnverified implements Exception {
+  const _QueuedMemoBodyRetryUnverified();
+
+  @override
+  String toString() =>
+      'This held edit no longer matches the local memo body. The original task is retained for manual review.';
+}
+
+/// The pin of an edit was to be written by a request of its own and was not,
+/// after everything else the edit carried had arrived.
+class _QueuedPinNotWritten implements Exception {
+  const _QueuedPinNotWritten(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() =>
+      'The pin was not saved on the server; the rest of this edit was. '
+      '${cause is DioException ? _detailHttpError(cause as DioException) : cause}';
+}
+
+/// Whether [error] says the request that was to write a pin failed: the
+/// server refused it or did not answer. An answer the app could not read is
+/// not that, and neither is anything that is not about the request.
+bool _pinRequestFailed(Object? error) {
+  if (error is! DioException) return false;
+  final status = error.response?.statusCode;
+  return status == null || status < 200 || status >= 300;
+}
+
+class _QueuedLocationUnconfirmed implements Exception {
+  const _QueuedLocationUnconfirmed();
+
+  @override
+  String toString() => 'The queued memo location could not be verified.';
+}
+
+class _RecoveredLocationNeedsReview implements Exception {
+  const _RecoveredLocationNeedsReview();
+
+  @override
+  String toString() =>
+      'This location edit could not be safely applied. It is retained for manual review.';
+}
+
+class _InlineAttachmentBodySyncPaused implements Exception {
+  const _InlineAttachmentBodySyncPaused();
+
+  @override
+  String toString() =>
+      'Automatic inline image sync is paused for this server version. '
+      'The local note and upload task are retained.';
+}
+
 class _OutboxFailureClassification {
   const _OutboxFailureClassification._({
     required this.disposition,
@@ -133,6 +251,118 @@ class _OutboxFailureClassification {
 }
 
 extension _RemoteSyncOutbox on RemoteSyncController {
+  /// A server whose queue keeps the rules of the build before field intents;
+  /// see [keepsGuardedMemoQueueRules].
+  bool get _keepsGuardedQueueRules =>
+      keepsGuardedMemoQueueRules(api.effectiveServerVersion);
+
+  /// 0.31 and the calendar releases, whose queue kept the guarded rules
+  /// until their text writes were released. What those rules protected
+  /// besides text stays: a queued location, and a task an earlier build
+  /// queued under them.
+  bool get _hadGuardedQueueRules =>
+      hadGuardedMemoQueueRules(api.effectiveServerVersion);
+
+  bool get _protectsQueuedLocations =>
+      _keepsGuardedQueueRules || _hadGuardedQueueRules;
+
+  /// v0.31, and a server of no known family: a memo that only has records
+  /// kept for review is checked against the server's history as before.
+  bool get _prunesReviewHistory =>
+      _protectsQueuedLocations &&
+      parseMemoApiVersion(api.effectiveServerVersion)?.isCalendarTextPilot !=
+          true;
+
+  bool get _pausesInlineAttachmentSync =>
+      pausesInlineAttachmentSync(api.effectiveServerVersion);
+
+  /// The servers whose tasks send only intended fields.
+  bool get _recordsFieldIntents => !_keepsGuardedQueueRules;
+
+  /// Whether a memo stays unsynced while an update of it is queued, so that
+  /// a pull cannot undo a field the server is still owed: every server of a
+  /// known family. One of no known family keeps the rules it had.
+  bool get _keepsMemoUnsyncedWhileUpdatesQueued =>
+      _recordsFieldIntents || _hadGuardedQueueRules;
+
+  /// Whether the update task of [payload] is sent by the guarded rules:
+  /// where the queue keeps them, and on 0.31 and the calendar releases for
+  /// a snapshot that names no intent format. Such a snapshot was queued
+  /// under those rules, which never sent an audience the user had not
+  /// changed and sent a body and a pin only as its flags said; read as a
+  /// payload of the other families, every value it carries would be sent.
+  bool _sendsByGuardedRules(Map<String, dynamic> payload) =>
+      _keepsGuardedQueueRules ||
+      (_hadGuardedQueueRules &&
+          UpdateMemoOutboxPayload.isSnapshotWithoutFormat(payload));
+
+  Future<void> _completeMemoOutboxTask(int id, String? syncedMemoUid) async {
+    if (_keepsGuardedQueueRules) {
+      // Pending includes attention/quarantined tasks, not just runnable ones.
+      await _mutations.completeOutboxTask(id);
+      if (syncedMemoUid != null &&
+          !await db.hasPendingOutboxTaskForMemo(
+            syncedMemoUid,
+            includeReviewOnly: false,
+          )) {
+        await _mutations.updateMemoSyncState(syncedMemoUid, syncState: 0);
+      }
+      return;
+    }
+    // A queued update still owes the server a field of this memo; completing
+    // that update is what marks the memo synced.
+    if (syncedMemoUid != null &&
+        !(_recordsFieldIntents &&
+            await db.hasPendingOutboxTaskForMemo(
+              syncedMemoUid,
+              types: const {'update_memo'},
+              includeReviewOnly: false,
+            ))) {
+      await _mutations.updateMemoSyncState(syncedMemoUid, syncState: 0);
+    }
+    await _mutations.completeOutboxTask(id);
+  }
+
+  /// The server acknowledged [fields] of the task [outboxId]. Tasks of the
+  /// memo queued before it must not send their older values of those fields
+  /// afterwards: no server family checks what a write replaces.
+  ///
+  /// The guarded families retire older bodies by their own rules.
+  Future<void> _supersedeOlderIntents(
+    int outboxId,
+    String memoUid,
+    Map<String, dynamic> payload,
+    List<UpdateMemoField> fields,
+  ) async {
+    if (!_recordsFieldIntents || fields.isEmpty) return;
+    await _mutations.supersedeOlderOutboxFieldIntents(
+      outboxId,
+      memoUid,
+      delivered: UpdateMemoOutboxPayload.valuesOf(payload, fields),
+      // A task an earlier build queued under the guarded rules is still
+      // sent by them, and is left as that build wrote it.
+      leaveEarlierBuildPayloads: _hadGuardedQueueRules,
+    );
+  }
+
+  /// Records what a running task has left to send. Zero rows means the task
+  /// was removed or reset meanwhile: a retry would resend what was sent.
+  Future<void> _recordRemainingUpdate(
+    int outboxId,
+    Map<String, dynamic> remaining,
+  ) async {
+    final rewritten = await _mutations.rewriteRunningOutboxPayload(
+      outboxId,
+      remaining,
+    );
+    if (rewritten == 0) {
+      LogManager.instance.warn(
+        'RemoteSync outbox: update_memo_progress_not_recorded',
+        context: <String, Object?>{'outboxId': outboxId},
+      );
+    }
+  }
+
   Future<_OutboxProcessResult> _processOutbox() async {
     var processedCount = 0;
     var successCount = 0;
@@ -288,6 +518,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
           case 'create_memo':
             final uid = await _handleCreateMemo(payload);
             final hasAttachments = payload['has_attachments'] as bool? ?? false;
+            String? syncedMemoUid;
             if (uid != null && uid.isNotEmpty) {
               final hasFollowUpOutbox =
                   hasAttachments &&
@@ -296,31 +527,31 @@ extension _RemoteSyncOutbox on RemoteSyncController {
                     types: const {'upload_attachment', 'update_memo'},
                   );
               if (!hasFollowUpOutbox) {
-                await _mutations.updateMemoSyncState(uid, syncState: 0);
+                syncedMemoUid = uid;
               }
             }
-            await _mutations.completeOutboxTask(id);
+            await _completeMemoOutboxTask(id, syncedMemoUid);
             break;
           case 'update_memo':
-            await _handleUpdateMemo(payload);
+            final locationAcknowledged = await _handleUpdateMemo(
+              payload,
+              outboxId: id,
+              wasQuarantined: row['quarantined_at'] != null,
+            );
             final uid = payload['uid'] as String?;
             final hasPendingAttachments =
                 payload['has_pending_attachments'] as bool? ?? false;
-            final hasPendingAttachmentTasks =
-                !hasPendingAttachments &&
-                uid != null &&
-                uid.isNotEmpty &&
-                await db.hasPendingOutboxTaskForMemo(
-                  uid,
-                  types: const {'upload_attachment', 'delete_attachment'},
-                );
-            if (!hasPendingAttachments &&
-                !hasPendingAttachmentTasks &&
-                uid != null &&
-                uid.isNotEmpty) {
-              await _mutations.updateMemoSyncState(uid, syncState: 0);
-            }
-            await _mutations.completeOutboxTask(id);
+            await _mutations.completeOutboxTask(
+              id,
+              memoUpdateUid: hasPendingAttachments ? null : uid,
+              // The user may have removed its uploads while it was sent.
+              memoUpdateUidUnlessWaitingForUploads:
+                  hasPendingAttachments && _recordsFieldIntents ? uid : null,
+              locationAckUid: locationAcknowledged ? uid : null,
+              protectPendingLocations: _protectsQueuedLocations,
+              keepUnsyncedWhileUpdatesQueued:
+                  _keepsMemoUnsyncedWhileUpdatesQueued,
+            );
             break;
           case 'delete_memo':
             await _handleDeleteMemo(payload);
@@ -331,28 +562,51 @@ extension _RemoteSyncOutbox on RemoteSyncController {
             await _mutations.completeOutboxTask(id);
             break;
           case 'upload_attachment':
-            final isFinalized = await _handleUploadAttachment(
+            final outcome = await _handleUploadAttachment(
               payload,
               currentOutboxId: id,
             );
+            final isFinalized = outcome == _UploadOutcome.finalized;
             final memoUid = payload['memo_uid'] as String?;
-            if (isFinalized && memoUid != null && memoUid.isNotEmpty) {
-              await _mutations.updateMemoSyncState(memoUid, syncState: 0);
+            final canMarkSynced =
+                isFinalized && memoUid != null && memoUid.isNotEmpty;
+            if (_recordsFieldIntents && memoUid != null && memoUid.isNotEmpty) {
+              // An edit of the memo that left "synced" to its uploads stops
+              // waiting once none is queued. In one step with that, this
+              // upload leaves "synced" to an edit that is still queued.
+              await _mutations.completeOutboxTask(
+                id,
+                uploadOfMemo: memoUid,
+                uploadMarksMemoSynced: isFinalized,
+                // The list is owed when a later upload is to write it. An
+                // edit queued after this upload writes it with the memo's
+                // text ([_UploadOutcome.listLeftToLaterEdit]): nothing is
+                // owed then.
+                uploadLeftAttachmentList:
+                    outcome == _UploadOutcome.listLeftToLaterTask,
+              );
+            } else {
+              await _completeMemoOutboxTask(id, canMarkSynced ? memoUid : null);
             }
-            await _mutations.completeOutboxTask(id);
+            if (outcome == _UploadOutcome.listLeftToLaterEdit) {
+              // The file is on the server, and the edit after it binds it:
+              // no task sends this copy again.
+              await _deleteUploadedCopyUnlessQueued(payload);
+            }
             break;
           case 'delete_attachment':
             await _handleDeleteAttachment(payload);
             final memoUid = payload['memo_uid'] as String?;
+            String? syncedMemoUid;
             if (memoUid != null && memoUid.isNotEmpty) {
               final pendingUploads = await _countPendingAttachmentUploads(
                 memoUid,
               );
               if (pendingUploads <= 0) {
-                await _mutations.updateMemoSyncState(memoUid, syncState: 0);
+                syncedMemoUid = memoUid;
               }
             }
-            await _mutations.completeOutboxTask(id);
+            await _completeMemoOutboxTask(id, syncedMemoUid);
             break;
           case 'submit_log_report':
             LogManager.instance.info(
@@ -411,6 +665,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
             payload: payload,
             error: e,
             attemptsSoFar: attemptsSoFar,
+            deniedByMemoSpace: await _deniedByMemoSpace(e, memoUid),
           );
           final transientNetworkError =
               classification.disposition == _OutboxFailureDisposition.retry;
@@ -436,6 +691,7 @@ extension _RemoteSyncOutbox on RemoteSyncController {
               error: outboxError,
               failureCode: classification.failureCode,
               failureKind: classification.failureKind,
+              incrementAttempts: e is! _QueuedMemoBodyRetryUnverified,
             );
             final failedMemoUid = switch (type) {
               'create_memo' => payload['uid'] as String?,
@@ -463,11 +719,30 @@ extension _RemoteSyncOutbox on RemoteSyncController {
                 syncState: 2,
                 lastError: encodeSyncError(syncError),
               );
-              await _cascadeMemoQuarantine(
-                rootOutboxId: id,
-                memoUid: failedMemoUid,
-                failureKind: classification.failureKind,
-              );
+              if (e is! _InlineAttachmentBodySyncPaused &&
+                  e is! _QueuedMemoPinIntentUnknown &&
+                  // Everything but the pin arrived, as it did before a
+                  // failed pin was noticed: later tasks are not held back.
+                  e is! _QueuedPinNotWritten &&
+                  e is! _QueuedMemoBodyRetryUnverified &&
+                  e is! _QueuedLocationUnconfirmed &&
+                  // A file the app does not send to this server yet is
+                  // held by itself: the memo's text is still created and
+                  // edited there.
+                  !_isAttachmentWriteNotSentYet(type, e) &&
+                  !_isFileRefusedByServerLimit(
+                    type,
+                    classification.failureCode,
+                  ) &&
+                  !payload.containsKey(
+                    AppDatabase.outboxRecoveredLocationSourceKey,
+                  )) {
+                await _cascadeMemoQuarantine(
+                  rootOutboxId: id,
+                  memoUid: failedMemoUid,
+                  failureKind: classification.failureKind,
+                );
+              }
             }
           }
           if (type == 'delete_memo' && memoUid != null && memoUid.isNotEmpty) {
@@ -549,7 +824,11 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     final attachmentUid = (payload['uid'] as String? ?? '').trim();
     final filePath = (payload['file_path'] as String? ?? '').trim();
 
-    await _mutations.deleteOutbox(outboxId);
+    if (_recordsFieldIntents && memoUid.isNotEmpty) {
+      await _mutations.deleteUploadOutbox(outboxId, memoUid: memoUid);
+    } else {
+      await _mutations.deleteOutbox(outboxId);
+    }
     if (memoUid.isNotEmpty && attachmentUid.isNotEmpty) {
       await _mutations.removePendingAttachmentPlaceholder(
         memoUid: memoUid,
@@ -565,7 +844,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       }
     }
     if (memoUid.isNotEmpty) {
-      final hasMorePending = await db.hasPendingOutboxTaskForMemo(memoUid);
+      // An edit kept only for review sends nothing; it counts where the
+      // guarded families have always counted it.
+      final hasMorePending = await db.hasPendingOutboxTaskForMemo(
+        memoUid,
+        includeReviewOnly: !_recordsFieldIntents,
+      );
       await _mutations.updateMemoSyncState(
         memoUid,
         syncState: hasMorePending ? 1 : 0,
@@ -646,7 +930,6 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     final rawContent = payload['content'] as String?;
     final payloadVisibility = payload['visibility'] as String? ?? 'PRIVATE';
     final payloadPinned = payload['pinned'] as bool? ?? false;
-    final payloadLocation = _parseLocationPayload(payload['location']);
     final payloadCreateTime = _parsePayloadTime(
       payload['create_time'] ??
           payload['createTime'] ??
@@ -672,9 +955,17 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     final localRow = await db.getMemoByUid(uid);
     final localMemo = localRow == null ? null : LocalMemo.fromDb(localRow);
     final effectiveRawContent = localMemo?.content ?? rawContent;
+    await _checkPausedInlineDependency(
+      memoUid: uid,
+      content: effectiveRawContent,
+      attachmentWork:
+          api.supportsCreateMemoAttachmentsInCreateBody &&
+          payload['has_attachments'] == true,
+    );
     final effectiveVisibility = localMemo?.visibility ?? payloadVisibility;
     final effectivePinned = localMemo?.pinned ?? payloadPinned;
-    final effectiveLocation = localMemo?.location ?? payloadLocation;
+    final effectiveLocation =
+        localMemo?.location ?? _parseLocationPayload(payload['location']);
     final effectiveCreateTime =
         localMemo?.createTime.toUtc() ?? payloadCreateTime;
     final effectiveDisplayTime =
@@ -732,6 +1023,9 @@ extension _RemoteSyncOutbox on RemoteSyncController {
       } else if (normalizedRelations.isNotEmpty) {
         _notifyRelationsSynced(targetUid, normalizedRelations);
       }
+      if (effectivePinned && api.setsPinAfterCreate) {
+        await api.updateMemo(memoUid: targetUid, pinned: true);
+      }
       if (followUpCreateTime != null || followUpDisplayTime != null) {
         try {
           await api.updateMemo(
@@ -750,6 +1044,36 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     } on DioException catch (e) {
       final status = e.response?.statusCode ?? 0;
       if (status == 409) {
+        // The id is taken. Nothing is written to the memo that has it until
+        // it is known to be the one this task creates.
+        switch (await _readMemoOfRefusedCreate(uid, {
+          rawContent,
+          effectiveRawContent,
+          content,
+        })) {
+          case _MemoOfRefusedCreate.thisCreate:
+            break;
+          case _MemoOfRefusedCreate.anotherText:
+            // The memo was deleted here and restored before the delete was
+            // confirmed: the server still has it, and the edit queued
+            // behind this create writes every field of it.
+            if (payload[createMemoFullEditFollowsKey] == true) break;
+            final edit = payload[createMemoEditIfMemoExistsKey];
+            if (edit is! Map) throw const _CreateMeetsAnotherMemo();
+            // This create stands for held edits of a memo the server had
+            // lost; it has the memo again. The edits are sent as edits, as
+            // a retry of them from the memo's card sends them.
+            await _mutations.enqueueOutbox(
+              type: 'update_memo',
+              payload: edit.cast<String, dynamic>(),
+            );
+            return uid;
+          case _MemoOfRefusedCreate.notThisUsers:
+            throw const _CreateMeetsAnotherMemo();
+        }
+        if (effectivePinned && api.setsPinAfterCreate) {
+          await api.updateMemo(memoUid: uid, pinned: true);
+        }
         if (api.supportsMemoCreateTimeUpdate &&
             (effectiveCreateTime != null || effectiveDisplayTime != null)) {
           await api.updateMemo(
@@ -787,6 +1111,48 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     }
   }
 
+  /// Reads the memo the server has under [uid] after it refused to create
+  /// one there. It is the memo of the refused create when its text is one
+  /// of [texts] (what the task carries, what the device has now, what was
+  /// sent) and, where the server names its author, the author is the
+  /// signed-in user.
+  Future<_MemoOfRefusedCreate> _readMemoOfRefusedCreate(
+    String uid,
+    Set<String> texts,
+  ) async {
+    final Memo memo;
+    try {
+      memo = await api.getMemo(memoUid: uid);
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      // Not readable by this user, or gone again: not a memo to write to.
+      if (status == 403 || status == 404) {
+        return _MemoOfRefusedCreate.notThisUsers;
+      }
+      rethrow;
+    }
+    final creator = memo.creator.trim();
+    if (creator.isNotEmpty &&
+        !_isCurrentUserName(creator) &&
+        !await _isNameOfAuthenticatedUser(creator)) {
+      return _MemoOfRefusedCreate.notThisUsers;
+    }
+    final stored = memo.content.trim();
+    return texts.any((text) => text.trim() == stored)
+        ? _MemoOfRefusedCreate.thisCreate
+        : _MemoOfRefusedCreate.anotherText;
+  }
+
+  /// Whether the account the token signs in to is named [name] by the
+  /// server: the name the device stored may be of an earlier release.
+  Future<bool> _isNameOfAuthenticatedUser(String name) async {
+    try {
+      return (await api.getCurrentUser()).name.trim() == name;
+    } on DioException {
+      return false;
+    }
+  }
+
   DateTime? _parsePayloadTime(dynamic raw) {
     return parseMemoPayloadTime(raw);
   }
@@ -798,40 +1164,192 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     return null;
   }
 
-  Future<void> _handleUpdateMemo(Map<String, dynamic> payload) async {
-    final uid = payload['uid'] as String?;
+  Future<bool> _handleUpdateMemo(
+    Map<String, dynamic> queuedPayload, {
+    required int outboxId,
+    required bool wasQuarantined,
+  }) async {
+    var payload = queuedPayload;
+    final uid = payload[UpdateMemoOutboxPayload.uidKey] as String?;
     if (uid == null || uid.isEmpty) {
       throw const FormatException('update_memo missing uid');
     }
-    final rawContent = payload['content'] as String?;
-    final content = rawContent == null
+    if (payload.containsKey(AppDatabase.outboxRecoveredLocationSourceKey)) {
+      await _handleRecoveredLocation(uid, payload);
+      return false; // A recovery's logical order is its source, not its row ID.
+    }
+    final guarded = _sendsByGuardedRules(payload);
+    final snapshotContent =
+        payload[UpdateMemoOutboxPayload.contentKey] as String?;
+    // Elsewhere only intended fields are sent; see [UpdateMemoOutboxPayload].
+    final rawContent = guarded
+        ? (payload[UpdateMemoOutboxPayload.contentChangedKey] == false
+              ? null
+              : snapshotContent)
+        : (UpdateMemoOutboxPayload.intendsContent(payload)
+              ? snapshotContent
+              : null);
+    if ((guarded || _hadGuardedQueueRules) &&
+        wasQuarantined &&
+        rawContent != null) {
+      // An older build may have deleted a newer ACK without recording it:
+      // on 0.31 and the calendar releases no build recorded it before text
+      // writes were released there, whatever the format of the payload.
+      // A mismatching snapshot cannot prove it still owns the current draft.
+      // Do not infer order from remote timestamps or substitute another body.
+      final local = await db.getMemoByUid(uid);
+      if (local?['content'] != rawContent) {
+        throw const _QueuedMemoBodyRetryUnverified();
+      }
+    }
+    var pinned = payload[UpdateMemoOutboxPayload.pinnedKey] as bool?;
+    await _checkPausedInlineDependency(
+      memoUid: uid,
+      content: rawContent,
+      attachmentWork:
+          payload[UpdateMemoOutboxPayload.hasPendingAttachmentsKey] == true ||
+          payload[UpdateMemoOutboxPayload.syncAttachmentsKey] == true,
+    );
+    var content = rawContent == null
         ? null
         : await _rewriteThirdPartyShareInlineUrlsForRemote(
             memoUid: uid,
             content: rawContent,
           );
-    final visibility = payload['visibility'] as String?;
-    final pinned = payload['pinned'] as bool?;
-    final state = payload['state'] as String?;
-    final hasLocation = payload.containsKey('location');
-    final location = _parseLocationPayload(payload['location']);
+    final expectedVisibility = payload[UpdateMemoOutboxPayload.visibilityKey];
+    final String? visibility;
+    bool? remotePinned;
+    // The memo as the server has it, read before a body is sent.
+    ({String? content, DateTime? updateTime})? serverText;
+    if (guarded) {
+      final ({
+        String visibility,
+        bool? pinned,
+        MemoLocation? location,
+        String? content,
+        DateTime? updateTime,
+      })
+      remote;
+      try {
+        remote = await api.readMemoFieldsForQueuedUpdate(memoUid: uid);
+      } on FormatException {
+        throw const _QueuedMemoVisibilityConflict();
+      }
+      serverText = (content: remote.content, updateTime: remote.updateTime);
+      // The user changed the audience with this task: it is what the task
+      // is to write, not what the server is expected to have. A memo in a
+      // Space is still left alone.
+      final changesAudience =
+          expectedVisibility is String &&
+          payload[UpdateMemoOutboxPayload.visibilityChangedKey] == true;
+      if (changesAudience) {
+        if (!const {
+          'PRIVATE',
+          'PROTECTED',
+          'PUBLIC',
+        }.contains(remote.visibility)) {
+          throw const _QueuedMemoVisibilityConflict();
+        }
+        visibility = expectedVisibility;
+      } else {
+        // An unchanged local visibility is not proof of the current
+        // audience.
+        if (!allowsV031QueuedMemoUpdate(
+          sendsContent: rawContent != null,
+          expectedVisibility: expectedVisibility,
+          remoteVisibility: remote.visibility,
+        )) {
+          throw const _QueuedMemoVisibilityConflict();
+        }
+        // GET/PATCH are not atomic. An audience the user did not change is
+        // never part of the queued PATCH.
+        visibility = null;
+      }
+      remotePinned = remote.pinned;
+      if (payload[UpdateMemoOutboxPayload.pinnedChangedKey] == false) {
+        pinned = null;
+      } else if (snapshotContent != null &&
+          pinned != null &&
+          payload[UpdateMemoOutboxPayload.pinnedChangedKey] != true) {
+        // An old mixed snapshot does not say if the user edited the pin.
+        // If the value differs or cannot be read, retain the original task.
+        if (remote.pinned != pinned) throw const _QueuedMemoPinIntentUnknown();
+        pinned = null;
+      }
+    } else {
+      visibility = UpdateMemoOutboxPayload.intendsVisibility(payload)
+          ? expectedVisibility as String?
+          : null;
+      if (!UpdateMemoOutboxPayload.intendsPinned(payload)) pinned = null;
+    }
+    var updateTime = decodeMemoUpdateTimePayload(payload);
+    if (content != null) {
+      serverText ??= await _readServerTextBeforeBody(uid);
+      if (serverText != null &&
+          await _serverTextChangedSinceEdit(
+            uid,
+            outboxId: outboxId,
+            payload: payload,
+            sending: {rawContent!, content},
+            server: serverText,
+          )) {
+        // Another device changed the text since this edit started: the
+        // server keeps it, and the device's text becomes a memo of its own.
+        payload = await _keepQueuedTextAsCopy(
+          uid,
+          outboxId: outboxId,
+          payload: payload,
+          serverContent: serverText.content!,
+        );
+        content = null;
+      } else {
+        updateTime = _editTimeNotBefore(updateTime, serverText?.updateTime);
+      }
+    }
+    final state = payload[UpdateMemoOutboxPayload.stateKey] as String?;
+    final hasLocation = payload.containsKey(
+      UpdateMemoOutboxPayload.locationKey,
+    );
+    // A location is confirmed from the answer wherever it was before text
+    // writes were released: this build changes nothing about locations.
+    final verifyLocation = _protectsQueuedLocations && hasLocation;
+    var sendLocation = hasLocation;
+    MemoLocation? location;
+    if (verifyLocation) {
+      try {
+        location = MemoLocation.decodeQueuedField(
+          payload[UpdateMemoOutboxPayload.locationKey],
+        );
+      } on FormatException {
+        // Never turn corrupt queued intent into a wire clear.
+        if (content == null) throw const _QueuedLocationUnconfirmed();
+        sendLocation = false;
+      }
+    } else if (hasLocation) {
+      location = _parseLocationPayload(
+        payload[UpdateMemoOutboxPayload.locationKey],
+      );
+    }
     final createTime = _parsePayloadTime(
       payload['create_time'] ?? payload['createTime'],
     );
     final displayTime = _parsePayloadTime(
       payload['display_time'] ?? payload['displayTime'],
     );
-    final updateTime = decodeMemoUpdateTimePayload(payload);
     if (createTime != null && !api.supportsMemoCreateTimeUpdate) {
       throw StateError(
         'Remote memo createTime update is unsupported by this server version',
       );
     }
-    final syncAttachments = payload['sync_attachments'] as bool? ?? false;
+    final syncAttachments =
+        payload[UpdateMemoOutboxPayload.syncAttachmentsKey] as bool? ?? false;
     final hasPendingAttachments =
-        payload['has_pending_attachments'] as bool? ?? false;
-    final hasRelations = payload.containsKey('relations');
-    final relationsRaw = payload['relations'];
+        payload[UpdateMemoOutboxPayload.hasPendingAttachmentsKey] as bool? ??
+        false;
+    final hasRelations = payload.containsKey(
+      UpdateMemoOutboxPayload.relationsKey,
+    );
+    final relationsRaw = payload[UpdateMemoOutboxPayload.relationsKey];
     final relations = <Map<String, dynamic>>[];
     if (relationsRaw is List) {
       for (final item in relationsRaw) {
@@ -840,8 +1358,38 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         }
       }
     }
-    if (hasLocation) {
-      await api.updateMemo(
+    final writesMemo =
+        content != null ||
+        visibility != null ||
+        pinned != null ||
+        state != null ||
+        createTime != null ||
+        displayTime != null ||
+        sendLocation;
+    // On a server that takes a memo's text and its attachment list as one
+    // change (0.31, the calendar releases), the list goes with the text:
+    // the text may show an image the list binds, or stop showing one it
+    // drops, and neither may go first.
+    final syncsAttachmentsNow = syncAttachments && !hasPendingAttachments;
+    final listWithMemo =
+        writesMemo && syncsAttachmentsNow && api.updatesAttachmentsWithMemo;
+    final attachmentNames = listWithMemo
+        ? await _listAttachmentNamesToWrite(uid)
+        : null;
+    // The edit time only accompanies another field; it never sends a PATCH.
+    Memo? updated;
+    var locationAcknowledged = false;
+    var locationUnconfirmed = false;
+    // Some servers write the pin apart from the rest of the memo and report
+    // the memo as written when only the pin was not.
+    Object? pinNotWritten;
+    final onPinnedNotWritten = _recordsFieldIntents
+        ? (Object error) => pinNotWritten = error
+        : null;
+    if (!writesMemo) {
+      // Nothing left to write to the memo itself.
+    } else if (sendLocation) {
+      updated = await api.updateMemo(
         memoUid: uid,
         content: content,
         visibility: visibility,
@@ -850,10 +1398,22 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         createTime: createTime,
         displayTime: displayTime,
         updateTime: updateTime,
-        location: payload['location'] == null ? null : location,
+        location: location,
+        attachmentNames: attachmentNames,
+        onV031QueuedLocationAck: verifyLocation
+            ? (ack) => locationAcknowledged = ack
+            : null,
+        onPinnedNotWritten: onPinnedNotWritten,
       );
+      if (verifyLocation && content == null && !locationAcknowledged) {
+        // Keep this task (and its pull protection) without blocking later edits.
+        throw const _QueuedLocationUnconfirmed();
+      }
+      // With a body, the guarded rules keep an unconfirmed location with the
+      // body's acknowledgement below. The other rules keep it with the task.
+      locationUnconfirmed = !guarded && verifyLocation && !locationAcknowledged;
     } else {
-      await api.updateMemo(
+      updated = await api.updateMemo(
         memoUid: uid,
         content: content,
         visibility: visibility,
@@ -862,13 +1422,408 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         createTime: createTime,
         displayTime: displayTime,
         updateTime: updateTime,
+        attachmentNames: attachmentNames,
+        onPinnedNotWritten: onPinnedNotWritten,
       );
+    }
+    final pinWritten = pinned != null && pinNotWritten == null;
+    // Only a task that says the user changed the pin keeps owing it. A
+    // payload of an earlier build sends the pin with every other value,
+    // changed or not, and completes as it always did. So does a task whose
+    // pin request was not seen to fail: the server may have written it.
+    final unwrittenPin =
+        payload[UpdateMemoOutboxPayload.pinnedChangedKey] == true &&
+            _pinRequestFailed(pinNotWritten)
+        ? pinNotWritten
+        : null;
+    if (guarded && content != null) {
+      // Record the body ACK even if a subsequent relation or attachment
+      // operation fails. Completing the whole task is a separate decision.
+      if (updated == null || updated.uid != uid || updated.content != content) {
+        throw const FormatException('Queued memo body was not acknowledged');
+      }
+      await _mutations.acknowledgeOutboxMemoBody(
+        outboxId,
+        uid,
+        acknowledgedContent: rawContent!,
+        confirmedPinned: pinned == null ? remotePinned : updated.pinned,
+        wrotePin: pinned != null && updated.pinned == pinned,
+        locationAcknowledged: locationAcknowledged,
+        pauseLocationRecovery: false,
+      );
+    } else if (_hadGuardedQueueRules && content != null && updated != null) {
+      // An older body an earlier build queued under the guarded rules is
+      // still sent by them and is not rewritten below: it is retired as
+      // those rules retire it, so that it never replaces this body.
+      await _mutations.acknowledgeOutboxMemoBody(
+        outboxId,
+        uid,
+        acknowledgedContent: rawContent!,
+        confirmedPinned: updated.pinned,
+        wrotePin: pinWritten,
+        locationAcknowledged: locationAcknowledged,
+        pauseLocationRecovery: true,
+        onlySnapshotsWithoutFormat: true,
+      );
+    }
+    if (writesMemo) {
+      // Before this task records its own progress: were the app to stop in
+      // between, the task would be sent again and get here again.
+      await _supersedeOlderIntents(outboxId, uid, payload, [
+        if (content != null) UpdateMemoField.content,
+        if (visibility != null) UpdateMemoField.visibility,
+        if (pinWritten) UpdateMemoField.pinned,
+        if (state != null) UpdateMemoField.state,
+        if (createTime != null || displayTime != null)
+          UpdateMemoField.createTime,
+        if (updateTime != null) UpdateMemoField.updateTime,
+        if (sendLocation && !locationUnconfirmed) UpdateMemoField.location,
+      ]);
+    }
+    var remaining = payload;
+    if (writesMemo &&
+        (hasRelations ||
+            syncsAttachmentsNow ||
+            unwrittenPin != null ||
+            locationUnconfirmed)) {
+      // A retry after a later step fails must not resend acknowledged fields.
+      remaining = UpdateMemoOutboxPayload.afterMemoWriteAcknowledged(
+        payload,
+        contentSent: content != null,
+        visibilitySent: visibility != null,
+        pinnedSent: pinned != null && unwrittenPin == null,
+        pinnedOwed: unwrittenPin != null,
+        locationSent: sendLocation,
+        locationAcknowledged: !verifyLocation || locationAcknowledged,
+      );
+      if (guarded && !_keepsGuardedQueueRules) {
+        // A task an earlier build queued under the guarded rules, on a
+        // server whose queue records field intents now. What is left of it
+        // names no intent format, so that a retry is sent by those rules
+        // again.
+        remaining.remove(UpdateMemoOutboxPayload.intentFormatKey);
+      }
+      await _recordRemainingUpdate(outboxId, remaining);
     }
     if (hasRelations) {
       await _applyMemoRelations(uid, relations);
+      await _supersedeOlderIntents(outboxId, uid, payload, const [
+        UpdateMemoField.relations,
+      ]);
+      if (syncsAttachmentsNow || unwrittenPin != null || locationUnconfirmed) {
+        remaining = UpdateMemoOutboxPayload.afterRelationsAcknowledged(
+          remaining,
+        );
+        await _recordRemainingUpdate(outboxId, remaining);
+      }
     }
-    if (syncAttachments && !hasPendingAttachments) {
-      await _syncMemoAttachments(uid);
+    if (syncsAttachmentsNow) {
+      if (!listWithMemo) await _syncMemoAttachments(uid);
+      await _supersedeOlderIntents(outboxId, uid, payload, const [
+        UpdateMemoField.attachments,
+      ]);
+    }
+    if (unwrittenPin != null || locationUnconfirmed) {
+      // The task stays, owing the pin or the location and nothing else.
+      if (syncsAttachmentsNow) {
+        await _recordRemainingUpdate(
+          outboxId,
+          UpdateMemoOutboxPayload.afterAttachmentsAcknowledged(remaining),
+        );
+      }
+      if (unwrittenPin != null) throw _QueuedPinNotWritten(unwrittenPin);
+      throw const _QueuedLocationUnconfirmed();
+    }
+    return locationAcknowledged;
+  }
+
+  /// The text and edit time of the memo [uid] as the server has them, read
+  /// before a queued body is sent; null when the read fails, and the body is
+  /// then sent as it was before this read was made: the write itself says
+  /// what went wrong.
+  Future<({String? content, DateTime? updateTime})?> _readServerTextBeforeBody(
+    String uid,
+  ) async {
+    try {
+      final memo = await api.getMemo(memoUid: uid);
+      return (content: memo.content, updateTime: memo.updateTime.toUtc());
+    } catch (e) {
+      LogManager.instance.debug(
+        'RemoteSync outbox: read_before_body_failed',
+        error: e,
+        context: <String, Object?>{'memoUid': uid},
+      );
+      return null;
+    }
+  }
+
+  /// Whether the text the server has for [uid] changed since the text the
+  /// queued edit [payload] started from: it is none this device's queue
+  /// knows of. Those are what this task sends ([sending]), the text it
+  /// started from, and the texts of the memo's other tasks and the texts
+  /// they started from (a held edit may never have reached the server).
+  ///
+  /// A task queued by an earlier build, or by a path that knows no such
+  /// text, names no text it started from; so may an earlier task of the
+  /// memo, whose own start this task's start then follows. The server's
+  /// text then counts as changed only when the server also edited the memo
+  /// after this device did, as a pull decides for a local edit.
+  Future<bool> _serverTextChangedSinceEdit(
+    String uid, {
+    required int outboxId,
+    required Map<String, dynamic> payload,
+    required Set<String> sending,
+    required ({String? content, DateTime? updateTime}) server,
+  }) async {
+    final serverContent = server.content?.trim();
+    if (serverContent == null) return false;
+    final known = <String>{for (final text in sending) text.trim()};
+    if (known.contains(serverContent)) return false;
+    final base = payload[UpdateMemoOutboxPayload.contentBeforeEditKey];
+    var startKnown = base is String;
+    if (base is String) {
+      known
+        ..add(base.trim())
+        ..add(
+          (await _rewriteThirdPartyShareInlineUrlsForRemote(
+            memoUid: uid,
+            content: base,
+          )).trim(),
+        );
+    }
+    for (final row in await db.listOutboxByMemoUid(uid)) {
+      final id = row['id'];
+      if (id == outboxId) continue;
+      final raw = row['payload'];
+      if (raw is! String) continue;
+      final Object? other;
+      try {
+        other = jsonDecode(raw);
+      } on FormatException {
+        continue;
+      }
+      if (other is! Map) continue;
+      for (final key in const [
+        UpdateMemoOutboxPayload.contentKey,
+        UpdateMemoOutboxPayload.contentBeforeEditKey,
+      ]) {
+        final text = other[key];
+        if (text is String) known.add(text.trim());
+      }
+      if (row['type'] == 'update_memo' &&
+          id is int &&
+          id < outboxId &&
+          other[UpdateMemoOutboxPayload.contentKey] is String &&
+          other[UpdateMemoOutboxPayload.contentBeforeEditKey] is! String) {
+        startKnown = false;
+      }
+    }
+    if (known.contains(serverContent)) return false;
+    if (startKnown) return true;
+    final editedAt = decodeMemoUpdateTimePayload(payload);
+    final serverEditedAt = server.updateTime;
+    return editedAt != null &&
+        serverEditedAt != null &&
+        serverEditedAt.millisecondsSinceEpoch ~/ 1000 >
+            editedAt.millisecondsSinceEpoch ~/ 1000;
+  }
+
+  /// Keeps the device's text of [uid] as a memo of its own, queued to be
+  /// created, and stops every queued task of [uid] from sending a body, in
+  /// one transaction. Returns what the running task [outboxId] still sends.
+  Future<Map<String, dynamic>> _keepQueuedTextAsCopy(
+    String uid, {
+    required int outboxId,
+    required Map<String, dynamic> payload,
+    required String serverContent,
+  }) async {
+    final row = await db.getMemoByUid(uid);
+    final local = row == null ? null : LocalMemo.fromDb(row);
+    final content =
+        local?.content ??
+        payload[UpdateMemoOutboxPayload.contentKey] as String? ??
+        '';
+    final copyUid = generateUid();
+    final createTimeSec = local == null
+        ? DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000
+        : local.createTime.toUtc().millisecondsSinceEpoch ~/ 1000;
+    final displayTimeSec = local?.displayTime == null
+        ? null
+        : local!.displayTime!.toUtc().millisecondsSinceEpoch ~/ 1000;
+    final visibility =
+        local?.visibility ??
+        payload[UpdateMemoOutboxPayload.visibilityKey] as String? ??
+        'PRIVATE';
+    // The copy's audience is one this app may set; a SPACE memo's copy is
+    // the user's own.
+    final copyVisibility =
+        const {'PRIVATE', 'PROTECTED', 'PUBLIC'}.contains(visibility)
+        ? visibility
+        : 'PRIVATE';
+    final createAllowed = await guardMemoContentForRemoteSync(
+      db: db,
+      enabled: true,
+      memoUid: copyUid,
+      content: content,
+    );
+    final remaining = await _mutations.keepQueuedMemoBodiesAsCopy(
+      memoUid: uid,
+      runningOutboxId: outboxId,
+      serverContent: serverContent,
+      copy: <String, dynamic>{
+        'uid': copyUid,
+        'content': content,
+        'visibility': copyVisibility,
+        'pinned': local?.pinned ?? false,
+        'state': local?.state ?? 'NORMAL',
+        'create_time': createTimeSec,
+        'display_time': displayTimeSec,
+        'update_time': local == null
+            ? createTimeSec
+            : local.updateTime.toUtc().millisecondsSinceEpoch ~/ 1000,
+        'tags': local?.tags ?? extractTags(content),
+        'attachments': [
+          for (final attachment in local?.attachments ?? const <Attachment>[])
+            attachment.toJson(),
+        ],
+        'location': local?.location?.toJson(),
+        'relation_count': local?.relationCount ?? 0,
+      },
+      createPayload: createAllowed
+          ? buildCreateMemoOutboxPayload(
+              uid: copyUid,
+              content: content,
+              visibility: copyVisibility,
+              pinned: local?.pinned ?? false,
+              createTimeSec: createTimeSec,
+              displayTimeSec: displayTimeSec,
+              hasAttachments: false,
+              location: local?.location,
+            )
+          : null,
+      leaveEarlierBuildFlags: _protectsQueuedLocations,
+    );
+    _editConflictsCopied++;
+    LogManager.instance.info(
+      'RemoteSync outbox: edit_conflict_copied',
+      context: <String, Object?>{
+        'id': outboxId,
+        'memoUid': uid,
+        'copyUid': copyUid,
+        'copyQueued': createAllowed,
+      },
+    );
+    return remaining ??
+        (Map<String, dynamic>.from(payload)
+          ..[UpdateMemoOutboxPayload.contentChangedKey] = false);
+  }
+
+  /// The edit time to send with a body: never one older than the server's
+  /// own edit time [serverEditedAt]. A queued edit made before another
+  /// device's would otherwise set the memo's time back. Such an edit is
+  /// sent with the time it is sent at, or just after the server's when this
+  /// device's clock is behind.
+  DateTime? _editTimeNotBefore(DateTime? editedAt, DateTime? serverEditedAt) {
+    if (editedAt == null || serverEditedAt == null) return editedAt;
+    final editedSec = editedAt.millisecondsSinceEpoch ~/ 1000;
+    final serverSec = serverEditedAt.millisecondsSinceEpoch ~/ 1000;
+    if (editedSec >= serverSec) return editedAt;
+    final now = DateTime.now().toUtc();
+    final justAfter = DateTime.fromMillisecondsSinceEpoch(
+      (serverSec + 1) * 1000,
+      isUtc: true,
+    );
+    return now.isAfter(justAfter) ? now : justAfter;
+  }
+
+  Future<void> _handleRecoveredLocation(
+    String uid,
+    Map<String, dynamic> payload,
+  ) async {
+    const sourceKey = AppDatabase.outboxRecoveredLocationSourceKey;
+    const baselineKey = AppDatabase.outboxLocationBeforeEditKey;
+    const keys = {'uid', 'visibility', 'location', sourceKey, baselineKey};
+    final source = payload[sourceKey];
+    if (!_protectsQueuedLocations ||
+        source is! int ||
+        source <= 0 ||
+        payload.length != keys.length ||
+        !payload.keys.every(keys.contains)) {
+      throw const _RecoveredLocationNeedsReview();
+    }
+    try {
+      final desired = MemoLocation.decodeQueuedField(payload['location']);
+      final baseline = MemoLocation.decodeQueuedField(payload[baselineKey]);
+      final remote = await api.readMemoFieldsForQueuedUpdate(
+        memoUid: uid,
+        includeLocation: true,
+      );
+      if (!allowsV031QueuedMemoUpdate(
+        sendsContent:
+            true, // Location data also requires a known, unchanged audience.
+        expectedVisibility: payload['visibility'],
+        remoteVisibility: remote.visibility,
+      )) {
+        throw const _RecoveredLocationNeedsReview();
+      }
+      final row = await db.getMemoByUid(uid);
+      if (row == null ||
+          row['visibility'] != payload['visibility'] ||
+          !MemoLocation.sameValue(LocalMemo.fromDb(row).location, desired)) {
+        throw const _RecoveredLocationNeedsReview();
+      }
+      if (MemoLocation.sameValue(remote.location, desired)) return;
+      if (!MemoLocation.sameValue(remote.location, baseline)) {
+        throw const _RecoveredLocationNeedsReview();
+      }
+      await api.patchV031QueuedMemoLocation(memoUid: uid, location: desired);
+    } on FormatException {
+      throw const _RecoveredLocationNeedsReview();
+    }
+  }
+
+  Future<void> _checkPausedInlineDependency({
+    required String memoUid,
+    required String? content,
+    required bool attachmentWork,
+  }) async {
+    if (!_pausesInlineAttachmentSync) return;
+    final localUrls = content == null
+        ? const <String>[]
+        : extractShareInlineLocalImageUrls(content);
+    final hasShareMarker =
+        content != null && contentHasThirdPartyShareMarker(content);
+    if (!attachmentWork && localUrls.isEmpty && !hasShareMarker) return;
+    final uploads = await db.listOutboxByMemoUid(
+      memoUid,
+      types: const {'upload_attachment'},
+      states: const {
+        AppDatabase.outboxStatePending,
+        AppDatabase.outboxStateRunning,
+        AppDatabase.outboxStateRetry,
+        AppDatabase.outboxStateError,
+        AppDatabase.outboxStateQuarantined,
+      },
+    );
+    for (final row in uploads) {
+      final Object? decoded;
+      try {
+        decoded = jsonDecode(row['payload'] as String);
+      } on FormatException {
+        throw const _InlineAttachmentBodySyncPaused();
+      }
+      if (decoded is! Map<String, dynamic>) {
+        throw const _InlineAttachmentBodySyncPaused();
+      }
+      if (!_isInlineUpload(decoded)) continue;
+      final localUrl = decoded['share_inline_local_url'];
+      // Historical attachment work has no per-upload dependency list.
+      if (attachmentWork ||
+          (localUrl is String && localUrls.contains(localUrl.trim())) ||
+          ((localUrl is! String || localUrl.trim().isEmpty) &&
+              (hasShareMarker || localUrls.isNotEmpty))) {
+        throw const _InlineAttachmentBodySyncPaused();
+      }
     }
   }
 
@@ -1000,12 +1955,132 @@ extension _RemoteSyncOutbox on RemoteSyncController {
     return RemoteSyncController._retryBackoffSteps[index];
   }
 
+  /// Whether the server refused [error]'s write because of the Space of the
+  /// memo [memoUid]. A member who lost access is refused with a bare 403;
+  /// only the memo's placement, which the device does not store, tells that
+  /// refusal from any other.
+  Future<bool> _deniedByMemoSpace(Object error, String? memoUid) async {
+    if (memoSpaceWriteDenialOf(error) != null) return true;
+    if (error is! DioException ||
+        error.response?.statusCode != 403 ||
+        !api.supportsSpaces ||
+        memoUid == null ||
+        memoUid.trim().isEmpty) {
+      return false;
+    }
+    try {
+      final memo = await api.getMemo(memoUid: memoUid.trim());
+      return memoSpaceWriteDenialOf(error, memoSpace: memo.space) != null;
+    } catch (_) {
+      return false; // Not readable either: the refusal stays unexplained.
+    }
+  }
+
   _OutboxFailureClassification _classifyOutboxFailure({
     required String type,
     required Map<String, dynamic> payload,
     required Object error,
     required int attemptsSoFar,
+    bool deniedByMemoSpace = false,
   }) {
+    if (error is MemosWriteNotEnabledError) {
+      // The app does not send this kind of write to the server yet. Asking
+      // again changes nothing: the task is kept for the user, and the queue
+      // goes on.
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: AppDatabase.outboxFailureWriteNotEnabled,
+        failureKind: 'remote_conflict',
+      );
+    }
+    if (deniedByMemoSpace) {
+      // The memo is in a Space the user may not write any more. The edit is
+      // kept for the user to review; it is not sent again unasked.
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: AppDatabase.outboxFailureSpaceWriteDenied,
+        failureKind: 'remote_conflict',
+      );
+    }
+    if (payload.containsKey(AppDatabase.outboxRecoveredLocationSourceKey)) {
+      if (error is DioException) {
+        final status = error.response?.statusCode;
+        if (_isTransientOutboxNetworkError(error) ||
+            status == 429 ||
+            (status != null && status >= 500)) {
+          return _OutboxFailureClassification.retry(
+            failureCode: 'recovered_location_network_retryable',
+            retryDelay: _retryDelayForOutboxAttempt(attemptsSoFar),
+          );
+        }
+      }
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: AppDatabase.outboxFailureRecoveredLocationReview,
+        failureKind: 'remote_conflict',
+      );
+    }
+    if (error is _QueuedLocationUnconfirmed) {
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: 'unconfirmed_queued_memo_location',
+        failureKind: 'remote_conflict',
+      );
+    }
+    if (error is _QueuedMemoBodyRetryUnverified) {
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: 'unverified_queued_memo_body_retry',
+        failureKind: 'remote_conflict',
+      );
+    }
+    if (error is _InlineAttachmentBodySyncPaused) {
+      return _OutboxFailureClassification.quarantine(
+        failureCode: type == 'upload_attachment'
+            ? 'inline_attachment_body_sync_paused'
+            : 'inline_attachment_dependency_pending',
+        failureKind: 'fatal_immediate',
+      );
+    }
+    if (error is _QueuedMemoPinIntentUnknown) {
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: 'ambiguous_queued_pin_intent',
+        failureKind: 'remote_conflict',
+      );
+    }
+    if (error is _QueuedPinNotWritten) {
+      // Kept for the user to retry. Sending it again unasked would add
+      // requests to an edit that was complete before pins were tracked.
+      final cause = error.cause;
+      final status = cause is DioException ? cause.response?.statusCode : null;
+      return status != null && status >= 400 && status < 500
+          ? const _OutboxFailureClassification.quarantine(
+              failureCode: 'http_client_fatal',
+              failureKind: 'fatal_immediate',
+            )
+          : const _OutboxFailureClassification.quarantine(
+              failureCode: 'unknown_non_retryable',
+              failureKind: 'fatal_after_threshold',
+            );
+    }
+    if (error is _QueuedMemoVisibilityConflict) {
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: 'remote_memo_visibility_conflict',
+        failureKind: 'remote_conflict',
+      );
+    }
+    if (error is _CreateMeetsAnotherMemo) {
+      // Asking again gets the same answer. The task and the local memo are
+      // kept for the user to decide.
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: AppDatabase.outboxFailureCreateConflict,
+        failureKind: 'remote_conflict',
+      );
+    }
+    if (error is UnconfirmedMemoCreateException) {
+      // The server may or may not have stored the memo. It is not sent
+      // again unasked: a retry is answered with 409 where it was stored,
+      // and the memo found there is compared before anything is written.
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: AppDatabase.outboxFailureCreateUnconfirmed,
+        failureKind: 'fatal_immediate',
+      );
+    }
     if (error is FormatException) {
       return const _OutboxFailureClassification.quarantine(
         failureCode: 'invalid_payload',
@@ -1018,6 +2093,24 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         failureKind: 'fatal_immediate',
       );
     }
+    if (isMemosQuotaExceeded(error)) {
+      // A usage limit of the server (26.10 and later), not a rate limit: it
+      // does not lift with time. The task is kept for the user to retry
+      // once space is freed or the limit raised, and the queue goes on.
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: AppDatabase.outboxFailureQuotaExceeded,
+        failureKind: 'remote_conflict',
+      );
+    }
+    if (isMemosUploadSizeExceeded(error)) {
+      // 0.31 refuses a file over its upload size limit with a bare 429: not
+      // a rate limit, it does not lift with time. The upload is kept for
+      // the user to retry once the limit is raised, and the queue goes on.
+      return const _OutboxFailureClassification.quarantine(
+        failureCode: AppDatabase.outboxFailureAttachmentTooLarge,
+        failureKind: 'remote_conflict',
+      );
+    }
     if (error is DioException) {
       final status = error.response?.statusCode;
       if (_isTransientOutboxNetworkError(error) ||
@@ -1028,7 +2121,11 @@ extension _RemoteSyncOutbox on RemoteSyncController {
           retryDelay: _retryDelayForOutboxAttempt(attemptsSoFar),
         );
       }
-      if (type == 'update_memo' && status == 404) {
+      // A list naming a file the server lacks is refused with 404 too; the
+      // memo itself is there.
+      if (type == 'update_memo' &&
+          status == 404 &&
+          !isMemosAttachmentNotFound(error)) {
         return const _OutboxFailureClassification.quarantine(
           failureCode: 'remote_missing_memo',
           failureKind: 'fatal_immediate',
@@ -1070,6 +2167,8 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         return 'memo not found on remote server';
       case 'blocked_by_quarantined_memo_root':
         return 'blocked by quarantined memo root task';
+      case 'inline_attachment_dependency_pending':
+        return 'Waiting for an inline attachment; the local draft is retained.';
       case 'invalid_payload':
         return 'invalid sync payload';
       default:
@@ -1079,6 +2178,25 @@ extension _RemoteSyncOutbox on RemoteSyncController {
         return rawError;
     }
   }
+
+  /// Whether [error] is the app's own refusal to send the attachment task
+  /// of [type] to this server ([MemosWriteNotEnabledError]): nothing was
+  /// asked of the server, and nothing about the memo's other tasks depends
+  /// on an answer.
+  bool _isAttachmentWriteNotSentYet(String type, Object error) =>
+      error is MemosWriteNotEnabledError &&
+      (type == 'upload_attachment' || type == 'delete_attachment');
+
+  /// Whether the upload task of [type] was held because the server takes
+  /// no file that large, or none more for the account ([failureCode]). The
+  /// file is held by itself, as one not sent yet is: the memo's text and
+  /// the files that do upload are still written, since the attachment list
+  /// leaves out a file that is not on the server (0.31 and later, which
+  /// alone answer so).
+  bool _isFileRefusedByServerLimit(String type, String failureCode) =>
+      type == 'upload_attachment' &&
+      (failureCode == AppDatabase.outboxFailureQuotaExceeded ||
+          failureCode == AppDatabase.outboxFailureAttachmentTooLarge);
 
   Future<void> _cascadeMemoQuarantine({
     required int rootOutboxId,
@@ -1115,14 +2233,12 @@ extension _RemoteSyncOutbox on RemoteSyncController {
   }
 
   String? _outboxMemoUid(String type, Map<String, dynamic> payload) {
-    return switch (type) {
-      'create_memo' ||
-      'update_memo' ||
-      'delete_memo' => payload['uid'] as String?,
-      'upload_attachment' ||
-      'delete_attachment' => payload['memo_uid'] as String?,
+    final uid = switch (type) {
+      'create_memo' || 'update_memo' || 'delete_memo' => payload['uid'],
+      'upload_attachment' || 'delete_attachment' => payload['memo_uid'],
       _ => null,
     };
+    return uid is String ? uid : null;
   }
 
   Future<void> _handleDeleteMemo(Map<String, dynamic> payload) async {

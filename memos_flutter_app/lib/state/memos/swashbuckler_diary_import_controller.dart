@@ -23,7 +23,7 @@ import 'flomo_import_models.dart';
 import 'flomo_import_mutation_service.dart';
 import 'memo_sync_constraints.dart';
 
-enum _BackendVersion { v025, v024, v021, unknown }
+enum _BackendVersion { calendar, v025, v024, v021, unknown }
 
 class SwashbucklerDiaryImportController {
   const SwashbucklerDiaryImportController();
@@ -847,6 +847,20 @@ class _SwashbucklerDiaryImportEngine {
       ),
     );
 
+    // The calendar (26.x) releases answer under /api/ only: every /api/v1
+    // route is gone there, and says so with a status this check takes for a
+    // failure. They are asked where they answer.
+    final family = parseMemoApiVersion(
+      (currentAccount.serverVersionOverride ??
+              currentAccount.instanceProfile.version)
+          .trim(),
+    );
+    if (family != null && family.isCalendarTextPilot) {
+      return await _probeEndpoint(dio, 'api/instance/profile')
+          ? _BackendVersion.calendar
+          : _BackendVersion.unknown;
+    }
+
     if (await _probeEndpoint(dio, 'api/v1/instance/profile')) {
       return _BackendVersion.v025;
     }
@@ -896,7 +910,8 @@ class _SwashbucklerDiaryImportEngine {
       MemoApiVersion.v026 ||
       MemoApiVersion.v027 ||
       MemoApiVersion.v028 ||
-      MemoApiVersion.v029 => true,
+      MemoApiVersion.v029 ||
+      MemoApiVersion.v030 => true,
       _ => false,
     };
   }

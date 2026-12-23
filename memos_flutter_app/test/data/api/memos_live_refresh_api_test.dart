@@ -93,6 +93,19 @@ void main() {
       expect(harness.requests, isEmpty);
     });
 
+    test('0.31.0 does not open the legacy engagement stream', () async {
+      final harness = await _FakeSseServer.start(statusCode: HttpStatus.ok);
+      addTearDown(harness.close);
+
+      final events = await MemosLiveRefreshApi(
+        baseUrl: harness.baseUrl,
+        personalAccessToken: 'test-pat',
+        version: MemoApiVersion.v031,
+      ).watchEvents().toList();
+      expect(events, isEmpty);
+      expect(harness.requests, isEmpty);
+    });
+
     test('downgrades unavailable or unauthenticated SSE responses', () async {
       for (final statusCode in <int>[
         HttpStatus.unauthorized,

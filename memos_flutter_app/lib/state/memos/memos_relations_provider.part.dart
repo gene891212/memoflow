@@ -59,11 +59,27 @@ Future<void> _refreshMemoRelationsCache(Ref ref, String memoUid) async {
   try {
     final account = ref.read(appSessionProvider).valueOrNull?.currentAccount;
     if (account == null) return;
+    final db = ref.read(databaseProvider);
     final api = ref.read(memosApiProvider);
     final (relations, _) = await api.listMemoRelations(
       memoUid: normalized,
       pageSize: 200,
     );
+    if (!identical(db, ref.read(databaseProvider))) return;
+    // The relations of a memo with unsent work are left as the device has
+    // them.
+    final version = ref
+        .read(appSessionProvider)
+        .valueOrNull
+        ?.currentAccount
+        ?.instanceProfile
+        .version
+        .trim();
+    if (keepsUnsentMemoOverFetched(version) &&
+        await hasUnsentMemoWork(db, normalized)) {
+      return;
+    }
+    if (!identical(db, ref.read(databaseProvider))) return;
     final mutations = ref.read(memoRelationsCacheMutationServiceProvider);
     await _storeMemoRelationsCache(mutations, normalized, relations);
   } catch (_) {}

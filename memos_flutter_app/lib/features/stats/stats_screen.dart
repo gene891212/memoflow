@@ -38,6 +38,7 @@ import '../memos/memo_editor_screen.dart';
 import '../memos/memo_card_preview.dart';
 import '../memos/memo_markdown.dart';
 import '../memos/memo_detail_screen.dart';
+import '../memos/memo_delete_notice.dart';
 import '../memos/memo_time_adjustment_sheet.dart';
 import '../memos/memo_versions_screen.dart';
 import '../memos/memos_list_memo_action_delegate.dart';
@@ -47,6 +48,7 @@ import '../memos/widgets/memos_list_memo_card_container.dart';
 import '../review/random_walk_display.dart';
 import '../sync/sync_queue_screen.dart';
 import '../../state/memos/stats_providers.dart';
+import '../../state/memos/memos_providers.dart';
 import '../../i18n/strings.g.dart';
 
 enum _StatsScreenView { data, calendar }
@@ -232,11 +234,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     return await showPlatformAlertDialog<bool>(
           context: context,
           title: context.t.strings.legacy.msg_delete_memo,
-          message: context
-              .t
-              .strings
-              .legacy
-              .msg_removed_locally_now_deleted_server_when,
+          message: deleteMemoConfirmMessage(
+            context,
+            ref.read(memoDeleteCommentCascadeProvider),
+          ),
           actions: [
             PlatformDialogAction<bool>(
               value: false,

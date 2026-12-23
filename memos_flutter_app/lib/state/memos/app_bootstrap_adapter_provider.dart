@@ -22,6 +22,7 @@ import '../settings/resolved_preferences_provider.dart';
 import '../system/reminder_scheduler.dart';
 import '../settings/reminder_settings_provider.dart';
 import '../system/session_provider.dart';
+import '../sync/memos_change_sync_provider.dart';
 import '../sync/sync_coordinator_provider.dart';
 import '../system/update_config_provider.dart';
 import '../settings/user_settings_provider.dart';
@@ -55,6 +56,10 @@ class AppBootstrapAdapter {
       ref.watch(debugScreenshotModeProvider);
   LocalLibrary? watchCurrentLocalLibrary(WidgetRef ref) =>
       ref.watch(currentLocalLibraryProvider);
+
+  /// Keeps the server's change stream of the signed-in account open while
+  /// the app is built (0.31 and 26.x; the main window only).
+  void watchServerChanges(WidgetRef ref) => ref.watch(memosChangeSyncProvider);
 
   DevicePreferences readDevicePreferences(WidgetRef ref) =>
       ref.read(devicePreferencesProvider);

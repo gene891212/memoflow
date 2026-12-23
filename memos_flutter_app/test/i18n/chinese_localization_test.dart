@@ -18,6 +18,10 @@ void main() {
         '登录前，仅会探测所选服务端版本的核心 API。',
       );
       expect(t.strings.login.field.tokenLabel, '令牌（PAT）');
+      expect(
+        t.strings.login.errors.issuedTokenMayRemain,
+        '服务器的版本路由已变更，登录已停止。本次尝试创建的登录令牌无法安全删除，可能仍保留在服务器上，可在服务器的访问令牌设置中删除。',
+      );
       expect(t.strings.legacy.msg_query, '查询参数');
       expect(t.strings.legacy.msg_body_json, '请求体（JSON）');
       expect(t.strings.legacy.msg_webhooks, '网络回调');
@@ -39,6 +43,10 @@ void main() {
         '登入前，僅會探測所選伺服器版本的核心 API。',
       );
       expect(t.strings.login.field.tokenLabel, '權杖（PAT）');
+      expect(
+        t.strings.login.errors.issuedTokenMayRemain,
+        '伺服器的版本路由已變更，登入已停止。本次嘗試建立的登入權杖無法安全移除，可能仍留在伺服器上，可在伺服器的存取權杖設定中刪除。',
+      );
       expect(t.strings.legacy.msg_query, '查詢參數');
       expect(t.strings.legacy.msg_body_json, '請求本文（JSON）');
       expect(t.strings.legacy.msg_webhooks, '網路回呼');

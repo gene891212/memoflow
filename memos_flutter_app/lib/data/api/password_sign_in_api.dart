@@ -5,9 +5,11 @@ import 'package:dio/dio.dart';
 
 import '../../core/url.dart';
 import '../models/user.dart';
+import 'memo_login_dispatch.dart';
 
 enum MemoPasswordSignInEndpoint {
   signinV1,
+  signinCalendarRest,
   createSessionV1GrpcWeb,
   signinV1GrpcWeb,
   signinV2GrpcWeb,
@@ -16,6 +18,7 @@ enum MemoPasswordSignInEndpoint {
 extension MemoPasswordSignInEndpointLabel on MemoPasswordSignInEndpoint {
   String get label => switch (this) {
     MemoPasswordSignInEndpoint.signinV1 => 'v1/auth/signin',
+    MemoPasswordSignInEndpoint.signinCalendarRest => 'api/auth/signin',
     MemoPasswordSignInEndpoint.createSessionV1GrpcWeb =>
       'grpc-web/v1/AuthService/CreateSession',
     MemoPasswordSignInEndpoint.signinV1GrpcWeb =>
@@ -30,12 +33,14 @@ class MemoPasswordSignInResult {
     required this.user,
     required this.endpoint,
     this.accessToken,
+    this.accessTokenExpiresAt,
     this.sessionCookie,
   });
 
   final User user;
   final MemoPasswordSignInEndpoint endpoint;
   final String? accessToken;
+  final DateTime? accessTokenExpiresAt;
   final String? sessionCookie;
 }
 
@@ -105,6 +110,40 @@ class MemoPasswordSignInApi {
       user: user,
       endpoint: MemoPasswordSignInEndpoint.signinV1,
       accessToken: token,
+    );
+  }
+
+  static Future<MemoPasswordSignInResult> signInCalendarRest({
+    required Uri baseUrl,
+    required String username,
+    required String password,
+  }) async {
+    // Same-origin redirects only, also outside a login scope.
+    final response = await keepMemoRedirectsInOrigin(_newDio(baseUrl)).post(
+      'api/auth/signin',
+      data: {
+        'passwordCredentials': {'username': username, 'password': password},
+      },
+    );
+    final body = _expectJsonMap(response.data);
+    final userJson = body['user'];
+    final token = body['accessToken'];
+    final rawExpiry = body['accessTokenExpireTime'];
+    final expiry = rawExpiry is String ? DateTime.tryParse(rawExpiry) : null;
+    if (userJson is! Map<String, dynamic> ||
+        !User.hasCanonicalResourceName(userJson)) {
+      throw const FormatException('Missing signed-in user resource.');
+    }
+    // The server decides whether the bearer is still valid (it refuses an
+    // expired one with 401); the device clock may run ahead of it.
+    if (token is! String || token.trim().isEmpty) {
+      throw const FormatException('Missing sign-in access token.');
+    }
+    return MemoPasswordSignInResult(
+      user: User.fromJson(userJson),
+      endpoint: MemoPasswordSignInEndpoint.signinCalendarRest,
+      accessToken: token,
+      accessTokenExpiresAt: expiry,
     );
   }
 
@@ -345,12 +384,14 @@ const Duration _kLoginConnectTimeout = Duration(seconds: 20);
 const Duration _kLoginReceiveTimeout = Duration(seconds: 30);
 
 Dio _newDio(Uri baseUrl, {Map<String, Object?>? headers}) {
-  return Dio(
-    BaseOptions(
-      baseUrl: dioBaseUrlString(baseUrl),
-      connectTimeout: _kLoginConnectTimeout,
-      receiveTimeout: _kLoginReceiveTimeout,
-      headers: headers,
+  return guardMemoLoginDio(
+    Dio(
+      BaseOptions(
+        baseUrl: dioBaseUrlString(baseUrl),
+        connectTimeout: _kLoginConnectTimeout,
+        receiveTimeout: _kLoginReceiveTimeout,
+        headers: headers,
+      ),
     ),
   );
 }

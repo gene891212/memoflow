@@ -52,10 +52,174 @@ import 'package:memos_flutter_app/state/settings/workspace_preferences_provider.
 import 'package:memos_flutter_app/state/sync/sync_coordinator_provider.dart';
 import 'package:memos_flutter_app/state/system/scene_micro_guide_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
+import 'package:memos_flutter_app/state/system/local_library_provider.dart';
 import 'package:memos_flutter_app/state/tags/tag_color_lookup.dart';
 
 void main() {
   setUp(() => LocaleSettings.setLocale(AppLocale.en));
+
+  for (final fromDraft in [false, true]) {
+    testWidgets(
+      'Android 26.10.0 opens existing memo for editing and saves it (draft: $fromDraft)',
+      (tester) async {
+        final draft = _buildEditDraft(content: 'Retained edit draft');
+        const backup = '{"schema":1,"content":"Earlier editor backup"}';
+        final context = await _pumpEditor(
+          tester,
+          serverVersion: '26.10.0',
+          initialEditDraft: fromDraft ? draft : null,
+          initialHiddenBackup: fromDraft ? backup : null,
+        );
+        // The editor is writable, as on every other server; the read-only
+        // view with its backup panel is gone.
+        expect(find.byType(TextField), findsWidgets);
+        expect(find.text('Editor backup'), findsNothing);
+        expect(
+          find.text('Existing notes are read-only on this server.'),
+          findsNothing,
+        );
+        if (fromDraft) {
+          expect(find.text('Retained edit draft'), findsOneWidget);
+        }
+        await tester.enterText(find.byType(TextField).first, 'Edited on 26.10');
+        await tester.pump();
+        await tester.tap(find.byTooltip('Save'));
+        await _pumpRouteFrames(tester);
+        expect(find.byType(MemoEditorScreen), findsNothing);
+        expect(context.editorController.savedContents, ['Edited on 26.10']);
+        expect(context.hiddenDrafts.clearedMemoUids, contains('memo-1'));
+        if (fromDraft) {
+          expect(context.composeDrafts.deletedDraftUids, [draft.uid]);
+        }
+      },
+      variant: TargetPlatformVariant({TargetPlatform.android}),
+    );
+  }
+
+  for (final version in ['0.31.0', '0.30.0']) {
+    testWidgets('Android location chip uses the account route: $version', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      await _pumpEditor(
+        tester,
+        serverVersion: version,
+        existing: _buildLocalMemo(
+          location: const MemoLocation(
+            placeholder: 'Existing place',
+            latitude: 1,
+            longitude: 2,
+          ),
+        ),
+      );
+      final chip = tester.widget<InputChip>(
+        find.widgetWithText(InputChip, 'Existing place'),
+      );
+      // Every family, 0.31 included, lets the location be changed.
+      expect(chip.onPressed, isNotNull);
+      expect(chip.onDeleted, isNotNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  testWidgets('SPACE memo is explained without opening a writable editor', (
+    tester,
+  ) async {
+    final context = await _pumpEditor(
+      tester,
+      existing: _buildLocalMemo(visibility: 'SPACE'),
+      initialEditDraft: _buildEditDraft(content: 'Earlier draft'),
+    );
+    expect(
+      find.text('Space memos cannot be edited in this app.'),
+      findsOneWidget,
+    );
+    expect(find.text('Private'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    await _requestEditorPop(tester);
+    expect(context.composeDrafts.savedEditDrafts, isEmpty);
+    expect(context.composeDrafts.deletedDraftUids, isEmpty);
+    expect(context.editorController.savedContents, isEmpty);
+  });
+
+  for (final version in ['26.10.0', '26.11.1', '26.11.3']) {
+    testWidgets(
+      'SPACE memo on $version is edited and keeps its audience',
+      (tester) async {
+        final context = await _pumpEditor(
+          tester,
+          serverVersion: version,
+          existing: _buildLocalMemo(visibility: 'SPACE'),
+        );
+        expect(
+          find.text('Space memos cannot be edited in this app.'),
+          findsNothing,
+        );
+        expect(find.byType(TextField), findsWidgets);
+        // The audience reads as a Space, not as private or unknown.
+        expect(find.byTooltip('Visibility: Space'), findsOneWidget);
+        expect(find.byTooltip('Visibility: Private'), findsNothing);
+
+        await tester.enterText(find.byType(TextField).first, 'Team edit');
+        await tester.pump();
+        await tester.tap(find.byTooltip('Save'));
+        await _pumpRouteFrames(tester);
+        expect(context.editorController.savedContents, ['Team edit']);
+        expect(context.editorController.savedVisibilities, ['SPACE']);
+      },
+      variant: TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.windows,
+      }),
+    );
+  }
+
+  testWidgets('the audience menu offers Space only to a SPACE memo', (
+    tester,
+  ) async {
+    await _pumpEditor(
+      tester,
+      serverVersion: '26.11.3',
+      existing: _buildLocalMemo(visibility: 'SPACE'),
+    );
+    await tester.tap(find.byTooltip('Visibility: Space'));
+    await tester.pumpAndSettle();
+    for (final label in ['Space', 'Private', 'Protected', 'Public']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await tester.tap(find.text('Private'));
+    await tester.pumpAndSettle();
+    // The user's pick is kept, and Space can be picked back.
+    expect(find.byTooltip('Visibility: Private'), findsOneWidget);
+    await tester.tap(find.byTooltip('Visibility: Private'));
+    await tester.pumpAndSettle();
+    expect(find.text('Space'), findsOneWidget);
+    await tester.tap(find.text('Space'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Visibility: Space'), findsOneWidget);
+    await _disposeHarness(tester);
+
+    await _pumpEditor(tester, serverVersion: '26.11.3');
+    await tester.tap(find.byTooltip('Visibility: Private'));
+    await tester.pumpAndSettle();
+    expect(find.text('Protected'), findsOneWidget);
+    expect(find.text('Space'), findsNothing);
+  });
+
+  testWidgets('SPACE memo on 0.31 stays read-only', (tester) async {
+    final context = await _pumpEditor(
+      tester,
+      serverVersion: '0.31.0',
+      existing: _buildLocalMemo(visibility: 'SPACE'),
+    );
+    expect(
+      find.text('Space memos cannot be edited in this app.'),
+      findsOneWidget,
+    );
+    expect(find.byType(TextField), findsNothing);
+    await _requestEditorPop(tester);
+    expect(context.editorController.savedContents, isEmpty);
+  });
 
   testWidgets('closing unchanged existing memo does not prompt or save draft', (
     tester,
@@ -477,8 +641,16 @@ Future<_EditorTestContext> _pumpEditor(
   bool useExisting = true,
   String? initialText,
   DevicePreferences? devicePreferences,
+  String? serverVersion,
+  String? initialHiddenBackup,
 }) async {
   final testContext = _EditorTestContext();
+  if (initialHiddenBackup != null) {
+    await testContext.hiddenDrafts.write(
+      memoUid: 'memo-1',
+      text: initialHiddenBackup,
+    );
+  }
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -502,7 +674,11 @@ Future<_EditorTestContext> _pumpEditor(
         tagColorLookupProvider.overrideWith(
           (ref) => TagColorLookup(const <TagStat>[]),
         ),
-        appSessionProvider.overrideWith((ref) => _TestSessionController()),
+        appSessionProvider.overrideWith(
+          (ref) => _TestSessionController(serverVersion),
+        ),
+        if (serverVersion != null)
+          currentLocalLibraryProvider.overrideWithValue(null),
         devicePreferencesProvider.overrideWith(
           (ref) => _TestDevicePreferencesController(
             ref,
@@ -798,6 +974,7 @@ class _FakeMemoEditorDraftRepository extends MemoEditorDraftRepository {
 
 class _FakeMemoEditorController implements MemoEditorController {
   final savedContents = <String>[];
+  final savedVisibilities = <String>[];
   final savedExistingUids = <String?>[];
 
   @override
@@ -831,6 +1008,7 @@ class _FakeMemoEditorController implements MemoEditorController {
     required List<MemoEditorPendingAttachment> pendingAttachments,
   }) async {
     savedContents.add(content);
+    savedVisibilities.add(visibility);
     savedExistingUids.add(existing?.uid);
   }
 }
@@ -917,11 +1095,24 @@ class _TestWorkspacePreferencesController
 }
 
 class _TestSessionController extends AppSessionController {
-  _TestSessionController()
+  _TestSessionController([this.serverVersion])
     : super(
         AsyncValue.data(
           AppSessionState(
-            accounts: [_testAccount],
+            accounts: [
+              if (serverVersion == null)
+                _testAccount
+              else
+                Account(
+                  key: _testAccountKey,
+                  baseUrl: _testAccount.baseUrl,
+                  personalAccessToken: _testAccount.personalAccessToken,
+                  user: _testAccount.user,
+                  instanceProfile: InstanceProfile.fromJson({
+                    'version': serverVersion,
+                  }),
+                ),
+            ],
             currentKey: _testAccountKey,
           ),
         ),
@@ -973,9 +1164,13 @@ class _TestSessionController extends AppSessionController {
     return account.instanceProfile;
   }
 
+  final String? serverVersion;
+
   @override
   String resolveEffectiveServerVersionForAccount({required Account account}) {
-    return account.serverVersionOverride ?? account.instanceProfile.version;
+    return serverVersion ??
+        account.serverVersionOverride ??
+        account.instanceProfile.version;
   }
 
   @override
@@ -1163,13 +1358,16 @@ ComposeDraftRecord _buildCreateDraft({required String content}) {
   );
 }
 
-LocalMemo _buildLocalMemo() {
+LocalMemo _buildLocalMemo({
+  String visibility = 'PRIVATE',
+  MemoLocation? location,
+}) {
   final now = DateTime.utc(2025, 1, 2, 3, 4, 5);
   return LocalMemo(
     uid: 'memo-1',
     content: 'Original memo',
     contentFingerprint: 'fingerprint-memo-1',
-    visibility: 'PRIVATE',
+    visibility: visibility,
     pinned: false,
     state: 'NORMAL',
     createTime: now,
@@ -1177,7 +1375,7 @@ LocalMemo _buildLocalMemo() {
     tags: const <String>[],
     attachments: const <Attachment>[],
     relationCount: 0,
-    location: null,
+    location: location,
     syncState: SyncState.synced,
     lastError: null,
   );

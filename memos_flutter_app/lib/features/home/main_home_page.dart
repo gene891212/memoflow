@@ -296,7 +296,9 @@ class _MainHomePageState extends ConsumerState<MainHomePage> {
                 : (needsLogin ? 'login' : 'home'),
           );
           if (showOnboarding) return const LanguageSelectionScreen();
-          return needsLogin ? const LoginScreen() : const HomeEntryScreen();
+          return needsLogin
+              ? const LoginScreen.embeddedInHome()
+              : const HomeEntryScreen();
         },
         loading: () {
           if (session != null) {
@@ -322,7 +324,9 @@ class _MainHomePageState extends ConsumerState<MainHomePage> {
                   : (needsLogin ? 'login' : 'home'),
             );
             if (showOnboarding) return const LanguageSelectionScreen();
-            return needsLogin ? const LoginScreen() : const HomeEntryScreen();
+            return needsLogin
+                ? const LoginScreen.embeddedInHome()
+                : const HomeEntryScreen();
           }
           _logRouteDecision(
             prefsLoaded: true,
@@ -359,7 +363,9 @@ class _MainHomePageState extends ConsumerState<MainHomePage> {
                   : (needsLogin ? 'login' : 'home'),
             );
             if (showOnboarding) return const LanguageSelectionScreen();
-            return needsLogin ? const LoginScreen() : const HomeEntryScreen();
+            return needsLogin
+                ? const LoginScreen.embeddedInHome()
+                : const HomeEntryScreen();
           }
           final showOnboarding =
               prefs.onboardingMode == null ||
@@ -374,7 +380,7 @@ class _MainHomePageState extends ConsumerState<MainHomePage> {
             destination: showOnboarding ? 'onboarding' : 'login_error',
           );
           if (showOnboarding) return const LanguageSelectionScreen();
-          return LoginScreen(initialError: e.toString());
+          return LoginScreen.embeddedInHome(initialError: e.toString());
         },
       );
     }

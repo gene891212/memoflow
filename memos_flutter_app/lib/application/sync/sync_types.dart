@@ -5,13 +5,85 @@ sealed class MemoSyncResult {
 }
 
 class MemoSyncSuccess extends MemoSyncResult {
-  const MemoSyncSuccess();
+  const MemoSyncSuccess({this.notices = const <SyncNotice>[]});
+
+  /// What this run did, or held back from, that the user is told of.
+  final List<SyncNotice> notices;
 }
 
 class MemoSyncSuccessWithAttention extends MemoSyncResult {
-  const MemoSyncSuccessWithAttention(this.attention);
+  const MemoSyncSuccessWithAttention(
+    this.attention, {
+    this.notices = const <SyncNotice>[],
+  });
 
   final SyncAttentionInfo? attention;
+
+  /// What this run did, or held back from, that the user is told of.
+  final List<SyncNotice> notices;
+}
+
+/// Something a memo sync did on its own, or held back from, that the user is
+/// told of. The layer that shows it picks the words from [code].
+class SyncNotice {
+  const SyncNotice({
+    required this.code,
+    this.count = 0,
+    this.canConfirm = false,
+  });
+
+  /// [count] memos were deleted on the server and moved to the recycle bin.
+  static const String remoteDeletesRecycled = 'remote_deletes_recycled';
+
+  /// So many memos ([count]) are missing on the server at once that none was
+  /// removed from the device.
+  static const String remoteDeletesHeldMassMissing =
+      'remote_deletes_held_mass_missing';
+
+  /// The text of [count] memos changed on the server after the version an
+  /// edit queued on this device started from. The server's text was left
+  /// as it is, and each edited text was kept as a memo of its own.
+  static const String editConflictsCopied = 'edit_conflicts_copied';
+
+  final String code;
+  final int count;
+
+  /// The user may say the memos of a [remoteDeletesHeldMassMissing] notice
+  /// really were deleted: the sync found nothing that makes the server's
+  /// answers doubtful (a refused request, a list of what a visitor sees, a
+  /// list that names nothing only the signed-in author reads, or another
+  /// user signed in). Saying so starts a check of its own; this offers it
+  /// and moves nothing.
+  final bool canConfirm;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'code': code,
+    'count': count,
+    if (canConfirm) 'canConfirm': true,
+  };
+
+  factory SyncNotice.fromJson(Map<String, dynamic> json) {
+    final count = json['count'];
+    return SyncNotice(
+      code: json['code'] as String? ?? '',
+      count: count is num ? count.toInt() : int.tryParse('$count'.trim()) ?? 0,
+      canConfirm: json['canConfirm'] == true,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SyncNotice &&
+      other.code == code &&
+      other.count == count &&
+      other.canConfirm == canConfirm;
+
+  @override
+  int get hashCode => Object.hash(code, count, canConfirm);
+
+  @override
+  String toString() =>
+      'SyncNotice($code, $count${canConfirm ? ', canConfirm' : ''})';
 }
 
 class MemoSyncSkipped extends MemoSyncResult {
@@ -81,10 +153,7 @@ sealed class WebDavRestoreResult {
 }
 
 class WebDavRestoreSuccess extends WebDavRestoreResult {
-  const WebDavRestoreSuccess({
-    this.missingAttachments = 0,
-    this.exportPath,
-  });
+  const WebDavRestoreSuccess({this.missingAttachments = 0, this.exportPath});
 
   final int missingAttachments;
   final String? exportPath;
@@ -109,10 +178,7 @@ class WebDavRestoreFailure extends WebDavRestoreResult {
 }
 
 class LocalScanConflict {
-  const LocalScanConflict({
-    required this.memoUid,
-    required this.isDeletion,
-  });
+  const LocalScanConflict({required this.memoUid, required this.isDeletion});
 
   final String memoUid;
   final bool isDeletion;
@@ -213,6 +279,7 @@ class SyncFlowStatus {
     required this.lastError,
     required this.hasPendingConflict,
     this.attention,
+    this.notices = const <SyncNotice>[],
   });
 
   final bool running;
@@ -221,12 +288,16 @@ class SyncFlowStatus {
   final bool hasPendingConflict;
   final SyncAttentionInfo? attention;
 
+  /// The notices of the run that finished last; empty while one runs.
+  final List<SyncNotice> notices;
+
   SyncFlowStatus copyWith({
     bool? running,
     DateTime? lastSuccessAt,
     SyncError? lastError,
     bool? hasPendingConflict,
     Object? attention = _attentionUnchanged,
+    List<SyncNotice>? notices,
   }) {
     return SyncFlowStatus(
       running: running ?? this.running,
@@ -236,6 +307,7 @@ class SyncFlowStatus {
       attention: identical(attention, _attentionUnchanged)
           ? this.attention
           : attention as SyncAttentionInfo?,
+      notices: notices ?? this.notices,
     );
   }
 
@@ -253,6 +325,7 @@ class SyncFlowStatus {
     'lastError': lastError?.toJson(),
     'hasPendingConflict': hasPendingConflict,
     'attention': attention?.toJson(),
+    'notices': [for (final notice in notices) notice.toJson()],
   };
 
   factory SyncFlowStatus.fromJson(Map<String, dynamic> json) {
@@ -285,6 +358,7 @@ class SyncFlowStatus {
 
     final rawError = json['lastError'];
     final rawAttention = json['attention'];
+    final rawNotices = json['notices'];
     return SyncFlowStatus(
       running: readBool(json['running']),
       lastSuccessAt: readDateTime(json['lastSuccessAtMs']),
@@ -299,6 +373,14 @@ class SyncFlowStatus {
               Map<Object?, Object?>.from(rawAttention).cast<String, dynamic>(),
             )
           : null,
+      notices: <SyncNotice>[
+        if (rawNotices is List)
+          for (final raw in rawNotices)
+            if (raw is Map)
+              SyncNotice.fromJson(
+                Map<Object?, Object?>.from(raw).cast<String, dynamic>(),
+              ),
+      ],
     );
   }
 }
@@ -371,10 +453,7 @@ SyncRunResult syncRunResultFromJson(Map<String, dynamic> json) {
           ? (SyncError.fromJson(
                   Map<Object?, Object?>.from(rawError).cast<String, Object?>(),
                 ) ??
-                const SyncError(
-                  code: SyncErrorCode.unknown,
-                  retryable: true,
-                ))
+                const SyncError(code: SyncErrorCode.unknown, retryable: true))
           : const SyncError(code: SyncErrorCode.unknown, retryable: true),
     ),
     'conflict' => SyncRunConflict(
@@ -388,21 +467,21 @@ SyncRunResult syncRunResultFromJson(Map<String, dynamic> json) {
 
 Map<String, dynamic> webDavRestoreResultToJson(WebDavRestoreResult result) {
   return switch (result) {
-    WebDavRestoreSuccess(
-      :final missingAttachments,
-      :final exportPath,
-    ) => <String, dynamic>{
-      'type': 'success',
-      'missingAttachments': missingAttachments,
-      'exportPath': exportPath,
-    },
+    WebDavRestoreSuccess(:final missingAttachments, :final exportPath) =>
+      <String, dynamic>{
+        'type': 'success',
+        'missingAttachments': missingAttachments,
+        'exportPath': exportPath,
+      },
     WebDavRestoreSkipped(:final reason) => <String, dynamic>{
       'type': 'skipped',
       'reason': reason?.toJson(),
     },
     WebDavRestoreConflict(:final conflicts) => <String, dynamic>{
       'type': 'conflict',
-      'conflicts': conflicts.map((item) => item.toJson()).toList(growable: false),
+      'conflicts': conflicts
+          .map((item) => item.toJson())
+          .toList(growable: false),
     },
     WebDavRestoreFailure(:final error) => <String, dynamic>{
       'type': 'failure',
@@ -444,10 +523,7 @@ WebDavRestoreResult webDavRestoreResultFromJson(Map<String, dynamic> json) {
           ? (SyncError.fromJson(
                   Map<Object?, Object?>.from(rawError).cast<String, Object?>(),
                 ) ??
-                const SyncError(
-                  code: SyncErrorCode.unknown,
-                  retryable: true,
-                ))
+                const SyncError(code: SyncErrorCode.unknown, retryable: true))
           : const SyncError(code: SyncErrorCode.unknown, retryable: true),
     ),
     _ => const WebDavRestoreSkipped(),

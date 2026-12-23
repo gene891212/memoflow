@@ -15,6 +15,8 @@ void main() {
         'upsertMemoReaction(',
         'deleteMemoReaction(',
         'createMemoComment(',
+        'updateMemoComment(',
+        'deleteMemoComment(',
       };
 
       final missing = requiredStatePatterns
