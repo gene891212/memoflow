@@ -101,6 +101,7 @@ class LaboratoryController {
       baseUrl: account.baseUrl,
       personalAccessToken: account.personalAccessToken,
       version: version._value,
+      serverVersion: account.instanceProfile.version,
     );
 
     final attachmentName = cleanup.attachmentName?.trim() ?? '';
@@ -138,7 +139,10 @@ class LaboratoryController {
       MemoApiVersion.v026 ||
       MemoApiVersion.v027 ||
       MemoApiVersion.v028 ||
-      MemoApiVersion.v029 => true,
+      MemoApiVersion.v029 ||
+      MemoApiVersion.v030 ||
+      MemoApiVersion.v031 => true,
+      MemoApiVersion.v2610 || MemoApiVersion.v26113 => false,
       MemoApiVersion.v021 ||
       MemoApiVersion.v022 ||
       MemoApiVersion.v023 ||

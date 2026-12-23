@@ -102,6 +102,22 @@ class WindowsLockedQueuedFlutterSecureStorage
     }
   }
 
+  /// Applies a synchronous transform while retaining the existing Windows
+  /// cross-process lease. A null result leaves the value untouched.
+  Future<void> updateValue({
+    required String key,
+    required String? Function(String?) transform,
+  }) => enqueueTask(
+    () => withCrossProcessLock<void>(
+      operation: 'update',
+      key: key,
+      action: () async {
+        final next = transform(await rawRead(key: key));
+        if (next != null) await rawWrite(key: key, value: next);
+      },
+    ),
+  );
+
   @override
   Future<void> write({
     required String key,

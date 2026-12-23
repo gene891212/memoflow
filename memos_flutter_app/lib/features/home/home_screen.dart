@@ -17,15 +17,21 @@ import '../../i18n/strings.g.dart';
 import '../../data/logs/log_manager.dart';
 import '../../data/logs/sync_queue_progress_tracker.dart';
 import '../../state/memos/memo_sync_constraints.dart';
+import '../../state/system/account_identity.dart';
 import '../../state/system/home_loading_overlay_provider.dart';
 import '../../state/system/logging_provider.dart';
+import '../../state/system/session_provider.dart';
 import '../../state/memos/memos_providers.dart';
 import '../../state/settings/device_preferences_provider.dart';
 import '../../state/memos/stats_providers.dart';
 import '../../state/settings/user_settings_provider.dart';
+import '../../state/sync/memo_sync_service.dart';
 import '../../data/models/home_navigation_preferences.dart';
 import 'home_navigation_host.dart';
+import 'account_identity_notice_message.dart';
 import 'home_root_destination_registry.dart';
+import 'mass_missing_confirm_flow.dart';
+import 'sync_notice_message.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -41,6 +47,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Timer? _showCloseTimer;
   ProviderSubscription<SyncFlowStatus>? _syncSubscription;
   ProviderSubscription<bool>? _forceOverlaySubscription;
+  ProviderSubscription<UnconfirmedAccountIdentity?>? _identitySubscription;
   late bool _overlayVisible;
   bool _overlayShownPersisted = false;
   bool _showCloseAction = false;
@@ -76,6 +83,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _forceOverlaySubscription = ref.listenManual<bool>(
       homeLoadingOverlayForceProvider,
       _handleForceOverlayChanged,
+    );
+    _identitySubscription = ref.listenManual<UnconfirmedAccountIdentity?>(
+      unconfirmedAccountIdentityProvider,
+      _maybeShowSignInAgain,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_overlayVisible) return;
@@ -165,6 +176,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _handleSyncStateChanged(SyncFlowStatus? previous, SyncFlowStatus next) {
     _maybeShowAttentionToast(previous, next);
+    _maybeShowSyncNotices(previous, next);
     _logOverlayLifecycle(
       'sync_state_changed',
       context: _overlayContext(
@@ -213,6 +225,87 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (showTopToast(context, message)) {
       _lastAttentionToastOutboxId = attention.outboxId;
     }
+  }
+
+  /// Tells the user what the memo sync that just finished did on its own,
+  /// or held back from: memos the server deleted were moved to the recycle
+  /// bin, or so many are missing there that none was removed. In that last
+  /// case, when the sync offers it, the user may say that those memos really
+  /// were deleted: a snack bar with that action, which checks with the
+  /// server and asks before anything moves.
+  void _maybeShowSyncNotices(SyncFlowStatus? previous, SyncFlowStatus next) {
+    if (!mounted) return;
+    if (previous?.running != true || next.running) return;
+    if (next.notices.isEmpty) return;
+    final message = syncNoticesMessage(context.t, next.notices);
+    if (message.isEmpty) return;
+    final offered = next.notices.any(
+      (notice) =>
+          notice.canConfirm &&
+          notice.code == SyncNotice.remoteDeletesHeldMassMissing,
+    );
+    final confirmer = offered
+        ? ref.read(massMissingDeleteConfirmerProvider)
+        : null;
+    final messenger = confirmer == null
+        ? null
+        : ScaffoldMessenger.maybeOf(context);
+    if (confirmer == null || messenger == null) {
+      showTopToast(context, message, duration: const Duration(seconds: 8));
+      return;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 30),
+          showCloseIcon: true,
+          action: SnackBarAction(
+            label: context.t.strings.legacy.action_sync_confirm_remote_deleted,
+            onPressed: () {
+              if (!mounted) return;
+              unawaited(
+                confirmMassMissingDeletes(
+                  context,
+                  confirmer,
+                  tell: (words) {
+                    if (mounted) showTopToast(context, words);
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      );
+  }
+
+  /// The server answered for a user it could not be proven to be this
+  /// account's: nothing was changed, and memos from the server are not taken
+  /// in until the user signs in again. A snack bar, so that the toast of the
+  /// sync that follows does not cover it.
+  void _maybeShowSignInAgain(
+    UnconfirmedAccountIdentity? previous,
+    UnconfirmedAccountIdentity? next,
+  ) {
+    if (!mounted) return;
+    final message = accountIdentityNoticeMessage(
+      context.t,
+      notice: next,
+      currentAccountKey: ref.read(appSessionProvider).valueOrNull?.currentKey,
+    );
+    if (message == null) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 12),
+          showCloseIcon: true,
+        ),
+      );
   }
 
   void _completeSyncTracking({required bool success}) {
@@ -281,6 +374,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _showCloseTimer?.cancel();
     _syncSubscription?.close();
     _forceOverlaySubscription?.close();
+    _identitySubscription?.close();
     super.dispose();
   }
 

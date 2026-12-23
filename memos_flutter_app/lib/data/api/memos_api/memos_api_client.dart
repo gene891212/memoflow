@@ -6,12 +6,14 @@ abstract class _MemosApiBase {
     this.useLegacyApi = false,
     this.strictRouteLock = false,
     this.strictServerVersion,
+    this.pilotWrites = MemosPilotWrites.released,
     InstanceProfile? instanceProfile,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
     BreadcrumbStore? breadcrumbStore,
     LogManager? logManager,
   }) {
+    guardMemoLoginDio(_dio);
     _instanceProfileHint = instanceProfile;
     _logManager = logManager;
     _capabilities = _ApiCapabilities.resolve(
@@ -20,6 +22,31 @@ abstract class _MemosApiBase {
     );
     _memoApiLegacy = _capabilities.memoLegacyByDefault;
     _initializeRouteMode(instanceProfile);
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onResponse: (response, handler) {
+          _reportAuthRefusal(response.statusCode);
+          handler.next(response);
+        },
+        onError: (error, handler) {
+          _reportAuthRefusal(error.response?.statusCode);
+          handler.next(error);
+        },
+      ),
+    );
+    // Servers with Spaces (0.31 and later) refuse some memo writes because
+    // of the memo's Space. Give those refusals a type; they stay the
+    // DioException of the request.
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onError: (error, handler) {
+          final denied = _routeAdapter.supportsSpaces == true
+              ? MemoSpaceWriteDeniedException.tryFrom(error)
+              : null;
+          handler.next(denied ?? error);
+        },
+      ),
+    );
     if (logStore != null ||
         logManager != null ||
         logBuffer != null ||
@@ -39,6 +66,9 @@ abstract class _MemosApiBase {
   final bool useLegacyApi;
   final bool strictRouteLock;
   final String? strictServerVersion;
+
+  /// The switched writes this client may send (see [MemosPilotWrites]).
+  final MemosPilotWrites pilotWrites;
   InstanceProfile? _instanceProfileHint;
   LogManager? _logManager;
   _ServerApiFlavor _serverFlavor = _ServerApiFlavor.unknown;
@@ -69,12 +99,112 @@ abstract class _MemosApiBase {
   bool get usesLegacySearchFilterDialect =>
       _routeAdapter.usesRowStatusMemoStateField;
   bool get supportsMemoParentQuery => _routeAdapter.supportsMemoParentQuery;
+
+  /// Whether memos of this server can be placed in a Space.
+  bool get supportsSpaces => _routeAdapter.supportsSpaces == true;
+
+  /// Whether a new memo's pin has to be written after its create.
+  bool get setsPinAfterCreate => _routeAdapter.setsPinAfterCreate == true;
+
+  /// What deleting a memo removes besides the memo.
+  MemoDeleteCommentCascade get deleteCascadesComments =>
+      _routeAdapter.deleteCascadesComments;
   bool get requiresCreatorScopedListMemos =>
       _routeAdapter.requiresCreatorScopedListMemos;
   bool get isRouteProfileV024 =>
       _routeAdapter.profile.flavor == MemosServerFlavor.v0_24;
   bool? get shortcutsSupportedHint => _shortcutsSupported;
+  bool get usesMemoViews => _routeAdapter.usesMemoViews;
+
+  /// Whether this server names a user, and so the creator of a memo,
+  /// `users/{username}` (0.27 and later) instead of `users/{id}`. On such a
+  /// server the last part of a user name is never an id, even when it is all
+  /// digits.
+  bool get namesUsersByUsername {
+    if (_usesCalendarRest) return true;
+    final version = _serverVersion;
+    return version != null && version.major == 0 && version.minor >= 27;
+  }
+
+  /// Whether reading a memo by its name may answer "memo not found" for a
+  /// memo the server has: from 0.27 an archived memo reads so for anyone but
+  /// its author, a session the server no longer accepts included. A server
+  /// whose release is not known is taken to do the same.
+  bool get hidesMemosAsNotFound {
+    if (_usesCalendarRest) return true;
+    final version = _serverVersion;
+    return version == null || version.major != 0 || version.minor >= 27;
+  }
+
+  /// Whether the server numbers its memos (`memos/{id}`, up to 0.23), so
+  /// that the name of a deleted memo can come back as another memo's. A
+  /// server whose release is not known is taken to do so.
+  bool get reusesMemoNames {
+    if (_usesCalendarRest) return false;
+    final version = _serverVersion;
+    return version == null || (version.major == 0 && version.minor <= 23);
+  }
+
+  static final Object _authRefusalListener = Object();
+
+  static void _reportAuthRefusal(int? status) {
+    if (status != 401 && status != 403) return;
+    final listener = Zone.current[_authRefusalListener];
+    if (listener is void Function()) listener();
+  }
+
+  /// Runs [body], calling [onRefused] for every answer with status 401 or
+  /// 403 to a request made inside it (by any client of this kind): the
+  /// server did not take the session for who the caller thinks it is.
+  Future<T> watchingAuthRefusals<T>(
+    void Function() onRefused,
+    Future<T> Function() body,
+  ) => runZoned(
+    body,
+    zoneValues: <Object?, Object?>{_authRefusalListener: onRefused},
+  );
+
+  /// Whether `attachments:upload` exists on this server.
+  bool get supportsChunkedAttachmentUpload =>
+      _routeAdapter.usesChunkedUpload == true;
+
+  /// Whether the server can store a new order for saved Views.
+  bool get supportsMemoViewReorder =>
+      usesMemoViews && _routeAdapter.supportsViewReorder == true;
   bool get isStrictRouteLocked => strictRouteLock;
+  bool get _usesCalendarRest => _routeAdapter.apiPrefix == 'api';
+
+  /// Whether this client may send [write] to its server: always on a server
+  /// where the write is not switched, otherwise as [pilotWrites] says.
+  bool allowsWrite(MemosPilotWrite write) =>
+      !(_usesCalendarRest || write == MemosPilotWrite.chunkedUpload) ||
+      pilotWrites.allows(write);
+
+  /// The last guard of a switched write: no caller, on any platform, gets a
+  /// request out before the write is turned on in [MemosPilotWrites].
+  void _ensureWriteEnabled(MemosPilotWrite write) {
+    if (!allowsWrite(write)) {
+      throw MemosWriteNotEnabledError(
+        write: write,
+        serverVersion: effectiveServerVersion,
+      );
+    }
+  }
+
+  /// The route family of [effectiveServerVersion] (for example 0.31.x).
+  MemoApiVersion? get _effectiveApiFamily =>
+      parseMemoApiVersion(effectiveServerVersion);
+
+  /// Capability flags for the exact server version this client routes with.
+  MemosRouteAdapter get routeAdapter => _routeAdapter;
+
+  /// The server reported a version newer than every verified release and is
+  /// served by the newest known route family.
+  bool get isUnverifiedNewerServerVersion =>
+      matchMemoServerVersion(effectiveServerVersion)?.isUnverifiedNewer ??
+      false;
+
+  String _restPath(String resource) => '${_routeAdapter.apiPrefix}/$resource';
   String get effectiveServerVersion {
     if (_serverVersionRaw.trim().isNotEmpty) return _serverVersionRaw.trim();
     final strict = (strictServerVersion ?? '').trim();
@@ -192,7 +322,22 @@ abstract class _MemosApiBase {
 
   void _applyServerHints(_ServerApiFlavor flavor) {
     _serverFlavor = flavor;
-    _routeAdapter = _buildRouteAdapter(flavor: flavor, version: _serverVersion);
+    final parsed = _serverVersion;
+    // Calendar-family routes are only taken by a strict client locked to
+    // that family; 26.x and newer stay on the generic adapter otherwise.
+    _routeAdapter = _buildRouteAdapter(
+      flavor: flavor,
+      version:
+          parsed != null &&
+              parsed.major >= 26 &&
+              (!strictRouteLock ||
+                  _effectiveApiFamily?.isCalendarTextPilot != true)
+          ? null
+          : parsed,
+    );
+    // A calendar client follows redirects only inside the server's origin:
+    // the token is never sent to another one, parent domain included.
+    if (_usesCalendarRest) keepMemoRedirectsInOrigin(_dio);
     _capabilities = _ApiCapabilities.resolve(
       flavor: flavor,
       useLegacyApi: useLegacyApi,
@@ -234,36 +379,62 @@ abstract class _MemosApiBase {
     );
   }
 
-  Future<InstanceProfile> getInstanceProfile() async {
+  Future<InstanceProfile> getInstanceProfile({
+    bool requireVersion = false,
+  }) async {
     InstanceProfile? fallbackProfile;
+    final options = requireVersion
+        ? Options(
+            followRedirects: false,
+            // Gone describes the route, not the server version. Read any
+            // version in its body before treating the metadata as unavailable.
+            validateStatus: (status) =>
+                (!strictRouteLock && status == 410) ||
+                _dio.options.validateStatus(status),
+          )
+        : null;
+    bool hasProfile(InstanceProfile profile) =>
+        profile.version.trim().isNotEmpty ||
+        (!requireVersion &&
+            (profile.mode.trim().isNotEmpty ||
+                profile.instanceUrl.trim().isNotEmpty ||
+                profile.owner.trim().isNotEmpty));
+    if (requireVersion && !strictRouteLock) {
+      try {
+        final response = await _dio.get(
+          'api/instance/profile',
+          options: options,
+        );
+        final profile = InstanceProfile.fromJson(_expectJsonMap(response.data));
+        if (hasProfile(profile)) return profile;
+      } on DioException catch (error) {
+        if (error.response == null || !_shouldFallbackProfile(error)) rethrow;
+      } on FormatException {
+        // Older instances can serve their SPA at this unknown route.
+      }
+    }
     try {
-      final response = await _dio.get('api/v1/instance/profile');
+      final response = await _dio.get(
+        _restPath('instance/profile'),
+        options: options,
+      );
       final profile = InstanceProfile.fromJson(_expectJsonMap(response.data));
-      final hasInfo =
-          profile.version.trim().isNotEmpty ||
-          profile.mode.trim().isNotEmpty ||
-          profile.instanceUrl.trim().isNotEmpty ||
-          profile.owner.trim().isNotEmpty;
-      if (hasInfo) return profile;
+      if (hasProfile(profile)) return profile;
       fallbackProfile = profile;
     } on DioException catch (e) {
+      if (requireVersion && e.response == null) rethrow;
       if (!_shouldFallbackProfile(e)) rethrow;
     } on FormatException {
       // Try legacy system status below.
     }
 
     try {
-      final response = await _dio.get('api/v1/status');
+      final response = await _dio.get('api/v1/status', options: options);
       final body = _expectJsonMap(response.data);
       final profile = _instanceProfileFromStatus(body);
-      final hasInfo =
-          profile.version.trim().isNotEmpty ||
-          profile.mode.trim().isNotEmpty ||
-          profile.instanceUrl.trim().isNotEmpty ||
-          profile.owner.trim().isNotEmpty;
-      if (hasInfo) return profile;
+      if (hasProfile(profile)) return profile;
     } on DioException {
-      if (fallbackProfile != null) return fallbackProfile;
+      if (!requireVersion && fallbackProfile != null) return fallbackProfile;
       rethrow;
     } on FormatException {
       if (fallbackProfile != null) return fallbackProfile;
@@ -275,6 +446,12 @@ abstract class _MemosApiBase {
 
   bool _legacyMemoEndpointsAllowed() {
     return _capabilities.allowLegacyMemoEndpoints;
+  }
+
+  String _memoFilterForServer(String filter) {
+    return _routeAdapter.usesTimestampMemoFilters
+        ? memoTimestampFilterForServer(filter)
+        : filter;
   }
 
   bool _shouldFallbackProfile(DioException e) {
@@ -392,17 +569,54 @@ class MemosApi extends _MemosApiBase
         _MemosApiNotifications,
         _MemosApiResources,
         _MemosApiMemos {
+  /// The chunk size `attachments:upload` accepts when the server does not
+  /// report one: 2 MiB of data in a request of at most 4 MiB.
+  static const int defaultAttachmentUploadChunkBytes = 2 << 20;
+
+  /// The largest request body these servers take (`MaxAPIRequestBytes`,
+  /// 256 MiB, v0.31.0 to 26.11.3). CreateAttachment carries the file in
+  /// it as base64.
+  static const int maxApiRequestBytes = 256 << 20;
+
+  /// Whether a file of [bytes] fits in one CreateAttachment request, the
+  /// base64 of the file and room for the rest of the body.
+  static bool attachmentFitsOneRequest(int bytes) =>
+      (bytes + 2) ~/ 3 * 4 + (64 << 10) <= maxApiRequestBytes;
+
   MemosApi._(
     super.dio, {
     super.useLegacyApi,
     super.strictRouteLock,
     super.strictServerVersion,
+    super.pilotWrites,
     super.instanceProfile,
     super.logStore,
     super.logBuffer,
     super.breadcrumbStore,
     super.logManager,
   }) : super._();
+
+  /// Prevents a retained session client from sending requests on a stale route.
+  void guardSessionRequests(bool Function() isRouteCurrent) {
+    _dio.interceptors.insert(
+      0,
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (isRouteCurrent()) {
+            handler.next(options);
+          } else {
+            handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.cancel,
+                message: 'Account API route is no longer available.',
+              ),
+            );
+          }
+        },
+      ),
+    );
+  }
 
   factory MemosApi.unauthenticated(
     Uri baseUrl, {
@@ -440,6 +654,7 @@ class MemosApi extends _MemosApiBase
     bool useLegacyApi = false,
     bool strictRouteLock = false,
     String? strictServerVersion,
+    MemosPilotWrites pilotWrites = MemosPilotWrites.released,
     InstanceProfile? instanceProfile,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
@@ -461,6 +676,7 @@ class MemosApi extends _MemosApiBase
       useLegacyApi: useLegacyApi,
       strictRouteLock: strictRouteLock,
       strictServerVersion: strictServerVersion,
+      pilotWrites: pilotWrites,
       instanceProfile: instanceProfile,
       logStore: logStore,
       logBuffer: logBuffer,

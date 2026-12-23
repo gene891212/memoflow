@@ -10,6 +10,7 @@ import 'package:memos_flutter_app/data/models/reaction.dart';
 import 'package:memos_flutter_app/data/models/user.dart';
 import 'package:memos_flutter_app/data/api/memos_live_refresh_api.dart';
 import 'package:memos_flutter_app/state/memos/memo_engagement_provider.dart';
+import 'package:memos_flutter_app/state/sync/pull_refresh_extras_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
 
 void main() {
@@ -176,6 +177,46 @@ void main() {
     expect(client.commentLoadCalls, 1);
   });
 
+  // Phase 7d, D2: a read sent before another device's comment must not
+  // stand for a pull that comes after it.
+  test('a pull while a read of the comments is on its way reads them once '
+      'more after it', () async {
+    final client = _FakeMemoEngagementClient(comments: [_memo('old')]);
+    final source = _FakeMemosLiveRefreshEventSource();
+    final container = _buildContainer(
+      client: client,
+      liveRefreshEventSource: source,
+      liveRefreshRegistry: MemoEngagementLiveRefreshRegistry(
+        coalesceDelay: Duration.zero,
+      ),
+    );
+    addTearDown(container.dispose);
+    addTearDown(source.close);
+    final subscription = container.listen<void>(
+      memoEngagementLiveRefreshRegistrationProvider(_request),
+      (_, _) {},
+      fireImmediately: true,
+    );
+    addTearDown(subscription.close);
+    final controller = container.read(
+      memoEngagementControllerProvider(_request).notifier,
+    );
+
+    final gate = client.commentGate = Completer<void>();
+    final first = controller.loadComments();
+    await pumpEventQueue();
+    client.commentGate = null;
+    client.comments = [_memo('new', name: 'memos/comment-2'), _memo('old')];
+    final pull = container.read(pullRefreshExtrasProvider).refresh();
+    gate.complete();
+    await first;
+    await pull;
+
+    final state = container.read(memoEngagementControllerProvider(_request));
+    expect(state.snapshot.comments.map((c) => c.content), ['new', 'old']);
+    expect(client.commentLoadCalls, 2);
+  });
+
   test('live refresh coalesces duplicate memo reaction events', () async {
     final client = _FakeMemoEngagementClient(
       reactions: [_reaction(creator: 'users/alice')],
@@ -328,6 +369,9 @@ class _FakeMemoEngagementClient implements MemoEngagementClient {
   final createdComments = <String>[];
   int reactionLoadCalls = 0;
   int commentLoadCalls = 0;
+
+  /// While set, a read of the comments waits for it before it answers.
+  Completer<void>? commentGate;
   int _nextReaction = 1;
   int _nextComment = 1;
 
@@ -346,11 +390,11 @@ class _FakeMemoEngagementClient implements MemoEngagementClient {
   Future<({List<Memo> memos, String nextPageToken, int totalSize})>
   listMemoComments({required String memoUid, int pageSize = 50}) async {
     commentLoadCalls += 1;
-    return (
-      memos: List<Memo>.from(comments),
-      nextPageToken: '',
-      totalSize: comments.length,
-    );
+    // What the server had when the request reached it.
+    final answer = List<Memo>.from(comments);
+    final gate = commentGate;
+    if (gate != null) await gate.future;
+    return (memos: answer, nextPageToken: '', totalSize: comments.length);
   }
 
   @override
@@ -383,6 +427,22 @@ class _FakeMemoEngagementClient implements MemoEngagementClient {
     final memo = _memo(content, name: 'memos/comment-${_nextComment++}');
     comments.insert(0, memo);
     return memo;
+  }
+
+  @override
+  bool get editsMemoComments => false;
+
+  @override
+  Future<Memo> updateMemoComment({
+    required String commentUid,
+    required String content,
+  }) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> deleteMemoComment({required String commentUid}) async {
+    throw UnimplementedError();
   }
 }
 

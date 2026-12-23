@@ -378,6 +378,16 @@ class NoteInputController {
     required List<NoteInputPendingAttachment> pendingAttachments,
     ShareClipMetadataDraft? clipMetadataDraft,
   }) async {
+    // Before a file is staged for a memo that would be refused.
+    _ref
+        .read(memoMutationServiceProvider)
+        .ensureMemoExtrasAreSent(
+          attachmentWork:
+              attachments.isNotEmpty ||
+              hasAttachments ||
+              pendingAttachments.isNotEmpty,
+          relationWork: relations.isNotEmpty,
+        );
     final queuedAttachmentStager = _ref.read(queuedAttachmentStagerProvider);
 
     final attachmentPayloads = await queuedAttachmentStager.stageUploadPayloads(

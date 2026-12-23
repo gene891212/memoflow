@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/core/storage_read.dart';
+import 'package:memos_flutter_app/data/api/memo_api_facade.dart';
+import 'package:memos_flutter_app/data/api/memo_api_version.dart';
+import 'package:memos_flutter_app/data/api/memos_pilot_writes.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/app_preferences.dart';
 import 'package:memos_flutter_app/data/models/device_preferences.dart';
@@ -19,6 +22,7 @@ import 'package:memos_flutter_app/features/home/home_entry_screen.dart';
 import 'package:memos_flutter_app/features/home/home_navigation_host.dart';
 import 'package:memos_flutter_app/features/notifications/notifications_screen.dart';
 import 'package:memos_flutter_app/i18n/strings.g.dart';
+import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/memos/sync_queue_provider.dart';
 import 'package:memos_flutter_app/state/settings/device_preferences_provider.dart';
 import 'package:memos_flutter_app/state/settings/preferences_migration_service.dart';
@@ -134,6 +138,97 @@ void main() {
     expect(find.text('bottom-nav-shell'), findsOneWidget);
     expect(find.text('classic-home'), findsNothing);
   });
+
+  for (final (label, family, version, writes, canChange) in [
+    (
+      '26.x as released',
+      MemoApiVersion.v26113,
+      '26.11.3',
+      MemosPilotWrites.released,
+      false,
+    ),
+    (
+      '26.x with the notifications switch on',
+      MemoApiVersion.v26113,
+      '26.11.3',
+      const MemosPilotWrites(notifications: true),
+      true,
+    ),
+    ('0.31', MemoApiVersion.v031, '0.31.0', MemosPilotWrites.released, true),
+  ]) {
+    testWidgets('$label: offers marking read and deleting exactly where the '
+        'API would send them', (tester) async {
+      await tester.pumpWidget(
+        _buildApp(
+          overrides: [
+            appSessionProvider.overrideWith(
+              (ref) => _TestSessionController(hasAccount: true),
+            ),
+            devicePreferencesProvider.overrideWith(
+              (ref) => _TestDevicePreferencesController(ref),
+            ),
+            currentWorkspacePreferencesProvider.overrideWith(
+              (ref) => _TestWorkspacePreferencesController(
+                ref,
+                initial: WorkspacePreferences.defaults,
+              ),
+            ),
+            workspacePreferencesLoadedProvider.overrideWith((ref) => true),
+            // Nothing listens here: only what the screen offers is checked.
+            memosApiProvider.overrideWithValue(
+              MemoApiFacade.authenticated(
+                baseUrl: Uri.parse('http://127.0.0.1:9/'),
+                personalAccessToken: 'fixture-pat',
+                version: family,
+                serverVersion: version,
+                pilotWrites: writes,
+              ),
+            ),
+            notificationsProvider.overrideWith(
+              (ref) async => [
+                AppNotification(
+                  name: 'users/demo/notifications/7',
+                  sender: 'users/alice',
+                  status: 'UNREAD',
+                  type: 'VERSION_UPDATE',
+                  createTime: DateTime.utc(2026, 11, 1),
+                  activityId: 7,
+                  source: NotificationSource.modern,
+                ),
+              ],
+            ),
+            unreadNotificationCountProvider.overrideWith((ref) => 1),
+            syncQueuePendingCountProvider.overrideWith(
+              (ref) => Stream.value(0),
+            ),
+            syncQueueAttentionCountProvider.overrideWith(
+              (ref) => Stream.value(0),
+            ),
+          ],
+          home: const MediaQuery(
+            data: MediaQueryData(size: Size(430, 900)),
+            child: NotificationsScreen(
+              presentation: HomeScreenPresentation.embeddedBottomNav,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Actions'));
+      await tester.pumpAndSettle();
+
+      const unavailable =
+          'Marking notifications as read and deleting them is not available '
+          'on this server version yet.';
+      expect(
+        find.text('Mark as read'),
+        canChange ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('Delete'), canChange ? findsOneWidget : findsNothing);
+      expect(find.text(unavailable), canChange ? findsNothing : findsOneWidget);
+    });
+  }
 
   testWidgets('desktop embedded notifications render without page app bar', (
     tester,

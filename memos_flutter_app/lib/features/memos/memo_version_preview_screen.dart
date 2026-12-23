@@ -6,6 +6,7 @@ import '../../core/app_localization.dart';
 import '../../core/desktop/desktop_titlebar_navigation_policy.dart';
 import '../../data/models/memo_version.dart';
 import '../../state/memos/memo_timeline_provider.dart';
+import 'memo_write_notice.dart';
 import '../../i18n/strings.g.dart';
 import 'memo_markdown.dart';
 
@@ -69,7 +70,10 @@ class _MemoVersionPreviewScreenState
       setState(() => _restoring = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_restore_failed(e: e)),
+          content: Text(
+            memoWriteNotAvailableNotice(context, e) ??
+                context.t.strings.legacy.msg_restore_failed(e: e),
+          ),
         ),
       );
     }

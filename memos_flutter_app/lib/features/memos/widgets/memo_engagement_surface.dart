@@ -9,6 +9,8 @@ import '../../../core/image_error_logger.dart';
 import '../../../core/memoflow_palette.dart';
 import '../../../core/url.dart';
 import '../../../core/windows_adaptive_surface.dart';
+import '../../../data/api/server_route_adapter.dart';
+import '../../../data/api/memos_pilot_writes.dart';
 import '../../../data/models/attachment.dart';
 import '../../../data/models/memo.dart';
 import '../../../data/models/reaction.dart';
@@ -16,11 +18,13 @@ import '../../../data/models/user.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../state/memos/memo_detail_providers.dart';
 import '../../../state/memos/memo_engagement_provider.dart';
+import '../../../state/memos/memos_providers.dart';
 import '../../../state/system/session_provider.dart';
 import '../../image_preview/image_preview_item.dart';
 import '../../image_preview/image_preview_launcher.dart';
 import '../../image_preview/image_preview_open_request.dart';
 import '../../image_preview/widgets/image_preview_tile.dart';
+import '../../settings/server_write_availability.dart';
 
 @visibleForTesting
 const Key memoEngagementCompactBarKey = ValueKey<String>(
@@ -62,7 +66,19 @@ const Key memoEngagementViewAllCommentsButtonKey = ValueKey<String>(
   'memo-engagement-view-all-comments-button',
 );
 
+/// The menu of a comment the user may change, by the comment's uid.
+@visibleForTesting
+Key memoEngagementCommentActionsKey(String commentUid) =>
+    ValueKey<String>('memo-engagement-comment-actions-$commentUid');
+
+@visibleForTesting
+const Key memoEngagementCommentEditFieldKey = ValueKey<String>(
+  'memo-engagement-comment-edit-field',
+);
+
 enum MemoEngagementSurfaceMode { detail, compact }
+
+enum _CommentAction { edit, delete }
 
 const int _compactMaxLikerAvatars = 5;
 const int _compactMaxCommentPreviewCount = 2;
@@ -172,11 +188,18 @@ class _MemoEngagementSurfaceState extends ConsumerState<MemoEngagementSurface> {
     super.dispose();
   }
 
+  // Once per opening, never per frame. The panel (the detail screen, its
+  // sheet, the desktop preview) shows what the server has now: another
+  // device may have commented since a card read the list. A card reads only
+  // what it has not read since the latest pull.
   void _scheduleLoad() {
+    final force = widget.mode == MemoEngagementSurfaceMode.detail;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(
-        ref.read(memoEngagementControllerProvider(_request).notifier).load(),
+        ref
+            .read(memoEngagementControllerProvider(_request).notifier)
+            .load(force: force),
       );
     });
   }
@@ -256,9 +279,17 @@ class _MemoEngagementSurfaceState extends ConsumerState<MemoEngagementSurface> {
           .toggleLike();
     } catch (error) {
       if (!mounted) return;
+      final strings = context.t.strings.legacy;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_failed_react(e: error)),
+          content: Text(
+            error is MemosWriteNotEnabledError &&
+                    error.write == MemosPilotWrite.reactions
+                ? strings.msg_likes_unavailable_server_version
+                : strings.msg_failed_react(
+                    e: presentServerWriteError(context, error),
+                  ),
+          ),
         ),
       );
     }
@@ -331,12 +362,116 @@ class _MemoEngagementSurfaceState extends ConsumerState<MemoEngagementSurface> {
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.t.strings.legacy.msg_failed_comment(e: error)),
-        ),
+      _showCommentWriteError(
+        error,
+        (e) => context.t.strings.legacy.msg_failed_comment(e: e),
       );
     }
+  }
+
+  /// A refusal the app can name is shown as it is; any other error inside
+  /// [failed].
+  void _showCommentWriteError(
+    Object error,
+    String Function(Object error) failed,
+  ) {
+    final presented = presentServerWriteError(context, error);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          identical(presented, error) ? failed(error) : '$presented',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onCommentAction(Memo comment, _CommentAction action) async {
+    switch (action) {
+      case _CommentAction.edit:
+        await _editComment(comment);
+      case _CommentAction.delete:
+        await _deleteComment(comment);
+    }
+  }
+
+  Future<void> _editComment(Memo comment) async {
+    final content = await showDialog<String>(
+      context: context,
+      builder: (_) => _EditCommentDialog(initialText: comment.content),
+    );
+    if (!mounted || content == null || content.trim().isEmpty) return;
+    try {
+      await ref
+          .read(memoEngagementControllerProvider(_request).notifier)
+          .updateComment(comment, content);
+    } catch (error) {
+      if (!mounted) return;
+      _showCommentWriteError(
+        error,
+        (e) => context.t.strings.legacy.msg_failed_change_comment(e: e),
+      );
+    }
+  }
+
+  Future<void> _deleteComment(Memo comment) async {
+    final strings = context.t.strings.legacy;
+    // From 26.10 the server deletes the replies under a comment with it.
+    final takesReplies =
+        ref.read(memoDeleteCommentCascadeProvider) ==
+        MemoDeleteCommentCascade.subtreeAndAttachments;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(strings.msg_delete_comment_confirm),
+        content: takesReplies
+            ? Text(strings.msg_delete_comment_also_deletes_replies)
+            : null,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(strings.msg_cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(strings.msg_delete),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    try {
+      await ref
+          .read(memoEngagementControllerProvider(_request).notifier)
+          .deleteComment(comment);
+    } catch (error) {
+      if (!mounted) return;
+      _showCommentWriteError(
+        error,
+        (e) => context.t.strings.legacy.msg_failed_delete_comment(e: e),
+      );
+    }
+  }
+
+  Widget _buildCommentActions(Memo comment, Color textMuted) {
+    final strings = context.t.strings.legacy;
+    return PopupMenuButton<_CommentAction>(
+      key: memoEngagementCommentActionsKey(comment.uid),
+      tooltip: strings.msg_comment_actions,
+      padding: EdgeInsets.zero,
+      iconSize: 16,
+      icon: Icon(Icons.more_horiz, size: 16, color: textMuted),
+      onSelected: (action) => unawaited(_onCommentAction(comment, action)),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: _CommentAction.edit,
+          child: Text(strings.msg_edit_comment),
+        ),
+        PopupMenuItem(
+          value: _CommentAction.delete,
+          child: Text(strings.msg_delete),
+        ),
+      ],
+    );
   }
 
   String _commentHint() {
@@ -1027,18 +1162,34 @@ class _MemoEngagementSurfaceState extends ConsumerState<MemoEngagementSurface> {
       );
     }
 
+    final controller = ref.read(
+      memoEngagementControllerProvider(_request).notifier,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < comments.length; i++) ...[
-          GestureDetector(
-            onTap: () => _replyToComment(comments[i]),
-            child: _buildCommentItem(
-              comment: comments[i],
-              textMain: textMain,
-              baseUrl: baseUrl,
-              authHeader: authHeader,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => _replyToComment(comments[i]),
+                  child: _buildCommentItem(
+                    comment: comments[i],
+                    textMain: textMain,
+                    baseUrl: baseUrl,
+                    authHeader: authHeader,
+                  ),
+                ),
+              ),
+              if (controller.canChangeComment(comments[i]))
+                SizedBox(
+                  width: 28,
+                  height: 20,
+                  child: _buildCommentActions(comments[i], textMuted),
+                ),
+            ],
           ),
           if (i != comments.length - 1) const SizedBox(height: 8),
         ],
@@ -1454,6 +1605,10 @@ class _MemoEngagementSurfaceState extends ConsumerState<MemoEngagementSurface> {
   Widget build(BuildContext context) {
     final request = _request;
     ref.watch(memoEngagementLiveRefreshRegistrationProvider(request));
+    if (widget.mode == MemoEngagementSurfaceMode.detail) {
+      // An open panel: the read a server event asks for reads it again.
+      ref.watch(memoEngagementOpenPanelProvider(request));
+    }
     final state = ref.watch(memoEngagementControllerProvider(request));
     final snapshot = state.snapshot;
     _schedulePrefetchCreators(snapshot);
@@ -1582,6 +1737,53 @@ class _EngagementAction extends StatelessWidget {
         ),
         child: content,
       ),
+    );
+  }
+}
+
+/// Asks for the new text of a comment; pops it, or null when cancelled.
+class _EditCommentDialog extends StatefulWidget {
+  const _EditCommentDialog({required this.initialText});
+
+  final String initialText;
+
+  @override
+  State<_EditCommentDialog> createState() => _EditCommentDialogState();
+}
+
+class _EditCommentDialogState extends State<_EditCommentDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialText,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.t.strings.legacy;
+    return AlertDialog(
+      title: Text(strings.msg_edit_comment),
+      content: TextField(
+        key: memoEngagementCommentEditFieldKey,
+        controller: _controller,
+        autofocus: true,
+        minLines: 1,
+        maxLines: 6,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(strings.msg_cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(strings.msg_save),
+        ),
+      ],
     );
   }
 }

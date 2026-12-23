@@ -148,7 +148,7 @@ class MemosListController {
   Future<int> retryOutboxErrors({required String memoUid}) async {
     return _ref
         .read(memoMutationServiceProvider)
-        .retryOutboxErrors(memoUid: memoUid);
+        .retryOutboxErrorsFromCard(memoUid: memoUid);
   }
 
   Future<void> createInlineComposeMemo({
@@ -239,7 +239,11 @@ class MemosListController {
           final remote = await api.getMemo(memoUid: uid);
           await _ref
               .read(memoMutationServiceProvider)
-              .cacheRemoteMemoForOpen(remoteMemo: remote, fallbackUid: uid);
+              .cacheRemoteMemoForOpen(
+                remoteMemo: remote,
+                fallbackUid: uid,
+                remoteVersion: api.effectiveServerVersion,
+              );
           final remoteUid = remote.uid.isNotEmpty ? remote.uid : uid;
           final refreshed = await db.getMemoByUid(remoteUid);
           if (refreshed != null) {
@@ -260,24 +264,11 @@ class MemosListController {
   Future<Shortcut> createShortcut({
     required String title,
     required String filter,
-  }) async {
-    final account = _ref.read(appSessionProvider).valueOrNull?.currentAccount;
-    if (account == null) {
-      throw StateError('Not authenticated');
-    }
-    final api = _ref.read(memosApiProvider);
-    await api.ensureServerHintsLoaded();
-    final useLocalShortcuts =
-        api.usesLegacySearchFilterDialect ||
-        api.shortcutsSupportedHint == false;
-    return useLocalShortcuts
-        ? await _ref
-              .read(localShortcutsRepositoryProvider)
-              .create(title: title, filter: filter)
-        : await api.createShortcut(
-            userName: account.user.name,
-            title: title,
-            filter: filter,
-          );
-  }
+  }) => _ref
+      .read(shortcutActionsProvider)
+      .save(
+        source: _ref.read(shortcutSourceProvider),
+        title: title,
+        filter: filter,
+      );
 }

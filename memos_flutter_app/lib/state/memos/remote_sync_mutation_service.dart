@@ -37,12 +37,103 @@ class RemoteSyncMutationService {
     return db.markOutboxDone(outboxId);
   }
 
-  Future<void> completeOutboxTask(int outboxId) {
-    return db.completeOutboxTask(outboxId);
+  Future<void> acknowledgeOutboxMemoBody(
+    int outboxId,
+    String memoUid, {
+    required String acknowledgedContent,
+    required bool? confirmedPinned,
+    required bool wrotePin,
+    required bool locationAcknowledged,
+    bool pauseLocationRecovery = false,
+    bool onlySnapshotsWithoutFormat = false,
+  }) {
+    return db.acknowledgeOutboxMemoBody(
+      outboxId,
+      memoUid,
+      acknowledgedContent: acknowledgedContent,
+      confirmedPinned: confirmedPinned,
+      wrotePin: wrotePin,
+      locationAcknowledged: locationAcknowledged,
+      pauseLocationRecovery: pauseLocationRecovery,
+      onlySnapshotsWithoutFormat: onlySnapshotsWithoutFormat,
+    );
+  }
+
+  Future<void> supersedeOlderOutboxFieldIntents(
+    int outboxId,
+    String memoUid, {
+    required Map<String, dynamic> delivered,
+    bool leaveEarlierBuildPayloads = false,
+  }) {
+    return db.supersedeOlderOutboxFieldIntents(
+      outboxId,
+      memoUid,
+      delivered: delivered,
+      leaveEarlierBuildPayloads: leaveEarlierBuildPayloads,
+    );
+  }
+
+  Future<Map<String, dynamic>?> keepQueuedMemoBodiesAsCopy({
+    required String memoUid,
+    required int runningOutboxId,
+    required String serverContent,
+    required Map<String, dynamic> copy,
+    Map<String, dynamic>? createPayload,
+    bool leaveEarlierBuildFlags = false,
+  }) {
+    return db.keepQueuedMemoBodiesAsCopy(
+      memoUid: memoUid,
+      runningOutboxId: runningOutboxId,
+      serverContent: serverContent,
+      copy: copy,
+      createPayload: createPayload,
+      leaveEarlierBuildFlags: leaveEarlierBuildFlags,
+    );
+  }
+
+  Future<int> rewriteRunningOutboxPayload(
+    int outboxId,
+    Map<String, dynamic> payload,
+  ) {
+    return db.rewriteRunningOutboxPayload(outboxId, payload);
+  }
+
+  Future<void> completeOutboxTask(
+    int outboxId, {
+    String? memoUpdateUid,
+    String? memoUpdateUidUnlessWaitingForUploads,
+    String? uploadOfMemo,
+    bool uploadMarksMemoSynced = false,
+    bool uploadLeftAttachmentList = false,
+    String? locationAckUid,
+    bool protectPendingLocations = false,
+    bool keepUnsyncedWhileUpdatesQueued = false,
+  }) {
+    return db.completeOutboxTask(
+      outboxId,
+      memoUpdateUid: memoUpdateUid,
+      memoUpdateUidUnlessWaitingForUploads:
+          memoUpdateUidUnlessWaitingForUploads,
+      uploadOfMemo: uploadOfMemo,
+      uploadMarksMemoSynced: uploadMarksMemoSynced,
+      uploadLeftAttachmentList: uploadLeftAttachmentList,
+      locationAckUid: locationAckUid,
+      protectPendingLocations: protectPendingLocations,
+      keepUnsyncedWhileUpdatesQueued: keepUnsyncedWhileUpdatesQueued,
+    );
   }
 
   Future<void> deleteOutbox(int outboxId) {
     return db.deleteOutbox(outboxId);
+  }
+
+  /// Removes the upload task [outboxId] of [memoUid], which is not going to
+  /// run; see [AppDatabase.deleteOutboxItemsKeepingLaterSnapshots].
+  Future<void> deleteUploadOutbox(int outboxId, {required String memoUid}) {
+    return db.deleteOutboxItemsKeepingLaterSnapshots(
+      memoUid: memoUid,
+      ids: [outboxId],
+    );
   }
 
   Future<void> updateMemoSyncState(
@@ -166,6 +257,24 @@ class RemoteSyncMutationService {
   Future<void> deleteMemoByUid(String memoUid) {
     return db.deleteMemoByUid(memoUid);
   }
+
+  Future<int> recycleRemotelyDeletedMemos({
+    required List<String> memoUids,
+    required List<String> historyOnlyUids,
+    required int deletedTimeMs,
+  }) => db.recycleRemotelyDeletedMemos(
+    memoUids: memoUids,
+    historyOnlyUids: historyOnlyUids,
+    deletedTimeMs: deletedTimeMs,
+  );
+
+  Future<bool> readoptServerRemovedMemo(String memoUid) =>
+      db.readoptServerRemovedMemo(memoUid);
+
+  Future<bool> detachServerRemovedRecycleBinMemo(
+    String memoUid, {
+    required String newUid,
+  }) => db.detachServerRemovedRecycleBinMemo(memoUid, newUid: newUid);
 
   Future<void> updateMemoAttachmentsJson(
     String memoUid, {

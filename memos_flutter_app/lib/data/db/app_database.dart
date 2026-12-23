@@ -52,6 +52,53 @@ class AppDatabase {
   static const int outboxStateError = 3;
   static const int outboxStateDone = 4;
   static const int outboxStateQuarantined = 5;
+  static const String outboxFailureSupersededMemoBody =
+      OutboxDbPersistence.supersededMemoBody;
+  static const String outboxFailureRecoveredLocationReview =
+      OutboxDbPersistence.heldRecoveredLocation;
+
+  /// Set by earlier builds, which held every task but a new private text
+  /// note on the calendar (26.x) servers. No task is given it any more; the
+  /// held ones stay for the user to retry or remove.
+  static const String outboxFailureCalendarTextOnly =
+      'calendar_text_only_write_paused';
+
+  /// The task needs a write the app does not send to its server yet.
+  static const String outboxFailureWriteNotEnabled = 'memo_write_not_enabled';
+
+  /// The server refused a file because a usage limit of the account is
+  /// reached (26.10 and later). Kept for the user to retry.
+  static const String outboxFailureQuotaExceeded = 'attachment_quota_exceeded';
+
+  /// The server refused a file as larger than its upload size limit
+  /// (`upload_size_limit_mb`, 0.31). Kept for the user to retry once the
+  /// limit is raised.
+  static const String outboxFailureAttachmentTooLarge = 'attachment_too_large';
+
+  /// The server refused the write because of the memo's Space.
+  static const String outboxFailureSpaceWriteDenied = 'memo_space_write_denied';
+
+  /// The server answered a create with 409, and the memo it has under that
+  /// id is not the one the task creates: another text, or another author.
+  static const String outboxFailureCreateConflict =
+      'remote_memo_create_conflict';
+
+  /// The server answered a create with success, but not with the memo that
+  /// was asked for. Whether it stored the memo is not known.
+  static const String outboxFailureCreateUnconfirmed =
+      'memo_create_unconfirmed';
+  static const String outboxFailureAndroidLocationWritePaused =
+      OutboxDbPersistence.androidLocationWritePaused;
+  static const String outboxRecoveredLocationSourceKey =
+      OutboxDbPersistence.recoveredLocationSourceKey;
+  static const String outboxLocationBeforeEditKey =
+      OutboxDbPersistence.locationBeforeEditKey;
+
+  static bool hasQueuedOutboxLocationField(Map<String, dynamic> payload) =>
+      OutboxDbPersistence.hasQueuedLocationField(payload);
+
+  static bool isOutboxNonRetryableReview(Object? code) =>
+      OutboxDbPersistence.isNonRetryableReviewCode(code);
   static const String memoDeleteTombstoneStatePendingRemoteDelete =
       'pending_remote_delete';
   static const String memoDeleteTombstoneStateLocalOnly = 'local_only';
@@ -399,6 +446,21 @@ class AppDatabase {
             relationCount: _optionalInt(payload, 'relationCount') ?? 0,
             syncState: _requiredInt(payload, 'syncState'),
             lastError: payload['lastError'] as String?,
+            outboxItems: payload['outboxItems'] == null
+                ? const <Map<String, Object?>>[]
+                : _readObjectMapListPayload(payload, 'outboxItems'),
+          ),
+        );
+        return null;
+      case 'updateMemoMetadata':
+        await _runLocalWrite(
+          () => updateMemoMetadata(
+            uid: _requiredString(payload, 'uid'),
+            updateTimeSec: _requiredInt(payload, 'updateTimeSec'),
+            pinned: payload['pinned'] as bool?,
+            state: payload['state'] as String?,
+            createTimeSec: _optionalInt(payload, 'createTimeSec'),
+            allowSpaceMemo: payload['allowSpaceMemo'] == true,
           ),
         );
         return null;
@@ -567,6 +629,14 @@ class AppDatabase {
           () => deleteRecycleBinItemById(_requiredInt(payload, 'id')),
         );
         return null;
+      case 'setRecycleBinItemExpireTime':
+        await _runLocalWrite(
+          () => setRecycleBinItemExpireTime(
+            id: _requiredInt(payload, 'id'),
+            expireTimeMs: _requiredInt(payload, 'expireTimeMs'),
+          ),
+        );
+        return null;
       case 'clearRecycleBinItems':
         await _runLocalWrite(clearRecycleBinItems);
         return null;
@@ -617,9 +687,99 @@ class AppDatabase {
       case 'markOutboxDone':
         await _runLocalWrite(() => markOutboxDone(_requiredInt(payload, 'id')));
         return null;
+      case 'acknowledgeOutboxMemoBody':
+        await _runLocalWrite(
+          () => acknowledgeOutboxMemoBody(
+            _requiredInt(payload, 'id'),
+            _requiredString(payload, 'memoUid'),
+            acknowledgedContent: payload['acknowledgedContent'] as String,
+            confirmedPinned: payload['confirmedPinned'] as bool?,
+            wrotePin: _readBoolPayload(payload, 'wrotePin'),
+            locationAcknowledged: _readBoolPayload(
+              payload,
+              'locationAcknowledged',
+            ),
+            pauseLocationRecovery: _readBoolPayload(
+              payload,
+              'pauseLocationRecovery',
+            ),
+            onlySnapshotsWithoutFormat:
+                payload['onlySnapshotsWithoutFormat'] == true,
+          ),
+        );
+        return null;
+      case 'supersedeOlderOutboxFieldIntents':
+        await _runLocalWrite(
+          () => supersedeOlderOutboxFieldIntents(
+            _requiredInt(payload, 'id'),
+            _requiredString(payload, 'memoUid'),
+            delivered: _readObjectMapPayload(payload, 'delivered'),
+            leaveEarlierBuildPayloads:
+                payload['leaveEarlierBuildPayloads'] == true,
+          ),
+        );
+        return null;
+      case 'keepQueuedMemoBodiesAsCopy':
+        final createPayload = payload['createPayload'];
+        return _runLocalWrite(
+          () => keepQueuedMemoBodiesAsCopy(
+            memoUid: _requiredString(payload, 'memoUid'),
+            runningOutboxId: _requiredInt(payload, 'runningOutboxId'),
+            serverContent: payload['serverContent'] as String? ?? '',
+            copy: _readObjectMapPayload(
+              payload,
+              'copy',
+            ).cast<String, dynamic>(),
+            createPayload: createPayload is Map
+                ? _readObjectMapPayload(
+                    payload,
+                    'createPayload',
+                  ).cast<String, dynamic>()
+                : null,
+            leaveEarlierBuildFlags: payload['leaveEarlierBuildFlags'] == true,
+          ),
+        );
+      case 'rewriteRunningOutboxPayload':
+        return _runLocalWrite(
+          () => rewriteRunningOutboxPayload(
+            _requiredInt(payload, 'id'),
+            _readObjectMapPayload(payload, 'payload'),
+          ),
+        );
+      case 'deleteOutboxItemsKeepingLaterSnapshots':
+        await _runLocalWrite(
+          () => deleteOutboxItemsKeepingLaterSnapshots(
+            memoUid: _requiredString(payload, 'memoUid'),
+            ids: _readIntListPayload(payload, 'ids'),
+          ),
+        );
+        return null;
       case 'completeOutboxTask':
         await _runLocalWrite(
-          () => completeOutboxTask(_requiredInt(payload, 'id')),
+          () => completeOutboxTask(
+            _requiredInt(payload, 'id'),
+            memoUpdateUid: payload['memoUpdateUid'] as String?,
+            memoUpdateUidUnlessWaitingForUploads:
+                payload['memoUpdateUidUnlessWaitingForUploads'] as String?,
+            uploadOfMemo: payload['uploadOfMemo'] as String?,
+            uploadMarksMemoSynced: _readBoolPayload(
+              payload,
+              'uploadMarksMemoSynced',
+            ),
+            uploadLeftAttachmentList: _readBoolPayload(
+              payload,
+              'uploadLeftAttachmentList',
+            ),
+            locationAckUid: payload['locationAckUid'] as String?,
+            protectPendingLocations: _readBoolPayload(
+              payload,
+              'protectPendingLocations',
+            ),
+            keepUnsyncedWhileUpdatesQueued: _readBoolPayload(
+              payload,
+              'keepUnsyncedWhileUpdatesQueued',
+            ),
+          ),
         );
         return null;
       case 'markOutboxError':
@@ -731,6 +891,54 @@ class AppDatabase {
           () => deleteMemoByUid(_requiredString(payload, 'uid')),
         );
         return null;
+      case 'recycleRemotelyDeletedMemos':
+        return _runLocalWrite(
+          () => recycleRemotelyDeletedMemos(
+            memoUids: _readStringListPayload(payload, 'memoUids'),
+            historyOnlyUids: _readStringListPayload(payload, 'historyOnlyUids'),
+            deletedTimeMs: _requiredInt(payload, 'deletedTimeMs'),
+          ),
+        );
+      case 'readoptServerRemovedMemo':
+        return _runLocalWrite(
+          () => readoptServerRemovedMemo(_requiredString(payload, 'memoUid')),
+        );
+      case 'detachServerRemovedRecycleBinMemo':
+        return _runLocalWrite(
+          () => detachServerRemovedRecycleBinMemo(
+            _requiredString(payload, 'memoUid'),
+            newUid: _requiredString(payload, 'newUid'),
+          ),
+        );
+      case 'deleteRecycleBinItemIfCurrent':
+        return _runLocalWrite(
+          () => deleteRecycleBinItemIfCurrent(
+            id: _requiredInt(payload, 'id'),
+            memoUid: payload['memoUid'] as String? ?? '',
+          ),
+        );
+      case 'restoreMemoFromRecycleBin':
+        return _runLocalWrite(
+          () => restoreMemoFromRecycleBin(
+            recycleBinItemId: _requiredInt(payload, 'recycleBinItemId'),
+            entryMemoUid: payload['entryMemoUid'] as String? ?? '',
+            replacesLocalMemo: _readBoolPayload(payload, 'replacesLocalMemo'),
+            uid: _requiredString(payload, 'uid'),
+            content: payload['content'] as String? ?? '',
+            visibility: payload['visibility'] as String? ?? 'PRIVATE',
+            pinned: _readBoolPayload(payload, 'pinned'),
+            state: payload['state'] as String? ?? 'NORMAL',
+            createTimeSec: _requiredInt(payload, 'createTimeSec'),
+            updateTimeSec: _requiredInt(payload, 'updateTimeSec'),
+            tags: _readStringListPayload(payload, 'tags'),
+            attachments: _readMapListPayload(payload, 'attachments'),
+            location: _readMemoLocationPayload(payload, 'location'),
+            relationCount: _optionalInt(payload, 'relationCount') ?? 0,
+            syncState: _requiredInt(payload, 'syncState'),
+            lastError: payload['lastError'] as String?,
+            outboxItems: _readObjectMapListPayload(payload, 'outboxItems'),
+          ),
+        );
       case 'upsertMemoClipCard':
         await _runLocalWrite(
           () => upsertMemoClipCard(
@@ -1258,6 +1466,8 @@ class AppDatabase {
     return null;
   }
 
+  /// Writes a memo's row. [outboxItems] are queued in the same transaction:
+  /// the tasks that sync a new memo are stored with it or not at all.
   Future<void> upsertMemo({
     required String uid,
     required String content,
@@ -1273,6 +1483,7 @@ class AppDatabase {
     int relationCount = 0,
     required int syncState,
     String? lastError,
+    List<Map<String, Object?>> outboxItems = const <Map<String, Object?>>[],
   }) async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
@@ -1298,6 +1509,7 @@ class AppDatabase {
           'relationCount': relationCount,
           'syncState': syncState,
           'lastError': lastError,
+          if (outboxItems.isNotEmpty) 'outboxItems': outboxItems,
         },
         decode: (_) {},
       );
@@ -1318,6 +1530,42 @@ class AppDatabase {
       relationCount: relationCount,
       syncState: syncState,
       lastError: lastError,
+      outboxItems: outboxItems,
+    );
+  }
+
+  /// [allowSpaceMemo]: the account's server takes edits of SPACE memos
+  /// from the app; otherwise a SPACE memo is refused unchanged.
+  Future<void> updateMemoMetadata({
+    required String uid,
+    required int updateTimeSec,
+    bool? pinned,
+    String? state,
+    int? createTimeSec,
+    bool allowSpaceMemo = false,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      await _dispatchWriteCommand<void>(
+        operation: 'updateMemoMetadata',
+        payload: {
+          'uid': uid,
+          'updateTimeSec': updateTimeSec,
+          if (pinned != null) 'pinned': pinned,
+          if (state != null) 'state': state,
+          if (createTimeSec != null) 'createTimeSec': createTimeSec,
+          if (allowSpaceMemo) 'allowSpaceMemo': true,
+        },
+        decode: (_) {},
+      );
+      return;
+    }
+    await _writeDao.updateMemoMetadata(
+      uid: uid,
+      updateTimeSec: updateTimeSec,
+      pinned: pinned,
+      state: state,
+      createTimeSec: createTimeSec,
+      allowSpaceMemo: allowSpaceMemo,
     );
   }
 
@@ -1841,6 +2089,40 @@ class AppDatabase {
     await _writeDao.deleteRecycleBinItemById(id);
   }
 
+  /// Gives the recycle-bin entry [id] the expiry [expireTimeMs].
+  Future<void> setRecycleBinItemExpireTime({
+    required int id,
+    required int expireTimeMs,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      await _dispatchWriteCommand<void>(
+        operation: 'setRecycleBinItemExpireTime',
+        payload: <String, dynamic>{'id': id, 'expireTimeMs': expireTimeMs},
+        decode: (_) {},
+      );
+      return;
+    }
+    await _writeDao.setRecycleBinItemExpireTime(
+      id: id,
+      expireTimeMs: expireTimeMs,
+    );
+  }
+
+  /// See [AppDatabaseWriteDao.deleteRecycleBinItemIfCurrent].
+  Future<bool> deleteRecycleBinItemIfCurrent({
+    required int id,
+    required String memoUid,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<bool>(
+        operation: 'deleteRecycleBinItemIfCurrent',
+        payload: <String, dynamic>{'id': id, 'memoUid': memoUid},
+        decode: (raw) => raw == true,
+      );
+    }
+    return _writeDao.deleteRecycleBinItemIfCurrent(id: id, memoUid: memoUid);
+  }
+
   Future<void> clearRecycleBinItems() async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
@@ -1902,6 +2184,20 @@ class AppDatabase {
   Future<Map<String, dynamic>?> getMemoByUid(String uid) async {
     final db = await this.db;
     return MemoQueryDbPersistence.getMemoByUid(db, uid);
+  }
+
+  /// The rows of the memos named in [uids], by uid, in as few queries as
+  /// SQLite allows. Read only.
+  Future<Map<String, Map<String, dynamic>>> listMemosByUids(
+    Iterable<String> uids,
+  ) async {
+    final wanted = [
+      for (final uid in uids)
+        if (uid.trim().isNotEmpty) uid.trim(),
+    ];
+    if (wanted.isEmpty) return const <String, Map<String, dynamic>>{};
+    final db = await this.db;
+    return MemoQueryDbPersistence.listMemosByUids(db, wanted);
   }
 
   Future<Map<String, dynamic>?> getMemoClipCardByUid(String memoUid) async {
@@ -2010,6 +2306,11 @@ class AppDatabase {
     return OutboxDbPersistence.listPendingByType(db, type);
   }
 
+  Future<String?> readOutboxPayload(int id) async {
+    final sqlite = await db;
+    return OutboxDbPersistence.readPayload(sqlite, id);
+  }
+
   Future<List<Map<String, dynamic>>> listOutboxByMemoUid(
     String memoUid, {
     Set<String>? types,
@@ -2072,16 +2373,183 @@ class AppDatabase {
     await _writeDao.markOutboxDone(id);
   }
 
-  Future<void> completeOutboxTask(int id) async {
+  Future<void> acknowledgeOutboxMemoBody(
+    int id,
+    String memoUid, {
+    required String acknowledgedContent,
+    required bool? confirmedPinned,
+    required bool wrotePin,
+    required bool locationAcknowledged,
+    bool pauseLocationRecovery = false,
+    bool onlySnapshotsWithoutFormat = false,
+  }) async {
     if (_writeProxyEnabled && _localWriteDepth == 0) {
       await _dispatchWriteCommand<void>(
-        operation: 'completeOutboxTask',
-        payload: <String, dynamic>{'id': id},
+        operation: 'acknowledgeOutboxMemoBody',
+        payload: <String, dynamic>{
+          'id': id,
+          'memoUid': memoUid,
+          'acknowledgedContent': acknowledgedContent,
+          'confirmedPinned': confirmedPinned,
+          'wrotePin': wrotePin,
+          'locationAcknowledged': locationAcknowledged,
+          'pauseLocationRecovery': pauseLocationRecovery,
+          'onlySnapshotsWithoutFormat': onlySnapshotsWithoutFormat,
+        },
         decode: (_) {},
       );
       return;
     }
-    await _writeDao.completeOutboxTask(id);
+    await _writeDao.acknowledgeOutboxMemoBody(
+      id,
+      memoUid,
+      acknowledgedContent: acknowledgedContent,
+      confirmedPinned: confirmedPinned,
+      wrotePin: wrotePin,
+      locationAcknowledged: locationAcknowledged,
+      pauseLocationRecovery: pauseLocationRecovery,
+      onlySnapshotsWithoutFormat: onlySnapshotsWithoutFormat,
+    );
+  }
+
+  /// Records that the server acknowledged [delivered] (field values of the
+  /// payload of task [id]) for [memoUid]: tasks of the memo queued before
+  /// [id] stop owing those fields. See
+  /// [OutboxDbPersistence.supersedeOlderFieldIntents].
+  ///
+  /// With [leaveEarlierBuildPayloads], a task whose payload is a snapshot
+  /// that names no intent format is left as it is: on 0.31 and the calendar
+  /// releases such a task was queued under the guarded rules, and is still
+  /// sent by them.
+  Future<void> supersedeOlderOutboxFieldIntents(
+    int id,
+    String memoUid, {
+    required Map<String, dynamic> delivered,
+    bool leaveEarlierBuildPayloads = false,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      await _dispatchWriteCommand<void>(
+        operation: 'supersedeOlderOutboxFieldIntents',
+        payload: <String, dynamic>{
+          'id': id,
+          'memoUid': memoUid,
+          'delivered': delivered,
+          'leaveEarlierBuildPayloads': leaveEarlierBuildPayloads,
+        },
+        decode: (_) {},
+      );
+      return;
+    }
+    await _writeDao.supersedeOlderOutboxFieldIntents(
+      id,
+      memoUid,
+      delivered: delivered,
+      leaveEarlierBuildPayloads: leaveEarlierBuildPayloads,
+    );
+  }
+
+  /// The text of [memoUid] on the server ([serverContent]) changed since the
+  /// text a queued edit of it started from. In one transaction, the device's
+  /// text is stored as the memo [copy] (keys `uid`, `content`, `visibility`,
+  /// `pinned`, `state`, `create_time`, `display_time`, `update_time` in
+  /// seconds, `tags`, `attachments`, `location` as JSON, `relation_count`),
+  /// queued with [createPayload] when it is to be created on the server, and
+  /// no task of [memoUid] sends a body any more. Returns the payload of the
+  /// running task [runningOutboxId] as it now is, or null when it sends no
+  /// body. See [OutboxDbPersistence.giveUpQueuedMemoBodies].
+  Future<Map<String, dynamic>?> keepQueuedMemoBodiesAsCopy({
+    required String memoUid,
+    required int runningOutboxId,
+    required String serverContent,
+    required Map<String, dynamic> copy,
+    Map<String, dynamic>? createPayload,
+    bool leaveEarlierBuildFlags = false,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<Map<String, dynamic>?>(
+        operation: 'keepQueuedMemoBodiesAsCopy',
+        payload: <String, dynamic>{
+          'memoUid': memoUid,
+          'runningOutboxId': runningOutboxId,
+          'serverContent': serverContent,
+          'copy': copy,
+          'createPayload': createPayload,
+          'leaveEarlierBuildFlags': leaveEarlierBuildFlags,
+        },
+        decode: _decodeMapResult,
+      );
+    }
+    return _writeDao.keepQueuedMemoBodiesAsCopy(
+      memoUid: memoUid,
+      runningOutboxId: runningOutboxId,
+      serverContent: serverContent,
+      copy: copy,
+      createPayload: createPayload,
+      leaveEarlierBuildFlags: leaveEarlierBuildFlags,
+    );
+  }
+
+  /// Replaces the payload of a task this worker is running. Used to record
+  /// fields that the server already acknowledged. Returns the number of rows
+  /// rewritten: 0 when the task is gone or is no longer running.
+  Future<int> rewriteRunningOutboxPayload(
+    int id,
+    Map<String, dynamic> payload,
+  ) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<int>(
+        operation: 'rewriteRunningOutboxPayload',
+        payload: <String, dynamic>{'id': id, 'payload': payload},
+        decode: _decodeIntResult,
+      );
+    }
+    return _writeDao.rewriteRunningOutboxPayload(id, payload);
+  }
+
+  Future<void> completeOutboxTask(
+    int id, {
+    String? memoUpdateUid,
+    String? memoUpdateUidUnlessWaitingForUploads,
+    String? uploadOfMemo,
+    bool uploadMarksMemoSynced = false,
+    bool uploadLeftAttachmentList = false,
+    String? locationAckUid,
+    bool protectPendingLocations = false,
+    bool keepUnsyncedWhileUpdatesQueued = false,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      await _dispatchWriteCommand<void>(
+        operation: 'completeOutboxTask',
+        payload: <String, dynamic>{
+          'id': id,
+          if (memoUpdateUid != null) 'memoUpdateUid': memoUpdateUid,
+          if (memoUpdateUidUnlessWaitingForUploads != null)
+            'memoUpdateUidUnlessWaitingForUploads':
+                memoUpdateUidUnlessWaitingForUploads,
+          if (uploadOfMemo != null) 'uploadOfMemo': uploadOfMemo,
+          if (uploadMarksMemoSynced) 'uploadMarksMemoSynced': true,
+          if (uploadLeftAttachmentList) 'uploadLeftAttachmentList': true,
+          if (locationAckUid != null) 'locationAckUid': locationAckUid,
+          'protectPendingLocations': protectPendingLocations,
+          if (keepUnsyncedWhileUpdatesQueued)
+            'keepUnsyncedWhileUpdatesQueued': true,
+        },
+        decode: (_) {},
+      );
+      return;
+    }
+    await _writeDao.completeOutboxTask(
+      id,
+      memoUpdateUid: memoUpdateUid,
+      memoUpdateUidUnlessWaitingForUploads:
+          memoUpdateUidUnlessWaitingForUploads,
+      uploadOfMemo: uploadOfMemo,
+      uploadMarksMemoSynced: uploadMarksMemoSynced,
+      uploadLeftAttachmentList: uploadLeftAttachmentList,
+      locationAckUid: locationAckUid,
+      protectPendingLocations: protectPendingLocations,
+      keepUnsyncedWhileUpdatesQueued: keepUnsyncedWhileUpdatesQueued,
+    );
   }
 
   Future<void> markOutboxError(int id, {required String error}) async {
@@ -2209,6 +2677,53 @@ class AppDatabase {
     return _writeDao.deleteOutboxItems(ids);
   }
 
+  /// See [AppDatabaseWriteDao.deleteOutboxItemsKeepingLaterSnapshots].
+  Future<void> deleteOutboxItemsKeepingLaterSnapshots({
+    required String memoUid,
+    required List<int> ids,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      await _dispatchWriteCommand<void>(
+        operation: 'deleteOutboxItemsKeepingLaterSnapshots',
+        payload: <String, dynamic>{'memoUid': memoUid, 'ids': ids},
+        decode: (_) {},
+      );
+      return;
+    }
+    await _writeDao.deleteOutboxItemsKeepingLaterSnapshots(
+      memoUid: memoUid,
+      ids: ids,
+    );
+  }
+
+  /// See [OutboxDbPersistence.memoBodyRewriteHasNoTask].
+  Future<bool> memoBodyRewriteHasNoTask(String memoUid) async {
+    final db = await this.db;
+    final memo = await MemoWriteDbPersistence.readMemoMetadataWriteState(
+      db,
+      memoUid,
+    );
+    return OutboxDbPersistence.memoBodyRewriteHasNoTask(
+      db,
+      memoUid,
+      memoSyncState: memo?['sync_state'],
+    );
+  }
+
+  /// See [OutboxDbPersistence.memoHasUnsentChangesWithoutTask].
+  Future<bool> memoHasUnsentChangesWithoutTask(String memoUid) async {
+    final db = await this.db;
+    final memo = await MemoWriteDbPersistence.readMemoMetadataWriteState(
+      db,
+      memoUid,
+    );
+    return OutboxDbPersistence.memoHasUnsentChangesWithoutTask(
+      db,
+      memoUid,
+      memoSyncState: memo?['sync_state'],
+    );
+  }
+
   Future<void> discardMissingSourceUploadTask({
     required int outboxId,
     required String memoUid,
@@ -2236,9 +2751,15 @@ class AppDatabase {
   Future<bool> hasPendingOutboxTaskForMemo(
     String memoUid, {
     Set<String>? types,
+    bool includeReviewOnly = true,
   }) async {
     final db = await this.db;
-    return OutboxDbPersistence.hasPendingTaskForMemo(db, memoUid, types: types);
+    return OutboxDbPersistence.hasPendingTaskForMemo(
+      db,
+      memoUid,
+      types: types,
+      includeReviewOnly: includeReviewOnly,
+    );
   }
 
   Future<void> deleteOutboxForMemo(String memoUid) async {
@@ -2834,9 +3355,146 @@ class AppDatabase {
     return MemoQueryDbPersistence.listMemoUidSyncStates(db, state: state);
   }
 
-  Future<Set<String>> listPendingOutboxMemoUids() async {
+  Future<Set<String>> listPendingOutboxMemoUids({
+    bool includeReviewOnly = true,
+  }) async {
     final db = await this.db;
-    return OutboxDbPersistence.listPendingMemoUids(db);
+    return OutboxDbPersistence.listPendingMemoUids(
+      db,
+      includeReviewOnly: includeReviewOnly,
+    );
+  }
+
+  Future<int> recycleRemotelyDeletedMemos({
+    required List<String> memoUids,
+    List<String> historyOnlyUids = const <String>[],
+    required int deletedTimeMs,
+  }) async {
+    if (memoUids.isEmpty && historyOnlyUids.isEmpty) return 0;
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<int>(
+        operation: 'recycleRemotelyDeletedMemos',
+        payload: <String, dynamic>{
+          'memoUids': memoUids,
+          'historyOnlyUids': historyOnlyUids,
+          'deletedTimeMs': deletedTimeMs,
+        },
+        decode: _decodeIntResult,
+      );
+    }
+    return _writeDao.recycleRemotelyDeletedMemos(
+      memoUids: memoUids,
+      historyOnlyUids: historyOnlyUids,
+      deletedTimeMs: deletedTimeMs,
+    );
+  }
+
+  /// The memos sync moved to the recycle bin because the server deleted
+  /// them, and may take in again: memo uid to the creation time, in seconds,
+  /// of the memo the entry holds.
+  Future<Map<String, int>> listReturnableServerRemovedMemos() async {
+    final db = await this.db;
+    return MemoLifecycleDbPersistence.listReturnableServerRemovedMemos(db);
+  }
+
+  Future<bool> readoptServerRemovedMemo(String memoUid) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<bool>(
+        operation: 'readoptServerRemovedMemo',
+        payload: <String, dynamic>{'memoUid': memoUid},
+        decode: (raw) => raw == true,
+      );
+    }
+    return _writeDao.readoptServerRemovedMemo(memoUid);
+  }
+
+  Future<bool> detachServerRemovedRecycleBinMemo(
+    String memoUid, {
+    required String newUid,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<bool>(
+        operation: 'detachServerRemovedRecycleBinMemo',
+        payload: <String, dynamic>{'memoUid': memoUid, 'newUid': newUid},
+        decode: (raw) => raw == true,
+      );
+    }
+    return _writeDao.detachServerRemovedRecycleBinMemo(memoUid, newUid: newUid);
+  }
+
+  /// See [AppDatabaseWriteDao.restoreMemoFromRecycleBin].
+  Future<bool> restoreMemoFromRecycleBin({
+    required int recycleBinItemId,
+    required String entryMemoUid,
+    required bool replacesLocalMemo,
+    required String uid,
+    required String content,
+    required String visibility,
+    required bool pinned,
+    required String state,
+    required int createTimeSec,
+    required int updateTimeSec,
+    required List<String> tags,
+    required List<Map<String, dynamic>> attachments,
+    required MemoLocation? location,
+    int relationCount = 0,
+    required int syncState,
+    String? lastError,
+    required List<Map<String, Object?>> outboxItems,
+  }) async {
+    if (_writeProxyEnabled && _localWriteDepth == 0) {
+      return _dispatchWriteCommand<bool>(
+        operation: 'restoreMemoFromRecycleBin',
+        payload: <String, dynamic>{
+          'recycleBinItemId': recycleBinItemId,
+          'entryMemoUid': entryMemoUid,
+          'replacesLocalMemo': replacesLocalMemo,
+          'uid': uid,
+          'content': content,
+          'visibility': visibility,
+          'pinned': pinned,
+          'state': state,
+          'createTimeSec': createTimeSec,
+          'updateTimeSec': updateTimeSec,
+          'tags': tags,
+          'attachments': attachments,
+          'location': location?.toJson(),
+          'relationCount': relationCount,
+          'syncState': syncState,
+          'lastError': lastError,
+          'outboxItems': outboxItems,
+        },
+        decode: (raw) => raw == true,
+      );
+    }
+    return _writeDao.restoreMemoFromRecycleBin(
+      recycleBinItemId: recycleBinItemId,
+      entryMemoUid: entryMemoUid,
+      replacesLocalMemo: replacesLocalMemo,
+      uid: uid,
+      content: content,
+      visibility: visibility,
+      pinned: pinned,
+      state: state,
+      createTimeSec: createTimeSec,
+      updateTimeSec: updateTimeSec,
+      tags: tags,
+      attachments: attachments,
+      location: location,
+      relationCount: relationCount,
+      syncState: syncState,
+      lastError: lastError,
+      outboxItems: outboxItems,
+    );
+  }
+
+  Future<Map<String, int>> listPendingMemoContentSyncStates({
+    bool includeLocations = false,
+  }) async {
+    return OutboxDbPersistence.listPendingMemoContentSyncStates(
+      await db,
+      includeLocations: includeLocations,
+    );
   }
 
   Future<List<Map<String, dynamic>>> listMemosForExport({

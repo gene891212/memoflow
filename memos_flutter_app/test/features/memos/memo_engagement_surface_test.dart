@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:memos_flutter_app/data/api/memo_comment_error.dart';
 import 'package:memos_flutter_app/data/api/memos_live_refresh_api.dart';
+import 'package:memos_flutter_app/data/api/server_route_adapter.dart';
+import 'package:memos_flutter_app/data/api/memos_pilot_writes.dart';
 import 'package:memos_flutter_app/data/models/account.dart';
 import 'package:memos_flutter_app/data/models/app_preferences.dart';
 import 'package:memos_flutter_app/data/models/content_fingerprint.dart';
@@ -225,6 +228,63 @@ void main() {
     expect(find.byType(TextField), findsNothing);
   });
 
+  // Phase 7d, D2: another device commented after the card had read the
+  // comments; opening the panel shows the server's list of now.
+  testWidgets('opening the comment panel reads the comments and likes again, '
+      'and nothing more while it stays open', (tester) async {
+    final client = _FakeMemoEngagementClient(
+      comments: [_remoteMemo('old comment', creator: 'users/alice')],
+    );
+    final registry = MemoEngagementLiveRefreshRegistry();
+
+    await tester.pumpWidget(
+      _buildCardHarness(
+        memo: _localMemo(),
+        showEngagement: true,
+        client: client,
+        users: _testUsers,
+        liveRefreshRegistry: registry,
+      ),
+    );
+    await tester.pumpAndSettle();
+    // A card is no open panel: a server event's read leaves it alone.
+    expect(registry.openPanelMemoUids, isEmpty);
+    expect(client.commentLoadCalls, 1);
+    expect(client.reactionLoadCalls, 1);
+    expect(find.text('Comment 1'), findsOneWidget);
+
+    client.comments = [
+      _remoteMemo(
+        'new from the other device',
+        name: 'memos/comment-2',
+        creator: 'users/bob',
+      ),
+      _remoteMemo('old comment', creator: 'users/alice'),
+    ];
+    await tester.tap(find.byKey(memoEngagementCommentButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(memoEngagementSurfaceKey), findsOneWidget);
+    expect(registry.openPanelMemoUids, {'memo-1'});
+    expect(client.commentLoadCalls, 2);
+    expect(client.reactionLoadCalls, 2);
+    expect(find.textContaining('new from the other device'), findsWidgets);
+    expect(find.text('Comment 2'), findsWidgets);
+
+    // Frames and rebuilds of the open panel read nothing.
+    await tester.enterText(find.byType(TextField), 'typing');
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
+    expect(client.commentLoadCalls, 2);
+    expect(client.reactionLoadCalls, 2);
+
+    Navigator.of(tester.element(find.byKey(memoEngagementSurfaceKey))).pop();
+    await tester.pumpAndSettle();
+    expect(registry.openPanelMemoUids, isEmpty);
+  });
+
   testWidgets('card shows zero-state compact engagement when enabled', (
     tester,
   ) async {
@@ -307,6 +367,41 @@ void main() {
     expect(find.text('Like 1'), findsOneWidget);
   });
 
+  testWidgets(
+    'card like action on a server the app does not send likes to shows '
+    'the sentence for it',
+    (tester) async {
+      final client = _FakeMemoEngagementClient(
+        upsertError: MemosWriteNotEnabledError(
+          write: MemosPilotWrite.reactions,
+          serverVersion: '26.10.0',
+        ),
+      );
+
+      await tester.pumpWidget(
+        _buildCardHarness(
+          memo: _localMemo(),
+          showEngagement: true,
+          client: client,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(memoEngagementLikeButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(client.upsertedReactions, isEmpty);
+      // The sentence made for likes, as the explore screen shows it.
+      expect(
+        find.text('Likes are not available on this server version yet.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Failed to react'), findsNothing);
+      expect(find.textContaining('Memos 26.10.0'), findsNothing);
+      expect(find.text('Like 1'), findsNothing);
+    },
+  );
+
   testWidgets('card comment action opens composer and submits comment', (
     tester,
   ) async {
@@ -332,6 +427,164 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(client.createdComments, ['from card']);
+  });
+
+  group('changing a comment', () {
+    Future<_FakeMemoEngagementClient> openSurface(
+      WidgetTester tester, {
+      bool edits = true,
+      MemoDeleteCommentCascade cascade = MemoDeleteCommentCascade.memoOnly,
+      Object? writeError,
+    }) async {
+      final client = _FakeMemoEngagementClient(
+        comments: [
+          _remoteMemo('mine', name: 'memos/c-me', creator: 'users/me'),
+          _remoteMemo('theirs', name: 'memos/c-bob', creator: 'users/bob'),
+        ],
+        editsComments: edits,
+        writeError: writeError,
+      );
+      await tester.pumpWidget(
+        _buildCardHarness(
+          memo: _localMemo(),
+          showEngagement: true,
+          client: client,
+          cascade: cascade,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(memoEngagementCommentButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(memoEngagementSurfaceKey), findsOneWidget);
+      return client;
+    }
+
+    testWidgets('is offered for the user\'s own comment only', (tester) async {
+      await openSurface(tester);
+
+      expect(
+        find.byKey(memoEngagementCommentActionsKey('c-me')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(memoEngagementCommentActionsKey('c-bob')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('is not offered where the server\'s comments are not '
+        'changed from the app', (tester) async {
+      await openSurface(tester, edits: false);
+
+      expect(find.byKey(memoEngagementCommentActionsKey('c-me')), findsNothing);
+    });
+
+    testWidgets('changes the text of the comment', (tester) async {
+      final client = await openSurface(tester);
+
+      await tester.tap(find.byKey(memoEngagementCommentActionsKey('c-me')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit comment'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(memoEngagementCommentEditFieldKey),
+        'mine, edited',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(client.updatedComments, [('c-me', 'mine, edited')]);
+      expect(find.textContaining('mine, edited'), findsWidgets);
+    });
+
+    testWidgets('deletes the comment after asking', (tester) async {
+      final client = await openSurface(tester);
+
+      await tester.tap(find.byKey(memoEngagementCommentActionsKey('c-me')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this comment?'), findsOneWidget);
+      expect(find.textContaining('Replies to it'), findsNothing);
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(client.deletedComments, ['c-me']);
+      expect(find.textContaining('mine'), findsNothing);
+      expect(find.byKey(memoEngagementCommentActionsKey('c-me')), findsNothing);
+    });
+
+    testWidgets('says that the replies go with it where the server deletes '
+        'them too', (tester) async {
+      await openSurface(
+        tester,
+        cascade: MemoDeleteCommentCascade.subtreeAndAttachments,
+      );
+
+      await tester.tap(find.byKey(memoEngagementCommentActionsKey('c-me')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining(
+          'Replies to it on the server, with their attachments, will be '
+          'deleted with it.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a refusal of the server is told in the user\'s language', (
+      tester,
+    ) async {
+      final client = await openSurface(
+        tester,
+        writeError: const MemoCommentWriteDeniedException(memo: 'memos/c-me'),
+      );
+
+      await tester.tap(find.byKey(memoEngagementCommentActionsKey('c-me')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(client.deletedComments, isEmpty);
+      expect(
+        find.text(
+          'The server refused this: you do not have permission to change or '
+          'delete this comment.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('mine'), findsWidgets);
+    });
+
+    testWidgets('a refused new comment is told in the user\'s language', (
+      tester,
+    ) async {
+      final client = await openSurface(
+        tester,
+        writeError: const MemoCommentWriteDeniedException(
+          memo: 'memos/memo-1',
+          newComment: true,
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), 'hello');
+      await tester.tap(find.text('Send'));
+      await tester.pumpAndSettle();
+
+      expect(client.createdComments, isEmpty);
+      expect(
+        find.text(
+          'The server refused this: you do not have permission to comment on '
+          'this memo.',
+        ),
+        findsOneWidget,
+      );
+    });
   });
 }
 
@@ -418,10 +671,12 @@ Widget _buildCardHarness({
   Map<String, User> users = const <String, User>{},
   _FakeMemosLiveRefreshEventSource? liveRefreshEventSource,
   MemoEngagementLiveRefreshRegistry? liveRefreshRegistry,
+  MemoDeleteCommentCascade cascade = MemoDeleteCommentCascade.unverified,
 }) {
   LocaleSettings.setLocale(AppLocale.en);
   final overrides = <Override>[
     memoEngagementClientProvider.overrideWithValue(client),
+    memoDeleteCommentCascadeProvider.overrideWithValue(cascade),
     memoDetailControllerProvider.overrideWith(
       (ref) => _FakeMemoDetailController(ref, users),
     ),
@@ -547,9 +802,22 @@ class _FakeMemoEngagementClient implements MemoEngagementClient {
   _FakeMemoEngagementClient({
     List<Reaction> reactions = const <Reaction>[],
     List<Memo> comments = const <Memo>[],
+    this.upsertError,
+    this.editsComments = false,
+    this.writeError,
   }) : reactions = List<Reaction>.from(reactions),
        comments = List<Memo>.from(comments);
 
+  /// What adding a reaction throws, as the API does before any request.
+  final Object? upsertError;
+
+  /// What [editsMemoComments] answers.
+  final bool editsComments;
+
+  /// What adding, changing or deleting a comment throws.
+  final Object? writeError;
+  final updatedComments = <(String, String)>[];
+  final deletedComments = <String>[];
   List<Reaction> reactions;
   List<Memo> comments;
   final upsertedReactions = <Reaction>[];
@@ -587,6 +855,8 @@ class _FakeMemoEngagementClient implements MemoEngagementClient {
     required String memoUid,
     required String reactionType,
   }) async {
+    final error = upsertError;
+    if (error != null) throw error;
     final reaction = _reaction(
       name: 'reactions/${_nextReaction++}',
       reactionType: reactionType,
@@ -608,10 +878,41 @@ class _FakeMemoEngagementClient implements MemoEngagementClient {
     required String content,
     required String visibility,
   }) async {
+    final error = writeError;
+    if (error != null) throw error;
     createdComments.add(content);
     final memo = _remoteMemo(content, name: 'memos/comment-${_nextComment++}');
     comments.insert(0, memo);
     return memo;
+  }
+
+  @override
+  bool get editsMemoComments => editsComments;
+
+  @override
+  Future<Memo> updateMemoComment({
+    required String commentUid,
+    required String content,
+  }) async {
+    final error = writeError;
+    if (error != null) throw error;
+    updatedComments.add((commentUid, content));
+    final index = comments.indexWhere((c) => c.uid == commentUid);
+    final updated = _remoteMemo(
+      content,
+      name: 'memos/$commentUid',
+      creator: comments[index].creator,
+    );
+    comments[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> deleteMemoComment({required String commentUid}) async {
+    final error = writeError;
+    if (error != null) throw error;
+    deletedComments.add(commentUid);
+    comments.removeWhere((c) => c.uid == commentUid);
   }
 }
 

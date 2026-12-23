@@ -34,72 +34,127 @@ final remoteSearchMemosProvider =
     });
 
 final shortcutMemosProvider =
-    StreamProvider.family<List<LocalMemo>, ShortcutMemosQuery>((
-      ref,
-      query,
-    ) async* {
-      final coordinator = ref.watch(memoSearchCoordinatorProvider);
-      final db = ref.watch(databaseProvider);
-      final account = ref.watch(appSessionProvider).valueOrNull?.currentAccount;
-      final pageSize = query.pageSize > 0 ? query.pageSize : 200;
-      const int? localCandidateLimit = null;
-      final initialPredicate = _buildShortcutPredicate(query.shortcutFilter);
+    StreamProvider.family<List<LocalMemo>, ShortcutMemosQuery>(
+      (ref, query) => _watchShortcutMemos(ref, query),
+    );
 
-      if (account == null) {
-        if (initialPredicate != null) {
-          yield* coordinator._watchLocalFilteredMemos(
-            searchQuery: query.searchQuery,
-            state: query.state,
-            tag: query.tag,
-            startTimeSec: query.startTimeSec,
-            endTimeSecExclusive: query.endTimeSecExclusive,
-            advancedFilters: query.advancedFilters,
-            pageSize: pageSize,
-            candidateLimit: localCandidateLimit,
-            predicate: initialPredicate,
-          );
-        } else {
-          yield* coordinator.watchLocalMemos((
-            searchQuery: query.searchQuery,
-            state: query.state,
-            tag: query.tag,
-            startTimeSec: query.startTimeSec,
-            endTimeSecExclusive: query.endTimeSecExclusive,
-            advancedFilters: query.advancedFilters,
-            sortOrder: MemoSortOrder.createDesc,
-            pageSize: query.pageSize,
-          ));
-        }
-        return;
-      }
+typedef ScopedShortcutMemosQuery = ({
+  ShortcutSource source,
+  bool isMemoView,
+  ShortcutMemosQuery query,
+});
 
-      if (initialPredicate != null) {
-        yield* coordinator._watchLocalFilteredMemos(
-          searchQuery: query.searchQuery,
-          state: query.state,
-          tag: query.tag,
-          startTimeSec: query.startTimeSec,
-          endTimeSecExclusive: query.endTimeSecExclusive,
-          advancedFilters: query.advancedFilters,
-          pageSize: pageSize,
-          candidateLimit: localCandidateLimit,
-          predicate: initialPredicate,
-        );
-        return;
-      }
-
-      ref.watch(memosApiProvider);
-      var seed = await coordinator.loadShortcutRemoteSeed(query: query);
-      yield seed;
-
-      await for (final _ in db.changes) {
-        seed = await coordinator.refreshShortcutResults(
-          seed: seed,
-          query: query,
-        );
-        yield seed;
-      }
+final scopedShortcutMemosProvider = StreamProvider.autoDispose
+    .family<List<LocalMemo>, ScopedShortcutMemosQuery>((ref, request) {
+      final source = ref.watch(shortcutSourceProvider);
+      if (source != request.source) return Stream.value(const <LocalMemo>[]);
+      var active = true;
+      ref.onDispose(() => active = false);
+      return _watchShortcutMemos(
+        ref,
+        request.query,
+        isMemoView: request.isMemoView,
+        isCurrent: () => active && ref.read(shortcutSourceProvider) == source,
+      );
     });
+
+Stream<List<LocalMemo>> _watchShortcutMemos(
+  Ref ref,
+  ShortcutMemosQuery query, {
+  bool isMemoView = false,
+  bool Function()? isCurrent,
+}) async* {
+  if (isCurrent?.call() == false) return;
+  final coordinator = ref.watch(memoSearchCoordinatorProvider);
+  if (isMemoView) {
+    ref.watch(memosApiProvider);
+    final results = await coordinator.loadShortcutRemoteSeed(
+      query: query,
+      isMemoView: true,
+      isCurrent: isCurrent,
+    );
+    if (isCurrent?.call() == false) return;
+    // The server alone decides which memos a View holds. A memo changed on
+    // this device and not on the server yet is shown as the device has it,
+    // as the home list shows it, and is followed as it changes here; the
+    // server is not asked again for that.
+    yield results;
+    final db = ref.watch(databaseProvider);
+    final unsent = _UnsentLocalEdits(results);
+    // The first event reads the device rows once the changes are listened
+    // to, so a write that lands meanwhile is not missed.
+    await for (final _ in _coalescedWhileBusy(db.changes)) {
+      if (isCurrent?.call() == false) return;
+      final changed = await unsent.refresh(db);
+      if (isCurrent?.call() == false) return;
+      if (changed) yield unsent.shown;
+    }
+    return;
+  }
+  final db = ref.watch(databaseProvider);
+  final account = ref.watch(appSessionProvider).valueOrNull?.currentAccount;
+  final pageSize = query.pageSize > 0 ? query.pageSize : 200;
+  const int? localCandidateLimit = null;
+  final initialPredicate = _buildShortcutPredicate(query.shortcutFilter);
+
+  if (account == null) {
+    if (initialPredicate != null) {
+      yield* coordinator._watchLocalFilteredMemos(
+        searchQuery: query.searchQuery,
+        state: query.state,
+        tag: query.tag,
+        startTimeSec: query.startTimeSec,
+        endTimeSecExclusive: query.endTimeSecExclusive,
+        advancedFilters: query.advancedFilters,
+        pageSize: pageSize,
+        candidateLimit: localCandidateLimit,
+        predicate: initialPredicate,
+      );
+    } else {
+      yield* coordinator.watchLocalMemos((
+        searchQuery: query.searchQuery,
+        state: query.state,
+        tag: query.tag,
+        startTimeSec: query.startTimeSec,
+        endTimeSecExclusive: query.endTimeSecExclusive,
+        advancedFilters: query.advancedFilters,
+        sortOrder: MemoSortOrder.createDesc,
+        pageSize: query.pageSize,
+      ));
+    }
+    return;
+  }
+
+  if (initialPredicate != null) {
+    yield* coordinator._watchLocalFilteredMemos(
+      searchQuery: query.searchQuery,
+      state: query.state,
+      tag: query.tag,
+      startTimeSec: query.startTimeSec,
+      endTimeSecExclusive: query.endTimeSecExclusive,
+      advancedFilters: query.advancedFilters,
+      pageSize: pageSize,
+      candidateLimit: localCandidateLimit,
+      predicate: initialPredicate,
+    );
+    return;
+  }
+
+  ref.watch(memosApiProvider);
+  var seed = await coordinator.loadShortcutRemoteSeed(
+    query: query,
+    isCurrent: isCurrent,
+  );
+  if (isCurrent?.call() == false) return;
+  yield seed;
+
+  await for (final _ in db.changes) {
+    if (isCurrent?.call() == false) return;
+    seed = await coordinator.refreshShortcutResults(seed: seed, query: query);
+    if (isCurrent?.call() == false) return;
+    yield seed;
+  }
+}
 
 final quickSearchMemosProvider =
     StreamProvider.family<List<LocalMemo>, QuickSearchMemosQuery>((ref, query) {
@@ -276,9 +331,17 @@ String? _buildShortcutFilter({
   int? endTimeSecExclusive,
   bool includeCreatorId = true,
   bool useLegacyDialect = false,
+  String? memoViewsUserName,
+  String? creatorUserName,
+  bool preserveViewCel = false,
 }) {
   final filters = <String>[];
-  if (includeCreatorId && creatorId != null) {
+  final creatorName = memoViewsUserName ?? creatorUserName;
+  // A saved View supplies its own creator constraint, if any. ListMemos
+  // remains responsible for deciding which memos the account can read.
+  if (!preserveViewCel && creatorName != null) {
+    filters.add('creator == "${_escapeFilterValue(creatorName)}"');
+  } else if (!preserveViewCel && includeCreatorId && creatorId != null) {
     filters.add(
       _buildCreatorFilterExpression(
         creatorId: creatorId,
@@ -294,22 +357,32 @@ String? _buildShortcutFilter({
 
   final normalizedTag = _normalizeTagInput(tag);
   if (normalizedTag.isNotEmpty) {
-    filters.add('tag in ["${_escapeFilterValue(normalizedTag)}"]');
+    final value = _escapeFilterValue(normalizedTag);
+    filters.add(
+      memoViewsUserName == null ? 'tag in ["$value"]' : '"$value" in tags',
+    );
   }
 
   if (startTimeSec != null) {
-    filters.add('created_ts >= $startTimeSec');
+    final start = preserveViewCel
+        ? 'timestamp($startTimeSec)'
+        : '$startTimeSec';
+    filters.add('created_ts >= $start');
   }
   if (endTimeSecExclusive != null) {
     final endInclusive = endTimeSecExclusive - 1;
     if (endInclusive >= 0) {
-      filters.add('created_ts <= $endInclusive');
+      final end = preserveViewCel
+          ? 'timestamp($endInclusive)'
+          : '$endInclusive';
+      filters.add('created_ts <= $end');
     }
   }
 
   final normalizedShortcut = shortcutFilter.trim();
   if (normalizedShortcut.isNotEmpty) {
-    filters.add('($normalizedShortcut)');
+    if (preserveViewCel && filters.isEmpty) return shortcutFilter;
+    filters.add('(${preserveViewCel ? shortcutFilter : normalizedShortcut})');
   }
 
   if (filters.isEmpty) return null;
@@ -320,6 +393,12 @@ String? _buildShortcutParent(int? creatorId) {
   if (creatorId == null) return null;
   return 'users/$creatorId';
 }
+
+/// The id of the account user, where the server's name for a user carries
+/// one. From 0.27 the name carries the username, which may be all digits and
+/// is still not an id.
+int? _accountUserId(MemosApi api, String userName) =>
+    api.namesUsersByUsername ? null : _parseUserId(userName);
 
 int? _parseUserId(String raw) {
   final trimmed = raw.trim();
@@ -636,13 +715,107 @@ Future<List<LocalMemo>> _refreshShortcutSeedWithLocal({
   return _sortShortcutMemos(refreshed);
 }
 
+/// The memos a server View holds ([listed]), each shown as the device has
+/// it when the device row has changes the server does not have yet, or had
+/// them while this list was shown: the list was read before they were
+/// sent. A memo the device holds in another state (archived, say) stays as
+/// the server lists it, and the device is only read: what the View holds
+/// and what is sent do not change.
+class _UnsentLocalEdits {
+  _UnsentLocalEdits(this.listed) : shown = listed;
+
+  final List<LocalMemo> listed;
+
+  /// What to show, as of the last [refresh].
+  List<LocalMemo> shown;
+
+  final _editedHere = <String>{};
+  Map<String, Map<String, dynamic>> _rowsShown = const {};
+
+  /// Reads the device rows of [listed] in one query (a few for a long
+  /// list). Whether [shown] changed: when no shown row changed, the list
+  /// is not built again.
+  Future<bool> refresh(AppDatabase db) async {
+    if (listed.isEmpty) return false;
+    final Map<String, Map<String, dynamic>> rows;
+    try {
+      rows = await db.listMemosByUids([for (final memo in listed) memo.uid]);
+    } catch (_) {
+      return false; // Only what is shown: the last list stands.
+    }
+    final picked = <String, Map<String, dynamic>>{};
+    final next = <LocalMemo>[];
+    for (final memo in listed) {
+      final uid = memo.uid.trim();
+      final row = rows[uid];
+      final local = row == null ? null : LocalMemo.fromDb(row);
+      if (local != null &&
+          local.state == memo.state &&
+          (local.syncState != SyncState.synced || _editedHere.contains(uid))) {
+        _editedHere.add(uid);
+        picked[uid] = row!;
+        next.add(local);
+      } else {
+        next.add(memo);
+      }
+    }
+    if (_sameRows(picked, _rowsShown)) return false;
+    _rowsShown = picked;
+    shown = next;
+    return true;
+  }
+
+  static bool _sameRows(
+    Map<String, Map<String, dynamic>> a,
+    Map<String, Map<String, dynamic>> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (final entry in a.entries) {
+      if (!mapEquals(entry.value, b[entry.key])) return false;
+    }
+    return true;
+  }
+}
+
+/// [source] for a reader that is sometimes busy, starting with one event
+/// of its own as soon as it is listened to: the events that arrive while
+/// the reader is paused are passed on as one, once it reads again, so a
+/// burst of writes is answered by one more read, not one per write.
+Stream<void> _coalescedWhileBusy(Stream<void> source) {
+  StreamSubscription<void>? subscription;
+  var missed = false;
+  late final StreamController<void> out;
+  out = StreamController<void>(
+    onListen: () {
+      subscription = source.listen(
+        (_) {
+          if (out.isPaused) {
+            missed = true;
+          } else {
+            out.add(null);
+          }
+        },
+        onError: out.addError,
+        onDone: out.close,
+      );
+      out.add(null);
+    },
+    onResume: () {
+      if (!missed) return;
+      missed = false;
+      out.add(null);
+    },
+    onCancel: () => subscription?.cancel(),
+  );
+  return out.stream;
+}
+
 _MemoPredicate? _buildShortcutPredicate(String filter) {
   final trimmed = filter.trim();
   if (trimmed.isEmpty) return (_) => true;
   try {
     final normalized = _normalizeShortcutFilterForLocal(trimmed);
-    final tokens = _tokenizeShortcutFilter(normalized);
-    final parser = _ShortcutFilterParser(tokens);
+    final parser = _ShortcutFilterParser(_tokenizeShortcutFilter(normalized));
     final predicate = parser.parse();
     if (predicate == null || !parser.isAtEnd) return null;
     return predicate;

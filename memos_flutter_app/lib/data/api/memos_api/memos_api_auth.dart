@@ -53,9 +53,16 @@ mixin _MemosApiAuth on _MemosApiBase {
   }
 
   Future<User> _getCurrentUserByAuthMe() async {
-    final response = await _dio.get('api/v1/auth/me');
+    final response = await _dio.get(_restPath('auth/me'));
     final body = _expectJsonMap(response.data);
     final userJson = body['user'];
+    if (_usesCalendarRest &&
+        (userJson is! Map<String, dynamic> ||
+            !User.hasCanonicalResourceName(userJson))) {
+      throw const FormatException(
+        'Server did not return a current user resource.',
+      );
+    }
     if (userJson is Map) {
       return User.fromJson(userJson.cast<String, dynamic>());
     }
@@ -141,7 +148,7 @@ mixin _MemosApiAuth on _MemosApiBase {
 
     Future<User> callModern() async {
       final normalized = raw.startsWith('users/') ? raw : 'users/$raw';
-      final response = await _dio.get('api/v1/$normalized');
+      final response = await _dio.get(_restPath(normalized));
       final body = _expectJsonMap(response.data);
       final userJson = body['user'];
       if (userJson is Map) {
@@ -204,7 +211,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     String? userName,
   }) async {
     final name = await _resolveUserName(userName: userName);
-    final response = await _dio.get('api/v1/$name:getStats');
+    final response = await _dio.get(_restPath('$name:getStats'));
     final body = _expectJsonMap(response.data);
     return _parseUserStats(body);
   }
@@ -361,8 +368,40 @@ mixin _MemosApiAuth on _MemosApiBase {
   }
 
   bool _usesUsernameUserResourceNames() {
+    if (_usesCalendarRest) return true;
     final version = _serverVersion;
     return version != null && version.major == 0 && version.minor >= 27;
+  }
+
+  /// Revokes only the resource returned by the password-login issuance.
+  /// A missing or unrelated resource name is not a license to list or guess.
+  Future<bool> revokeV031IssuedPat({
+    required String issuedName,
+    required String signedInUser,
+    required Future<bool> Function() canDispatch,
+  }) async {
+    if (!strictRouteLock ||
+        (_effectiveApiFamily != MemoApiVersion.v031 && !_usesCalendarRest)) {
+      return false;
+    }
+    final owner = _usesCalendarRest
+        ? User.usernameResource
+        : RegExp(r'^users/[a-zA-Z0-9-]+$');
+    if (!owner.hasMatch(signedInUser)) return false;
+    final prefix = '$signedInUser/personalAccessTokens/';
+    if (!issuedName.startsWith(prefix)) return false;
+    final id = issuedName.substring(prefix.length);
+    if (!RegExp(
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+    ).hasMatch(id)) {
+      return false;
+    }
+    if (!await canDispatch()) return false;
+    final response = await _dio.delete<void>(
+      _restPath(issuedName),
+      options: Options(followRedirects: false),
+    );
+    return response.statusCode == 200 || response.statusCode == 204;
   }
 
   Future<String> createUserAccessToken({
@@ -446,7 +485,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     }
 
     final response = await _dio.post(
-      'api/v1/$parent/personalAccessTokens',
+      _restPath('$parent/personalAccessTokens'),
       data: <String, Object?>{
         'parent': parent,
         'description': trimmedDescription,
@@ -598,7 +637,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     }
 
     final response = await _dio.get(
-      'api/v1/$parent/personalAccessTokens',
+      _restPath('$parent/personalAccessTokens'),
       queryParameters: const <String, Object?>{'pageSize': 1000},
     );
     final body = _expectJsonMap(response.data);
@@ -709,6 +748,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required UserGeneralSetting setting,
     required List<String> updateMask,
   }) async {
+    _ensureWriteEnabled(MemosPilotWrite.userSettings);
     await _ensureServerHints();
     final resolvedName = await _resolveUserName(userName: userName);
     final modernMask = _normalizeGeneralSettingMask(updateMask);
@@ -742,6 +782,38 @@ mixin _MemosApiAuth on _MemosApiBase {
     );
   }
 
+  String get _shortcutCollection => usesMemoViews ? 'views' : 'shortcuts';
+
+  Shortcut _decodeShortcut(Map<String, dynamic> json) =>
+      Shortcut.fromJson(usesMemoViews ? {...json, 'id': null} : json);
+
+  /// The id of the View [name] under [parent] (`users/{user}`).
+  String _memoViewId(String parent, String name) {
+    final prefix = '$parent/views/';
+    if (!name.startsWith(prefix)) {
+      throw ArgumentError('Expected a View name under $parent');
+    }
+    final id = name.substring(prefix.length);
+    if (id.isEmpty || id.contains('/') || id == '.' || id == '..') {
+      throw ArgumentError('Invalid View name');
+    }
+    return id;
+  }
+
+  String _shortcutItemPath(String parent, Shortcut shortcut) {
+    if (usesMemoViews) {
+      final id = _memoViewId(parent, shortcut.name);
+      return _restPath('$parent/views/${Uri.encodeComponent(id)}');
+    }
+    final id = shortcut.shortcutId;
+    if (id.isEmpty) throw ArgumentError('Expected a shortcut id');
+    return 'api/v1/$parent/shortcuts/$id';
+  }
+
+  String _shortcutFilterForServer(String filter) => _memoFilterForServer(
+    usesMemoViews ? memoViewTagsForServer(filter) : filter,
+  );
+
   Future<List<Shortcut>> listShortcuts({String? userName}) async {
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
@@ -759,6 +831,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String title,
     required String filter,
   }) async {
+    _ensureWriteEnabled(MemosPilotWrite.views);
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
       throw UnsupportedError('Shortcuts are not supported on this server');
@@ -769,12 +842,20 @@ mixin _MemosApiAuth on _MemosApiBase {
     if (trimmedTitle.isEmpty) {
       throw ArgumentError('createShortcut requires title');
     }
+    final submittedFilter = _shortcutFilterForServer(filter);
     final response = await _dio.post(
-      'api/v1/$parent/shortcuts',
-      data: <String, Object?>{'title': trimmedTitle, 'filter': filter},
+      _restPath('$parent/$_shortcutCollection'),
+      data: <String, Object?>{'title': trimmedTitle, 'filter': submittedFilter},
     );
     _shortcutsSupported = true;
-    return Shortcut.fromJson(_expectJsonMap(response.data));
+    final json = _expectJsonMap(response.data);
+    // If CreateMemoView omits the CEL, the submitted server predicate is
+    // already available. Never substitute the editor's local dialect.
+    return _decodeShortcut(
+      usesMemoViews && json['filter'] == null
+          ? {...json, 'filter': submittedFilter}
+          : json,
+    );
   }
 
   Future<Shortcut> updateShortcut({
@@ -783,54 +864,82 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String title,
     required String filter,
   }) async {
+    _ensureWriteEnabled(MemosPilotWrite.views);
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
       throw UnsupportedError('Shortcuts are not supported on this server');
     }
 
     final parent = await _resolveUserName(userName: userName);
-    final shortcutId = shortcut.shortcutId;
-    if (shortcutId.isEmpty) {
-      throw ArgumentError('updateShortcut requires shortcut id');
-    }
+    final path = _shortcutItemPath(parent, shortcut);
     final trimmedTitle = title.trim();
     if (trimmedTitle.isEmpty) {
       throw ArgumentError('updateShortcut requires title');
     }
+    final renameOnly =
+        _routeAdapter.usesTimestampMemoFilters && filter == shortcut.filter;
+    final mask = renameOnly ? 'title' : 'title,filter';
     final shortcutPayload = <String, Object?>{
       if (shortcut.name.trim().isNotEmpty) 'name': shortcut.name.trim(),
-      if (shortcut.id.trim().isNotEmpty) 'id': shortcut.id.trim(),
+      if (!usesMemoViews && shortcut.id.trim().isNotEmpty)
+        'id': shortcut.id.trim(),
       'title': trimmedTitle,
-      'filter': filter,
+      if (!renameOnly) 'filter': _shortcutFilterForServer(filter),
     };
     final response = await _dio.patch(
-      'api/v1/$parent/shortcuts/$shortcutId',
-      queryParameters: const <String, Object?>{
-        'updateMask': 'title,filter',
-        'update_mask': 'title,filter',
+      path,
+      queryParameters: <String, Object?>{
+        'updateMask': mask,
+        if (!usesMemoViews) 'update_mask': mask,
       },
       data: shortcutPayload,
     );
     _shortcutsSupported = true;
-    return Shortcut.fromJson(_expectJsonMap(response.data));
+    return _decodeShortcut(_expectJsonMap(response.data));
   }
 
   Future<void> deleteShortcut({
     String? userName,
     required Shortcut shortcut,
   }) async {
+    _ensureWriteEnabled(MemosPilotWrite.views);
     await _ensureServerHints();
     if (_useLegacyMemos || _shortcutsSupported == false) {
       throw UnsupportedError('Shortcuts are not supported on this server');
     }
 
     final parent = await _resolveUserName(userName: userName);
-    final shortcutId = shortcut.shortcutId;
-    if (shortcutId.isEmpty) {
-      throw ArgumentError('deleteShortcut requires shortcut id');
-    }
-    await _dio.delete('api/v1/$parent/shortcuts/$shortcutId');
+    await _dio.delete(_shortcutItemPath(parent, shortcut));
     _shortcutsSupported = true;
+  }
+
+  /// Stores a new order for the user's saved Views and returns them in it.
+  /// [names] must list every View of the user exactly once: the server
+  /// refuses the request otherwise, so a View added on another device is
+  /// never dropped or moved by a stale list.
+  Future<List<Shortcut>> reorderMemoViews({
+    String? userName,
+    required List<String> names,
+  }) async {
+    await _ensureServerHints();
+    if (!supportsMemoViewReorder) {
+      throw UnsupportedError(
+        'Reordering Views is not supported on this server',
+      );
+    }
+    _ensureWriteEnabled(MemosPilotWrite.views);
+    final parent = await _resolveUserName(userName: userName);
+    for (final name in names) {
+      _memoViewId(parent, name);
+    }
+    if (names.toSet().length != names.length) {
+      throw ArgumentError('A View is listed more than once');
+    }
+    final response = await _dio.post(
+      _restPath('$parent/views:reorder'),
+      data: <String, Object?>{'names': names},
+    );
+    return _decodeShortcutList(_expectJsonMap(response.data));
   }
 
   Future<List<UserWebhook>> listUserWebhooks({String? userName}) async {
@@ -851,6 +960,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String url,
   }) async {
     await _ensureServerHints();
+    _ensureWriteEnabled(MemosPilotWrite.webhooks);
     final resolvedName = await _resolveUserName(userName: userName);
     final trimmedUrl = url.trim();
     if (trimmedUrl.isEmpty) {
@@ -883,6 +993,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String url,
   }) async {
     await _ensureServerHints();
+    _ensureWriteEnabled(MemosPilotWrite.webhooks);
     final trimmedUrl = url.trim();
     if (trimmedUrl.isEmpty) {
       throw ArgumentError('updateUserWebhook requires url');
@@ -913,6 +1024,7 @@ mixin _MemosApiAuth on _MemosApiBase {
 
   Future<void> deleteUserWebhook({required UserWebhook webhook}) async {
     await _ensureServerHints();
+    _ensureWriteEnabled(MemosPilotWrite.webhooks);
     if (_serverFlavor == _ServerApiFlavor.v0_25Plus) {
       if (webhook.isLegacy) {
         throw ArgumentError('deleteUserWebhook requires name');
@@ -932,8 +1044,17 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String settingKey,
   }) async {
     final settingName = '$userName/settings/$settingKey';
-    final response = await _dio.get('api/v1/$settingName');
+    final response = await _dio.get(_restPath(settingName));
     final body = _expectJsonMap(response.data);
+    if (_usesCalendarRest) {
+      // The pinned REST route returns a top-level UserSetting, including a
+      // GENERAL object even when the user has never saved their settings.
+      final general = body['generalSetting'];
+      if (body['name'] != settingName || general is! Map<String, dynamic>) {
+        throw const FormatException('Invalid GENERAL user setting response.');
+      }
+      return UserGeneralSetting.fromJson(general);
+    }
     final payload = body['setting'];
     final json = payload is Map ? payload.cast<String, dynamic>() : body;
     final setting = UserSetting.fromJson(json);
@@ -974,10 +1095,10 @@ mixin _MemosApiAuth on _MemosApiBase {
   }) async {
     final settingName = '$userName/settings/$settingKey';
     final response = await _dio.patch(
-      'api/v1/$settingName',
+      _restPath(settingName),
       queryParameters: <String, Object?>{
         'updateMask': updateMask,
-        'update_mask': updateMask,
+        if (!_usesCalendarRest) 'update_mask': updateMask,
       },
       data: UserSetting(name: settingName, generalSetting: setting).toJson(),
     );
@@ -1035,14 +1156,25 @@ mixin _MemosApiAuth on _MemosApiBase {
   }
 
   Future<List<Shortcut>> _listShortcutsModern({required String parent}) async {
-    final response = await _dio.get('api/v1/$parent/shortcuts');
-    final body = _expectJsonMap(response.data);
-    final list = body['shortcuts'];
+    final response = await _dio.get(_restPath('$parent/$_shortcutCollection'));
+    return _decodeShortcutList(_expectJsonMap(response.data));
+  }
+
+  List<Shortcut> _decodeShortcutList(Map<String, dynamic> body) {
+    final list = body[usesMemoViews ? 'memoViews' : 'shortcuts'];
     final shortcuts = <Shortcut>[];
     if (list is List) {
       for (final item in list) {
         if (item is Map) {
-          shortcuts.add(Shortcut.fromJson(item.cast<String, dynamic>()));
+          final filter = item['filter'];
+          // v0.31 requires a non-empty CEL string. Do not let the legacy
+          // Shortcut decoder turn a missing predicate into an unfiltered View.
+          if (usesMemoViews && (filter is! String || filter.trim().isEmpty)) {
+            throw const FormatException(
+              'Memo View requires a non-empty filter',
+            );
+          }
+          shortcuts.add(_decodeShortcut(item.cast<String, dynamic>()));
         }
       }
     }
@@ -1052,7 +1184,7 @@ mixin _MemosApiAuth on _MemosApiBase {
   Future<List<UserWebhook>> _listUserWebhooksModern({
     required String userName,
   }) async {
-    final response = await _dio.get('api/v1/$userName/webhooks');
+    final response = await _dio.get(_restPath('$userName/webhooks'));
     final body = _expectJsonMap(response.data);
     final list = body['webhooks'];
     return _parseUserWebhooks(list);
@@ -1094,7 +1226,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     required String url,
   }) async {
     final response = await _dio.post(
-      'api/v1/$userName/webhooks',
+      _restPath('$userName/webhooks'),
       data: <String, Object?>{
         if (displayName.trim().isNotEmpty) 'displayName': displayName.trim(),
         'url': url,
@@ -1145,10 +1277,10 @@ mixin _MemosApiAuth on _MemosApiBase {
       throw ArgumentError('updateUserWebhook requires webhook name');
     }
     final response = await _dio.patch(
-      'api/v1/$name',
-      queryParameters: const <String, Object?>{
+      _restPath(name),
+      queryParameters: <String, Object?>{
         'updateMask': 'display_name,url',
-        'update_mask': 'display_name,url',
+        if (!_usesCalendarRest) 'update_mask': 'display_name,url',
       },
       data: <String, Object?>{
         'name': name,
@@ -1222,7 +1354,7 @@ mixin _MemosApiAuth on _MemosApiBase {
     if (name.isEmpty) {
       throw ArgumentError('deleteUserWebhook requires name');
     }
-    await _dio.delete('api/v1/$name');
+    await _dio.delete(_restPath(name));
   }
 
   Future<void> _deleteUserWebhookLegacyV1({

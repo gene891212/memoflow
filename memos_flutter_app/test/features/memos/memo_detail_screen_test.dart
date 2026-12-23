@@ -990,6 +990,22 @@ class _FakeMemoEngagementClient implements MemoEngagementClient {
     _comments.insert(0, comment);
     return comment;
   }
+
+  @override
+  bool get editsMemoComments => false;
+
+  @override
+  Future<Memo> updateMemoComment({
+    required String commentUid,
+    required String content,
+  }) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> deleteMemoComment({required String commentUid}) async {
+    throw UnimplementedError();
+  }
 }
 
 class _TestSessionController extends AppSessionController {

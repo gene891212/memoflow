@@ -11,14 +11,20 @@ import 'memo_api_026.dart';
 import 'memo_api_027.dart';
 import 'memo_api_028.dart';
 import 'memo_api_029.dart';
+import 'memo_api_030.dart';
 import 'memo_api_version.dart';
 import 'memos_api.dart';
+import 'memos_pilot_writes.dart';
 import 'password_sign_in_api.dart';
 
 class MemoApiFacade {
+  // `serverVersion` is the exact version the server reported (for example
+  // `InstanceProfile.version`). Only the 0.30+ strict clients use it, and only
+  // when it belongs to `version`'s route family.
   static MemosApi unauthenticated({
     required Uri baseUrl,
     required MemoApiVersion version,
+    String? serverVersion,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
     BreadcrumbStore? breadcrumbStore,
@@ -88,13 +94,29 @@ class MemoApiFacade {
         breadcrumbStore: breadcrumbStore,
         logManager: logManager,
       ),
+      MemoApiVersion.v030 ||
+      MemoApiVersion.v031 ||
+      MemoApiVersion.v2610 ||
+      MemoApiVersion.v26113 => MemoApi030.unauthenticated(
+        baseUrl,
+        apiVersion: version,
+        serverVersion: serverVersion,
+        logStore: logStore,
+        logBuffer: logBuffer,
+        breadcrumbStore: breadcrumbStore,
+        logManager: logManager,
+      ),
     };
   }
 
+  // `pilotWrites` only matters to the 0.31 and 26.x clients; nothing in the
+  // app passes it, so they all get [MemosPilotWrites.released].
   static MemosApi authenticated({
     required Uri baseUrl,
     required String personalAccessToken,
     required MemoApiVersion version,
+    String? serverVersion,
+    MemosPilotWrites pilotWrites = MemosPilotWrites.released,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
     BreadcrumbStore? breadcrumbStore,
@@ -173,6 +195,20 @@ class MemoApiFacade {
         breadcrumbStore: breadcrumbStore,
         logManager: logManager,
       ),
+      MemoApiVersion.v030 ||
+      MemoApiVersion.v031 ||
+      MemoApiVersion.v2610 ||
+      MemoApiVersion.v26113 => MemoApi030.authenticated(
+        baseUrl: baseUrl,
+        apiVersion: version,
+        serverVersion: serverVersion,
+        personalAccessToken: personalAccessToken,
+        pilotWrites: pilotWrites,
+        logStore: logStore,
+        logBuffer: logBuffer,
+        breadcrumbStore: breadcrumbStore,
+        logManager: logManager,
+      ),
     };
   }
 
@@ -180,6 +216,7 @@ class MemoApiFacade {
     required Uri baseUrl,
     required String sessionCookie,
     required MemoApiVersion version,
+    String? serverVersion,
     NetworkLogStore? logStore,
     NetworkLogBuffer? logBuffer,
     BreadcrumbStore? breadcrumbStore,
@@ -258,6 +295,19 @@ class MemoApiFacade {
         breadcrumbStore: breadcrumbStore,
         logManager: logManager,
       ),
+      MemoApiVersion.v030 ||
+      MemoApiVersion.v031 ||
+      MemoApiVersion.v2610 ||
+      MemoApiVersion.v26113 => MemoApi030.sessionAuthenticated(
+        baseUrl: baseUrl,
+        apiVersion: version,
+        serverVersion: serverVersion,
+        sessionCookie: sessionCookie,
+        logStore: logStore,
+        logBuffer: logBuffer,
+        breadcrumbStore: breadcrumbStore,
+        logManager: logManager,
+      ),
     };
   }
 
@@ -309,6 +359,17 @@ class MemoApiFacade {
         password: password,
       ),
       MemoApiVersion.v029 => MemoApi029.passwordSignIn(
+        baseUrl: baseUrl,
+        username: username,
+        password: password,
+      ),
+      MemoApiVersion.v2610 ||
+      MemoApiVersion.v26113 => MemoPasswordSignInApi.signInCalendarRest(
+        baseUrl: baseUrl,
+        username: username,
+        password: password,
+      ),
+      MemoApiVersion.v030 || MemoApiVersion.v031 => MemoApi030.passwordSignIn(
         baseUrl: baseUrl,
         username: username,
         password: password,

@@ -948,6 +948,255 @@ void main() {
     expect(coordinator.state.memos.attention, isNull);
   });
 
+  test('carries what a memo sync tells the user, for that run only', () async {
+    final calls = <String>[];
+    const moved = SyncNotice(code: SyncNotice.remoteDeletesRecycled, count: 3);
+    const held = SyncNotice(
+      code: SyncNotice.remoteDeletesHeldMassMissing,
+      count: 40,
+    );
+    final running = Completer<MemoSyncResult>();
+    var results = <Future<MemoSyncResult>>[
+      Future.value(const MemoSyncSuccess(notices: [moved])),
+      running.future,
+      Future.value(
+        MemoSyncFailure(
+          SyncError(code: SyncErrorCode.server, retryable: false),
+        ),
+      ),
+    ];
+
+    final coordinator = SyncCoordinator(
+      SyncDependencies(
+        webDavSyncService: FakeWebDavSyncService(calls),
+        webDavBackupService: FakeWebDavBackupService(calls),
+        webDavBackupStateRepository: FakeWebDavBackupStateRepository(),
+        readWebDavSettings: () => WebDavSettings.defaults,
+        readCurrentAccountKey: () => null,
+        readCurrentAccount: () => null,
+        readCurrentLocalLibrary: () => const LocalLibrary(
+          key: 'local',
+          name: 'Local',
+          rootPath: 'c:\\tmp',
+        ),
+        readDatabase: () => FakeAppDatabase(retryableCount: 0),
+        runMemosSync: () {
+          final next = results.first;
+          results = results.sublist(1);
+          return next;
+        },
+      ),
+    );
+    const request = SyncRequest(
+      kind: SyncRequestKind.memos,
+      reason: SyncRequestReason.manual,
+    );
+
+    await coordinator.requestSync(request);
+    expect(coordinator.state.memos.notices, [moved]);
+
+    // The next run starts with none, and ends with its own.
+    final second = coordinator.requestSync(request);
+    await Future<void>.delayed(Duration.zero);
+    expect(coordinator.state.memos.running, isTrue);
+    expect(coordinator.state.memos.notices, isEmpty);
+    running.complete(
+      MemoSyncSuccessWithAttention(
+        SyncAttentionInfo(
+          outboxId: 1,
+          failureCode: 'content_too_long',
+          memoUid: 'memo-1',
+          message: 'too long',
+          occurredAt: DateTime.utc(2026, 12, 1),
+        ),
+        notices: const [held],
+      ),
+    );
+    await second;
+    expect(coordinator.state.memos.notices, [held]);
+
+    await coordinator.requestSync(request);
+    expect(coordinator.state.memos.notices, isEmpty);
+  });
+
+  group('a request to only read (a server event, 0.31 and 26.x)', () {
+    SyncCoordinator coordinator({
+      required List<String> runs,
+      required Future<MemoSyncResult> Function() sync,
+      Future<MemoSyncResult> Function()? pull,
+      int retryable = 0,
+    }) => SyncCoordinator(
+      SyncDependencies(
+        webDavSyncService: FakeWebDavSyncService(<String>[]),
+        webDavBackupService: FakeWebDavBackupService(<String>[]),
+        webDavBackupStateRepository: FakeWebDavBackupStateRepository(),
+        readWebDavSettings: () => WebDavSettings.defaults,
+        readCurrentAccountKey: () => null,
+        readCurrentAccount: () => null,
+        readCurrentLocalLibrary: () => const LocalLibrary(
+          key: 'local',
+          name: 'Local',
+          rootPath: 'c:\\tmp',
+        ),
+        readDatabase: () => FakeAppDatabase(retryableCount: retryable),
+        runMemosSync: () {
+          runs.add('sync');
+          return sync();
+        },
+        runMemosPull: pull == null
+            ? null
+            : () {
+                runs.add('pull');
+                return pull();
+              },
+      ),
+    );
+    const read = SyncRequest(
+      kind: SyncRequestKind.memos,
+      reason: SyncRequestReason.auto,
+      pullOnly: true,
+    );
+    const full = SyncRequest(
+      kind: SyncRequestKind.memos,
+      reason: SyncRequestReason.auto,
+    );
+    final attention = SyncAttentionInfo(
+      outboxId: 42,
+      failureCode: 'content_too_long',
+      memoUid: 'memo-1',
+      message: 'too long',
+      occurredAt: DateTime.utc(2026, 12, 1),
+    );
+
+    test('runs the read and keeps what the last full sync found', () async {
+      final runs = <String>[];
+      final sync = coordinator(
+        runs: runs,
+        sync: () async => MemoSyncSuccessWithAttention(attention),
+        pull: () async => const MemoSyncSuccess(),
+      );
+
+      await sync.requestSync(full);
+      expect(sync.state.memos.attention?.outboxId, 42);
+      final result = await sync.requestSync(read);
+
+      expect(result, isA<SyncRunStarted>());
+      expect(runs, ['sync', 'pull']);
+      expect(sync.state.memos.attention?.outboxId, 42);
+      expect(sync.state.memos.lastSuccessAt, isNotNull);
+    });
+
+    test('is skipped where there is no read: nothing is sent', () async {
+      final runs = <String>[];
+      final sync = coordinator(
+        runs: runs,
+        sync: () async => const MemoSyncSuccess(),
+      );
+
+      expect(await sync.requestSync(read), isA<SyncRunSkipped>());
+      expect(runs, isEmpty);
+    });
+
+    test('joined with a full sync request becomes the full sync; two reads '
+        'become one read', () {
+      fakeAsync((async) {
+        final runs = <String>[];
+        final first = Completer<MemoSyncResult>();
+        var pending = first.future;
+        final sync = coordinator(
+          runs: runs,
+          sync: () => pending,
+          pull: () async => const MemoSyncSuccess(),
+        );
+
+        unawaited(sync.requestSync(full));
+        async.flushMicrotasks();
+        unawaited(sync.requestSync(read));
+        unawaited(sync.requestSync(full));
+        unawaited(sync.requestSync(read));
+        pending = Future.value(const MemoSyncSuccess());
+        first.complete(const MemoSyncSuccess());
+        async.flushMicrotasks();
+        expect(runs, ['sync', 'sync']);
+
+        final second = Completer<MemoSyncResult>();
+        pending = second.future;
+        unawaited(sync.requestSync(full));
+        async.flushMicrotasks();
+        unawaited(sync.requestSync(read));
+        unawaited(sync.requestSync(read));
+        second.complete(const MemoSyncSuccess());
+        async.flushMicrotasks();
+        expect(runs, ['sync', 'sync', 'sync', 'pull']);
+        sync.dispose();
+      });
+    });
+
+    test('a failed read schedules no sync and leaves a scheduled retry '
+        'as it was', () {
+      fakeAsync((async) {
+        final runs = <String>[];
+        final error = SyncError(
+          code: SyncErrorCode.network,
+          retryable: true,
+          message: 'offline',
+        );
+        final sync = coordinator(
+          runs: runs,
+          sync: () async => MemoSyncFailure(error),
+          pull: () async => MemoSyncFailure(error),
+        );
+
+        unawaited(sync.requestSync(read));
+        async.flushMicrotasks();
+        async.elapse(const Duration(minutes: 5));
+        expect(runs, ['pull']);
+        expect(sync.state.memos.lastError, error);
+
+        // A full sync that failed retries after 2 s (this workspace is on
+        // the device); a read in between does not move that retry.
+        unawaited(sync.requestSync(full));
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 1));
+        unawaited(sync.requestSync(read));
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 1));
+        async.flushMicrotasks();
+        expect(runs, ['pull', 'sync', 'pull', 'sync']);
+        sync.dispose();
+      });
+    });
+
+    test('keeps pullOnly through JSON', () {
+      expect(SyncRequest.fromJson(read.toJson()).pullOnly, isTrue);
+      expect(SyncRequest.fromJson(full.toJson()).pullOnly, isFalse);
+      expect(
+        SyncRequest.fromJson(const <String, dynamic>{'kind': 'memos'}).pullOnly,
+        isFalse,
+      );
+    });
+  });
+
+  test('a sync status keeps its notices through JSON', () {
+    final status = SyncFlowStatus(
+      running: false,
+      lastSuccessAt: DateTime.utc(2026, 12, 1),
+      lastError: null,
+      hasPendingConflict: false,
+      notices: const [
+        SyncNotice(code: SyncNotice.remoteDeletesRecycled, count: 3),
+        SyncNotice(code: SyncNotice.remoteDeletesHeldMassMissing, count: 40),
+      ],
+    );
+
+    expect(SyncFlowStatus.fromJson(status.toJson()).notices, status.notices);
+    // A status written before notices existed has none.
+    expect(
+      SyncFlowStatus.fromJson(status.toJson()..remove('notices')).notices,
+      isEmpty,
+    );
+  });
+
   test('skips all sync when context is not ready', () async {
     final calls = <String>[];
     final coordinator = SyncCoordinator(

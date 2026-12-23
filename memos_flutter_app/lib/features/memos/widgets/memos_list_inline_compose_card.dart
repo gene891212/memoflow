@@ -111,8 +111,8 @@ class MemosListInlineComposeCard extends StatelessWidget {
   final ValueChanged<String> onRemoveAttachment;
   final ValueChanged<MemoComposerPendingAttachment> onOpenAttachment;
   final ValueChanged<String> onRemoveLinkedMemo;
-  final VoidCallback onRequestLocation;
-  final VoidCallback onClearLocation;
+  final VoidCallback? onRequestLocation;
+  final VoidCallback? onClearLocation;
   final VoidCallback onOpenTemplateMenu;
   final VoidCallback onPickGallery;
   final VoidCallback onPickFile;
@@ -581,7 +581,7 @@ class _InlineComposeBottomChrome extends StatelessWidget {
   final VoidCallback onOpenLinkMemo;
   final VoidCallback onCaptureCamera;
   final VoidCallback onOpenDraftBox;
-  final VoidCallback onRequestLocation;
+  final VoidCallback? onRequestLocation;
   final VoidCallback onOpenVisibilityMenu;
   final VoidCallback onCutParagraphs;
 
@@ -814,7 +814,7 @@ class _InlineComposeToolbar extends StatelessWidget {
   final VoidCallback onOpenLinkMemo;
   final VoidCallback onCaptureCamera;
   final VoidCallback onOpenDraftBox;
-  final VoidCallback onRequestLocation;
+  final VoidCallback? onRequestLocation;
   final VoidCallback onOpenVisibilityMenu;
   final VoidCallback onCutParagraphs;
 
@@ -973,12 +973,13 @@ class _InlineComposeToolbar extends StatelessWidget {
         enabled: !busy,
         onPressed: () => _runExternalPickerAction(onCaptureCamera),
       ),
-      MemoComposeToolbarActionSpec.builtin(
-        id: MemoToolbarActionId.location,
-        icon: locating ? Icons.my_location : null,
-        enabled: !busy && !locating,
-        onPressed: onRequestLocation,
-      ),
+      if (onRequestLocation case final requestLocation?)
+        MemoComposeToolbarActionSpec.builtin(
+          id: MemoToolbarActionId.location,
+          icon: locating ? Icons.my_location : null,
+          enabled: !busy && !locating,
+          onPressed: requestLocation,
+        ),
       MemoComposeToolbarActionSpec.builtin(
         id: MemoToolbarActionId.draftBox,
         enabled: !busy,

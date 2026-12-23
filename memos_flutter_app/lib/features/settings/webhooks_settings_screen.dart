@@ -5,12 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_localization.dart';
 import '../../core/top_toast.dart';
+import '../../data/api/memos_pilot_writes.dart';
 import '../../data/models/user_setting.dart';
 import '../../platform/widgets/platform_list_section.dart';
 import '../../state/memos/memos_providers.dart';
 import '../../state/settings/device_preferences_provider.dart';
 import '../../state/settings/user_settings_provider.dart';
 import '../../i18n/strings.g.dart';
+import 'server_write_availability.dart';
 import 'settings_ui.dart';
 
 class WebhooksSettingsScreen extends ConsumerStatefulWidget {
@@ -114,7 +116,11 @@ class _WebhooksSettingsScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_save_failed_3(e: e)),
+          content: Text(
+            context.t.strings.legacy.msg_save_failed_3(
+              e: presentServerWriteError(context, e),
+            ),
+          ),
         ),
       );
     } finally {
@@ -157,7 +163,11 @@ class _WebhooksSettingsScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_delete_failed(e: e)),
+          content: Text(
+            context.t.strings.legacy.msg_delete_failed(
+              e: presentServerWriteError(context, e),
+            ),
+          ),
         ),
       );
     } finally {
@@ -198,6 +208,9 @@ class _WebhooksSettingsScreenState
     }
 
     final webhooksAsync = ref.watch(userWebhooksProvider);
+    final canWrite = ref.watch(
+      serverWriteAllowedProvider(MemosPilotWrite.webhooks),
+    );
 
     return SettingsPage(
       title: Text(context.t.strings.legacy.msg_webhooks),
@@ -205,7 +218,7 @@ class _WebhooksSettingsScreenState
         IconButton(
           tooltip: context.t.strings.legacy.msg_add,
           icon: const Icon(Icons.add),
-          onPressed: _saving
+          onPressed: _saving || !canWrite
               ? null
               : () {
                   maybeHaptic();
@@ -217,8 +230,19 @@ class _WebhooksSettingsScreenState
         SettingsSection(
           children: webhooksAsync.when(
             data: (webhooks) {
+              final readOnly = [
+                if (!canWrite)
+                  SettingsInfoRow(
+                    description: context
+                        .t
+                        .strings
+                        .legacy
+                        .msg_webhooks_read_only_server_version,
+                  ),
+              ];
               if (webhooks.isEmpty) {
                 return [
+                  ...readOnly,
                   SettingsInfoRow(
                     description:
                         context.t.strings.legacy.msg_no_webhooks_configured,
@@ -227,18 +251,23 @@ class _WebhooksSettingsScreenState
               }
 
               return [
+                ...readOnly,
                 for (final webhook in webhooks)
                   _WebhookRow(
                     title: _displayName(webhook),
                     url: webhook.url,
-                    onEdit: () {
-                      maybeHaptic();
-                      _openEditor(webhook: webhook);
-                    },
-                    onDelete: () {
-                      maybeHaptic();
-                      _deleteWebhook(webhook);
-                    },
+                    onEdit: canWrite
+                        ? () {
+                            maybeHaptic();
+                            _openEditor(webhook: webhook);
+                          }
+                        : null,
+                    onDelete: canWrite
+                        ? () {
+                            maybeHaptic();
+                            _deleteWebhook(webhook);
+                          }
+                        : null,
                   ),
               ];
             },
@@ -280,8 +309,8 @@ class _WebhookRow extends StatelessWidget {
 
   final String title;
   final String url;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {

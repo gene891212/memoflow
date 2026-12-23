@@ -17,6 +17,34 @@ final class MemoQueryDbPersistence {
     return rows.first;
   }
 
+  /// The rows of the memos named in [uids], by uid; a uid with no row is
+  /// left out. Read in chunks of [chunkSize] uids, below SQLite's limit of
+  /// variables in one statement.
+  static Future<Map<String, Map<String, dynamic>>> listMemosByUids(
+    DatabaseExecutor executor,
+    Iterable<String> uids, {
+    int chunkSize = 500,
+  }) async {
+    final wanted = uids.toSet().toList(growable: false);
+    final rows = <String, Map<String, dynamic>>{};
+    for (var start = 0; start < wanted.length; start += chunkSize) {
+      final end = start + chunkSize < wanted.length
+          ? start + chunkSize
+          : wanted.length;
+      final chunk = wanted.sublist(start, end);
+      final placeholders = List.filled(chunk.length, '?').join(', ');
+      for (final row in await executor.query(
+        'memos',
+        where: 'uid IN ($placeholders)',
+        whereArgs: chunk,
+      )) {
+        final uid = row['uid'];
+        if (uid is String) rows[uid] = row;
+      }
+    }
+    return rows;
+  }
+
   static Future<List<Map<String, dynamic>>> listMemoUidTagRows(
     DatabaseExecutor executor,
   ) {

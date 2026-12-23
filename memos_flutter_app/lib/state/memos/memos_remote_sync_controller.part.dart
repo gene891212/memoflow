@@ -12,7 +12,9 @@ class RemoteSyncController extends SyncControllerBase {
     required this.imageBedRepository,
     required this.attachmentPreprocessor,
     this.onRelationsSynced,
+    DateTime Function()? clock,
   }) : _mutations = mutations ?? RemoteSyncMutationService(db: db),
+       _clock = clock ?? DateTime.now,
        super(const AsyncValue.data(null));
 
   final AppDatabase db;
@@ -25,6 +27,22 @@ class RemoteSyncController extends SyncControllerBase {
   final ImageBedSettingsRepository imageBedRepository;
   final AttachmentPreprocessor attachmentPreprocessor;
   final void Function(Set<String> memoUids)? onRelationsSynced;
+
+  /// The time by which exact reads of missing memos are spaced out.
+  final DateTime Function() _clock;
+
+  /// Memos no list returned that were read and not found deleted, with the
+  /// time before which they are not read again. Kept for the life of this
+  /// controller only: a new session reads each such memo once more.
+  final Map<String, DateTime> _missingMemoReadAfter = <String, DateTime>{};
+
+  /// The user was told that much of the library is missing on the server,
+  /// and no sync since found it otherwise.
+  bool _massMissingNoticeGiven = false;
+
+  /// Queued edits this run kept as memos of their own, because the server's
+  /// text had changed since they started.
+  int _editConflictsCopied = 0;
   int _syncRunSeq = 0;
   bool _isDisposed = false;
   final String _controllerId =
@@ -47,6 +65,22 @@ class RemoteSyncController extends SyncControllerBase {
     if (raw.isEmpty) return null;
     final lastSegment = raw.contains('/') ? raw.split('/').last : raw;
     return int.tryParse(lastSegment);
+  }
+
+  /// Whether [creator], as a server names a memo's author, is the account
+  /// this controller syncs.
+  bool _isCurrentUserName(String creator) {
+    final c = creator.trim();
+    if (c.isEmpty) return false;
+    if (c == currentUserName) return true;
+    final currentId = _parseUserId(currentUserName);
+    final creatorId = _parseUserId(c);
+    if (currentId != null && creatorId != null) return currentId == creatorId;
+    if (currentId != null && c == 'users/$currentId') return true;
+    if (creatorId != null && currentUserName == 'users/$creatorId') {
+      return true;
+    }
+    return false;
   }
 
   String? get _creatorFilter {
@@ -91,7 +125,45 @@ class RemoteSyncController extends SyncControllerBase {
   }
 
   @override
-  Future<MemoSyncResult> syncNow() async {
+  Future<MemoSyncResult> syncNow() => _sync(sendQueued: true);
+
+  /// Reads what changed on the server and sends nothing: the queue is left
+  /// as it is for the next [syncNow]. For a server event that says memos
+  /// changed (0.31 and later), so that an event never makes the app write.
+  Future<MemoSyncResult> pullNow() => _sync(sendQueued: false);
+
+  /// The user says that the memos a sync held back, because so many were
+  /// missing on the server at once, really were deleted. Reads the lists
+  /// again, then each memo they leave out by its name, as a sync does, and
+  /// says how many a confirmation would move. Sends nothing queued and moves
+  /// nothing.
+  Future<MassMissingCheck> checkMassMissingDeletes() =>
+      _checkMassMissing(_MassMissingRun(seen: null));
+
+  /// Moves to the recycle bin the memos of [review] that still read as not
+  /// found, when the lists still leave out exactly the memos they did when
+  /// [review] was made. When they do not, or [review] is of another sync
+  /// worker, nothing moves: the lists as they are now are checked instead,
+  /// for the user to confirm again.
+  Future<MassMissingCheck> confirmMassMissingDeletes(
+    MassMissingReview review,
+  ) => _checkMassMissing(_MassMissingRun(seen: review));
+
+  Future<MassMissingCheck> _checkMassMissing(_MassMissingRun run) async {
+    final result = await _sync(sendQueued: false, massMissing: run);
+    return switch (result) {
+      MemoSyncSkipped() when run.outcome == null => const MassMissingNotChecked(
+        busy: true,
+      ),
+      MemoSyncFailure() => const MassMissingNotChecked(busy: false),
+      _ => run.outcome ?? const MassMissingNotChecked(busy: false),
+    };
+  }
+
+  Future<MemoSyncResult> _sync({
+    required bool sendQueued,
+    _MassMissingRun? massMissing,
+  }) async {
     final runId =
         'run_${DateTime.now().toUtc().millisecondsSinceEpoch}_${++_syncRunSeq}';
     final queueSnapshot = syncQueueProgressTracker.snapshot;
@@ -121,11 +193,12 @@ class RemoteSyncController extends SyncControllerBase {
         'effectiveServerVersion': api.effectiveServerVersion,
         'usesLegacyMemos': api.usesLegacyMemos,
         'requiresCreatorScopedList': api.requiresCreatorScopedListMemos,
+        'sendQueued': sendQueued,
       },
     );
     syncStatusTracker.markSyncStarted();
-    await _mutations.recoverOutboxRunningTasks();
-    final totalPendingAtStart = await db.countOutboxPending();
+    if (sendQueued) await _mutations.recoverOutboxRunningTasks();
+    final totalPendingAtStart = sendQueued ? await db.countOutboxPending() : 0;
     syncQueueProgressTracker.markSyncStarted(totalTasks: totalPendingAtStart);
     if (!_setStateSafely(
       const AsyncValue.loading(),
@@ -140,13 +213,18 @@ class RemoteSyncController extends SyncControllerBase {
       hasQuarantined: false,
     );
     SyncAttentionInfo? latestAttention;
-    final next = await AsyncValue.guard(() async {
+    var notices = const <SyncNotice>[];
+    // Any request of this run that the server answers with 401 or 403: the
+    // session may not be the account's, so no memo is taken for deleted.
+    var authRefused = false;
+    _editConflictsCopied = 0;
+    Future<void> run() async {
       await api.ensureServerHintsLoaded();
       if (_isDisposed) {
         _logSyncAbortDisposed(runId: runId, stage: 'after_ensure_server_hints');
         return;
       }
-      outboxResult = await _processOutbox();
+      if (sendQueued) outboxResult = await _processOutbox();
       if (_isDisposed) {
         _logSyncAbortDisposed(runId: runId, stage: 'after_process_outbox');
         return;
@@ -160,7 +238,7 @@ class RemoteSyncController extends SyncControllerBase {
         );
         return;
       }
-      await _syncStateMemos(
+      final normal = await _syncStateMemos(
         runId: runId,
         state: 'NORMAL',
         allowPrivateVisibilityPrune: allowPrivateVisibilityPrune,
@@ -173,12 +251,31 @@ class RemoteSyncController extends SyncControllerBase {
         );
         return;
       }
-      await _syncStateMemos(
+      final archived = await _syncStateMemos(
         runId: runId,
         state: 'ARCHIVED',
         allowPrivateVisibilityPrune: allowPrivateVisibilityPrune,
       );
-    });
+      if (_isDisposed || normal == null || archived == null) return;
+      notices = await _convergeRemoteDeletes(
+        runId: runId,
+        normal: normal.listed,
+        archived: archived.listed,
+        validHistoryPages:
+            normal.validHistoryPages && archived.validHistoryPages,
+        // 0.24 is not asked who is signed in on every sync; it is asked when
+        // there is a memo to read.
+        signedInAsAccountUser: api.isRouteProfileV024
+            ? null
+            : allowPrivateVisibilityPrune,
+        authRefused: () => authRefused,
+        massMissing: massMissing,
+      );
+    }
+
+    final next = await AsyncValue.guard(
+      () => api.watchingAuthRefusals(() => authRefused = true, run),
+    );
     if (!next.hasError &&
         !outboxResult.blocked &&
         outboxResult.hasQuarantined) {
@@ -223,6 +320,15 @@ class RemoteSyncController extends SyncControllerBase {
       );
     }
     syncQueueProgressTracker.markSyncFinished();
+    if (_editConflictsCopied > 0) {
+      notices = [
+        SyncNotice(
+          code: SyncNotice.editConflictsCopied,
+          count: _editConflictsCopied,
+        ),
+        ...notices,
+      ];
+    }
     if (next.hasError) {
       return MemoSyncFailure(_buildSyncError(next.error!));
     }
@@ -230,9 +336,9 @@ class RemoteSyncController extends SyncControllerBase {
       return MemoSyncFailure(_outboxBlockedError());
     }
     if (outboxResult.hasQuarantined) {
-      return MemoSyncSuccessWithAttention(latestAttention);
+      return MemoSyncSuccessWithAttention(latestAttention, notices: notices);
     }
-    return const MemoSyncSuccess();
+    return MemoSyncSuccess(notices: notices);
   }
 
   SyncAttentionInfo? _buildSyncAttentionInfo(Map<String, dynamic>? row) {

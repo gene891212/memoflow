@@ -19,6 +19,7 @@ class SyncDependencies {
     required this.readCurrentLocalLibrary,
     required this.readDatabase,
     required this.runMemosSync,
+    this.runMemosPull,
     this.logWriter,
   });
 
@@ -31,5 +32,10 @@ class SyncDependencies {
   final LocalLibrary? Function() readCurrentLocalLibrary;
   final AppDatabase Function() readDatabase;
   final Future<MemoSyncResult> Function() runMemosSync;
+
+  /// Reads what changed on the server and sends nothing; for a request with
+  /// [SyncRequest.pullOnly]. Null where there is no such read: the request
+  /// is then skipped.
+  final Future<MemoSyncResult> Function()? runMemosPull;
   final void Function(DebugLogEntry entry)? logWriter;
 }

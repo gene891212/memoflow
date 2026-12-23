@@ -21,6 +21,7 @@ class SyncRequest {
     this.refreshCurrentUserBeforeSync = false,
     this.showFeedbackToast = false,
     this.forceWidgetUpdate = false,
+    this.pullOnly = false,
   });
 
   final SyncRequestKind kind;
@@ -29,12 +30,18 @@ class SyncRequest {
   final bool showFeedbackToast;
   final bool forceWidgetUpdate;
 
+  /// For [SyncRequestKind.memos]: only read what changed on the server and
+  /// send nothing (an event of the server's stream). Joined with a request
+  /// that is not, it becomes an ordinary sync.
+  final bool pullOnly;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'kind': kind.name,
     'reason': reason.name,
     'refreshCurrentUserBeforeSync': refreshCurrentUserBeforeSync,
     'showFeedbackToast': showFeedbackToast,
     'forceWidgetUpdate': forceWidgetUpdate,
+    'pullOnly': pullOnly,
   };
 
   factory SyncRequest.fromJson(Map<String, dynamic> json) {
@@ -77,6 +84,7 @@ class SyncRequest {
       ),
       showFeedbackToast: readBool(json['showFeedbackToast']),
       forceWidgetUpdate: readBool(json['forceWidgetUpdate']),
+      pullOnly: readBool(json['pullOnly']),
     );
   }
 }

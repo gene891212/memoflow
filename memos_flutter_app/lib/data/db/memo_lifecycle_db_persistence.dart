@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
+
+import '../models/recycle_bin_item.dart';
 
 final class MemoLifecycleDbPersistence {
   const MemoLifecycleDbPersistence._();
@@ -291,6 +295,223 @@ CREATE TABLE IF NOT EXISTS memo_inline_image_sources (
     return rows.isNotEmpty;
   }
 
+  /// The memo entries sync made for memos the server deleted, by entry id,
+  /// oldest first: every such entry or only those of [memoUid].
+  static Future<Map<int, ({String memoUid, Map<String, dynamic> payload})>>
+  listServerRemovedRecycleBinMemos(
+    DatabaseExecutor executor, {
+    String? memoUid,
+  }) async {
+    final only = memoUid?.trim();
+    final rows = await executor.query(
+      'recycle_bin_items',
+      columns: const ['id', 'memo_uid', 'payload_json'],
+      where: only == null
+          ? 'item_type = ? AND payload_json LIKE ?'
+          : 'item_type = ? AND payload_json LIKE ? AND memo_uid = ?',
+      whereArgs: [
+        'memo',
+        '%"origin":"${RecycleBinItem.originRemoteDelete}"%',
+        ?only,
+      ],
+      orderBy: 'id ASC',
+    );
+    final entries = <int, ({String memoUid, Map<String, dynamic> payload})>{};
+    for (final row in rows) {
+      final id = _readInt(row['id']);
+      final uid = row['memo_uid'];
+      final raw = row['payload_json'];
+      if (id == null || uid is! String || raw is! String) continue;
+      try {
+        final payload = jsonDecode(raw);
+        // The words may also stand in the text of a memo the user deleted.
+        if (payload is Map &&
+            payload['origin'] == RecycleBinItem.originRemoteDelete) {
+          entries[id] = (
+            memoUid: uid.trim(),
+            payload: payload.cast<String, dynamic>(),
+          );
+        }
+      } on FormatException {
+        continue;
+      }
+    }
+    return entries;
+  }
+
+  /// The memos sync may take in again when the server lists their name once
+  /// more: those whose every entry it made itself, and of which the user
+  /// recorded no delete. Memo uid to the creation time, in seconds, of the
+  /// memo the newest entry holds.
+  static Future<Map<String, int>> listReturnableServerRemovedMemos(
+    DatabaseExecutor executor,
+  ) async {
+    final entries = await listServerRemovedRecycleBinMemos(executor);
+    if (entries.isEmpty) return const <String, int>{};
+    final tombstones = await listMemoDeleteTombstoneUids(executor);
+    final counts = <String, int>{};
+    for (final row in await executor.query(
+      'recycle_bin_items',
+      columns: const ['memo_uid'],
+      where: 'item_type = ?',
+      whereArgs: const ['memo'],
+    )) {
+      final uid = row['memo_uid'];
+      if (uid is String) counts[uid.trim()] = (counts[uid.trim()] ?? 0) + 1;
+    }
+    final own = <String, int>{};
+    final created = <String, int>{};
+    for (final entry in entries.values) {
+      own[entry.memoUid] = (own[entry.memoUid] ?? 0) + 1;
+      final memo = entry.payload['memo'];
+      created[entry.memoUid] = memo is Map
+          ? _readInt(memo['create_time']) ?? 0
+          : 0;
+    }
+    return <String, int>{
+      for (final uid in own.keys)
+        // An entry the user made for the same memo keeps it deleted.
+        if (uid.isNotEmpty &&
+            !tombstones.contains(uid) &&
+            counts[uid] == own[uid])
+          uid: created[uid]!,
+    };
+  }
+
+  /// The tables whose rows go when a memo's row does, and which nothing can
+  /// write again: they are kept with the entry of a memo the server deleted.
+  static const List<String> tablesKeptWithServerRemovedMemo = <String>[
+    'memo_reminders',
+    'memo_clip_cards',
+    'memo_collection_items',
+    'ai_memo_policy',
+  ];
+
+  /// The rows of [tablesKeptWithServerRemovedMemo] that belong to [memoUid],
+  /// by table, without the ids the tables number themselves.
+  static Future<Map<String, List<Map<String, Object?>>>> readRowsKeptWithMemo(
+    DatabaseExecutor executor,
+    String memoUid,
+  ) async {
+    final kept = <String, List<Map<String, Object?>>>{};
+    for (final table in await _existingTables(executor)) {
+      final rows = await executor.query(
+        table,
+        where: 'memo_uid = ?',
+        whereArgs: [memoUid],
+      );
+      if (rows.isEmpty) continue;
+      kept[table] = [
+        for (final row in rows)
+          <String, Object?>{
+            for (final column in row.entries)
+              if (column.key != 'id' && column.key != 'memo_uid')
+                column.key: column.value,
+          },
+      ];
+    }
+    return kept;
+  }
+
+  /// Puts back for [memoUid], whose row exists again, the rows an entry
+  /// kept. A row that no longer fits (its collection is gone, the memo has
+  /// one already) is left out.
+  static Future<void> restoreRowsKeptWithMemo(
+    DatabaseExecutor executor,
+    String memoUid, {
+    required Object? kept,
+  }) async {
+    if (kept is! Map) return;
+    for (final table in await _existingTables(executor)) {
+      final rows = kept[table];
+      if (rows is! List) continue;
+      for (final row in rows) {
+        if (row is! Map) continue;
+        final values = <String, Object?>{
+          for (final column in row.entries)
+            if (column.key is String && column.key != 'id')
+              column.key as String: column.value,
+          'memo_uid': memoUid,
+        };
+        if (table == 'memo_collection_items') {
+          final collection = await executor.query(
+            'memo_collections',
+            columns: const ['id'],
+            where: 'id = ?',
+            whereArgs: [values['collection_id']],
+            limit: 1,
+          );
+          if (collection.isEmpty) continue;
+        }
+        try {
+          await executor.insert(
+            table,
+            values,
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+        } on DatabaseException {
+          // A row this version of the table no longer takes is left out;
+          // the memo comes back without it.
+          continue;
+        }
+      }
+    }
+  }
+
+  static Future<List<String>> _existingTables(DatabaseExecutor executor) async {
+    final rows = await executor.query(
+      'sqlite_master',
+      columns: const ['name'],
+      where: 'type = ?',
+      whereArgs: const ['table'],
+    );
+    final names = {for (final row in rows) row['name']};
+    return [
+      for (final table in tablesKeptWithServerRemovedMemo)
+        if (names.contains(table)) table,
+    ];
+  }
+
+  /// Gives the entries sync made for [memoUid] the name [newUid], with the
+  /// version history kept for them: the server has given [memoUid] to
+  /// another memo. Returns how many entries were renamed.
+  static Future<int> renameServerRemovedRecycleBinMemo(
+    DatabaseExecutor executor, {
+    required String memoUid,
+    required String newUid,
+  }) async {
+    final entries = await listServerRemovedRecycleBinMemos(
+      executor,
+      memoUid: memoUid,
+    );
+    for (final entry in entries.entries) {
+      final payload = Map<String, dynamic>.from(entry.value.payload);
+      final memo = payload['memo'];
+      if (memo is Map) {
+        payload['memo'] = <String, dynamic>{
+          ...memo.cast<String, dynamic>(),
+          'uid': newUid,
+        };
+      }
+      await executor.update(
+        'recycle_bin_items',
+        {'memo_uid': newUid, 'payload_json': jsonEncode(payload)},
+        where: 'id = ?',
+        whereArgs: [entry.key],
+      );
+    }
+    if (entries.isEmpty) return 0;
+    for (final table in const ['memo_versions', 'memo_inline_image_sources']) {
+      await executor.update(
+        table,
+        {'memo_uid': newUid},
+        where: 'memo_uid = ?',
+        whereArgs: [memoUid],
+      );
+    }
+    return entries.length;
+  }
+
   static Future<List<Map<String, dynamic>>> listRecycleBinItems(
     DatabaseExecutor executor,
   ) {
@@ -314,6 +535,8 @@ CREATE TABLE IF NOT EXISTS memo_inline_image_sources (
     return rows.first;
   }
 
+  /// The entries whose retention is over. An entry sync made for a memo the
+  /// server deleted is never one of them, whatever date its row carries.
   static Future<List<int>> listExpiredRecycleBinItemIds(
     DatabaseExecutor executor, {
     required int nowMs,
@@ -325,12 +548,38 @@ CREATE TABLE IF NOT EXISTS memo_inline_image_sources (
       whereArgs: [nowMs],
       orderBy: 'expire_time ASC, id ASC',
     );
+    final kept = await listServerRemovedRecycleBinMemos(executor);
     final ids = <int>[];
     for (final row in rows) {
       final id = _readInt(row['id']);
-      if (id != null) ids.add(id);
+      if (id != null && !kept.containsKey(id)) ids.add(id);
     }
     return ids;
+  }
+
+  /// Whether [row], an entry as the bin holds it now, is still the entry a
+  /// caller read as that of [memoUid]: sync may meanwhile have taken it out
+  /// of the bin ([row] is null) or given it another name.
+  static bool isRecycleBinItemOf(Map<String, Object?>? row, String memoUid) {
+    final current = row?['memo_uid'];
+    return current is String && current.trim() == memoUid.trim();
+  }
+
+  /// Removes the entry [id] if the bin still holds it under [memoUid].
+  /// Returns whether it did.
+  static Future<bool> deleteRecycleBinItemIfCurrent(
+    DatabaseExecutor executor, {
+    required int id,
+    required String memoUid,
+  }) async {
+    if (!isRecycleBinItemOf(
+      await getRecycleBinItemById(executor, id),
+      memoUid,
+    )) {
+      return false;
+    }
+    await deleteRecycleBinItemById(executor, id);
+    return true;
   }
 
   static Future<void> deleteRecycleBinItemById(
@@ -339,6 +588,20 @@ CREATE TABLE IF NOT EXISTS memo_inline_image_sources (
   ) async {
     await executor.delete(
       'recycle_bin_items',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// Gives the entry [id] the expiry [expireTimeMs].
+  static Future<void> setRecycleBinItemExpireTime(
+    DatabaseExecutor executor, {
+    required int id,
+    required int expireTimeMs,
+  }) async {
+    await executor.update(
+      'recycle_bin_items',
+      {'expire_time': expireTimeMs},
       where: 'id = ?',
       whereArgs: [id],
     );

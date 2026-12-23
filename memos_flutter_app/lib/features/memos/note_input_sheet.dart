@@ -76,6 +76,7 @@ import 'widgets/note_input_fullscreen_compose.dart';
 import '../voice/voice_record_screen.dart';
 import '../location_picker/show_location_picker.dart';
 import '../../i18n/strings.g.dart';
+import 'memo_write_notice.dart';
 import 'android_memo_keyboard_resume_controller.dart';
 
 typedef _PendingAttachment = MemoComposerPendingAttachment;
@@ -1462,7 +1463,9 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
   }
 
   Future<void> _requestLocation() async {
-    if (_busy || _locating) return;
+    if (_busy || _locating) {
+      return;
+    }
     final next = await showLocationPickerSheetOrDialog(
       context: context,
       ref: ref,
@@ -2490,7 +2493,10 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.t.strings.legacy.msg_create_failed_2(e: e)),
+          content: Text(
+            memoWriteNotAvailableNotice(context, e) ??
+                context.t.strings.legacy.msg_create_failed_2(e: e),
+          ),
         ),
       );
     } finally {

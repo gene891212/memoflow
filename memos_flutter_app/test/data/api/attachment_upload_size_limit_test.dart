@@ -482,7 +482,12 @@ class _FakeLimitServer {
       MemoApiVersion.v026 ||
       MemoApiVersion.v027 ||
       MemoApiVersion.v028 ||
-      MemoApiVersion.v029 => '/api/v1/instance/settings/STORAGE',
+      MemoApiVersion.v029 ||
+      MemoApiVersion.v030 ||
+      MemoApiVersion.v031 => '/api/v1/instance/settings/STORAGE',
+      MemoApiVersion.v2610 || MemoApiVersion.v26113 => throw StateError(
+        'Attachments are outside the calendar pilot',
+      ),
       MemoApiVersion.v021 => '',
     };
     if (request.method == 'GET' && request.uri.path == expectedStoragePath) {
@@ -672,7 +677,12 @@ class _FakeServerSettingsServer {
       MemoApiVersion.v026 ||
       MemoApiVersion.v027 ||
       MemoApiVersion.v028 ||
-      MemoApiVersion.v029 => '/api/v1/instance/settings/MEMO_RELATED',
+      MemoApiVersion.v029 ||
+      MemoApiVersion.v030 ||
+      MemoApiVersion.v031 => '/api/v1/instance/settings/MEMO_RELATED',
+      MemoApiVersion.v2610 || MemoApiVersion.v26113 => throw StateError(
+        'Attachments are outside the calendar pilot',
+      ),
       MemoApiVersion.v021 => '',
     };
   }
@@ -686,7 +696,12 @@ class _FakeServerSettingsServer {
       MemoApiVersion.v026 ||
       MemoApiVersion.v027 ||
       MemoApiVersion.v028 ||
-      MemoApiVersion.v029 => '/api/v1/instance/settings/STORAGE',
+      MemoApiVersion.v029 ||
+      MemoApiVersion.v030 ||
+      MemoApiVersion.v031 => '/api/v1/instance/settings/STORAGE',
+      MemoApiVersion.v2610 || MemoApiVersion.v26113 => throw StateError(
+        'Attachments are outside the calendar pilot',
+      ),
       MemoApiVersion.v021 => '',
     };
   }
