@@ -1158,6 +1158,10 @@ class MemoListCardState extends State<MemoListCard> {
       createRectTween: (begin, end) =>
           MaterialRectArcTween(begin: begin, end: end),
       flightShuttleBuilder: memoHeroFlightShuttleBuilder(isPinned: memo.pinned),
+      // The shuttle shows this card's own content, so the card must leave the
+      // list while it flies: its GlobalKeys may be in the tree only once.
+      placeholderBuilder: (context, size, child) =>
+          SizedBox.fromSize(size: size),
       child: card,
     );
   }
