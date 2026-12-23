@@ -64,7 +64,10 @@ void main() {
     expect(source, contains('SettingsPage('));
     expect(source, contains('title: Text('));
     expect(source, contains('SettingsHelpButton('));
-    expect(source, contains('_componentsStatusTooltip('));
+    expect(
+      source,
+      contains('message: context.t.strings.componentsSettings.statusHelp'),
+    );
     expect(source, contains('SettingsFeatureModule('));
     expect(source, contains('SettingsFeatureStatus'));
     expect(source, contains('_configuredStatus('));

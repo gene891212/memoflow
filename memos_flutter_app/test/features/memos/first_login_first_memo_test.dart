@@ -39,6 +39,8 @@ import 'package:memos_flutter_app/data/repositories/location_settings_repository
 import 'package:memos_flutter_app/data/repositories/memo_template_settings_repository.dart';
 import 'package:memos_flutter_app/data/repositories/scene_micro_guide_repository.dart';
 import 'package:memos_flutter_app/data/repositories/webdav_backup_state_repository.dart';
+import 'package:memos_flutter_app/data/updates/update_config.dart';
+import 'package:memos_flutter_app/data/updates/update_config_service.dart';
 import 'package:memos_flutter_app/features/auth/login_screen.dart';
 import 'package:memos_flutter_app/features/home/main_home_page.dart';
 import 'package:memos_flutter_app/features/memos/memo_detail_screen.dart';
@@ -70,6 +72,7 @@ import 'package:memos_flutter_app/state/system/reminder_providers.dart';
 import 'package:memos_flutter_app/state/system/reminder_scheduler.dart';
 import 'package:memos_flutter_app/state/system/scene_micro_guide_provider.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
+import 'package:memos_flutter_app/state/system/update_config_provider.dart';
 import 'package:memos_flutter_app/state/tags/tag_color_lookup.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -651,6 +654,7 @@ Widget _buildHarness(AppDatabase db, _OfflineSession session) {
     overrides: [
       databaseProvider.overrideWithValue(db),
       reminderSchedulerProvider.overrideWith(_NoReminderScheduler.new),
+      updateConfigServiceProvider.overrideWithValue(_NoUpdateConfigService()),
       appSessionProvider.overrideWith((ref) => session),
       // 26.x runs the non-release login probe like every other family; this
       // wire fixture serves no memo writes, so the probe is stood in for.
@@ -975,4 +979,15 @@ class _NoReminderScheduler extends ReminderScheduler {
 
   @override
   Future<void> rescheduleAll({bool force = false, String? caller}) async {}
+}
+
+/// The startup announcement check would fetch the update config from the
+/// internet; its retries can outlive the test and leave dio timers pending.
+class _NoUpdateConfigService extends UpdateConfigService {
+  @override
+  Future<UpdateAnnouncementConfig?> fetchLatest({
+    Duration timeout = kUpdateConfigTimeout,
+    UpdateConfigSource source = const UpdateConfigSource.production(),
+    String localeTag = '',
+  }) async => null;
 }

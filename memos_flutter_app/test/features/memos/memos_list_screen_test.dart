@@ -3097,6 +3097,18 @@ void main() {
       final memoCardState = tester.state(firstCardFinder) as dynamic;
       memoCardState.debugExpandForTest();
       await _pumpScreenFrames(tester);
+      // Cards now mount expanded, so this memo's long HTML is parsed in an
+      // isolate (HtmlWidget buildAsync over 10000 chars); wait for its tail.
+      await _pumpUntilFound(
+        tester,
+        find.descendant(
+          of: firstCardFinder,
+          matching: find.textContaining(
+            'Long memo paragraph 219 ',
+            findRichText: true,
+          ),
+        ),
+      );
 
       final scrollController = _screenScrollController(tester);
       final anchor = memoCardState.currentCardTopScrollOffset() as double?;
@@ -3112,14 +3124,15 @@ void main() {
       scrollController.jumpTo(deepOffset);
       await _pumpScreenFrames(tester);
       expect(scrollController.offset, closeTo(deepOffset, 0.1));
+      final cardHeight = tester.getSize(firstCardFinder).height;
       final controller = _screenFloatingCollapseController(tester);
       controller.upsertGeometry(
         'memo-a',
         MemoFloatingCollapseGeometry(
           cardTopOffset: anchor,
-          cardBottomOffset: anchor + 2400,
-          toggleTopOffset: anchor + 2200,
-          toggleBottomOffset: anchor + 2240,
+          cardBottomOffset: anchor + cardHeight,
+          toggleTopOffset: anchor + cardHeight - 40,
+          toggleBottomOffset: anchor + cardHeight,
         ),
       );
       controller.updateViewportMetrics(
@@ -4202,6 +4215,17 @@ void main() {
     expect(find.text('Build AI search index?'), findsNothing);
     expect(find.text('AI search needs an embedding model'), findsOneWidget);
   });
+}
+
+Future<void> _pumpUntilFound(WidgetTester tester, Finder finder) async {
+  for (var attempt = 0; attempt < 100; attempt++) {
+    if (finder.evaluate().isNotEmpty) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
+  }
+  expect(finder, findsWidgets);
 }
 
 Future<void> _pumpScreenFrames(WidgetTester tester) async {
