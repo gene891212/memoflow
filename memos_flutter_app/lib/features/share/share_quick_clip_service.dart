@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:html/parser.dart' as html_parser;
 
 import '../../application/sync/sync_request.dart';
+import '../../core/app_localization.dart';
 import '../../core/tags.dart';
 import '../../core/uid.dart';
 import '../../data/api/memos_api.dart';
@@ -104,11 +105,19 @@ String buildQuickClipPlaceholderContent({
   required Locale locale,
 }) {
   final buffer = StringBuffer()
-    ..writeln('# ${_quickClipPlaceholderTitle(locale)}')
+    ..writeln(
+      '# ${appLocaleForDeviceLocale(locale).build().strings.shareClip.quickClipPlaceholderTitle}',
+    )
     ..writeln()
-    ..writeln('${_quickClipLinkLabel(locale)}: ${request.url}')
+    ..writeln(
+      '${appLocaleForDeviceLocale(locale).build().strings.shareClip.originalLinkLabel}: ${request.url}',
+    )
     ..writeln()
-    ..writeln(_quickClipProcessingLabel(locale));
+    ..writeln(
+      appLocaleForDeviceLocale(
+        locale,
+      ).build().strings.shareClip.quickClipProcessing,
+    );
   final tagLine = formatMemoTagZoneLine(tags);
   if (tagLine.isNotEmpty) {
     buffer
@@ -124,11 +133,19 @@ String buildQuickClipFailureContent({
   required Locale locale,
 }) {
   final buffer = StringBuffer()
-    ..writeln('# ${_quickClipFailureTitle(locale)}')
+    ..writeln(
+      '# ${appLocaleForDeviceLocale(locale).build().strings.shareClip.quickClipFailureTitle}',
+    )
     ..writeln()
-    ..writeln('${_quickClipLinkLabel(locale)}: ${request.url}')
+    ..writeln(
+      '${appLocaleForDeviceLocale(locale).build().strings.shareClip.originalLinkLabel}: ${request.url}',
+    )
     ..writeln()
-    ..writeln(_quickClipFailureBody(locale));
+    ..writeln(
+      appLocaleForDeviceLocale(
+        locale,
+      ).build().strings.shareClip.quickClipFailureBody,
+    );
   final tagLine = formatMemoTagZoneLine(tags);
   if (tagLine.isNotEmpty) {
     buffer
@@ -158,36 +175,6 @@ String appendTagsToQuickClipCapturedContent(String content, List<String> tags) {
     return '$body\n\n$tagLine\n\n$marker';
   }
   return '$normalizedContent\n\n$tagLine';
-}
-
-String _quickClipPlaceholderTitle(Locale locale) {
-  return _quickClipIsZh(locale) ? '\u526a\u85cf\u4e2d\u2026' : 'Clipping...';
-}
-
-String _quickClipProcessingLabel(Locale locale) {
-  return _quickClipIsZh(locale)
-      ? '\u6b63\u5728\u63d0\u53d6\u94fe\u63a5\u5185\u5bb9\uff0c\u8bf7\u7a0d\u5019\u3002'
-      : 'Extracting content...';
-}
-
-String _quickClipFailureTitle(Locale locale) {
-  return _quickClipIsZh(locale)
-      ? '\u5df2\u4fdd\u5b58\u94fe\u63a5'
-      : 'Link saved';
-}
-
-String _quickClipFailureBody(Locale locale) {
-  return _quickClipIsZh(locale)
-      ? '\u5185\u5bb9\u89e3\u6790\u5931\u8d25\uff0c\u5f53\u524d\u5df2\u5148\u4fdd\u5b58\u539f\u59cb\u94fe\u63a5\u3002'
-      : 'Content parsing failed, so the original link was saved.';
-}
-
-String _quickClipLinkLabel(Locale locale) {
-  return _quickClipIsZh(locale) ? '\u539f\u59cb\u94fe\u63a5' : 'Original link';
-}
-
-bool _quickClipIsZh(Locale locale) {
-  return locale.languageCode.toLowerCase().startsWith('zh');
 }
 
 class ShareQuickClipService {
@@ -1080,11 +1067,19 @@ class ShareQuickClipService {
     required Locale locale,
   }) {
     final buffer = StringBuffer()
-      ..writeln('# ${_placeholderTitle(locale)}')
+      ..writeln(
+        '# ${appLocaleForDeviceLocale(locale).build().strings.shareClip.quickClipPlaceholderTitle}',
+      )
       ..writeln()
-      ..writeln('${_linkLabel(locale)}: ${request.url}')
+      ..writeln(
+        '${appLocaleForDeviceLocale(locale).build().strings.shareClip.originalLinkLabel}: ${request.url}',
+      )
       ..writeln()
-      ..writeln(_processingLabel(locale));
+      ..writeln(
+        appLocaleForDeviceLocale(
+          locale,
+        ).build().strings.shareClip.quickClipProcessing,
+      );
     final tagLine = formatMemoTagZoneLine(tags);
     if (tagLine.isNotEmpty) {
       buffer
@@ -1100,11 +1095,19 @@ class ShareQuickClipService {
     required Locale locale,
   }) {
     final buffer = StringBuffer()
-      ..writeln('# ${_failureTitle(locale)}')
+      ..writeln(
+        '# ${appLocaleForDeviceLocale(locale).build().strings.shareClip.quickClipFailureTitle}',
+      )
       ..writeln()
-      ..writeln('${_linkLabel(locale)}: ${request.url}')
+      ..writeln(
+        '${appLocaleForDeviceLocale(locale).build().strings.shareClip.originalLinkLabel}: ${request.url}',
+      )
       ..writeln()
-      ..writeln(_failureBody(locale));
+      ..writeln(
+        appLocaleForDeviceLocale(
+          locale,
+        ).build().strings.shareClip.quickClipFailureBody,
+      );
     final tagLine = formatMemoTagZoneLine(tags);
     if (tagLine.isNotEmpty) {
       buffer
@@ -1216,34 +1219,6 @@ class ShareQuickClipService {
         .upsertMemoClipCardMetadata(
           metadata.copyWith(memoUid: memoUid, updatedTime: DateTime.now()),
         );
-  }
-
-  String _placeholderTitle(Locale locale) {
-    return _isZh(locale) ? '\u526a\u85cf\u4e2d\u2026' : 'Clipping...';
-  }
-
-  String _processingLabel(Locale locale) {
-    return _isZh(locale)
-        ? '\u6b63\u5728\u63d0\u53d6\u94fe\u63a5\u5185\u5bb9\uff0c\u8bf7\u7a0d\u5019\u3002'
-        : 'Extracting content...';
-  }
-
-  String _failureTitle(Locale locale) {
-    return _isZh(locale) ? '\u5df2\u4fdd\u5b58\u94fe\u63a5' : 'Link saved';
-  }
-
-  String _failureBody(Locale locale) {
-    return _isZh(locale)
-        ? '\u5185\u5bb9\u89e3\u6790\u5931\u8d25\uff0c\u5f53\u524d\u5df2\u5148\u4fdd\u5b58\u539f\u59cb\u94fe\u63a5\u3002'
-        : 'Content parsing failed, so the original link was saved.';
-  }
-
-  String _linkLabel(Locale locale) {
-    return _isZh(locale) ? '\u539f\u59cb\u94fe\u63a5' : 'Original link';
-  }
-
-  bool _isZh(Locale locale) {
-    return locale.languageCode.toLowerCase().startsWith('zh');
   }
 }
 

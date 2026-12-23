@@ -191,7 +191,7 @@ class _ShareQuickClipSheetState extends ConsumerState<_ShareQuickClipSheet> {
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      _title(context),
+                      context.t.strings.shareClip.quickClipSheetTitle,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: textColor.withValues(alpha: 0.78),
                         fontWeight: FontWeight.w500,
@@ -228,7 +228,11 @@ class _ShareQuickClipSheetState extends ConsumerState<_ShareQuickClipSheet> {
                               style: tagTextStyle,
                               decoration: InputDecoration(
                                 labelText: context.t.strings.legacy.msg_tags,
-                                hintText: _tagHint(context),
+                                hintText: context
+                                    .t
+                                    .strings
+                                    .shareClip
+                                    .quickClipTagHint,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14),
                                 ),
@@ -269,7 +273,7 @@ class _ShareQuickClipSheetState extends ConsumerState<_ShareQuickClipSheet> {
                     SwitchListTile.adaptive(
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        _titleAndLinkOnlyLabel(context),
+                        context.t.strings.shareClip.quickClipTitleAndLinkOnly,
                         style: Theme.of(
                           context,
                         ).textTheme.bodyMedium?.copyWith(color: textColor),
@@ -287,7 +291,7 @@ class _ShareQuickClipSheetState extends ConsumerState<_ShareQuickClipSheet> {
                     SwitchListTile.adaptive(
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        _textOnlyLabel(context),
+                        context.t.strings.shareClip.quickClipTextOnly,
                         style: Theme.of(
                           context,
                         ).textTheme.bodyMedium?.copyWith(color: textColor),
@@ -325,7 +329,9 @@ class _ShareQuickClipSheetState extends ConsumerState<_ShareQuickClipSheet> {
                                 ),
                               );
                             },
-                            child: Text(_confirmLabel(context)),
+                            child: Text(
+                              context.t.strings.shareClip.quickClipConfirm,
+                            ),
                           ),
                         ),
                       ],
@@ -339,40 +345,6 @@ class _ShareQuickClipSheetState extends ConsumerState<_ShareQuickClipSheet> {
       ),
     );
   }
-
-  String _title(BuildContext context) {
-    return _isZh(context)
-        ? '\u68c0\u6d4b\u5230\u526a\u8d34\u677f\u94fe\u63a5\uff0c\u53ef\u76f4\u63a5\u526a\u85cf'
-        : 'Clipboard link detected. You can clip it now.';
-  }
-
-  String _tagHint(BuildContext context) {
-    return _isZh(context) ? '#\u6807\u7b7e1 #\u6807\u7b7e2' : '#tag1 #tag2';
-  }
-
-  String _textOnlyLabel(BuildContext context) {
-    return _isZh(context) ? '\u4ec5\u4fdd\u5b58\u6587\u5b57' : 'Save text only';
-  }
-
-  String _titleAndLinkOnlyLabel(BuildContext context) {
-    return _isZh(context)
-        ? '\u4ec5\u4fdd\u5b58\u6807\u9898\u548c\u94fe\u63a5'
-        : 'Save title and link only';
-  }
-
-  String _confirmLabel(BuildContext context) {
-    return _isZh(context) ? '\u7acb\u5373\u526a\u85cf' : 'Clip now';
-  }
-
-  bool _isZh(BuildContext context) {
-    return isZhLocale(context);
-  }
-}
-
-bool isZhLocale(BuildContext context) {
-  return Localizations.localeOf(
-    context,
-  ).languageCode.toLowerCase().startsWith('zh');
 }
 
 String buildDefaultQuickClipTagText(SharePayload payload) {

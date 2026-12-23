@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 16820 (2402 per locale)
+/// Strings: 16847 (2406 per locale)
 ///
-/// Built on 2026-11-29 at 08:10 UTC
+/// Built on 2026-12-23 at 16:57 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -1923,6 +1923,15 @@ class _StringsStringsShareClipEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
+	String get quickClipSheetTitle => 'Clipboard link detected. You can clip it now.';
+	String get quickClipTagHint => '#tag1 #tag2';
+	String get quickClipTextOnly => 'Save text only';
+	String get quickClipTitleAndLinkOnly => 'Save title and link only';
+	String get quickClipConfirm => 'Clip now';
+	String get quickClipPlaceholderTitle => 'Clipping...';
+	String get quickClipProcessing => 'Extracting content...';
+	String get quickClipFailureTitle => 'Link saved';
+	String get quickClipFailureBody => 'Content parsing failed, so the original link was saved.';
 	String get videoDetected => 'Detected as video content';
 	String get linkOnlyLabel => 'Save Link Only';
 	String get originalLinkLabel => 'Original link';
@@ -16681,6 +16690,15 @@ class _StringsStringsShareClipZhHans extends _StringsStringsShareClipEn {
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
+	@override String get quickClipSheetTitle => '检测到剪贴板链接，可直接剪藏';
+	@override String get quickClipTagHint => '#标签1 #标签2';
+	@override String get quickClipTextOnly => '仅保存文字';
+	@override String get quickClipTitleAndLinkOnly => '仅保存标题和链接';
+	@override String get quickClipConfirm => '立即剪藏';
+	@override String get quickClipPlaceholderTitle => '剪藏中…';
+	@override String get quickClipProcessing => '正在提取链接内容，请稍候。';
+	@override String get quickClipFailureTitle => '已保存链接';
+	@override String get quickClipFailureBody => '内容解析失败，当前已先保存原始链接。';
 	@override String get videoDetected => '已识别为视频内容';
 	@override String get linkOnlyLabel => '仅保存链接';
 	@override String get originalLinkLabel => '原始链接';
@@ -20535,6 +20553,15 @@ class _StringsStringsShareClipZhHantTw extends _StringsStringsShareClipEn {
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
+	@override String get quickClipSheetTitle => '偵測到剪貼簿連結，可直接剪藏';
+	@override String get quickClipTagHint => '#標籤1 #標籤2';
+	@override String get quickClipTextOnly => '僅儲存文字';
+	@override String get quickClipTitleAndLinkOnly => '僅儲存標題和連結';
+	@override String get quickClipConfirm => '立即剪藏';
+	@override String get quickClipPlaceholderTitle => '剪藏中…';
+	@override String get quickClipProcessing => '正在擷取連結內容，請稍候。';
+	@override String get quickClipFailureTitle => '已儲存連結';
+	@override String get quickClipFailureBody => '內容解析失敗，目前已先儲存原始連結。';
 	@override String get videoDetected => '已辨識為影片內容';
 	@override String get linkOnlyLabel => '僅儲存連結';
 	@override String get originalLinkLabel => '原始連結';
@@ -24409,6 +24436,15 @@ extension on Translations {
 			case 'strings.legacy.ai_summary.error_empty_response': return 'AI response is empty';
 			case 'strings.legacy.ai_summary.error_missing_content': return 'AI response content is missing';
 			case 'strings.legacy.ai_summary.default_prompt': return 'You are a minimalist note assistant. Extract key points and present them in a clean format. Keep the tone professional, warm, and concise. Prefer lists and short paragraphs.';
+			case 'strings.shareClip.quickClipSheetTitle': return 'Clipboard link detected. You can clip it now.';
+			case 'strings.shareClip.quickClipTagHint': return '#tag1 #tag2';
+			case 'strings.shareClip.quickClipTextOnly': return 'Save text only';
+			case 'strings.shareClip.quickClipTitleAndLinkOnly': return 'Save title and link only';
+			case 'strings.shareClip.quickClipConfirm': return 'Clip now';
+			case 'strings.shareClip.quickClipPlaceholderTitle': return 'Clipping...';
+			case 'strings.shareClip.quickClipProcessing': return 'Extracting content...';
+			case 'strings.shareClip.quickClipFailureTitle': return 'Link saved';
+			case 'strings.shareClip.quickClipFailureBody': return 'Content parsing failed, so the original link was saved.';
 			case 'strings.shareClip.videoDetected': return 'Detected as video content';
 			case 'strings.shareClip.linkOnlyLabel': return 'Save Link Only';
 			case 'strings.shareClip.originalLinkLabel': return 'Original link';
@@ -35717,6 +35753,15 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_attachment_type': return '附件类型';
 			case 'strings.legacy.msg_linked_memos': return '双链';
 			case 'strings.legacy.msg_clear_all_filters': return '清除所有筛选';
+			case 'strings.shareClip.quickClipSheetTitle': return '检测到剪贴板链接，可直接剪藏';
+			case 'strings.shareClip.quickClipTagHint': return '#标签1 #标签2';
+			case 'strings.shareClip.quickClipTextOnly': return '仅保存文字';
+			case 'strings.shareClip.quickClipTitleAndLinkOnly': return '仅保存标题和链接';
+			case 'strings.shareClip.quickClipConfirm': return '立即剪藏';
+			case 'strings.shareClip.quickClipPlaceholderTitle': return '剪藏中…';
+			case 'strings.shareClip.quickClipProcessing': return '正在提取链接内容，请稍候。';
+			case 'strings.shareClip.quickClipFailureTitle': return '已保存链接';
+			case 'strings.shareClip.quickClipFailureBody': return '内容解析失败，当前已先保存原始链接。';
 			case 'strings.shareClip.videoDetected': return '已识别为视频内容';
 			case 'strings.shareClip.linkOnlyLabel': return '仅保存链接';
 			case 'strings.shareClip.originalLinkLabel': return '原始链接';
@@ -38501,6 +38546,15 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_attachment_type': return '附件類型';
 			case 'strings.legacy.msg_linked_memos': return '雙鏈';
 			case 'strings.legacy.msg_clear_all_filters': return '清除所有篩選';
+			case 'strings.shareClip.quickClipSheetTitle': return '偵測到剪貼簿連結，可直接剪藏';
+			case 'strings.shareClip.quickClipTagHint': return '#標籤1 #標籤2';
+			case 'strings.shareClip.quickClipTextOnly': return '僅儲存文字';
+			case 'strings.shareClip.quickClipTitleAndLinkOnly': return '僅儲存標題和連結';
+			case 'strings.shareClip.quickClipConfirm': return '立即剪藏';
+			case 'strings.shareClip.quickClipPlaceholderTitle': return '剪藏中…';
+			case 'strings.shareClip.quickClipProcessing': return '正在擷取連結內容，請稍候。';
+			case 'strings.shareClip.quickClipFailureTitle': return '已儲存連結';
+			case 'strings.shareClip.quickClipFailureBody': return '內容解析失敗，目前已先儲存原始連結。';
 			case 'strings.shareClip.videoDetected': return '已辨識為影片內容';
 			case 'strings.shareClip.linkOnlyLabel': return '僅儲存連結';
 			case 'strings.shareClip.originalLinkLabel': return '原始連結';
