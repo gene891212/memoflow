@@ -436,7 +436,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       key: const ValueKey<String>(
                         'home-loading-overlay-visible',
                       ),
-                      child: _HomeLoadingOverlay(
+                      child: HomeLoadingOverlay(
                         progress: progress,
                         showCloseAction: _showCloseAction,
                         onClose: _closeOverlayManually,
@@ -535,8 +535,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _HomeLoadingOverlay extends StatelessWidget {
-  const _HomeLoadingOverlay({
+@visibleForTesting
+class HomeLoadingOverlay extends StatelessWidget {
+  const HomeLoadingOverlay({
+    super.key,
     required this.progress,
     required this.showCloseAction,
     required this.onClose,
@@ -573,83 +575,90 @@ class _HomeLoadingOverlay extends StatelessWidget {
           ),
         ),
         const ModalBarrier(dismissible: false, color: Colors.transparent),
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 320),
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 24),
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-              decoration: BoxDecoration(
-                color: dialogBg,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: border),
-                boxShadow: [
-                  BoxShadow(
-                    blurRadius: 24,
-                    offset: const Offset(0, 12),
-                    color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.12),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.6,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        MemoFlowPalette.primary,
+        // Nothing above gives the text a style; without one Flutter draws it
+        // with yellow underlines.
+        Material(
+          type: MaterialType.transparency,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+                decoration: BoxDecoration(
+                  color: dialogBg,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: border),
+                  boxShadow: [
+                    BoxShadow(
+                      blurRadius: 24,
+                      offset: const Offset(0, 12),
+                      color: Colors.black.withValues(
+                        alpha: isDark ? 0.3 : 0.12,
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    context.t.strings.legacy.msg_loading_memos,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: textMain,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      minHeight: 6,
-                      value: progress,
-                      backgroundColor: textMuted.withValues(alpha: 0.2),
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        MemoFlowPalette.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${(progress * 100).round()}%',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: textMuted,
-                    ),
-                  ),
-                  if (showCloseAction) ...[
-                    const SizedBox(height: 14),
-                    OutlinedButton(
-                      onPressed: onClose,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: textMain,
-                        side: BorderSide(color: border),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 10,
-                        ),
-                      ),
-                      child: Text(context.t.strings.legacy.msg_close),
                     ),
                   ],
-                ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.6,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          MemoFlowPalette.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      context.t.strings.legacy.msg_loading_memos,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: textMain,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        minHeight: 6,
+                        value: progress,
+                        backgroundColor: textMuted.withValues(alpha: 0.2),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          MemoFlowPalette.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${(progress * 100).round()}%',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: textMuted,
+                      ),
+                    ),
+                    if (showCloseAction) ...[
+                      const SizedBox(height: 14),
+                      OutlinedButton(
+                        onPressed: onClose,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: textMain,
+                          side: BorderSide(color: border),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 10,
+                          ),
+                        ),
+                        child: Text(context.t.strings.legacy.msg_close),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
