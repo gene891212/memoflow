@@ -19,6 +19,7 @@ import 'application/quick_input/quick_input_service.dart';
 import 'application/startup/startup_coordinator.dart';
 import 'application/sync/sync_feedback_presenter.dart';
 import 'application/sync/sync_request.dart';
+import 'application/sync/sync_types.dart';
 import 'application/updates/update_announcement_runner.dart';
 import 'application/widgets/home_widgets_updater.dart';
 import 'core/app_localization.dart';
@@ -33,6 +34,7 @@ import 'data/models/device_preferences.dart';
 import 'data/models/local_library.dart';
 import 'features/home/main_home_page.dart';
 import 'features/home/home_navigation_host.dart';
+import 'features/home/server_version_change_prompter.dart';
 import 'features/import/import_flow_screens.dart';
 import 'features/image_editor/i18n.dart';
 import 'features/lock/app_lock_gate.dart';
@@ -76,6 +78,7 @@ import 'state/memos/app_bootstrap_controller.dart';
 import 'state/settings/device_preferences_provider.dart';
 import 'state/settings/resolved_preferences_provider.dart';
 import 'state/sync/sync_coordinator_provider.dart';
+import 'state/system/server_version_change.dart';
 import 'state/system/session_provider.dart';
 
 class App extends ConsumerStatefulWidget {
@@ -135,6 +138,11 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
   ProviderSubscription<bool>? _prefsLoadedSub;
   ProviderSubscription<AsyncValue<AppSessionState>>? _sessionSub;
   ProviderSubscription<LocalLibrary?>? _localLibrarySub;
+  ProviderSubscription<SyncFlowStatus>? _memoSyncSub;
+  late final _serverVersionChangePrompter = ServerVersionChangePrompter(
+    navigatorKey: _navigatorKey,
+    check: () => checkServerVersionChange(ref.read),
+  );
   AppLocale? _activeLocale;
   bool _loggedAppInitState = false;
   bool _loggedAppBuildStart = false;
@@ -375,6 +383,13 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         _scheduleHomeWidgetRefresh(force: true);
         _startupCoordinator.onLocalLibraryChanged(source: 'local_library');
         _scheduleClipboardShareChecks(source: 'local_library');
+      },
+    );
+    _memoSyncSub = ref.listenManual<SyncFlowStatus>(
+      syncCoordinatorProvider.select((state) => state.memos),
+      (previous, next) {
+        if (!mounted) return;
+        unawaited(_serverVersionChangePrompter.onSyncStatus(previous, next));
       },
     );
     _scheduleHomeWidgetRefresh(force: true);
@@ -841,16 +856,12 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
           color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
         );
         return AlertDialog(
-          title: Text(
-            dialogContext.t.strings.app.linkDetected,
-          ),
+          title: Text(dialogContext.t.strings.app.linkDetected),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                dialogContext.t.strings.app.aUrlWasDetectedIn,
-              ),
+              Text(dialogContext.t.strings.app.aUrlWasDetectedIn),
               if (host.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(host, style: hostStyle),
@@ -864,9 +875,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(
-                dialogContext.t.strings.app.clipNow,
-              ),
+              child: Text(dialogContext.t.strings.app.clipNow),
             ),
           ],
         );
@@ -1049,6 +1058,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     _prefsLoadedSub?.close();
     _sessionSub?.close();
     _localLibrarySub?.close();
+    _memoSyncSub?.close();
     if (kDebugMode) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }

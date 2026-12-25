@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 17042 (2434 per locale)
+/// Strings: 17054 (2436 per locale)
 ///
-/// Built on 2026-12-23 at 17:09 UTC
+/// Built on 2026-12-25 at 08:07 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -922,6 +922,10 @@ class _StringsStringsLegacyEn {
 	String get msg_sync_mass_missing_busy => 'A sync is running. Try again in a moment.';
 	String get msg_sync_mass_missing_failed => 'Could not read the server. Nothing was changed.';
 	String get msg_account_user_unconfirmed_sign_in_again => 'The server could not confirm that it still means this account\'s user, so changes from the server are not being applied. Please sign in to this account again.';
+	String get msg_server_upgraded_title => 'Server was upgraded';
+	String msg_server_upgraded_sign_in_again({required Object version}) => 'The server now runs Memos ${version}. Sign in again to keep syncing. Your memos on this device are kept.';
+	String get action_later => 'Later';
+	String get action_sign_in_again => 'Sign in again';
 	String get msg_recycle_bin_deleted_on_server => 'Deleted on the server · Kept until you delete it';
 	String get msg_recycle_bin_item_no_longer_available => 'This item is no longer in the recycle bin.';
 	String get msg_delete_memo_also_deletes_comments => 'Its comments on the server will be deleted with it.';
@@ -15764,6 +15768,10 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_sync_mass_missing_busy => '正在同步，请稍后再试。';
 	@override String get msg_sync_mass_missing_failed => '无法读取服务器，未做任何更改。';
 	@override String get msg_account_user_unconfirmed_sign_in_again => '服务器无法确认它指的仍是此账号的用户，因此暂不套用来自服务器的更改。请重新登录此账号。';
+	@override String get msg_server_upgraded_title => '服务器已升级';
+	@override String msg_server_upgraded_sign_in_again({required Object version}) => '服务器现在运行 Memos ${version}，需要重新登录才能继续同步。这台设备上的笔记会保留。';
+	@override String get action_later => '稍后';
+	@override String get action_sign_in_again => '重新登录';
 	@override String get msg_recycle_bin_deleted_on_server => '已在服务器上删除 · 保留至你手动删除';
 	@override String get msg_recycle_bin_item_no_longer_available => '此项目已不在回收站中。';
 	@override String get msg_delete_memo_also_deletes_comments => '服务器上这条笔记的评论也会一并删除。';
@@ -19692,6 +19700,10 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_sync_mass_missing_busy => '正在同步，請稍後再試。';
 	@override String get msg_sync_mass_missing_failed => '無法讀取伺服器，未做任何變更。';
 	@override String get msg_account_user_unconfirmed_sign_in_again => '伺服器無法確認它指的仍是此帳號的使用者，因此暫不套用來自伺服器的變更。請重新登入此帳號。';
+	@override String get msg_server_upgraded_title => '伺服器已升級';
+	@override String msg_server_upgraded_sign_in_again({required Object version}) => '伺服器現在執行 Memos ${version}，需要重新登入才能繼續同步。這台裝置上的筆記會保留。';
+	@override String get action_later => '稍後';
+	@override String get action_sign_in_again => '重新登入';
 	@override String get msg_recycle_bin_deleted_on_server => '已在伺服器上刪除 · 保留至你手動刪除';
 	@override String get msg_recycle_bin_item_no_longer_available => '此項目已不在回收站中。';
 	@override String get msg_delete_memo_also_deletes_comments => '伺服器上這則筆記的留言也會一併刪除。';
@@ -23585,6 +23597,10 @@ extension on Translations {
 			case 'strings.legacy.msg_sync_mass_missing_busy': return 'A sync is running. Try again in a moment.';
 			case 'strings.legacy.msg_sync_mass_missing_failed': return 'Could not read the server. Nothing was changed.';
 			case 'strings.legacy.msg_account_user_unconfirmed_sign_in_again': return 'The server could not confirm that it still means this account\'s user, so changes from the server are not being applied. Please sign in to this account again.';
+			case 'strings.legacy.msg_server_upgraded_title': return 'Server was upgraded';
+			case 'strings.legacy.msg_server_upgraded_sign_in_again': return ({required Object version}) => 'The server now runs Memos ${version}. Sign in again to keep syncing. Your memos on this device are kept.';
+			case 'strings.legacy.action_later': return 'Later';
+			case 'strings.legacy.action_sign_in_again': return 'Sign in again';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return 'Deleted on the server · Kept until you delete it';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return 'This item is no longer in the recycle bin.';
 			case 'strings.legacy.msg_delete_memo_also_deletes_comments': return 'Its comments on the server will be deleted with it.';
@@ -34977,6 +34993,10 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_sync_mass_missing_busy': return '正在同步，请稍后再试。';
 			case 'strings.legacy.msg_sync_mass_missing_failed': return '无法读取服务器，未做任何更改。';
 			case 'strings.legacy.msg_account_user_unconfirmed_sign_in_again': return '服务器无法确认它指的仍是此账号的用户，因此暂不套用来自服务器的更改。请重新登录此账号。';
+			case 'strings.legacy.msg_server_upgraded_title': return '服务器已升级';
+			case 'strings.legacy.msg_server_upgraded_sign_in_again': return ({required Object version}) => '服务器现在运行 Memos ${version}，需要重新登录才能继续同步。这台设备上的笔记会保留。';
+			case 'strings.legacy.action_later': return '稍后';
+			case 'strings.legacy.action_sign_in_again': return '重新登录';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return '已在服务器上删除 · 保留至你手动删除';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return '此项目已不在回收站中。';
 			case 'strings.legacy.msg_delete_memo_also_deletes_comments': return '服务器上这条笔记的评论也会一并删除。';
@@ -37835,6 +37855,10 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_sync_mass_missing_busy': return '正在同步，請稍後再試。';
 			case 'strings.legacy.msg_sync_mass_missing_failed': return '無法讀取伺服器，未做任何變更。';
 			case 'strings.legacy.msg_account_user_unconfirmed_sign_in_again': return '伺服器無法確認它指的仍是此帳號的使用者，因此暫不套用來自伺服器的變更。請重新登入此帳號。';
+			case 'strings.legacy.msg_server_upgraded_title': return '伺服器已升級';
+			case 'strings.legacy.msg_server_upgraded_sign_in_again': return ({required Object version}) => '伺服器現在執行 Memos ${version}，需要重新登入才能繼續同步。這台裝置上的筆記會保留。';
+			case 'strings.legacy.action_later': return '稍後';
+			case 'strings.legacy.action_sign_in_again': return '重新登入';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return '已在伺服器上刪除 · 保留至你手動刪除';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return '此項目已不在回收站中。';
 			case 'strings.legacy.msg_delete_memo_also_deletes_comments': return '伺服器上這則筆記的留言也會一併刪除。';
