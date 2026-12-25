@@ -41,7 +41,7 @@ class _ReminderSettingsScreenState
       final notifier = ref.read(reminderSettingsProvider.notifier);
       if (!value) {
         notifier.setEnabled(false);
-        await ref.read(reminderSchedulerProvider).cancelAll();
+        await ref.read(reminderSchedulerProvider).rescheduleAll(force: true);
         return;
       }
       final granted = await _requestPermissions();
@@ -100,6 +100,7 @@ class _ReminderSettingsScreenState
       }
     }
   }
+
 
   Future<void> _openSystemSetting(
     SystemSettingsTarget target, {
@@ -177,7 +178,8 @@ class _ReminderSettingsScreenState
         final go =
             await showPlatformAlertDialog<bool>(
               context: context,
-              title: context.t.strings.legacy.msg_exact_alarm_permission_required,
+              title:
+                  context.t.strings.legacy.msg_exact_alarm_permission_required,
               message: context
                   .t
                   .strings

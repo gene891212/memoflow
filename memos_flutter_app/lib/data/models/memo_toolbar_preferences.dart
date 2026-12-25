@@ -255,6 +255,58 @@ class MemoToolbarCustomButton {
 }
 
 const kMemoToolbarDefaultTopRow = <MemoToolbarActionId>[
+  MemoToolbarActionId.heading1,
+  MemoToolbarActionId.heading2,
+  MemoToolbarActionId.heading3,
+  MemoToolbarActionId.bold,
+  MemoToolbarActionId.italic,
+  MemoToolbarActionId.strikethrough,
+  MemoToolbarActionId.inlineCode,
+  MemoToolbarActionId.list,
+  MemoToolbarActionId.orderedList,
+  MemoToolbarActionId.taskList,
+  MemoToolbarActionId.codeBlock,
+  MemoToolbarActionId.quote,
+  MemoToolbarActionId.underline,
+  MemoToolbarActionId.highlight,
+  MemoToolbarActionId.undo,
+  MemoToolbarActionId.redo,
+];
+
+const kMemoToolbarDefaultBottomRow = <MemoToolbarActionId>[
+  MemoToolbarActionId.divider,
+  MemoToolbarActionId.table,
+  MemoToolbarActionId.cutParagraph,
+  MemoToolbarActionId.todo,
+  MemoToolbarActionId.inlineMath,
+  MemoToolbarActionId.blockMath,
+  MemoToolbarActionId.tag,
+  MemoToolbarActionId.template,
+  MemoToolbarActionId.attachment,
+  MemoToolbarActionId.gallery,
+  MemoToolbarActionId.link,
+  MemoToolbarActionId.camera,
+  MemoToolbarActionId.draftBox,
+  MemoToolbarActionId.location,
+];
+
+const kMemoToolbarDefaultHiddenActions = <MemoToolbarActionId>{
+  MemoToolbarActionId.inlineCode,
+  MemoToolbarActionId.quote,
+  MemoToolbarActionId.underline,
+  MemoToolbarActionId.highlight,
+  MemoToolbarActionId.undo,
+  MemoToolbarActionId.redo,
+  MemoToolbarActionId.inlineMath,
+  MemoToolbarActionId.blockMath,
+  MemoToolbarActionId.divider,
+  MemoToolbarActionId.table,
+  MemoToolbarActionId.cutParagraph,
+  MemoToolbarActionId.todo,
+};
+
+// Only this exact prior default is migrated; explicit customizations survive.
+const _previousDefaultTopRow = <MemoToolbarActionId>[
   MemoToolbarActionId.bold,
   MemoToolbarActionId.italic,
   MemoToolbarActionId.strikethrough,
@@ -269,7 +321,7 @@ const kMemoToolbarDefaultTopRow = <MemoToolbarActionId>[
   MemoToolbarActionId.redo,
 ];
 
-const kMemoToolbarDefaultBottomRow = <MemoToolbarActionId>[
+const _previousDefaultBottomRow = <MemoToolbarActionId>[
   MemoToolbarActionId.divider,
   MemoToolbarActionId.table,
   MemoToolbarActionId.cutParagraph,
@@ -290,7 +342,7 @@ const kMemoToolbarDefaultBottomRow = <MemoToolbarActionId>[
   MemoToolbarActionId.location,
 ];
 
-const kMemoToolbarDefaultHiddenActions = <MemoToolbarActionId>{
+const _previousDefaultHiddenActions = <MemoToolbarActionId>{
   MemoToolbarActionId.divider,
   MemoToolbarActionId.table,
   MemoToolbarActionId.cutParagraph,
@@ -307,6 +359,10 @@ extension MemoToolbarActionIdX on MemoToolbarActionId {
       MemoToolbarActionId.list ||
       MemoToolbarActionId.orderedList ||
       MemoToolbarActionId.taskList ||
+      MemoToolbarActionId.heading1 ||
+      MemoToolbarActionId.heading2 ||
+      MemoToolbarActionId.heading3 ||
+      MemoToolbarActionId.codeBlock ||
       MemoToolbarActionId.quote ||
       MemoToolbarActionId.underline ||
       MemoToolbarActionId.highlight ||
@@ -315,10 +371,6 @@ extension MemoToolbarActionIdX on MemoToolbarActionId {
       MemoToolbarActionId.divider ||
       MemoToolbarActionId.table ||
       MemoToolbarActionId.cutParagraph ||
-      MemoToolbarActionId.heading1 ||
-      MemoToolbarActionId.heading2 ||
-      MemoToolbarActionId.heading3 ||
-      MemoToolbarActionId.codeBlock ||
       MemoToolbarActionId.inlineMath ||
       MemoToolbarActionId.blockMath ||
       MemoToolbarActionId.tag ||
@@ -416,6 +468,21 @@ class MemoToolbarPreferences {
     final bottomRowItems = parseRow('bottomRow');
     final hiddenItemIds = parseHidden();
     final customButtons = parseCustomButtons();
+    if (customButtons.isEmpty &&
+        listEquals(
+          topRowItems,
+          _previousDefaultTopRow.map((action) => action.itemId).toList(),
+        ) &&
+        listEquals(
+          bottomRowItems,
+          _previousDefaultBottomRow.map((action) => action.itemId).toList(),
+        ) &&
+        setEquals(
+          hiddenItemIds,
+          _previousDefaultHiddenActions.map((action) => action.itemId).toSet(),
+        )) {
+      return MemoToolbarPreferences.defaults;
+    }
     final explicitlyStoredItems = <MemoToolbarItemId>{
       ...topRowItems,
       ...bottomRowItems,

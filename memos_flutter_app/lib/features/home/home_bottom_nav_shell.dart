@@ -21,6 +21,7 @@ import '../notifications/notifications_screen.dart';
 import '../voice/voice_record_screen.dart';
 import 'app_drawer.dart';
 import 'app_drawer_destination_builder.dart';
+import 'home_destination_activity.dart';
 import 'home_navigation_host.dart';
 import 'home_navigation_resolver.dart';
 import 'home_root_destination_registry.dart';
@@ -322,14 +323,17 @@ class _HomeBottomNavShellState extends ConsumerState<HomeBottomNavShell>
             ignoring: !isActive,
             child: SlideTransition(
               position: position,
-              child: buildHomeRootScreen(
-                context: context,
-                destination: destination,
-                presentation: HomeScreenPresentation.embeddedBottomNav,
-                navigationHost: this,
-                memosTag: destination == HomeRootDestination.memos
-                    ? _activeMemosTag
-                    : null,
+              child: HomeDestinationActivity(
+                isActive: isActive,
+                child: buildHomeRootScreen(
+                  context: context,
+                  destination: destination,
+                  presentation: HomeScreenPresentation.embeddedBottomNav,
+                  navigationHost: this,
+                  memosTag: destination == HomeRootDestination.memos
+                      ? _activeMemosTag
+                      : null,
+                ),
               ),
             ),
           ),

@@ -11,6 +11,7 @@ Future<T?> showPlatformPopoverOrSheet<T>({
   Color? backgroundColor,
   Color? barrierColor,
   bool showDragHandle = true,
+  AnimationStyle? sheetAnimationStyle,
   bool barrierDismissible = true,
   String? barrierLabel,
   double desktopMaxWidth = 420,
@@ -59,6 +60,7 @@ Future<T?> showPlatformPopoverOrSheet<T>({
     barrierColor: barrierColor,
     barrierLabel: barrierLabel,
     showDragHandle: showDragHandle,
+    sheetAnimationStyle: sheetAnimationStyle,
     isDismissible: barrierDismissible,
     builder: builder,
   );

@@ -130,7 +130,6 @@ SyncFeedbackChannel showSyncFeedback({
     toastContext,
     resolvedMessage,
     duration: duration,
-    topOffset: 96,
   );
   if (!shown &&
       messengerContext != null &&
@@ -139,7 +138,6 @@ SyncFeedbackChannel showSyncFeedback({
       messengerContext,
       resolvedMessage,
       duration: duration,
-      topOffset: 96,
     );
     return shownByFallback
         ? SyncFeedbackChannel.toast

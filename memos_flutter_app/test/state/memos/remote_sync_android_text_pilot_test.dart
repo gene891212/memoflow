@@ -38,6 +38,7 @@ import 'package:memos_flutter_app/state/memos/memos_providers.dart';
 import 'package:memos_flutter_app/state/memos/note_input_providers.dart';
 import 'package:memos_flutter_app/state/system/database_provider.dart';
 import 'package:memos_flutter_app/state/system/logging_provider.dart';
+import 'package:memos_flutter_app/state/system/reminder_scheduler.dart';
 import 'package:memos_flutter_app/state/system/session_provider.dart';
 import 'package:memos_flutter_app/state/memos/sync_queue_controller.dart';
 import 'package:memos_flutter_app/state/memos/memo_timeline_mutation_service.dart';
@@ -1399,6 +1400,7 @@ class _Fixture {
         overrides: [
           secureStorageProvider.overrideWithValue(const FlutterSecureStorage()),
           workspaceWriteHostProvider.overrideWithValue(host),
+          reminderSchedulerProvider.overrideWith(_NoReminderScheduler.new),
           // The provider's own notifier is disposed twice with its container.
           syncQueueProgressTrackerProvider.overrideWith(
             (_) => SyncQueueProgressTracker(),
@@ -1437,6 +1439,7 @@ class _Fixture {
       container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          reminderSchedulerProvider.overrideWith(_NoReminderScheduler.new),
           if (calendar)
             appSessionProvider.overrideWith((_) => _FixtureSession(this)),
         ],
@@ -1759,4 +1762,12 @@ class _FixtureSession extends AppSessionController {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Reminders talk to the notification plugin, which a test has no host for.
+class _NoReminderScheduler extends ReminderScheduler {
+  _NoReminderScheduler(super.ref);
+
+  @override
+  Future<void> rescheduleAll({bool force = false, String? caller}) async {}
 }

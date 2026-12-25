@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -73,6 +72,7 @@ import 'link_memo_sheet.dart';
 import 'widgets/note_input_attachment_preview.dart';
 import 'widgets/note_input_compact_widgets.dart';
 import 'widgets/note_input_fullscreen_compose.dart';
+import 'widgets/memo_compose_backdrop.dart';
 import '../voice/voice_record_screen.dart';
 import '../location_picker/show_location_picker.dart';
 import '../../i18n/strings.g.dart';
@@ -166,6 +166,10 @@ class NoteInputSheet extends ConsumerStatefulWidget {
           ? Colors.black.withValues(alpha: 0.4)
           : Colors.black.withValues(alpha: 0.05),
       showDragHandle: false,
+      sheetAnimationStyle:
+          resolvePlatformTarget(context) == PlatformTarget.android
+          ? AnimationStyle.noAnimation
+          : null,
       builder: (context) => NoteInputSheet(
         initialText: initialText,
         initialSelection: initialSelection,
@@ -384,8 +388,7 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
 
   bool _isKeyboardVisibleForResume() {
     if (!mounted) return false;
-    final mediaQuery = MediaQuery.maybeOf(context);
-    return (mediaQuery?.viewInsets.bottom ?? 0) > 0;
+    return View.of(context).viewInsets.bottom > 0;
   }
 
   void _applyDefaultVisibility(AsyncValue<UserGeneralSetting> value) {
@@ -1089,10 +1092,7 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
     if (_hasDraftBoxBlockingTasks) {
       showTopToast(
         context,
-        context.tr(
-          zh: '请等待附件准备完成，或先移除未完成的附件',
-          en: 'Wait for attachments to finish preparing, or remove them first.',
-        ),
+        context.t.strings.noteInput.waitForAttachmentsToFinish,
       );
       return;
     }
@@ -1118,13 +1118,7 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
       return;
     }
     if (selection != null && selection.isEditMemoDraft) {
-      showTopToast(
-        context,
-        context.tr(
-          zh: '请从草稿箱页面打开编辑草稿',
-          en: 'Open edit drafts from the Draft Box page.',
-        ),
-      );
+      showTopToast(context, context.t.strings.noteInput.openEditDraftsFromThe);
       return;
     }
 
@@ -2710,238 +2704,217 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
       );
     }
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: isDark ? 4 : 2,
-          sigmaY: isDark ? 4 : 2,
-        ),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _closeWithDraft,
-                child: const SizedBox.expand(),
-              ),
+    return MemoComposeBackdrop(
+      isDark: isDark,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _closeWithDraft,
+              child: const SizedBox.expand(),
             ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: GestureDetector(
-                onTap: () {},
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: GestureDetector(
+              onTap: () {},
+              child: SafeArea(
+                top: false,
+                child: MemoComposeKeyboardPadding(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(context).height * 0.88,
                     ),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: MediaQuery.sizeOf(context).height * 0.88,
-                      ),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: sheetColor,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(28),
-                          ),
-                          border: isDark
-                              ? Border(
-                                  top: BorderSide(
-                                    color: Colors.white.withValues(alpha: 0.06),
-                                  ),
-                                )
-                              : null,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(
-                                alpha: isDark ? 0.5 : 0.12,
-                              ),
-                              blurRadius: 40,
-                              offset: const Offset(0, -10),
-                            ),
-                          ],
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: sheetColor,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(28),
                         ),
-                        child: SingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              NoteInputCompactHeader(
-                                isDark: isDark,
-                                busy: _busy,
-                                expandButtonKey: _fullscreenExpandButtonKey,
-                                onExpand: _enterFullscreenCompose,
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 8,
+                        border: isDark
+                            ? Border(
+                                top: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.06),
                                 ),
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    minHeight: 160,
-                                    maxHeight: 340,
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      _buildAttachmentPreview(isDark),
-                                      Flexible(
-                                        fit: FlexFit.loose,
-                                        child: Stack(
-                                          clipBehavior: Clip.none,
-                                          children: [
-                                            KeyedSubtree(
-                                              key: _editorFieldKey,
-                                              child: Focus(
-                                                canRequestFocus: false,
-                                                onKeyEvent:
-                                                    _handleTagAutocompleteKeyEvent,
-                                                child: PlatformTextField(
-                                                  controller: _controller,
-                                                  focusNode: _editorFocusNode,
-                                                  autofocus: widget.autoFocus,
-                                                  inputFormatters: const [
-                                                    SmartEnterTextInputFormatter(),
-                                                  ],
-                                                  maxLines: null,
-                                                  keyboardType:
-                                                      TextInputType.multiline,
-                                                  style: editorTextStyle,
-                                                  decoration: InputDecoration(
-                                                    isDense: true,
-                                                    border: InputBorder.none,
-                                                    hintText: editorHintText,
-                                                    hintStyle: TextStyle(
-                                                      color: isDark
-                                                          ? const Color(
-                                                              0xFF666666,
-                                                            )
-                                                          : Colors
-                                                                .grey
-                                                                .shade500,
-                                                    ),
+                              )
+                            : null,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(
+                              alpha: isDark ? 0.5 : 0.12,
+                            ),
+                            blurRadius: 40,
+                            offset: const Offset(0, -10),
+                          ),
+                        ],
+                      ),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            NoteInputCompactHeader(
+                              isDark: isDark,
+                              busy: _busy,
+                              expandButtonKey: _fullscreenExpandButtonKey,
+                              onExpand: _enterFullscreenCompose,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 8,
+                              ),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 160,
+                                  maxHeight: 340,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildAttachmentPreview(isDark),
+                                    Flexible(
+                                      fit: FlexFit.loose,
+                                      child: Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          KeyedSubtree(
+                                            key: _editorFieldKey,
+                                            child: Focus(
+                                              canRequestFocus: false,
+                                              onKeyEvent:
+                                                  _handleTagAutocompleteKeyEvent,
+                                              child: PlatformTextField(
+                                                controller: _controller,
+                                                focusNode: _editorFocusNode,
+                                                autofocus: widget.autoFocus,
+                                                inputFormatters: const [
+                                                  SmartEnterTextInputFormatter(),
+                                                ],
+                                                maxLines: null,
+                                                keyboardType:
+                                                    TextInputType.multiline,
+                                                style: editorTextStyle,
+                                                decoration: InputDecoration(
+                                                  isDense: true,
+                                                  border: InputBorder.none,
+                                                  hintText: editorHintText,
+                                                  hintStyle: TextStyle(
+                                                    color: isDark
+                                                        ? const Color(
+                                                            0xFF666666,
+                                                          )
+                                                        : Colors.grey.shade500,
                                                   ),
                                                 ),
                                               ),
                                             ),
-                                            if (_editorFocusNode.hasFocus &&
-                                                activeTagQuery != null &&
-                                                tagSuggestions.isNotEmpty)
-                                              Positioned.fill(
-                                                child: IgnorePointer(
-                                                  child: TagAutocompleteOverlay(
-                                                    editorKey: _editorFieldKey,
-                                                    focusNode: _editorFocusNode,
-                                                    value: _controller.value,
-                                                    textStyle: editorTextStyle,
-                                                    tags: tagSuggestions,
-                                                    tagColors: tagColorLookup,
-                                                    highlightedIndex:
-                                                        highlightedTagSuggestionIndex,
-                                                    onHighlight: (index) {
-                                                      if (_tagAutocompleteIndex ==
-                                                          index) {
-                                                        return;
-                                                      }
-                                                      setState(() {
-                                                        _composer
-                                                            .setTagAutocompleteIndex(
-                                                              index,
-                                                            );
-                                                      });
-                                                    },
-                                                    onSelect: (tag) =>
-                                                        _applyTagSuggestion(
-                                                          activeTagQuery,
-                                                          tag,
-                                                        ),
-                                                  ),
+                                          ),
+                                          if (_editorFocusNode.hasFocus &&
+                                              activeTagQuery != null &&
+                                              tagSuggestions.isNotEmpty)
+                                            Positioned.fill(
+                                              child: IgnorePointer(
+                                                child: TagAutocompleteOverlay(
+                                                  editorKey: _editorFieldKey,
+                                                  focusNode: _editorFocusNode,
+                                                  value: _controller.value,
+                                                  textStyle: editorTextStyle,
+                                                  tags: tagSuggestions,
+                                                  tagColors: tagColorLookup,
+                                                  highlightedIndex:
+                                                      highlightedTagSuggestionIndex,
+                                                  onHighlight: (index) {
+                                                    if (_tagAutocompleteIndex ==
+                                                        index) {
+                                                      return;
+                                                    }
+                                                    setState(() {
+                                                      _composer
+                                                          .setTagAutocompleteIndex(
+                                                            index,
+                                                          );
+                                                    });
+                                                  },
+                                                  onSelect: (tag) =>
+                                                      _applyTagSuggestion(
+                                                        activeTagQuery,
+                                                        tag,
+                                                      ),
                                                 ),
                                               ),
-                                          ],
-                                        ),
+                                            ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              NoteInputLinkedMemoChips(
-                                linkedMemos: _linkedMemos,
-                                chipBg: chipBg,
-                                chipText: chipText,
-                                chipDelete: chipDelete,
-                                busy: _busy,
-                                padding: const EdgeInsets.fromLTRB(
-                                  20,
-                                  0,
-                                  20,
-                                  8,
-                                ),
-                                onRemove: _removeLinkedMemo,
-                              ),
-                              NoteInputLocationState(
-                                location: _location,
-                                locating: _locating,
-                                chipBg: chipBg,
-                                chipText: chipText,
-                                chipDelete: chipDelete,
-                                busy: _busy,
-                                padding: const EdgeInsets.fromLTRB(
-                                  20,
-                                  0,
-                                  20,
-                                  8,
-                                ),
-                                onRequestLocation: () =>
-                                    unawaited(_requestLocation()),
-                                onClearLocation: _clearLocation,
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  20,
-                                  10,
-                                  20,
-                                  18,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: _buildComposeToolbar(
-                                        context: context,
-                                        isDark: isDark,
-                                        preferences: toolbarPreferences,
-                                        availableTemplates: availableTemplates,
-                                        visibilityLabel: visibilityLabel,
-                                        visibilityIcon: visibilityIcon,
-                                        visibilityColor: visibilityColor,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    NoteInputCompactSendButton(
-                                      isDark: isDark,
-                                      busy: _busy,
-                                      deferredProgress:
-                                          _deferredInlineImageProgress ??
-                                          _deferredShareVideoProgress,
-                                      hasPendingDeferredShareVideoTasks:
-                                          _hasPendingDeferredShareVideoTasks,
-                                      hasAttachmentsForSend:
-                                          _pendingAttachments.isNotEmpty ||
-                                          _deferredInlineImageRequests
-                                              .isNotEmpty ||
-                                          _visibleDeferredShareVideoTasks
-                                              .isNotEmpty,
-                                      controller: _controller,
-                                      onPressed: _submitOrVoice,
                                     ),
                                   ],
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                            NoteInputLinkedMemoChips(
+                              linkedMemos: _linkedMemos,
+                              chipBg: chipBg,
+                              chipText: chipText,
+                              chipDelete: chipDelete,
+                              busy: _busy,
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                              onRemove: _removeLinkedMemo,
+                            ),
+                            NoteInputLocationState(
+                              location: _location,
+                              locating: _locating,
+                              chipBg: chipBg,
+                              chipText: chipText,
+                              chipDelete: chipDelete,
+                              busy: _busy,
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                              onRequestLocation: () =>
+                                  unawaited(_requestLocation()),
+                              onClearLocation: _clearLocation,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                10,
+                                20,
+                                18,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildComposeToolbar(
+                                      context: context,
+                                      isDark: isDark,
+                                      preferences: toolbarPreferences,
+                                      availableTemplates: availableTemplates,
+                                      visibilityLabel: visibilityLabel,
+                                      visibilityIcon: visibilityIcon,
+                                      visibilityColor: visibilityColor,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  NoteInputCompactSendButton(
+                                    isDark: isDark,
+                                    busy: _busy,
+                                    deferredProgress:
+                                        _deferredInlineImageProgress ??
+                                        _deferredShareVideoProgress,
+                                    hasPendingDeferredShareVideoTasks:
+                                        _hasPendingDeferredShareVideoTasks,
+                                    hasAttachmentsForSend:
+                                        _pendingAttachments.isNotEmpty ||
+                                        _deferredInlineImageRequests
+                                            .isNotEmpty ||
+                                        _visibleDeferredShareVideoTasks
+                                            .isNotEmpty,
+                                    controller: _controller,
+                                    onPressed: _submitOrVoice,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -2949,8 +2922,8 @@ class _NoteInputSheetState extends ConsumerState<NoteInputSheet> {
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

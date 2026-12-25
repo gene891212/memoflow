@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/app_localization.dart';
 import '../../core/top_toast.dart';
 import '../../data/logs/log_manager.dart';
 import '../../i18n/strings.g.dart';
@@ -142,10 +141,7 @@ class _LocalModeSetupScreenState extends State<LocalModeSetupScreen> {
           SettingsSection(
             children: [
               SettingsInfoRow(
-                description: context.tr(
-                  zh: '\u672c\u5730\u6a21\u5f0f\u6570\u636e\u5c06\u9ed8\u8ba4\u4fdd\u5b58\u5728\u5e94\u7528\u5185\u90e8\u6587\u4ef6\u5939\u3002',
-                  en: 'Local mode data is stored in the app\'s private files by default.',
-                ),
+                description: context.t.strings.localModeSetup.localModeDataIsStored,
               ),
             ],
           ),

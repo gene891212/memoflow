@@ -1,10 +1,9 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/memoflow_palette.dart';
 import '../../../i18n/strings.g.dart';
 import '../compose_toolbar_shared.dart';
+import 'memo_compose_backdrop.dart';
 
 class MemoComposeFullscreenSurface extends StatelessWidget {
   const MemoComposeFullscreenSurface({
@@ -59,63 +58,55 @@ class MemoComposeFullscreenSurface extends StatelessWidget {
         ? MemoFlowPalette.borderDark
         : MemoFlowPalette.borderLight;
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: isDark ? 4 : 2,
-          sigmaY: isDark ? 4 : 2,
-        ),
-        child: ColoredBox(
-          color: background.withValues(alpha: 0.96),
-          child: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: Container(
-                color: sheetColor,
-                child: Column(
-                  children: [
-                    MemoComposeFullscreenHeader(
-                      isDark: isDark,
-                      sheetColor: sheetColor,
-                      collapseKey: expandCollapseKey,
-                      closeKey: closeKey,
-                      busy: busy,
-                      onCollapse: onCollapse,
-                      onClose: onClose,
-                    ),
-                    Divider(height: 1, color: borderColor),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ...metadataChildren,
-                            Expanded(child: editor),
-                          ],
-                        ),
+    return MemoComposeBackdrop(
+      isDark: isDark,
+      child: ColoredBox(
+        color: background.withValues(alpha: 0.96),
+        child: SafeArea(
+          child: MemoComposeKeyboardPadding(
+            child: Container(
+              color: sheetColor,
+              child: Column(
+                children: [
+                  MemoComposeFullscreenHeader(
+                    isDark: isDark,
+                    sheetColor: sheetColor,
+                    collapseKey: expandCollapseKey,
+                    closeKey: closeKey,
+                    busy: busy,
+                    onCollapse: onCollapse,
+                    onClose: onClose,
+                  ),
+                  Divider(height: 1, color: borderColor),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ...metadataChildren,
+                          Expanded(child: editor),
+                        ],
                       ),
                     ),
-                    Divider(height: 1, color: borderColor),
-                    MemoComposeFullscreenBottomToolbar(
-                      isDark: isDark,
-                      sheetColor: sheetColor,
-                      preferences: toolbarPreferences,
-                      actions: toolbarActions,
-                      topRowKey: topToolbarKey,
-                      bottomRowKey: bottomToolbarKey,
-                      visibilityLabel: visibilityLabel,
-                      visibilityIcon: visibilityIcon,
-                      visibilityColor: visibilityColor,
-                      visibilityButtonKey: visibilityButtonKey,
-                      busy: busy,
-                      primaryAction: primaryAction,
-                      onVisibilityPressed: onVisibilityPressed,
-                    ),
-                  ],
-                ),
+                  ),
+                  Divider(height: 1, color: borderColor),
+                  MemoComposeFullscreenBottomToolbar(
+                    isDark: isDark,
+                    sheetColor: sheetColor,
+                    preferences: toolbarPreferences,
+                    actions: toolbarActions,
+                    topRowKey: topToolbarKey,
+                    bottomRowKey: bottomToolbarKey,
+                    visibilityLabel: visibilityLabel,
+                    visibilityIcon: visibilityIcon,
+                    visibilityColor: visibilityColor,
+                    visibilityButtonKey: visibilityButtonKey,
+                    busy: busy,
+                    primaryAction: primaryAction,
+                    onVisibilityPressed: onVisibilityPressed,
+                  ),
+                ],
               ),
             ),
           ),
@@ -220,16 +211,12 @@ class MemoComposeFullscreenBottomToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasTopActions = _hasVisibleToolbarActionsForRow(
+    final layout = MemoComposeToolbarLayout(
       preferences: preferences,
       actions: actions,
-      row: MemoToolbarRow.top,
     );
-    final hasBottomActions = _hasVisibleToolbarActionsForRow(
-      preferences: preferences,
-      actions: actions,
-      row: MemoToolbarRow.bottom,
-    );
+    final hasTopActions = layout.topActions.isNotEmpty;
+    final hasBottomActions = layout.bottomActions.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
@@ -304,36 +291,16 @@ class MemoComposeFullscreenToolbarStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rowActions = _visibleToolbarActionsForRow(
+    final layout = MemoComposeToolbarLayout(
       preferences: preferences,
       actions: actions,
-      row: row,
     );
+    final rowActions = layout.actionsForRow(row);
     if (rowActions.isEmpty) {
       return const SizedBox.shrink();
     }
 
     final iconColor = isDark ? Colors.white70 : Colors.black54;
-    final disabledColor = iconColor.withValues(alpha: 0.45);
-
-    Widget buildActionButton(MemoComposeToolbarActionSpec action) {
-      final tooltip =
-          action.label ?? action.id.resolveLabel(context, preferences);
-      final actionIcon = action.icon ?? action.id.resolveIcon(preferences);
-      return IconButton(
-        key: action.buttonKey,
-        tooltip: tooltip,
-        onPressed: action.enabled ? action.onPressed : null,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-        splashRadius: 16,
-        icon: Icon(
-          actionIcon,
-          size: 18,
-          color: action.enabled ? iconColor : disabledColor,
-        ),
-      );
-    }
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -343,7 +310,13 @@ class MemoComposeFullscreenToolbarStrip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < rowActions.length; i++) ...[
-            buildActionButton(rowActions[i]),
+            MemoComposeToolbarActionButton(
+              action: rowActions[i],
+              preferences: preferences,
+              iconColor: iconColor,
+              buttonSize: 30,
+              iconSize: 18,
+            ),
             if (i != rowActions.length - 1) const SizedBox(width: 2),
           ],
         ],
@@ -390,35 +363,4 @@ class MemoComposeFullscreenVisibilityButton extends StatelessWidget {
       ),
     );
   }
-}
-
-bool _hasVisibleToolbarActionsForRow({
-  required MemoToolbarPreferences preferences,
-  required List<MemoComposeToolbarActionSpec> actions,
-  required MemoToolbarRow row,
-}) {
-  return _visibleToolbarActionsForRow(
-    preferences: preferences,
-    actions: actions,
-    row: row,
-  ).isNotEmpty;
-}
-
-List<MemoComposeToolbarActionSpec> _visibleToolbarActionsForRow({
-  required MemoToolbarPreferences preferences,
-  required List<MemoComposeToolbarActionSpec> actions,
-  required MemoToolbarRow row,
-}) {
-  final actionMap = <MemoToolbarItemId, MemoComposeToolbarActionSpec>{
-    for (final action in actions) action.id: action,
-  };
-  final supportedItems = actions
-      .where((action) => action.supported)
-      .map((action) => action.id)
-      .toSet();
-  return preferences
-      .visibleItemIdsForRow(row, supportedItems: supportedItems)
-      .map((id) => actionMap[id])
-      .whereType<MemoComposeToolbarActionSpec>()
-      .toList(growable: false);
 }

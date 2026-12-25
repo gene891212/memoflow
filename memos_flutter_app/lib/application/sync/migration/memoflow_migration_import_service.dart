@@ -19,6 +19,7 @@ import '../local_library_scan_service.dart';
 import '../sync_types.dart';
 import 'memoflow_migration_models.dart';
 import '../../../state/memos/compose_draft_provider.dart';
+import '../../../i18n/strings.g.dart';
 
 class MemoFlowMigrationImportService {
   MemoFlowMigrationImportService({
@@ -403,7 +404,10 @@ class MemoFlowMigrationImportService {
 
   String _buildWorkspaceName(String senderDeviceName) {
     final formatter = DateFormat('yyyy-MM-dd HH:mm');
-    return '来自 $senderDeviceName 的迁移 ${formatter.format(DateTime.now())}';
+    return t.strings.memoflowMigrationRuntime.importedWorkspaceName(
+      sender: senderDeviceName,
+      time: formatter.format(DateTime.now()),
+    );
   }
 
   Future<void> _rollbackImportedWorkspace(

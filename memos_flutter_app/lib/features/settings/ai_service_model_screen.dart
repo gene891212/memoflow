@@ -8,6 +8,7 @@ import '../../core/uid.dart';
 import '../../data/repositories/ai_settings_repository.dart';
 import '../../state/settings/ai_settings_provider.dart';
 import 'settings_ui.dart';
+import '../../i18n/strings.g.dart';
 
 Future<AiModelEntry?> showAiModelEditorDialog(
   BuildContext context, {
@@ -34,16 +35,14 @@ class AiServiceModelScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(aiSettingsProvider);
     final service = settings.services.firstById(serviceId);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
 
     if (service == null) {
       final missing = Center(
-        child: Text(isZh ? '服务不存在。' : 'Service not found.'),
+        child: Text(context.t.strings.aiServiceModel.serviceNotFound),
       );
       if (embedded) return missing;
       return SettingsPage(
-        title: Text(isZh ? '模型管理' : 'Models'),
+        title: Text(context.t.strings.aiServiceModel.models),
         children: [missing],
       );
     }
@@ -54,7 +53,7 @@ class AiServiceModelScreen extends ConsumerWidget {
     }
 
     return SettingsPage(
-      title: Text(isZh ? '模型管理' : 'Models'),
+      title: Text(context.t.strings.aiServiceModel.models),
       children: [_AiServiceModelPanel(service: service, embedded: true)],
     );
   }
@@ -103,8 +102,6 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
         ? const <AiBuiltinModelPreset>[]
         : builtinModelPresetsForTemplate(template);
     final tokens = settingsPageTokens(context);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final card = tokens.card;
     final textMuted = tokens.textMuted;
     final query = _searchController.text.trim().toLowerCase();
@@ -131,7 +128,7 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SettingsContentHeader(
-                title: isZh ? '模型列表' : 'Model Library',
+                title: context.t.strings.aiServiceModel.modelLibrary,
                 trailing: _CountPill(count: filteredModels.length),
               ),
               const SizedBox(height: 12),
@@ -143,9 +140,11 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.search_rounded),
-                        hintText: isZh
-                            ? '搜索模型名或 Key'
-                            : 'Search model name or key',
+                        hintText: context
+                            .t
+                            .strings
+                            .aiServiceModel
+                            .searchModelNameOrKey,
                       ),
                     ),
                   ),
@@ -154,7 +153,7 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
                     onPressed: () =>
                         _openEditor(context, ref, service: service),
                     icon: const Icon(Icons.add_rounded),
-                    label: Text(isZh ? '添加模型' : 'Add Model'),
+                    label: Text(context.t.strings.aiServiceModel.addModel),
                   ),
                   if (template?.supportsModelDiscovery ?? false) ...[
                     const SizedBox(width: 10),
@@ -169,7 +168,7 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.sync_rounded),
-                      label: Text(isZh ? '同步模型' : 'Sync Models'),
+                      label: Text(context.t.strings.aiServiceModel.syncModels),
                     ),
                   ],
                 ],
@@ -187,14 +186,14 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
                         .map(
                           (value) => PopupMenuItem<_ModelSourceFilter>(
                             value: value,
-                            child: Text(_sourceFilterLabel(value, isZh)),
+                            child: Text(_sourceFilterLabel(value)),
                           ),
                         )
                         .toList(growable: false),
                     child: _ToolbarChip(
                       icon: Icons.filter_alt_rounded,
                       label:
-                          '${isZh ? '\u7b5b\u9009' : 'Filter'} · ${_sourceFilterLabel(_sourceFilter, isZh)}',
+                          '${context.t.strings.aiServiceModel.filter} · ${_sourceFilterLabel(_sourceFilter)}',
                     ),
                   ),
                   PopupMenuButton<_ModelSortMode>(
@@ -204,14 +203,14 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
                         .map(
                           (value) => PopupMenuItem<_ModelSortMode>(
                             value: value,
-                            child: Text(_sortModeLabel(value, isZh)),
+                            child: Text(_sortModeLabel(value)),
                           ),
                         )
                         .toList(growable: false),
                     child: _ToolbarChip(
                       icon: Icons.swap_vert_rounded,
                       label:
-                          '${isZh ? '排序' : 'Sort'} · ${_sortModeLabel(_sortMode, isZh)}',
+                          '${context.t.strings.aiServiceModel.sort} · ${_sortModeLabel(_sortMode)}',
                     ),
                   ),
                 ],
@@ -231,10 +230,9 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SettingsContentHeader(
-                  title: isZh ? '内置模型' : 'Built-in Models',
-                  description: isZh
-                      ? '直接从当前服务商的常用模型预设里添加。'
-                      : 'Quick add common presets for this provider.',
+                  title: context.t.strings.aiServiceModel.builtInModels,
+                  description:
+                      context.t.strings.aiServiceModel.quickAddCommonPresetsFor,
                 ),
                 const SizedBox(height: 12),
                 ...presets.map((preset) {
@@ -248,7 +246,6 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
                     child: _PresetCard(
                       preset: preset,
                       added: exists,
-                      isZh: isZh,
                       onAdd: exists
                           ? null
                           : () => _addPresetModel(service, preset),
@@ -270,17 +267,15 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SettingsContentHeader(
-                title: isZh ? '我的模型' : 'My Models',
+                title: context.t.strings.aiServiceModel.myModels,
                 trailing: _CountPill(count: filteredModels.length),
               ),
               const SizedBox(height: 12),
               if (filteredModels.isEmpty)
                 Text(
                   !hasModelFilters
-                      ? (isZh
-                            ? '还没有模型，请先添加。'
-                            : 'No models yet. Add one to get started.')
-                      : (isZh ? '没有匹配的模型。' : 'No matching models.'),
+                      ? (context.t.strings.aiServiceModel.noModelsYetAddOne)
+                      : (context.t.strings.aiServiceModel.noMatchingModels),
                   style: TextStyle(color: textMuted),
                 )
               else
@@ -324,12 +319,10 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
                                         binding.modelId == model.modelId,
                                   )
                                   .map(
-                                    (binding) =>
-                                        _routeLabel(binding.routeId, isZh),
+                                    (binding) => _routeLabel(binding.routeId),
                                   )
                                   .toList(growable: false),
-                              sourceLabel: _sourceLabel(model.source, isZh),
-                              isZh: isZh,
+                              sourceLabel: _sourceLabel(model.source),
                               onEdit: () => _openEditor(
                                 context,
                                 ref,
@@ -352,8 +345,6 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
   }
 
   Future<void> _syncModels(AiServiceInstance service) async {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final stopwatch = Stopwatch()..start();
     LogManager.instance.info(
       'AI settings model sync started',
@@ -361,6 +352,8 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
     );
     setState(() => _isSyncingModels = true);
     try {
+      final syncCompletedMessage =
+          context.t.strings.aiServiceModel.modelSyncCompleted;
       final registry = ref.read(aiProviderRegistryProvider);
       final adapter = registry.adapterFor(service.adapterKind);
       final discovered = await adapter.listModels(
@@ -379,7 +372,7 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
         models: List<AiModelEntry>.unmodifiable(nextModels),
         lastValidatedAt: DateTime.now(),
         lastValidationStatus: AiValidationStatus.success,
-        lastValidationMessage: isZh ? '模型同步完成。' : 'Model sync completed.',
+        lastValidationMessage: syncCompletedMessage,
       );
       await ref.read(aiSettingsProvider.notifier).upsertService(nextService);
       LogManager.instance.info(
@@ -395,7 +388,10 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
         },
       );
       if (!mounted) return;
-      showTopToast(context, isZh ? '模型同步完成。' : 'Model sync completed.');
+      showTopToast(
+        context,
+        context.t.strings.aiServiceModel.modelSyncCompleted,
+      );
     } catch (error, stackTrace) {
       LogManager.instance.warn(
         'AI settings model sync failed',
@@ -414,7 +410,7 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
         context,
         message?.trim().isNotEmpty == true
             ? message!.trim()
-            : (isZh ? '模型同步失败。' : 'Model sync failed.'),
+            : (context.t.strings.aiServiceModel.modelSyncFailed),
       );
     } finally {
       stopwatch.stop();
@@ -654,25 +650,22 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
     };
   }
 
-  String _sourceFilterLabel(_ModelSourceFilter filter, bool isZh) {
+  String _sourceFilterLabel(_ModelSourceFilter filter) {
     return switch (filter) {
-      _ModelSourceFilter.all =>
-        isZh ? '\u5168\u90e8\u6a21\u578b' : 'All Models',
-      _ModelSourceFilter.manual =>
-        isZh ? '\u624b\u52a8\u6dfb\u52a0' : 'Manual Added',
-      _ModelSourceFilter.discovered =>
-        isZh ? '\u63a5\u53e3\u540c\u6b65' : 'Synced',
-      _ModelSourceFilter.migrated =>
-        isZh ? '\u5386\u53f2\u8fc1\u79fb' : 'Imported',
-      _ModelSourceFilter.disabled => isZh ? '\u5df2\u5173\u95ed' : 'Disabled',
+      _ModelSourceFilter.all => context.t.strings.aiServiceModel.allModels,
+      _ModelSourceFilter.manual => context.t.strings.aiServiceModel.manualAdded,
+      _ModelSourceFilter.discovered => context.t.strings.aiServiceModel.synced,
+      _ModelSourceFilter.migrated => context.t.strings.aiServiceModel.imported,
+      _ModelSourceFilter.disabled => context.t.strings.aiServiceModel.disabled,
     };
   }
 
-  String _sortModeLabel(_ModelSortMode mode, bool isZh) {
+  String _sortModeLabel(_ModelSortMode mode) {
     return switch (mode) {
-      _ModelSortMode.nameAsc => isZh ? '名称 A-Z' : 'Name A-Z',
-      _ModelSortMode.nameDesc => isZh ? '名称 Z-A' : 'Name Z-A',
-      _ModelSortMode.sourceThenName => isZh ? '按来源' : 'By Source',
+      _ModelSortMode.nameAsc => context.t.strings.aiServiceModel.nameAZ,
+      _ModelSortMode.nameDesc => context.t.strings.aiServiceModel.nameZA,
+      _ModelSortMode.sourceThenName =>
+        context.t.strings.aiServiceModel.bySource,
     };
   }
 
@@ -716,9 +709,7 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
         .read(aiSettingsProvider.notifier)
         .upsertServiceModel(service.serviceId, next);
     if (!mounted) return;
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    showTopToast(context, isZh ? '已添加内置模型。' : 'Built-in model added.');
+    showTopToast(context, context.t.strings.aiServiceModel.builtInModelAdded);
   }
 
   Future<void> _openEditor(
@@ -737,9 +728,7 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
         .read(aiSettingsProvider.notifier)
         .upsertServiceModel(service.serviceId, result);
     if (!context.mounted) return;
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    showTopToast(context, isZh ? '模型已保存。' : 'Model saved.');
+    showTopToast(context, context.t.strings.aiServiceModel.modelSaved);
   }
 
   Future<void> _deleteModel(
@@ -747,25 +736,21 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
     WidgetRef ref,
     AiModelEntry model,
   ) async {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(isZh ? '删除模型？' : 'Delete model?'),
+        title: Text(context.t.strings.aiServiceModel.deleteModel),
         content: Text(
-          isZh
-              ? '删除后，绑定到这个模型的默认用途会自动解绑。'
-              : 'Deleting this model also removes any route binding that uses it.',
+          context.t.strings.aiServiceModel.deletingThisModelAlsoRemoves,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(isZh ? '取消' : 'Cancel'),
+            child: Text(context.t.strings.aiServiceModel.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(isZh ? '删除' : 'Delete'),
+            child: Text(context.t.strings.aiServiceModel.delete),
           ),
         ],
       ),
@@ -776,21 +761,22 @@ class _AiServiceModelPanelState extends ConsumerState<_AiServiceModelPanel> {
         .deleteServiceModel(widget.service.serviceId, model.modelId);
   }
 
-  String _sourceLabel(AiModelSource source, bool isZh) {
+  String _sourceLabel(AiModelSource source) {
     return switch (source) {
-      AiModelSource.manual => isZh ? '手动' : 'Manual',
-      AiModelSource.discovered => isZh ? '同步' : 'Discovered',
-      AiModelSource.migrated => isZh ? '迁移' : 'Migrated',
+      AiModelSource.manual => context.t.strings.aiServiceModel.manual,
+      AiModelSource.discovered => context.t.strings.aiServiceModel.discovered,
+      AiModelSource.migrated => context.t.strings.aiServiceModel.migrated,
     };
   }
 
-  String _routeLabel(AiTaskRouteId routeId, bool isZh) {
+  String _routeLabel(AiTaskRouteId routeId) {
     return switch (routeId) {
-      AiTaskRouteId.summary => isZh ? 'AI 总结' : 'AI Summary',
-      AiTaskRouteId.analysisReport => isZh ? '分析报告' : 'Analysis Report',
-      AiTaskRouteId.quickPrompt => isZh ? '快速提示词' : 'Quick Prompt',
+      AiTaskRouteId.summary => context.t.strings.aiServiceModel.aiSummary,
+      AiTaskRouteId.analysisReport =>
+        context.t.strings.aiServiceModel.analysisReport,
+      AiTaskRouteId.quickPrompt => context.t.strings.aiServiceModel.quickPrompt,
       AiTaskRouteId.embeddingRetrieval =>
-        isZh ? 'Embedding 检索' : 'Embedding Retrieval',
+        context.t.strings.aiServiceModel.embeddingRetrieval,
     };
   }
 }
@@ -859,13 +845,11 @@ class _PresetCard extends StatelessWidget {
   const _PresetCard({
     required this.preset,
     required this.added,
-    required this.isZh,
     required this.onAdd,
   });
 
   final AiBuiltinModelPreset preset;
   final bool added;
-  final bool isZh;
   final VoidCallback? onAdd;
 
   @override
@@ -916,7 +900,9 @@ class _PresetCard extends StatelessWidget {
           FilledButton.tonal(
             onPressed: onAdd,
             child: Text(
-              added ? (isZh ? '已添加' : 'Added') : (isZh ? '添加' : 'Add'),
+              added
+                  ? (context.t.strings.aiServiceModel.added)
+                  : (context.t.strings.aiServiceModel.add),
             ),
           ),
         ],
@@ -930,7 +916,6 @@ class _ModelCard extends StatelessWidget {
     required this.model,
     required this.routeLabels,
     required this.sourceLabel,
-    required this.isZh,
     required this.onEdit,
     required this.onDelete,
   });
@@ -938,7 +923,6 @@ class _ModelCard extends StatelessWidget {
   final AiModelEntry model;
   final List<String> routeLabels;
   final String sourceLabel;
-  final bool isZh;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -950,7 +934,7 @@ class _ModelCard extends StatelessWidget {
         model.modelKey.trim().toLowerCase();
     final chipLabels = <String>[
       sourceLabel,
-      if (!model.enabled) isZh ? '已禁用' : 'Disabled',
+      if (!model.enabled) context.t.strings.aiServiceModel.disabled2,
       ...model.capabilities
           .where((capability) => capability != AiCapability.vision)
           .map(
@@ -1011,11 +995,11 @@ class _ModelCard extends StatelessWidget {
                 itemBuilder: (context) => [
                   PopupMenuItem<String>(
                     value: 'edit',
-                    child: Text(isZh ? '编辑' : 'Edit'),
+                    child: Text(context.t.strings.aiServiceModel.edit),
                   ),
                   PopupMenuItem<String>(
                     value: 'delete',
-                    child: Text(isZh ? '删除' : 'Delete'),
+                    child: Text(context.t.strings.aiServiceModel.delete),
                   ),
                 ],
               ),
@@ -1104,16 +1088,14 @@ class _AiModelEditorDialogState extends State<_AiModelEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final modelKeyLabel = widget.service.templateId == aiTemplateAzureOpenAi
-        ? (isZh ? 'Deployment 名称' : 'Deployment Name')
-        : (isZh ? '模型 Key' : 'Model Key');
+        ? (context.t.strings.aiServiceModel.deploymentName)
+        : (context.t.strings.aiServiceModel.modelKey);
     return AlertDialog(
       title: Text(
         widget.initial == null
-            ? (isZh ? '添加模型' : 'Add Model')
-            : (isZh ? '编辑模型' : 'Edit Model'),
+            ? (context.t.strings.aiServiceModel.addModel)
+            : (context.t.strings.aiServiceModel.editModel),
       ),
       content: SingleChildScrollView(
         child: Column(
@@ -1123,7 +1105,7 @@ class _AiModelEditorDialogState extends State<_AiModelEditorDialog> {
             TextField(
               controller: _nameController,
               decoration: InputDecoration(
-                labelText: isZh ? '显示名称' : 'Display Name',
+                labelText: context.t.strings.aiServiceModel.displayName,
               ),
             ),
             const SizedBox(height: 12),
@@ -1133,7 +1115,7 @@ class _AiModelEditorDialogState extends State<_AiModelEditorDialog> {
             ),
             const SizedBox(height: 16),
             Text(
-              isZh ? '能力' : 'Capabilities',
+              context.t.strings.aiServiceModel.capabilities,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
@@ -1158,7 +1140,7 @@ class _AiModelEditorDialogState extends State<_AiModelEditorDialog> {
               contentPadding: EdgeInsets.zero,
               value: _enabled,
               onChanged: (value) => setState(() => _enabled = value),
-              title: Text(isZh ? '启用模型' : 'Enable Model'),
+              title: Text(context.t.strings.aiServiceModel.enableModel),
             ),
           ],
         ),
@@ -1166,9 +1148,12 @@ class _AiModelEditorDialogState extends State<_AiModelEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(isZh ? '取消' : 'Cancel'),
+          child: Text(context.t.strings.aiServiceModel.cancel),
         ),
-        FilledButton(onPressed: _save, child: Text(isZh ? '保存' : 'Save')),
+        FilledButton(
+          onPressed: _save,
+          child: Text(context.t.strings.aiServiceModel.save),
+        ),
       ],
     );
   }

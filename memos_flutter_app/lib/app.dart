@@ -19,6 +19,7 @@ import 'application/quick_input/quick_input_service.dart';
 import 'application/startup/startup_coordinator.dart';
 import 'application/sync/sync_feedback_presenter.dart';
 import 'application/sync/sync_request.dart';
+import 'application/sync/sync_types.dart';
 import 'application/updates/update_announcement_runner.dart';
 import 'application/widgets/home_widgets_updater.dart';
 import 'core/app_localization.dart';
@@ -33,9 +34,11 @@ import 'data/models/device_preferences.dart';
 import 'data/models/local_library.dart';
 import 'features/home/main_home_page.dart';
 import 'features/home/home_navigation_host.dart';
+import 'features/home/server_version_change_prompter.dart';
 import 'features/import/import_flow_screens.dart';
 import 'features/image_editor/i18n.dart';
 import 'features/lock/app_lock_gate.dart';
+import 'state/settings/app_lock_provider.dart';
 import 'features/memos/memos_list_screen.dart';
 import 'features/memos/recycle_bin_screen.dart';
 import 'features/review/ai_insight_history_screen.dart';
@@ -75,6 +78,7 @@ import 'state/memos/app_bootstrap_controller.dart';
 import 'state/settings/device_preferences_provider.dart';
 import 'state/settings/resolved_preferences_provider.dart';
 import 'state/sync/sync_coordinator_provider.dart';
+import 'state/system/server_version_change.dart';
 import 'state/system/session_provider.dart';
 
 class App extends ConsumerStatefulWidget {
@@ -99,6 +103,31 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
   late final DesktopWindowManager _desktopWindowManager;
   DesktopExitCoordinator? _exitCoordinator;
   late final HomeWidgetsUpdater _homeWidgetsUpdater;
+  ProviderSubscription<AppLockState>? _reminderUnlockSubscription;
+  Completer<void>? _reminderUnlockCompleter;
+
+  Future<void> _waitForReminderHome() {
+    final state = ref.read(appLockProvider);
+    if (state.loaded && !state.locked) return Future<void>.value();
+    if (_reminderUnlockCompleter != null) {
+      return _reminderUnlockCompleter!.future;
+    }
+    final completion = Completer<void>();
+    _reminderUnlockCompleter = completion;
+    _reminderUnlockSubscription = ref.listenManual<AppLockState>(
+      appLockProvider,
+      (_, next) {
+        if (next.loaded && !next.locked) {
+          _reminderUnlockSubscription?.close();
+          _reminderUnlockSubscription = null;
+          _reminderUnlockCompleter = null;
+          completion.complete();
+        }
+      },
+    );
+    return completion.future;
+  }
+
   late final UpdateAnnouncementRunner _updateAnnouncementRunner;
   late final SyncFeedbackPresenter _syncFeedbackPresenter;
   late final ClipboardShareDetector _clipboardShareDetector;
@@ -109,6 +138,11 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
   ProviderSubscription<bool>? _prefsLoadedSub;
   ProviderSubscription<AsyncValue<AppSessionState>>? _sessionSub;
   ProviderSubscription<LocalLibrary?>? _localLibrarySub;
+  ProviderSubscription<SyncFlowStatus>? _memoSyncSub;
+  late final _serverVersionChangePrompter = ServerVersionChangePrompter(
+    navigatorKey: _navigatorKey,
+    check: () => checkServerVersionChange(ref.read),
+  );
   AppLocale? _activeLocale;
   bool _loggedAppInitState = false;
   bool _loggedAppBuildStart = false;
@@ -319,7 +353,10 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       registerDesktopQuickInputHotKey:
           _desktopQuickInputController.registerHotKey,
       applyDebugScreenshotMode: _applyDebugScreenshotMode,
-      reminderTapHandler: ReminderTapHandlerImpl(_navigatorKey).handle,
+      reminderTapHandler: ReminderTapHandlerImpl(
+        _navigatorKey,
+        beforeHomeNavigation: _waitForReminderHome,
+      ).handle,
       scheduleDesktopQuickInputIdlePrewarm:
           _desktopWindowManager.scheduleQuickInputIdlePrewarmOnce,
     );
@@ -346,6 +383,13 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         _scheduleHomeWidgetRefresh(force: true);
         _startupCoordinator.onLocalLibraryChanged(source: 'local_library');
         _scheduleClipboardShareChecks(source: 'local_library');
+      },
+    );
+    _memoSyncSub = ref.listenManual<SyncFlowStatus>(
+      syncCoordinatorProvider.select((state) => state.memos),
+      (previous, next) {
+        if (!mounted) return;
+        unawaited(_serverVersionChangePrompter.onSyncStatus(previous, next));
       },
     );
     _scheduleHomeWidgetRefresh(force: true);
@@ -812,22 +856,12 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
           color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
         );
         return AlertDialog(
-          title: Text(
-            dialogContext.tr(
-              zh: '\u68c0\u6d4b\u5230\u94fe\u63a5',
-              en: 'Link detected',
-            ),
-          ),
+          title: Text(dialogContext.t.strings.app.linkDetected),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                dialogContext.tr(
-                  zh: '\u526a\u8d34\u677f\u4e2d\u68c0\u6d4b\u5230 URL\uff0c\u662f\u5426\u73b0\u5728\u526a\u85cf\uff1f',
-                  en: 'A URL was detected in your clipboard. Clip it now?',
-                ),
-              ),
+              Text(dialogContext.t.strings.app.aUrlWasDetectedIn),
               if (host.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(host, style: hostStyle),
@@ -841,12 +875,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(
-                dialogContext.tr(
-                  zh: '\u7acb\u5373\u526a\u85cf',
-                  en: 'Clip now',
-                ),
-              ),
+              child: Text(dialogContext.t.strings.app.clipNow),
             ),
           ],
         );
@@ -1021,11 +1050,15 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _reminderUnlockSubscription?.close();
+    _reminderUnlockCompleter?.complete();
+    _reminderUnlockCompleter = null;
     WidgetsBinding.instance.removeObserver(this);
     setDesktopSettingsWindowVisibilityListener(null);
     _prefsLoadedSub?.close();
     _sessionSub?.close();
     _localLibrarySub?.close();
+    _memoSyncSub?.close();
     if (kDebugMode) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }

@@ -528,6 +528,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The page itself asks for the controller only once it is used.
+    ProviderScope.containerOf(
+      tester.element(find.byType(LoginScreen)),
+    ).read(loginControllerProvider);
     return (session: session, login: login);
   }
 
@@ -742,6 +746,48 @@ void main() {
       });
     }
   }
+
+  testWidgets('the page starts on automatic, not on the saved version', (
+    tester,
+  ) async {
+    prepareViewport(tester);
+    final session = _TestSessionController(
+      existingAccount: Account(
+        key: 'users/1',
+        baseUrl: Uri.parse('https://example.com'),
+        personalAccessToken: 'old-fixture-pat',
+        user: const User(
+          name: 'users/1',
+          username: 'fixture-user',
+          displayName: '',
+          avatarUrl: '',
+          description: '',
+        ),
+        instanceProfile: const InstanceProfile(
+          version: '0.29.0',
+          mode: '',
+          instanceUrl: '',
+          owner: '',
+        ),
+        serverVersionOverride: '0.29.0',
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSessionProvider.overrideWith((ref) => session),
+          loginControllerProvider.overrideWith(
+            (ref) => _FakeLoginController(ref),
+          ),
+        ],
+        child: _LoginTestHost(observer: _RecordingNavigatorObserver()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(LoginScreen));
+    expect(find.textContaining(context.t.strings.common.auto), findsWidgets);
+    expect(find.textContaining('0.29.0'), findsNothing);
+  });
 
   testWidgets('probe cleanup diagnostics survive a secondary session error', (
     tester,

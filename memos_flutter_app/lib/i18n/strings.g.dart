@@ -4,9 +4,9 @@
 /// To regenerate, run: `dart run slang`
 ///
 /// Locales: 7
-/// Strings: 15088 (2155 per locale)
+/// Strings: 17054 (2436 per locale)
 ///
-/// Built on 2026-12-20 at 15:38 UTC
+/// Built on 2026-12-25 at 08:07 UTC
 
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -163,6 +163,8 @@ class _StringsStringsEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
+	late final _StringsStringsWritingReminderEn writingReminder = _StringsStringsWritingReminderEn._(_root);
+	late final _StringsStringsComponentsSettingsEn componentsSettings = _StringsStringsComponentsSettingsEn._(_root);
 	late final _StringsStringsCommonEn common = _StringsStringsCommonEn._(_root);
 	late final _StringsStringsLanguagesEn languages = _StringsStringsLanguagesEn._(_root);
 	late final _StringsStringsLanguagesNativeEn languagesNative = _StringsStringsLanguagesNativeEn._(_root);
@@ -177,6 +179,87 @@ class _StringsStringsEn {
 	late final _StringsStringsShareClipEn shareClip = _StringsStringsShareClipEn._(_root);
 	late final _StringsStringsMemoTimeAdjustmentEn memoTimeAdjustment = _StringsStringsMemoTimeAdjustmentEn._(_root);
 	late final _StringsStringsCollectionsEn collections = _StringsStringsCollectionsEn._(_root);
+	late final _StringsStringsSyncQueueEn syncQueue = _StringsStringsSyncQueueEn._(_root);
+	late final _StringsStringsAccountSecurityEn accountSecurity = _StringsStringsAccountSecurityEn._(_root);
+	late final _StringsStringsAddToCollectionEn addToCollection = _StringsStringsAddToCollectionEn._(_root);
+	late final _StringsStringsAppEn app = _StringsStringsAppEn._(_root);
+	late final _StringsStringsCollectionEditorEn collectionEditor = _StringsStringsCollectionEditorEn._(_root);
+	late final _StringsStringsComposeToolbarSharedEn composeToolbarShared = _StringsStringsComposeToolbarSharedEn._(_root);
+	late final _StringsStringsDesktopSettingsWindowEn desktopSettingsWindow = _StringsStringsDesktopSettingsWindowEn._(_root);
+	late final _StringsStringsDraftBoxMemoCardEn draftBoxMemoCard = _StringsStringsDraftBoxMemoCardEn._(_root);
+	late final _StringsStringsDraftBoxNavigationEn draftBoxNavigation = _StringsStringsDraftBoxNavigationEn._(_root);
+	late final _StringsStringsHomeEn home = _StringsStringsHomeEn._(_root);
+	late final _StringsStringsLocalModeSetupEn localModeSetup = _StringsStringsLocalModeSetupEn._(_root);
+	late final _StringsStringsMemoEditorEn memoEditor = _StringsStringsMemoEditorEn._(_root);
+	late final _StringsStringsMemoflowMigrationReceiverEn memoflowMigrationReceiver = _StringsStringsMemoflowMigrationReceiverEn._(_root);
+	late final _StringsStringsMemoflowMigrationResultEn memoflowMigrationResult = _StringsStringsMemoflowMigrationResultEn._(_root);
+	late final _StringsStringsMemoflowMigrationSenderEn memoflowMigrationSender = _StringsStringsMemoflowMigrationSenderEn._(_root);
+	late final _StringsStringsMemosListEn memosList = _StringsStringsMemosListEn._(_root);
+	late final _StringsStringsNavigationModeEn navigationMode = _StringsStringsNavigationModeEn._(_root);
+	late final _StringsStringsNoteInputEn noteInput = _StringsStringsNoteInputEn._(_root);
+	late final _StringsStringsResourcesEn resources = _StringsStringsResourcesEn._(_root);
+	late final _StringsStringsServerSettingsEn serverSettings = _StringsStringsServerSettingsEn._(_root);
+	late final _StringsStringsSettingsScreenEn settingsScreen = _StringsStringsSettingsScreenEn._(_root);
+	late final _StringsStringsStatsEn stats = _StringsStringsStatsEn._(_root);
+	late final _StringsStringsSupportMemoflowEn supportMemoflow = _StringsStringsSupportMemoflowEn._(_root);
+	late final _StringsStringsVaultSecurityStatusEn vaultSecurityStatus = _StringsStringsVaultSecurityStatusEn._(_root);
+	late final _StringsStringsVoiceRecordEn voiceRecord = _StringsStringsVoiceRecordEn._(_root);
+	late final _StringsStringsWebdavSyncEn webdavSync = _StringsStringsWebdavSyncEn._(_root);
+	late final _StringsStringsMemoflowMigrationSendMethodEn memoflowMigrationSendMethod = _StringsStringsMemoflowMigrationSendMethodEn._(_root);
+	late final _StringsStringsAiAnalysisPreviewEn aiAnalysisPreview = _StringsStringsAiAnalysisPreviewEn._(_root);
+	late final _StringsStringsAiInsightPromptEditorEn aiInsightPromptEditor = _StringsStringsAiInsightPromptEditorEn._(_root);
+	late final _StringsStringsAiInsightScreenEn aiInsightScreen = _StringsStringsAiInsightScreenEn._(_root);
+	late final _StringsStringsAiInsightSettingsEn aiInsightSettings = _StringsStringsAiInsightSettingsEn._(_root);
+	late final _StringsStringsAiProviderSettingsEn aiProviderSettings = _StringsStringsAiProviderSettingsEn._(_root);
+	late final _StringsStringsAiRouteSettingsEn aiRouteSettings = _StringsStringsAiRouteSettingsEn._(_root);
+	late final _StringsStringsAiServiceDetailEn aiServiceDetail = _StringsStringsAiServiceDetailEn._(_root);
+	late final _StringsStringsAiServiceModelEn aiServiceModel = _StringsStringsAiServiceModelEn._(_root);
+	late final _StringsStringsAiServiceWizardEn aiServiceWizard = _StringsStringsAiServiceWizardEn._(_root);
+	late final _StringsStringsAiSettingsEn aiSettings = _StringsStringsAiSettingsEn._(_root);
+	late final _StringsStringsAiSummaryEn aiSummary = _StringsStringsAiSummaryEn._(_root);
+	late final _StringsStringsMemoClipCardEn memoClipCard = _StringsStringsMemoClipCardEn._(_root);
+	late final _StringsStringsRandomWalkEn randomWalk = _StringsStringsRandomWalkEn._(_root);
+	late final _StringsStringsAiProviderTemplatesEn aiProviderTemplates = _StringsStringsAiProviderTemplatesEn._(_root);
+	late final _StringsStringsAiAnalysisEn aiAnalysis = _StringsStringsAiAnalysisEn._(_root);
+	late final _StringsStringsAiInsightHistoryEn aiInsightHistory = _StringsStringsAiInsightHistoryEn._(_root);
+	late final _StringsStringsMemoflowMigrationRuntimeEn memoflowMigrationRuntime = _StringsStringsMemoflowMigrationRuntimeEn._(_root);
+}
+
+// Path: strings.writingReminder
+class _StringsStringsWritingReminderEn {
+	_StringsStringsWritingReminderEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get title => 'Daily writing reminder';
+	String get description => 'Reminds you to open MemoFlow and write at the same time every day.';
+	String get time => 'Daily time';
+	String get test => 'Test writing reminder';
+	String get testScheduled => 'Test notification scheduled in one minute.';
+	String get notificationTitle => 'Time to write something';
+	String get notificationBody => 'Open MemoFlow and capture today\'s thoughts.';
+	String get permissionDenied => 'Notifications are disabled. Allow notifications in system settings to receive writing reminders.';
+	String get failed => 'Unable to schedule the writing reminder. Please try again.';
+}
+
+// Path: strings.componentsSettings
+class _StringsStringsComponentsSettingsEn {
+	_StringsStringsComponentsSettingsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get locationPermission => 'Location permission';
+	String get manageTemplates => 'Manage templates';
+	String get webdavConnection => 'Connection settings (WebDAV Backup)';
+	String get statusHelp => 'Indicator status:\nHollow: not configured\nGray: configured but disabled\nGreen: enabled and healthy\nYellow: permission missing\nRed: error or failure\nBlinking green: working';
+	String get copyrightTitle => 'Copyright notice';
+	String get copyrightBody => 'This feature helps users personally organize and cite publicly available content, and the relevant content is obtained and used by users themselves.\n\nThis app does not participate in the storage or distribution of that content and is not responsible for its legality or completeness.\n\nPlease use this feature in compliance with applicable laws, regulations, and platform rules.\n\nIf any content is infringing, please contact us.';
+	String get acknowledge => 'I understand';
+	String acknowledgeCountdown({required Object seconds}) => 'I understand (${seconds}s before it can be checked)';
+	String get enable => 'Enable';
+	late final _StringsStringsComponentsSettingsStatusEn status = _StringsStringsComponentsSettingsStatusEn._(_root);
 }
 
 // Path: strings.common
@@ -210,7 +293,7 @@ class _StringsStringsLanguagesEn {
 	// Translations
 	String get system => 'Follow System';
 	String get zhHans => 'Chinese (Simplified)';
-	String get zhHantTw => 'Chinese (Traditional, China Taiwan)';
+	String get zhHantTw => 'Chinese (Traditional)';
 	String get en => 'English';
 	String get ja => 'Japanese';
 	String get de => 'German';
@@ -227,7 +310,7 @@ class _StringsStringsLanguagesNativeEn {
 	// Translations
 	String get system => 'System';
 	String get zhHans => '简体中文';
-	String get zhHantTw => '繁體中文（中國台灣）';
+	String get zhHantTw => '繁體中文';
 	String get en => 'English';
 	String get ja => '日本語';
 	String get de => 'Deutsch';
@@ -318,6 +401,18 @@ class _StringsStringsLocationPickerEn {
 	String get providerMissingBaiduKey => 'Baidu AK is required before selecting a location.';
 	String get providerMissingGoogleKey => 'Google Maps API Key is required before selecting a location.';
 	String get providerUnsupportedPlatform => 'Embedded map picker is only available on Android and Windows.';
+	String get systemProviderLabel => 'System location (no API key)';
+	String get systemProviderFooter => 'MemoFlow gets coordinates with the system location permission and looks up the address with the system geocoder. No API key is needed. Address lookup depends on the device and may not work on every phone; you can always type the place name yourself.';
+	String get systemPlaceName => 'Place name';
+	String get systemPlaceNameHint => 'The name shown on the memo';
+	String get systemRelocate => 'Locate again';
+	String get systemNoAddress => 'The system could not find an address here. You can type a name yourself.';
+	String get baiduProviderLabel => 'Baidu Map API';
+	String get baiduKeyLabel => 'Baidu AK';
+	String get baiduKeyHint => 'Enter your Baidu AK';
+	String get googleProviderLabel => 'Google Maps API';
+	String get googleKeyLabel => 'Google API Key';
+	String get googleKeyHint => 'Enter your Google Maps API Key';
 }
 
 // Path: strings.aiInsight
@@ -327,7 +422,7 @@ class _StringsStringsAiInsightEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	String get title => 'AI Insight Studio';
+	String get title => 'AI Insight';
 	String get subtitle => 'Let AI help you understand your notes from different angles.';
 	String get settingsTitle => 'AI Analysis Settings';
 	String get startAnalysis => 'Start Analysis';
@@ -553,7 +648,7 @@ class _StringsStringsLegacyEn {
 	String msg_playback_failed({required Object e}) => 'Playback failed: ${e}';
 	String get msg_path_copied => 'Path copied';
 	String get msg_auth_settings => 'Auth settings';
-	String get msg_randomly_draw_memo_cards => 'Randomly draw your memo cards';
+	String get msg_randomly_draw_memo_cards => 'Turn over an old moment, meet your past self';
 	String get msg_copy_log_text => 'Copy log text';
 	String get msg_yes => 'Yes';
 	String get msg_save_open_alipay_scan => 'Save and open Alipay to scan';
@@ -815,6 +910,7 @@ class _StringsStringsLegacyEn {
 	String msg_sync_edit_conflicts_copied({required Object count}) => '${count} memo(s) were changed on another device while your edit waited. The other text was kept, and yours was saved as a separate memo.';
 	String get action_sync_confirm_remote_deleted => 'These were deleted';
 	String get msg_sync_mass_missing_checking => 'Checking with the server…';
+	String get msg_saving_account => 'Saving your account…';
 	String get msg_sync_mass_missing_confirm_title => 'Move to the recycle bin?';
 	String msg_sync_mass_missing_confirm_body({required Object count}) => '${count} memo(s) were not found on the server and will be moved to the recycle bin on this device. They are kept there until you delete them, and you can restore them.';
 	String get msg_sync_mass_missing_confirm_changed => 'The memos missing on the server changed since the last check.';
@@ -826,6 +922,10 @@ class _StringsStringsLegacyEn {
 	String get msg_sync_mass_missing_busy => 'A sync is running. Try again in a moment.';
 	String get msg_sync_mass_missing_failed => 'Could not read the server. Nothing was changed.';
 	String get msg_account_user_unconfirmed_sign_in_again => 'The server could not confirm that it still means this account\'s user, so changes from the server are not being applied. Please sign in to this account again.';
+	String get msg_server_upgraded_title => 'Server was upgraded';
+	String msg_server_upgraded_sign_in_again({required Object version}) => 'The server now runs Memos ${version}. Sign in again to keep syncing. Your memos on this device are kept.';
+	String get action_later => 'Later';
+	String get action_sign_in_again => 'Sign in again';
 	String get msg_recycle_bin_deleted_on_server => 'Deleted on the server · Kept until you delete it';
 	String get msg_recycle_bin_item_no_longer_available => 'This item is no longer in the recycle bin.';
 	String get msg_delete_memo_also_deletes_comments => 'Its comments on the server will be deleted with it.';
@@ -1073,7 +1173,7 @@ class _StringsStringsLegacyEn {
 	String get msg_saved_2 => 'Saved';
 	String get msg_import_export => 'Import / Export';
 	String get msg_created_2 => 'Created';
-	String get msg_ai_summary => 'AI Summary';
+	String get msg_ai_summary => 'AI Insight';
 	String get msg_progress => 'Progress';
 	String get msg_replace_memo_image => 'Replace memo image';
 	String get msg_app_settings => 'App settings';
@@ -1373,7 +1473,7 @@ class _StringsStringsLegacyEn {
 	String get msg_suggested_tags => 'Suggested tags';
 	String get msg_energy_restored => '⚡ ENERGY RESTORED';
 	String get msg_username_2 => 'Username';
-	String get msg_ai_summary_report => 'AI Summary Report';
+	String get msg_ai_summary_report => 'AI Insight Report';
 	String get msg_all_tags => 'All Tags';
 	String get msg_preferences => 'Preferences';
 	String get msg_image_bed_3 => 'Image Bed';
@@ -1516,7 +1616,7 @@ class _StringsStringsLegacyEn {
 	String get msg_keeping_more_versions_uses_more_storage => 'Keeping more versions uses more storage. Consider cleaning old versions.';
 	String get msg_delete_webhook => 'Delete Webhook';
 	String get msg_prompt => 'Prompt';
-	String get msg_location_precision => 'Location precision';
+	String get msg_location_precision => 'Address detail';
 	String get msg_password_required => 'Password required';
 	String get msg_exit_app => 'Exit app';
 	String get msg_thanks_energy_fully_restored => 'Thanks! Energy fully restored ⚡';
@@ -1860,6 +1960,9 @@ class _StringsStringsLegacyEn {
 	String get msg_storage_read_failed_some_features_limited => 'Storage read failed. Some features are limited.';
 	String msg_monthly_overview({required Object month}) => '${month} monthly overview';
 	String get msg_daily_memo_trend => 'Daily memo trend';
+	String get msg_stats_overview => 'Overview';
+	String get msg_stats_all_time => 'All time';
+	String get msg_stats_no_tags_in_month => 'No tags used this month';
 	String msg_date_memo_count_tooltip({required Object date, required Object count}) => '${date}\n${count} memos';
 	String msg_average_value({required Object value}) => 'Average ${value}';
 	String get msg_need_at_least_five_tags => 'There are fewer than 5 tags. Please add more tags and try again.';
@@ -1881,6 +1984,15 @@ class _StringsStringsShareClipEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
+	String get quickClipSheetTitle => 'Clipboard link detected. You can clip it now.';
+	String get quickClipTagHint => '#tag1 #tag2';
+	String get quickClipTextOnly => 'Save text only';
+	String get quickClipTitleAndLinkOnly => 'Save title and link only';
+	String get quickClipConfirm => 'Clip now';
+	String get quickClipPlaceholderTitle => 'Clipping...';
+	String get quickClipProcessing => 'Extracting content...';
+	String get quickClipFailureTitle => 'Link saved';
+	String get quickClipFailureBody => 'Content parsing failed, so the original link was saved.';
 	String get videoDetected => 'Detected as video content';
 	String get linkOnlyLabel => 'Save Link Only';
 	String get originalLinkLabel => 'Original link';
@@ -2073,6 +2185,987 @@ class _StringsStringsCollectionsEn {
 	String get previewImages => 'Images';
 	String get noPreviewSmart => 'No memo matches yet.';
 	String get noPreviewManual => 'This manual collection has no items yet.';
+}
+
+// Path: strings.syncQueue
+class _StringsStringsSyncQueueEn {
+	_StringsStringsSyncQueueEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get needsAttention => 'Needs attention';
+	String get attentionMetricLabel => 'Attention';
+	String get review => 'Review';
+	String reviewWithAttempts({required Object attempts}) => 'Review (${attempts})';
+	String get retry => 'Retry';
+	String get openMemo => 'Open memo';
+	String get deleteAttachment => 'Delete attachment';
+	String get memoMissingLocally => 'The local memo no longer exists.';
+	String failureContentTooLongWithLimit({required Object maxChars}) => 'The current server limit is ${maxChars} characters. Increase the server memo length limit and retry. If you cannot change the server, shorten this memo and retry.';
+	String get failureContentTooLong => 'This server limits memo length. Increase the server memo length limit and retry. If you cannot change the server, shorten this memo and retry.';
+	String get failureRemoteMissingMemo => 'This memo no longer exists on the server. Check it, then retry or delete the task.';
+	String get failureBlockedByQuarantinedMemoRoot => 'This task depends on a memo sync task that needs attention.';
+	String get failureInvalidPayload => 'This sync task payload is invalid. Delete it and recreate it.';
+	String get failureLegacyErrorMigrated => 'This legacy failed task was migrated and needs manual review.';
+	String get failureHttpClientFatal => 'The server rejected this request. Review the memo and retry.';
+	String get failureUnknownNonRetryable => 'This task failed repeatedly and needs manual review.';
+}
+
+// Path: strings.accountSecurity
+class _StringsStringsAccountSecurityEn {
+	_StringsStringsAccountSecurityEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get serverSettings => 'Server Settings';
+}
+
+// Path: strings.addToCollection
+class _StringsStringsAddToCollectionEn {
+	_StringsStringsAddToCollectionEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get addedToCollection => 'Added to collection';
+}
+
+// Path: strings.app
+class _StringsStringsAppEn {
+	_StringsStringsAppEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get linkDetected => 'Link detected';
+	String get aUrlWasDetectedIn => 'A URL was detected in your clipboard. Clip it now?';
+	String get clipNow => 'Clip now';
+}
+
+// Path: strings.collectionEditor
+class _StringsStringsCollectionEditorEn {
+	_StringsStringsCollectionEditorEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get addMemosHereFirstThen => 'Add memos here first, then finish creating in one go.';
+	String get autoMatch => 'Auto match';
+	String get pickManually => 'Pick manually';
+	String get giveItAName => 'Give it a name';
+	String get optionalAddAShortNote => 'Optional: add a short note';
+	String get contentSource => 'Content source';
+	String get contentType => 'Content type';
+	String get moreFilters => 'More filters';
+	String get matchModeVisibilityDescendantsPinned => 'Match mode, visibility, descendants, pinned';
+	String get noMemosYetPickA => 'No memos yet. Pick a few to start this collection.';
+	String get livePreview => 'Live preview';
+	String get personalizeDisplay => 'Personalize & display';
+	String get noRulesYet => 'No rules yet';
+	String get optional => 'Optional';
+	String get saveChanges => 'Save changes';
+	String get selectedMemos => 'Selected memos';
+	String get emptyManualCollection => 'Empty manual collection';
+	String get thisManualCollectionHasNo => 'This manual collection has no memos yet. Save it anyway?';
+	String get discardUnsavedChanges => 'Discard unsaved changes?';
+	String get ifYouLeaveNowThe => 'If you leave now, the changes on this screen will be lost.';
+	String get discard => 'Discard';
+	String get selectMemos => 'Select memos';
+	String get noMemosFound => 'No memos found';
+	String get tryAnotherKeywordOrRelax => 'Try another keyword or relax the filters.';
+	String get noMemosSelectedYet => 'No memos selected yet';
+	String selectedCount({required Object count}) => '${count} selected';
+	String setCount({required Object count}) => '${count} set';
+	String get createAndAddMemoOne => 'Create and add 1 memo';
+	String createAndAddMemos({required Object count}) => 'Create and add ${count} memos';
+	String matchedCount({required Object count}) => '${count} matched';
+	String selectedPreview({required Object items, required Object suffix}) => 'Selected: ${items}${suffix}';
+	String get listSeparator => ', ';
+}
+
+// Path: strings.composeToolbarShared
+class _StringsStringsComposeToolbarSharedEn {
+	_StringsStringsComposeToolbarSharedEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get draftBox => 'Draft Box';
+}
+
+// Path: strings.desktopSettingsWindow
+class _StringsStringsDesktopSettingsWindowEn {
+	_StringsStringsDesktopSettingsWindowEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get mainWindowUnavailablePleaseReopen => 'Main window unavailable. Please reopen settings from the main window.';
+	String get retry => 'Retry';
+	String get close => 'Close';
+	String get supportMemoflow => 'Support MemoFlow';
+}
+
+// Path: strings.draftBoxMemoCard
+class _StringsStringsDraftBoxMemoCardEn {
+	_StringsStringsDraftBoxMemoCardEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get editDraft => 'Edit draft';
+}
+
+// Path: strings.draftBoxNavigation
+class _StringsStringsDraftBoxNavigationEn {
+	_StringsStringsDraftBoxNavigationEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get theOriginalMemoCannotBe => 'The original memo cannot be opened right now. The edit draft remains in Draft Box.';
+}
+
+// Path: strings.home
+class _StringsStringsHomeEn {
+	_StringsStringsHomeEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get thisServerLimitsMemoLength => 'This server limits memo length. Increase the server memo length limit and retry.';
+	String serverLimitChars({required Object maxChars}) => 'Server limit is ${maxChars} characters. Increase the server memo length limit and retry.';
+}
+
+// Path: strings.localModeSetup
+class _StringsStringsLocalModeSetupEn {
+	_StringsStringsLocalModeSetupEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get localModeDataIsStored => 'Local mode data is stored in the app\'s private files by default.';
+}
+
+// Path: strings.memoEditor
+class _StringsStringsMemoEditorEn {
+	_StringsStringsMemoEditorEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get saveEditDraft => 'Save edit draft?';
+	String get thisMemoHasUnsavedChanges => 'This memo has unsaved changes. Continue editing, discard them, or add the edit to Draft Box.';
+	String get continueEditing => 'Continue editing';
+	String get discardChanges => 'Discard changes';
+	String get addToDraftBox => 'Add to Draft Box';
+}
+
+// Path: strings.memoflowMigrationReceiver
+class _StringsStringsMemoflowMigrationReceiverEn {
+	_StringsStringsMemoflowMigrationReceiverEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get drafts => 'Drafts';
+	String get draftAttachments => 'Draft attachments';
+	String get draftBox => 'Draft box';
+}
+
+// Path: strings.memoflowMigrationResult
+class _StringsStringsMemoflowMigrationResultEn {
+	_StringsStringsMemoflowMigrationResultEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get drafts => 'Drafts';
+	String get draftAttachments => 'Draft attachments';
+	String get draftBox => 'Draft box';
+}
+
+// Path: strings.memoflowMigrationSender
+class _StringsStringsMemoflowMigrationSenderEn {
+	_StringsStringsMemoflowMigrationSenderEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get draftBox => 'Draft box';
+}
+
+// Path: strings.memosList
+class _StringsStringsMemosListEn {
+	_StringsStringsMemosListEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get openEditDraftsFromThe => 'Open edit drafts from the Draft Box page.';
+	String get theOriginalMemoCannotBe => 'The original memo cannot be opened right now. The edit draft remains in Draft Box.';
+	String dayFilterLabel({required Object date}) => 'Date: ${date}';
+}
+
+// Path: strings.navigationMode
+class _StringsStringsNavigationModeEn {
+	_StringsStringsNavigationModeEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get thisChangesTheHomeScreen => 'This changes the Home screen navigation style; go back to Home to preview it.';
+	String get useTheClassicHomeNavigation => 'Use the classic Home navigation layout.';
+	String get useTheBottomNavigationBar => 'Use the bottom navigation bar and customize the side entries.';
+	String get selectBottomBarModeBefore => 'Select bottom bar mode before customizing entries.';
+}
+
+// Path: strings.noteInput
+class _StringsStringsNoteInputEn {
+	_StringsStringsNoteInputEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get waitForAttachmentsToFinish => 'Wait for attachments to finish preparing, or remove them first.';
+	String get openEditDraftsFromThe => 'Open edit drafts from the Draft Box page.';
+}
+
+// Path: strings.resources
+class _StringsStringsResourcesEn {
+	_StringsStringsResourcesEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get unknown => 'Unknown';
+	String get preview => 'Preview';
+	String get name => 'Name';
+	String get type => 'Type';
+	String get size => 'Size';
+	String get date => 'Date';
+	String get noMatchingAttachments => 'No matching attachments';
+	String attachmentCount({required Object count}) => '${count} items';
+}
+
+// Path: strings.serverSettings
+class _StringsStringsServerSettingsEn {
+	_StringsStringsServerSettingsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get memoMaximumBytes => 'Memo maximum bytes';
+	String get bytes => 'Bytes';
+	String get attachmentMaximumCapacity => 'Attachment maximum capacity';
+	String get refresh => 'Refresh';
+	String get enterAnIntegerGreaterThan => 'Enter an integer greater than 0.';
+	String get allowedRange12147483647Bytes => 'Allowed range: 1-2147483647 bytes';
+	String get save => 'Save';
+	String get theCurrentAccountCanRead => 'The current account can read this value but cannot save it.';
+	String get serverSettingsAreUnavailableIn => 'Server settings are unavailable in local library mode.';
+	String get thisSettingIsNotSupported => 'This setting is not supported by the current Memos version.';
+	String get theCurrentAccountDoesNot => 'The current account does not have permission for this setting.';
+	String get thisServerDoesNotExpose => 'This server does not expose the setting endpoint.';
+	String get theServerReturnedAnInvalid => 'The server returned an invalid setting response.';
+	String get theServerReturnedANon => 'The server returned a non-positive limit.';
+	String get thisSettingCouldNotBe => 'This setting could not be loaded right now.';
+	String get saved => 'Saved.';
+	String get thisMemosVersionCannotSave => 'This Memos version cannot save this setting.';
+	String get theCurrentAccountDoesNot2 => 'The current account does not have permission to save this setting.';
+	String get theServerCouldNotSave => 'The server could not save this setting.';
+	String get saveFailed => 'Save failed.';
+	String get serverSettingsFailedToLoad => 'Server settings failed to load.';
+	String get retry => 'Retry';
+	String get serverSettings => 'Server Settings';
+	String currentServerLimit({required Object value, required Object unit}) => 'Current server limit: ${value} ${unit}';
+}
+
+// Path: strings.settingsScreen
+class _StringsStringsSettingsScreenEn {
+	_StringsStringsSettingsScreenEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get supportMemoflow => 'Support MemoFlow';
+}
+
+// Path: strings.stats
+class _StringsStringsStatsEn {
+	_StringsStringsStatsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get data => 'Data';
+	String get calendar => 'Calendar';
+	String get noMemosOnThisDay => 'No memos on this day yet. Try another date.';
+	String get loading => 'Loading';
+	String memoCountLabel({required Object count}) => '${count} memos';
+	String dateMemoCount({required Object date, required Object count}) => '${date} · ${count} memos';
+}
+
+// Path: strings.supportMemoflow
+class _StringsStringsSupportMemoflowEn {
+	_StringsStringsSupportMemoflowEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get ifYouWantYouCan => 'If you want, you can buy the developer a coffee.';
+	String get memoflowWillKeepItsCore => 'MemoFlow will keep its core experience intact. Your support helps with maintenance, updates, and steady product refinement.';
+	String get whySupport => 'Why support';
+	String get supportIndependentDevelopmentAndMaintenance => 'Support independent development and maintenance';
+	String get helpTheProjectKeepImproving => 'Help the project keep improving';
+	String get excessSupportWillHelpPublic => 'Excess support will help public-good causes';
+	String get publicGoodNote => 'Public-good note';
+	String get afterSupportIncomeCoversThe => 'After support income covers the necessary maintenance costs for the year, 50% of the excess will be donated to public-good causes.';
+	String get viewPublicGoodRecords => 'View public-good records';
+	String get supportTheDeveloper => 'Support the developer';
+	String get scanWithAlipayOnYour => 'Scan with Alipay on your phone to support MemoFlow.';
+	String get openSupportLink => 'Open support link';
+	String get theQrCodeIsOnly => 'The QR code is only for voluntary support and does not affect basic features.';
+	String get whetherOrNotYouBecome => 'Whether or not you become a supporter, MemoFlow will keep its basic recording, organizing, and data management capabilities available.';
+	String get thankYouForSupportingMemoflow => 'Thank you for supporting MemoFlow.';
+	String get supportIsFullyVoluntaryAnd => 'Support is fully voluntary and does not affect normal use of MemoFlow basics.';
+	String get supportMemoflow => 'Support MemoFlow';
+}
+
+// Path: strings.vaultSecurityStatus
+class _StringsStringsVaultSecurityStatusEn {
+	_StringsStringsVaultSecurityStatusEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get webdavRequestFailed => 'WebDAV request failed';
+	String get retry => 'Retry';
+	String get cleanRemotePlaintext => 'Clean remote plaintext';
+	String get legacyPlaintextFilesWereDetected => 'Legacy plaintext files were detected. Clean them now?';
+	String get cancel => 'Cancel';
+	String get confirm => 'Confirm';
+	String get cleanExportPlaintext => 'Clean export plaintext';
+	String get legacyPlaintextExportWasDetected => 'Legacy plaintext export was detected. Clean it now?';
+	String get noPlaintextFilesDetected => 'No plaintext files detected';
+	String get remotePlaintextCleaned => 'Remote plaintext cleaned';
+	String get completeAnEncryptedExportUpload => 'Complete an encrypted export/upload first';
+	String get noPlaintextExportDetected => 'No plaintext export detected';
+	String get plaintextExportCleaned => 'Plaintext export cleaned';
+	String get enterVaultPassword => 'Enter Vault password';
+	String get verifyVaultPassword => 'Verify Vault password';
+	String get recoveryCodeIsNotStored => 'Recovery code is not stored on this device';
+	String get vaultRecoveryCode => 'Vault recovery code';
+	String get recoveryCodeCopied => 'Recovery code copied';
+	String get copy => 'Copy';
+	String get ok => 'OK';
+	String get backupRestoreTest => 'Backup restore test';
+	String get quickVerify => 'Quick verify';
+	String get decryptIndexAndSnapshotWithout => 'Decrypt index and snapshot without writing files';
+	String get fullRestoreAdvanced => 'Full restore (advanced)';
+	String get decryptAllObjectsWithTemporary => 'Decrypt all objects with temporary writes';
+	String get backupVerifiedSuccessfully => 'Backup verified successfully';
+	String get localPlaintextCacheCleared => 'Local plaintext cache cleared';
+	String get notRecorded => 'Not recorded';
+	String get vaultEnabled => 'Vault enabled';
+	String get yes => 'Yes';
+	String get no => 'No';
+	String get recoveryCode => 'Recovery code';
+	String get verified => 'Verified';
+	String get notVerified => 'Not verified';
+	String get remotePlaintext => 'Remote plaintext';
+	String get notDetected => 'Not detected';
+	String get localPlaintextCache => 'Local plaintext cache';
+	String get possible => 'Possible';
+	String get exportPlaintext => 'Export plaintext';
+	String get detectedLegacy => 'Detected (legacy)';
+	String get detected => 'Detected';
+	String get lastExport => 'Last export';
+	String get lastUpload => 'Last upload';
+	String get vaultSecurityStatus => 'Vault security status';
+	String get checking => 'Checking…';
+	String get keepLocalPlaintextTemporarily => 'Keep local plaintext temporarily';
+	String get forTransitionOnlyTurnOff => 'For transition only. Turn off after verification.';
+	String get viewRecoveryCode => 'View recovery code';
+	String get cleanLocalPlaintext => 'Clean local plaintext';
+	String deprecatedDetected({required Object count}) => '${count} detected';
+}
+
+// Path: strings.voiceRecord
+class _StringsStringsVoiceRecordEn {
+	_StringsStringsVoiceRecordEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get paused => 'Paused';
+	String get releaseToDiscardRecording => 'Release to discard recording';
+	String get releaseToLockRecording => 'Release to lock recording';
+	String get recording => 'Recording';
+	String get locked => 'Locked';
+	String get releaseToDiscard => 'Release to discard';
+	String get releaseToDraft => 'Release to draft';
+	String get readyToSave => 'Ready to save';
+	String get lockedTapMicToFinish => 'Locked - tap mic to finish';
+	String get slideRightToLock => 'Slide right to lock';
+	String get slideUpToLock => 'Slide up to lock';
+	String get slideLeftToDiscard => 'Slide left to discard';
+	String get releaseToFinish => 'Release to finish';
+	String get slideRightToDraft => 'Slide right to draft';
+	String pauseFailed({required Object error}) => 'Failed to pause recording: ${error}';
+	String resumeFailed({required Object error}) => 'Failed to resume recording: ${error}';
+	String maxDurationLabel({required Object duration}) => '${duration} max';
+}
+
+// Path: strings.webdavSync
+class _StringsStringsWebdavSyncEn {
+	_StringsStringsWebdavSyncEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get monthly => 'Monthly';
+	String get onAppOpen => 'On app open';
+	String get vaultPassword => 'Vault password';
+	String get enterVaultPassword => 'Enter Vault password';
+	String get legacyBackupPassword => 'Legacy backup password';
+	String get enterLegacyBackupPassword => 'Enter legacy backup password';
+	String get existingVaultDetected => 'Existing Vault detected';
+	String get verifyVaultPassword => 'Verify Vault password';
+	String get useExistingPasswordToUnlock => 'Use existing password to unlock';
+	String get useRecoveryCode => 'Use recovery code';
+	String get resetPasswordUsingRecoveryCode => 'Reset password using recovery code';
+	String get cancel => 'Cancel';
+	String get vaultRecoveryCode => 'Vault recovery code';
+	String get copyAndSaveTheRecovery => 'Copy and save the recovery code. It is required if you lose the password.';
+	String get iHaveSavedTheRecovery => 'I have saved the recovery code';
+	String get recoveryCodeCopied => 'Recovery code copied';
+	String get recoverVaultPassword => 'Recover Vault password';
+	String get vaultPasswordReset => 'Vault password reset';
+	String get applyToSubsequentSimilarFailures => 'Apply to subsequent similar failures';
+	String get vaultSecurityStatusIsAvailable => 'Vault security status is available for encrypted backup only.';
+	String get enableAndSetAVault => 'Enable and set a Vault password in Backup strategy settings first.';
+	String get preparing => 'Preparing';
+	String get exportingLocal => 'Exporting local';
+	String get uploading => 'Uploading';
+	String get writingManifest => 'Writing manifest';
+	String get downloading => 'Downloading';
+	String get writing => 'Writing';
+	String get rebuildScan => 'Rebuild/Scan';
+	String get completed => 'Completed';
+	String get preparing2 => 'Preparing';
+	String get exportingLocalData => 'Exporting local data';
+	String get uploading2 => 'Uploading';
+	String get writingManifest2 => 'Writing manifest';
+	String get downloading2 => 'Downloading';
+	String get writing2 => 'Writing';
+	String get rebuildingScanningLocalLibrary => 'Rebuilding/Scanning local library';
+	String get completed2 => 'Completed';
+	String get config => 'Config';
+	String get manifest => 'Manifest';
+	String get files => 'Files';
+	String get availableForEncryptedBackupOnly => 'Available for encrypted backup only';
+	String get enabled => 'Enabled';
+	String get notEnabled => 'Not enabled';
+	String get settingChangesSyncWebdavConfiguration => 'Setting changes sync WebDAV configuration. Memos and attachments are backed up separately.';
+	String get backupStrategySettings => 'Backup strategy settings';
+	String get vaultSecurityStatus => 'Vault security status';
+	String get stage => 'Stage';
+	String get progress => 'Progress';
+	String get detail => 'Detail';
+	String get keepTheAppInForeground => 'Keep the app in foreground during backup/restore; it will pause in background.';
+	String get pausedReturnToForegroundTo => 'Paused: return to foreground to continue';
+	String get resume => 'Resume';
+	String get settingsBackupConflicts => 'Settings backup conflicts';
+	String get connectionWorksButCleanupOf => 'Connection works, but cleanup of the probe file failed.';
+	String get connectionTestPassedWebdavIs => 'Connection test passed. WebDAV is reachable and writable.';
+	String get testConnection => 'Test connection';
+	String get enterBothUsernameAndPassword => 'Enter both username and password, or leave both empty.';
+	String get encryptionRequired => 'Encryption required';
+	String get fullConfigSensitiveRequiresEncrypted => '"Full config (sensitive)" requires encrypted backup. Switch to encrypted mode and set a password first.';
+	String get backupMode => 'Backup mode';
+	String get vaultPasswordMissing => 'Vault password missing';
+	String get backupPasswordMissing => 'Backup password missing';
+	String get encryptedBackupRequiresAVault => 'Encrypted backup requires a Vault password. Set it now?';
+	String get encryptedBackupRequiresAPassword => 'Encrypted backup requires a password. Set it now?';
+	String get abandon => 'Abandon';
+	String get setNow => 'Set now';
+	String get encrypted => 'Encrypted';
+	String get plaintext => 'Plaintext';
+	String get backupContent => 'Backup content';
+	String get backupConfig => 'Backup config';
+	String get configScope => 'Config scope';
+	String get backupMemos => 'Backup memos';
+	String get setVaultPassword => 'Set Vault password';
+	String get setPassword => 'Set password';
+	String get set => 'Set';
+	String importedToWorkspace({required Object name}) => 'Imported to local workspace: ${name}';
+	String restoredFromWebdav({required Object stamp}) => 'Restored from WebDAV ${stamp}';
+}
+
+// Path: strings.memoflowMigrationSendMethod
+class _StringsStringsMemoflowMigrationSendMethodEn {
+	_StringsStringsMemoflowMigrationSendMethodEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String draftSummary({required Object drafts, required Object attachments}) => 'Drafts ${drafts}, draft attachments ${attachments}';
+}
+
+// Path: strings.aiAnalysisPreview
+class _StringsStringsAiAnalysisPreviewEn {
+	_StringsStringsAiAnalysisPreviewEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get public => 'Public';
+	String get private => 'Private';
+	String get protected => 'Protected';
+	String get retrievalPreview => 'Retrieval Preview';
+	String get matchingMemos => 'Matching memos';
+	String get candidateChunks => 'Candidate chunks';
+	String get visibilityScope => 'Visibility scope';
+	String get noneSelected => 'None selected';
+	String get embeddingsReady => 'Embeddings ready';
+	String get embeddingsPending => 'Embeddings pending';
+	String get embeddingsFailed => 'Embeddings failed';
+	String get theCandidateSetExceededThe => 'The candidate set exceeded the limit, so this preview is sampled.';
+	String get noEvidenceSnippetsAreAvailable => 'No evidence snippets are available yet.';
+	String get visibilityPrivate => 'Private';
+	String get visibilityProtected => 'Protected';
+	String get visibilityPublic => 'Public';
+	String get embeddingReady => 'Ready';
+	String get embeddingPending => 'Pending';
+	String get embeddingFailed => 'Failed';
+	String get embeddingStale => 'Stale';
+}
+
+// Path: strings.aiInsightPromptEditor
+class _StringsStringsAiInsightPromptEditorEn {
+	_StringsStringsAiInsightPromptEditorEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get restoreDefault => 'Restore Default';
+	String get newCustomTemplate => 'New Custom Template';
+	String get editCustomTemplate => 'Edit Custom Template';
+	String get setTheTitleNoteIcon => 'Set the title, note, icon, and prompt so you can quickly recognize this template.';
+	String get title => 'Title';
+	String get forExampleMyRecentEnergy => 'For example: My Recent Energy Drains';
+	String get description => 'Description';
+	String get summarizeThisTemplateSAnalysis => 'Summarize this template\'s analysis angle for your own reference';
+	String get prompt => 'Prompt';
+	String get icon => 'Icon';
+}
+
+// Path: strings.aiInsightScreen
+class _StringsStringsAiInsightScreenEn {
+	_StringsStringsAiInsightScreenEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get analyzeTheseNotesUsingThe => 'Analyze these notes using the custom title, description, and prompt I provided.';
+	String get useMyCustomTitleDescription => 'Use my custom title, description, and prompt to analyze these notes in a focused and thoughtful way.';
+	String get letterBack => 'Letter Back';
+	String get readThisStretchOfNotes => 'Read this stretch of notes back as a gentle reply instead of a report.';
+	String get customTemplate => 'Custom Template';
+	String get createAnAiAnalysisPerspective => 'Create an AI analysis perspective that fits you.';
+}
+
+// Path: strings.aiInsightSettings
+class _StringsStringsAiInsightSettingsEn {
+	_StringsStringsAiInsightSettingsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get aiIsNotConfiguredYet => 'AI is not configured yet';
+	String get chatModelSetupIsMissing => 'Chat model setup is missing';
+	String get embeddingModelIsOptionalBut => 'Embedding model is optional but recommended';
+	String get configureAChatModelFirst => 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
+	String get aChatModelIsStill => 'A chat model is still missing, so AI summaries cannot start yet.';
+	String get chatIsConfiguredSoAi => 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+	String get editCustomTemplate => 'Edit Custom Template';
+	String get updateTheTitlePromptIcon => 'Update the title, prompt, icon, and note.';
+	String get public => 'Public';
+	String get private => 'Private';
+	String get protected => 'Protected';
+	String get checkedVisibilitiesWillBeSent => 'Checked visibilities will be sent directly into the analysis.';
+	String get openAiSettings => 'Open AI Settings';
+}
+
+// Path: strings.aiProviderSettings
+class _StringsStringsAiProviderSettingsEn {
+	_StringsStringsAiProviderSettingsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get llmModel => 'LLM Model';
+	String get embeddingModel => 'Embedding Model';
+	String get usedForSummariesStructuredAnalysis => 'Used for summaries, structured analysis, and final generation.';
+	String get usedForRetrievalRecallSimilarity => 'Used for retrieval, recall, similarity matching, and evidence links.';
+	String get llmAndEmbeddingModelsCan => 'LLM and embedding models can share the same endpoint and API key, or use separate ones. If your current LLM service does not support embeddings, configure a dedicated embedding service here.';
+	String get apiUrl => 'API URL';
+	String get apiKey => 'API Key';
+	String get usedForSummariesAndStructured => 'Used for summaries and structured generation.';
+	String get usedForRetrievalRecallAnd => 'Used for retrieval, recall, and similarity matching.';
+}
+
+// Path: strings.aiRouteSettings
+class _StringsStringsAiRouteSettingsEn {
+	_StringsStringsAiRouteSettingsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get defaultRoutes => 'Default Routes';
+	String get generationDefault => 'Generation Default';
+	String get noModelSelected => 'No model selected';
+	String get addACompatibleModelFirst => 'Add a compatible model first.';
+	String get chooseDefaultModel => 'Choose Default Model';
+	String get defaultRoutesUpdated => 'Default routes updated.';
+}
+
+// Path: strings.aiServiceDetail
+class _StringsStringsAiServiceDetailEn {
+	_StringsStringsAiServiceDetailEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get serviceNotFound => 'Service not found.';
+	String get serviceDetails => 'Service Details';
+	String get serviceName => 'Service Name';
+	String get checking => 'Checking';
+	String get check => 'Check';
+	String get thisServiceUsuallyDoesNot => 'This service usually does not require an API key.';
+	String get checkConnection => 'Check Connection';
+	String get extraHeaders => 'Extra Headers';
+	String get oneHeaderPerLineFormatted => 'One header per line, formatted as key:value. Optional; leave empty if unused.';
+	String get enableService => 'Enable Service';
+	String get openDocumentation => 'Open documentation';
+	String get connectionStatus => 'Connection Status';
+	String get lastCheckedNever => 'Last checked: never';
+	String get lastChecked => 'Last checked';
+	String get duplicateService => 'Duplicate Service';
+	String get copyTheServiceAndModels => 'Copy the service and models without changing route bindings.';
+	String get serviceDuplicated => 'Service duplicated.';
+	String get deleteService => 'Delete Service';
+	String get thisCannotBeUndone => 'This cannot be undone.';
+	String get save => 'Save';
+	String get saveChanges => 'Save changes?';
+	String get thisAiServiceHasUnsaved => 'This AI service has unsaved changes. Save before closing, discard them, or continue editing.';
+	String get continueEditing => 'Continue editing';
+	String get discard => 'Discard';
+	String get saveAndClose => 'Save and close';
+	String get connectionCheckSucceeded => 'Connection check succeeded.';
+	String get connectionCheckFailed => 'Connection check failed.';
+	String get unableToOpenLink => 'Unable to open link.';
+	String get failedToSaveService => 'Failed to save service.';
+	String get serviceSaved => 'Service saved.';
+	String get deleteService2 => 'Delete service?';
+	String get cancel => 'Cancel';
+	String get delete => 'Delete';
+	String get aiSummary => 'AI Insight';
+	String get analysisReport => 'Analysis Report';
+	String get quickPrompt => 'Quick Prompt';
+	String get embeddingRetrieval => 'Embedding Retrieval';
+	String get ready => 'Ready';
+	String get failed => 'Failed';
+	String get notChecked => 'Not checked';
+	String get theLastConnectivityCheckPassed => 'The last connectivity check passed.';
+	String get theLastConnectivityCheckFailed => 'The last connectivity check failed. Verify the URL, key, and model.';
+	String get connectionHasNotBeenChecked => 'Connection has not been checked yet.';
+	String impactsRoutes({required Object routes}) => 'Impacts: ${routes}';
+	String willAffectRoutes({required Object routes}) => 'This will affect routes: ${routes}';
+	String get routeSeparator => ', ';
+}
+
+// Path: strings.aiServiceModel
+class _StringsStringsAiServiceModelEn {
+	_StringsStringsAiServiceModelEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get serviceNotFound => 'Service not found.';
+	String get models => 'Models';
+	String get modelLibrary => 'Model Library';
+	String get searchModelNameOrKey => 'Search model name or key';
+	String get addModel => 'Add Model';
+	String get syncModels => 'Sync Models';
+	String get filter => 'Filter';
+	String get sort => 'Sort';
+	String get builtInModels => 'Built-in Models';
+	String get quickAddCommonPresetsFor => 'Quick add common presets for this provider.';
+	String get myModels => 'My Models';
+	String get noModelsYetAddOne => 'No models yet. Add one to get started.';
+	String get noMatchingModels => 'No matching models.';
+	String get modelSyncCompleted => 'Model sync completed.';
+	String get modelSyncFailed => 'Model sync failed.';
+	String get allModels => 'All Models';
+	String get manualAdded => 'Manual Added';
+	String get synced => 'Synced';
+	String get imported => 'Imported';
+	String get disabled => 'Disabled';
+	String get nameAZ => 'Name A-Z';
+	String get nameZA => 'Name Z-A';
+	String get bySource => 'By Source';
+	String get builtInModelAdded => 'Built-in model added.';
+	String get modelSaved => 'Model saved.';
+	String get deleteModel => 'Delete model?';
+	String get deletingThisModelAlsoRemoves => 'Deleting this model also removes any route binding that uses it.';
+	String get cancel => 'Cancel';
+	String get delete => 'Delete';
+	String get manual => 'Manual';
+	String get discovered => 'Discovered';
+	String get migrated => 'Migrated';
+	String get aiSummary => 'AI Insight';
+	String get analysisReport => 'Analysis Report';
+	String get quickPrompt => 'Quick Prompt';
+	String get embeddingRetrieval => 'Embedding Retrieval';
+	String get added => 'Added';
+	String get add => 'Add';
+	String get disabled2 => 'Disabled';
+	String get edit => 'Edit';
+	String get deploymentName => 'Deployment Name';
+	String get modelKey => 'Model Key';
+	String get editModel => 'Edit Model';
+	String get displayName => 'Display Name';
+	String get capabilities => 'Capabilities';
+	String get enableModel => 'Enable Model';
+	String get save => 'Save';
+}
+
+// Path: strings.aiServiceWizard
+class _StringsStringsAiServiceWizardEn {
+	_StringsStringsAiServiceWizardEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get addService => 'Add Service';
+	String get createService => 'Create Service';
+	String get next => 'Next';
+	String get back => 'Back';
+	String get chooseTemplate => 'Choose Template';
+	String get configureService => 'Configure Service';
+	String get serviceName => 'Service Name';
+	String get extraHeaders => 'Extra Headers';
+	String get oneHeaderPerLineFormatted => 'One header per line, formatted as key:value. Optional; leave empty if unused.';
+	String get modelRoutes => 'Model & Routes';
+	String get builtInModels => 'Built-in Models';
+	String get modelDisplayName => 'Model Display Name';
+	String get deploymentName => 'Deployment Name';
+	String get modelKey => 'Model Key';
+	String get capabilities => 'Capabilities';
+	String get useAsGenerationDefault => 'Use as generation default';
+	String get useAsEmbeddingDefault => 'Use as embedding default';
+	String get addModel => 'Add Model';
+	String get modelsToCreate => 'Models to create';
+	String get serviceCreated => 'Service created.';
+	String get existingServiceModelsUpdated => 'Existing service models updated.';
+	String get modelAddedToExistingService => 'Model added to existing service.';
+	String get modelAddedToPendingList => 'Model added to pending list.';
+	String get pleaseEnterAModelKey => 'Please enter a model key first.';
+	String get selectAtLeastOneModel => 'Select at least one model capability.';
+	String get pleaseAddAtLeastOne => 'Please add at least one model.';
+	String get unableToOpenLink => 'Unable to open link.';
+	String get remove => 'Remove';
+	String get generationDefault => 'Generation Default';
+	String get embeddingDefault => 'Embedding Default';
+	String get searchProviders => 'Search providers';
+	String get allProvidersAreShownTogether => 'All providers are shown together. Use the last tile for custom integrations.';
+	String get noMatchingProvidersFound => 'No matching providers found.';
+	String get openaiCompatibleAnthropicGemini => 'OpenAI-compatible / Anthropic / Gemini';
+	String get addCustomModel => 'Add Custom Model';
+	String get pickAProtocolFirstThen => 'Pick a protocol first, then configure URL, API key, and models.';
+	String get forOpenaiCompatibleGatewaysProxies => 'For OpenAI-compatible gateways, proxies, and third-party APIs.';
+	String get forClaudeAnthropicStyleApis => 'For Claude / Anthropic-style APIs.';
+	String get forGeminiGoogleAiStyle => 'For Gemini / Google AI-style APIs.';
+	String get chooseCustomProviderType => 'Choose Custom Provider Type';
+	String get pickAProtocolFirstYou => 'Pick a protocol first. You can configure URL, API key, headers, and models in the next steps.';
+	String get cancel => 'Cancel';
+	String get configureEndpointManually => 'Configure endpoint manually';
+	String openTemplateDocs({required Object name}) => 'Open ${name} documentation';
+	String serviceCreatedWithModels({required Object count}) => 'Service created with ${count} models.';
+	String modelsAddedToExisting({required Object count}) => '${count} models added to existing service.';
+	String existingServiceSynced({required Object added, required Object updated}) => 'Existing service synced: ${added} added, ${updated} updated.';
+}
+
+// Path: strings.aiSettings
+class _StringsStringsAiSettingsEn {
+	_StringsStringsAiSettingsEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get addService => 'Add Service';
+	String get services => 'Services';
+	String get noAiServicesYetTap => 'No AI services yet. Tap Add Service to get started.';
+	String get baseUrlNotConfigured => 'Base URL not configured';
+	String get addModel => 'Add Model';
+	String get manageService => 'Manage Service';
+	String get modelAdded => 'Model added.';
+}
+
+// Path: strings.aiSummary
+class _StringsStringsAiSummaryEn {
+	_StringsStringsAiSummaryEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get leaveSpaceTitle => 'Less certain';
+	String get openOriginalNote => 'Open note';
+	String get reportBack => 'Back to AI Insight';
+	String get reportReferenceTitle => 'Referenced notes';
+	String get reportReferenceSubtitle => 'Notes mentioned in this result.';
+	String get reportStaleWarning => 'This result was generated from older notes. You can generate it again.';
+	String get aiIsNotConfiguredYet => 'AI is not configured yet. Please configure a chat model first.';
+	String get pleaseConfigureAWorkingChat => 'Please configure a working chat model first.';
+	String get noEmbeddingModelIsConfigured => 'No embedding model is configured. AI summaries can still run, but analysis accuracy may be lower.';
+	String get thisInsightDrewOnThese => 'This insight drew on these note fragments:';
+	String get preparingAnalysis => 'Preparing analysis...';
+	String get checkingAnalyzableContent => 'Checking analyzable content...';
+	String get retrievingRelevantNotes => 'Retrieving relevant notes...';
+	String get organizingKeyEvidence => 'Organizing key evidence...';
+	String get generatingInsights => 'Generating insights...';
+	String get finalizingResults => 'Finalizing results...';
+	String get customTemplate => 'Custom Template';
+	String get shapeThisTemplateAroundYour => 'Shape this template around your own analysis goal.';
+	String get open => 'Open';
+	String get aiIsNotConfiguredYet2 => 'AI is not configured yet';
+	String get chatModelSetupIsMissing => 'Chat model setup is missing';
+	String get embeddingModelIsOptionalBut => 'Embedding model is optional but recommended';
+	String get configureAChatModelFirst => 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
+	String get aChatModelIsStill => 'A chat model is still missing, so AI summaries cannot start yet.';
+	String get chatIsConfiguredSoAi => 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+	String get setupTitle => 'Set up an AI service first';
+	String get setupDescription => 'AI Insight needs a chat model. Once it is set up, the templates below are ready to use.';
+	String get setupAction => 'Set up AI service';
+}
+
+// Path: strings.memoClipCard
+class _StringsStringsMemoClipCardEn {
+	_StringsStringsMemoClipCardEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get wechat => 'WeChat';
+	String get xiaohongshu => 'Xiaohongshu';
+	String get coolapk => 'CoolApk';
+	String get web => 'Web';
+}
+
+// Path: strings.randomWalk
+class _StringsStringsRandomWalkEn {
+	_StringsStringsRandomWalkEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get thisInsightDrewOnThese => 'This insight drew on these note fragments:';
+	String get deckFinishedTitle => 'That is the whole draw';
+	String get drawAgain => 'Draw again';
+	String get poolFinishedTitle => 'You have seen every note here';
+	String poolFinishedDescription({required Object count}) => 'All ${count} notes have come up once. Drawing again reshuffles them.';
+	String get reshuffle => 'Reshuffle';
+}
+
+// Path: strings.aiProviderTemplates
+class _StringsStringsAiProviderTemplatesEn {
+	_StringsStringsAiProviderTemplatesEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get customOpenAi => 'Custom OpenAI Compatible';
+	String get customAnthropic => 'Custom Anthropic';
+	String get customGemini => 'Custom Gemini';
+}
+
+// Path: strings.aiAnalysis
+class _StringsStringsAiAnalysisEn {
+	_StringsStringsAiAnalysisEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get noEvidenceChunksAreAvailable => 'No evidence chunks are available for this analysis range.';
+	String get aiIsNotConfiguredYet => 'AI is not configured yet. Please configure a working chat model first.';
+	String get pleaseConfigureAGenerationModel => 'Please configure a generation model first.';
+	String get generationApiReturnedEmptyContent => 'Generation API returned empty content.';
+	String get pleaseConfigureAWorkingEmbedding => 'Please configure a working embedding model before trying again.';
+	String get yourEmbeddingSettingsChangedWhile => 'Your embedding settings changed while analysis was running, so this run was stopped to avoid mixing old and new vectors. Please start the analysis again.';
+	String get thePreviousDraftIsToo => 'The previous draft is too thin. Expand at least one full main thread instead of stopping after the opening.';
+	String get theOpeningIsTooShort => 'The opening is too short and stops before it settles in.';
+	String get theMainThreadNamesThe => 'The main thread names the idea but does not really unfold it.';
+	String get theSecondThreadAlsoNeeds => 'The second thread also needs at least one complete paragraph instead of a brief mention.';
+	String get thereIsEnoughMaterialMake => 'There is enough material. Make the body feel complete, like a finished letter rather than a sketch.';
+	String get doNotLeanTooHeavily => 'Do not lean too heavily on a single memo. Let each thread draw from multiple original notes when the material allows it.';
+	String get youAreAReflectiveWriting => 'You are a reflective writing assistant that must output valid JSON only. No markdown, no explanations, and no code fences. Return exactly one JSON object with analysis_type set to emotion_map. The prose should read like a careful letter written after closely reading the notes: warm, restrained, honest, and concrete. Do not sound like a report, diagnosis, checklist, or coach. Do not invent facts. Never mention evidence_key values or phrases like “provided evidence”, “unable to identify”, or “extraction failed” in the prose. Only cite evidence_key values that were provided.';
+	String get reviseThePreviousDraftUsing => 'Revise the previous draft using the feedback below, and return valid JSON only.';
+	String get directReadingModeNoEmbedding => 'Direct reading mode: no embedding retrieval was available, so these fragments were selected directly from the chosen range.';
+	String get findPassagesShowingEmotionalHighs => 'Find passages showing emotional highs, lows, volatility, and repeated swings.';
+	String get findPassagesAboutStressorsAnxiety => 'Find passages about stressors, anxiety sources, and draining triggers.';
+	String get findPassagesAboutCalmingRecovery => 'Find passages about calming, recovery, stability, and restoring balance.';
+	String get findPassagesAboutEmotionalRelationship => 'Find passages about emotional relationship themes, recurring people, and interaction patterns.';
+	String get theEmbeddingModelFailed5 => 'The embedding model failed 5 times in a row, so I stopped further requests. Please check the embedding model, base URL, and API key, then try again.';
+}
+
+// Path: strings.aiInsightHistory
+class _StringsStringsAiInsightHistoryEn {
+	_StringsStringsAiInsightHistoryEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get emptyTitle => 'No past insights yet';
+	String get emptyDescription => 'Every completed AI insight will show up here.';
+	String get title => 'Insight History';
+	String get openFailed => 'This history entry cannot be opened right now.';
+	String get staleLabel => 'Notes updated';
+	String get visibilityPublic => 'Public';
+	String get visibilityPrivate => 'Private';
+	String get visibilityProtected => 'Protected';
+}
+
+// Path: strings.memoflowMigrationRuntime
+class _StringsStringsMemoflowMigrationRuntimeEn {
+	_StringsStringsMemoflowMigrationRuntimeEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get creatingSession => 'Creating receive session…';
+	String get waitingForSender => 'Waiting for the sender to connect…';
+	String get proposalRejected => 'The receiver rejected this migration.';
+	String get proposalReceived => 'Migration proposal received. Confirm the import mode.';
+	String importedWorkspaceName({required Object sender, required Object time}) => 'Migration from ${sender} ${time}';
+}
+
+// Path: strings.componentsSettings.status
+class _StringsStringsComponentsSettingsStatusEn {
+	_StringsStringsComponentsSettingsStatusEn._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+	String get notConfigured => 'Not configured';
+	String get disabledConfigured => 'Configured but disabled';
+	String get error => 'Error';
+	String get permissionMissing => 'Permission missing';
+	String get enabled => 'Enabled';
+	String get working => 'Working';
 }
 
 // Path: strings.login.mode
@@ -2318,7 +3411,7 @@ class _StringsStringsAiInsightTemplatesEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	String get defaultTitle => 'Default Templates';
+	String get defaultTitle => 'Built-in Templates';
 	String get defaultSubtitle => 'Start with the built-in analysis views.';
 	String get showDefault => 'Show default templates';
 	String get hideDefault => 'Hide default templates';
@@ -2327,13 +3420,14 @@ class _StringsStringsAiInsightTemplatesEn {
 	String get customSubtitle => 'Create up to 10 templates for different analysis goals.';
 	String get newTemplate => 'New Template';
 	String get emptyTitle => 'No custom templates yet';
-	String get emptyDescription => 'Create up to 10 templates for different insight angles.';
+	String emptyDescription({required Object max}) => 'Write your own prompts, up to ${max}.';
 	String maxTemplatesReached({required Object max}) => 'You can add up to ${max} templates.';
 	String get deleteDialogTitle => 'Delete custom template';
 	String get deleteDialogDescription => 'Deleting this template will not remove existing history.';
 	String get moreActions => 'More actions';
 	String get editAction => 'Edit';
 	String get deleteAction => 'Delete';
+	String get needsSetup => 'Available after setup';
 }
 
 // Path: strings.aiInsight.cards
@@ -2362,7 +3456,7 @@ class _StringsStringsLegacyAppLanguageEn {
 	// Translations
 	String get system => 'Follow System';
 	String get zh_hans => 'Chinese (Simplified)';
-	String get zh_hant_tw => 'Chinese (Traditional, China Taiwan)';
+	String get zh_hant_tw => 'Chinese (Traditional)';
 	String get en => 'English';
 	String get ja => 'Japanese';
 	String get de => 'German';
@@ -2816,7 +3910,7 @@ class _StringsStringsAiInsightCardsTodayCluesEn {
 
 	// Translations
 	String get title => 'Today Clues';
-	String get description => 'AI highlights the recent events, tensions, and open loops that deserve your attention first.';
+	String get description => 'Find what stands out in recent notes and questions still open.';
 }
 
 // Path: strings.aiInsight.cards.emotionMap
@@ -2827,7 +3921,7 @@ class _StringsStringsAiInsightCardsEmotionMapEn {
 
 	// Translations
 	String get title => 'Emotion Map';
-	String get description => 'Analyze the emotional flow in your notes and see what has been shaping your state lately.';
+	String get description => 'See how your mood has changed lately and what is affecting it.';
 }
 
 // Path: strings.aiInsight.cards.themeResonance
@@ -2837,8 +3931,8 @@ class _StringsStringsAiInsightCardsThemeResonanceEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	String get title => 'Theme Resonance';
-	String get description => 'Find repeated themes across recent notes and surface what you keep returning to.';
+	String get title => 'Recurring Themes';
+	String get description => 'Find the topics that keep coming up in recent notes.';
 }
 
 // Path: strings.aiInsight.cards.thoughtTrace
@@ -2848,8 +3942,8 @@ class _StringsStringsAiInsightCardsThoughtTraceEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
-	String get title => 'Thought Trace';
-	String get description => 'Reveal hidden assumptions, unresolved questions, and lines of thinking worth exploring further.';
+	String get title => 'Thought Review';
+	String get description => 'Sort out the ideas, questions, and assumptions in your notes.';
 }
 
 // Path: strings.aiInsight.cards.blindSpotDiscovery
@@ -2860,7 +3954,7 @@ class _StringsStringsAiInsightCardsBlindSpotDiscoveryEn {
 
 	// Translations
 	String get title => 'Blind Spot Discovery';
-	String get description => 'Spot overlooked signals or subtle patterns that are easy to miss while writing.';
+	String get description => 'Find details and patterns that are easy to miss.';
 }
 
 // Path: strings.aiInsight.cards.relationshipView
@@ -2871,7 +3965,7 @@ class _StringsStringsAiInsightCardsRelationshipViewEn {
 
 	// Translations
 	String get title => 'Relationship View';
-	String get description => 'Reframe your notes through the lens of people, interactions, and changing relationship dynamics.';
+	String get description => 'Look at your notes in terms of people and interactions.';
 }
 
 // Path: strings.aiInsight.cards.actionExtraction
@@ -2882,7 +3976,7 @@ class _StringsStringsAiInsightCardsActionExtractionEn {
 
 	// Translations
 	String get title => 'Action Extraction';
-	String get description => 'Turn reflections into concrete next actions you can try, test, or follow up on.';
+	String get description => 'Turn your notes into things you can actually do.';
 }
 
 // Path: strings.aiInsight.cards.longTermTrajectory
@@ -2893,7 +3987,7 @@ class _StringsStringsAiInsightCardsLongTermTrajectoryEn {
 
 	// Translations
 	String get title => 'Long-term Trajectory';
-	String get description => 'Look across time and identify meaningful shifts, recurring cycles, and long-term change.';
+	String get description => 'See changes and trends over a longer period.';
 }
 
 // Path: strings.legacy.ai_summary.system
@@ -3048,7 +4142,7 @@ class _StringsStringsLanguagesDe extends _StringsStringsLanguagesEn {
 	// Translations
 	@override String get system => 'System folgen';
 	@override String get zhHans => 'Chinesisch (Vereinfacht)';
-	@override String get zhHantTw => 'Chinesisch (Traditionell, China Taiwan)';
+	@override String get zhHantTw => 'Chinesisch (Traditionell)';
 	@override String get en => 'Englisch';
 	@override String get ja => 'Japanisch';
 	@override String get de => 'Deutsch';
@@ -3065,7 +4159,7 @@ class _StringsStringsLanguagesNativeDe extends _StringsStringsLanguagesNativeEn 
 	// Translations
 	@override String get system => 'System';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => 'English';
 	@override String get ja => '日本語';
 	@override String get de => 'Deutsch';
@@ -3156,6 +4250,18 @@ class _StringsStringsLocationPickerDe extends _StringsStringsLocationPickerEn {
 	@override String get providerMissingBaiduKey => 'Vor der Standortauswahl wird der Baidu AK benötigt.';
 	@override String get providerMissingGoogleKey => 'Vor der Standortauswahl wird der Google Maps API Key benötigt.';
 	@override String get providerUnsupportedPlatform => 'Der eingebettete Kartenwähler ist nur auf Android und Windows verfügbar.';
+	@override String get systemProviderLabel => 'Systemstandort (ohne API-Schlüssel)';
+	@override String get systemProviderFooter => 'MemoFlow ermittelt die Koordinaten über die Standortberechtigung des Systems und sucht die Adresse mit dem Geocoder des Systems. Ein API-Schlüssel ist nicht nötig. Die Adresssuche hängt vom Gerät ab und funktioniert nicht auf jedem Telefon; den Ortsnamen kannst du jederzeit selbst eingeben.';
+	@override String get systemPlaceName => 'Ortsname';
+	@override String get systemPlaceNameHint => 'Der Name, der am Memo angezeigt wird';
+	@override String get systemRelocate => 'Erneut orten';
+	@override String get systemNoAddress => 'Das System hat hier keine Adresse gefunden. Du kannst selbst einen Namen eingeben.';
+	@override String get baiduProviderLabel => 'Baidu Map API';
+	@override String get baiduKeyLabel => 'Baidu AK';
+	@override String get baiduKeyHint => 'Baidu AK eingeben';
+	@override String get googleProviderLabel => 'Google Maps API';
+	@override String get googleKeyLabel => 'Google-API-Schlüssel';
+	@override String get googleKeyHint => 'Google-Maps-API-Schlüssel eingeben';
 }
 
 // Path: strings.aiInsight
@@ -4297,7 +5403,7 @@ class _StringsStringsLegacyDe extends _StringsStringsLegacyEn {
 	@override String get msg_keeping_more_versions_uses_more_storage => 'Das Beibehalten mehrerer Versionen benötigt mehr Speicherplatz. Erwäge, alte Versionen zu bereinigen.';
 	@override String get msg_delete_webhook => 'Webhook löschen';
 	@override String get msg_prompt => 'Eingabeaufforderung';
-	@override String get msg_location_precision => 'Standortgenauigkeit';
+	@override String get msg_location_precision => 'Adressdetail';
 	@override String get msg_password_required => 'Passwort erforderlich';
 	@override String get msg_exit_app => 'App beenden';
 	@override String get msg_thanks_energy_fully_restored => 'Danke! Energie vollständig wiederhergestellt ⚡';
@@ -5018,7 +6124,7 @@ class _StringsStringsLegacyAppLanguageDe extends _StringsStringsLegacyAppLanguag
 	// Translations
 	@override String get system => 'System';
 	@override String get zh_hans => 'Chinesisch (Vereinfacht)';
-	@override String get zh_hant_tw => 'Chinesisch (Traditionell, China Taiwan)';
+	@override String get zh_hant_tw => 'Chinesisch (Traditionell)';
 	@override String get en => 'Englisch';
 	@override String get ja => 'Japanisch';
 	@override String get de => 'Deutsch';
@@ -5704,7 +6810,7 @@ class _StringsStringsLanguagesJa extends _StringsStringsLanguagesEn {
 	// Translations
 	@override String get system => 'システムに従う';
 	@override String get zhHans => '中国語（簡体字）';
-	@override String get zhHantTw => '中国語（繁体字・中国台湾）';
+	@override String get zhHantTw => '中国語（繁体字）';
 	@override String get en => '英語';
 	@override String get ja => '日本語';
 	@override String get de => 'ドイツ語';
@@ -5721,7 +6827,7 @@ class _StringsStringsLanguagesNativeJa extends _StringsStringsLanguagesNativeEn 
 	// Translations
 	@override String get system => 'システム';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => 'English';
 	@override String get ja => '日本語';
 	@override String get de => 'Deutsch';
@@ -5812,6 +6918,18 @@ class _StringsStringsLocationPickerJa extends _StringsStringsLocationPickerEn {
 	@override String get providerMissingBaiduKey => '位置を選択する前に、Baidu AK の設定が必要です。';
 	@override String get providerMissingGoogleKey => '位置を選択する前に、Google Maps API Key の設定が必要です。';
 	@override String get providerUnsupportedPlatform => '埋め込み地図ピッカーは Android と Windows でのみ利用できます。';
+	@override String get systemProviderLabel => 'システムの位置情報（API キー不要）';
+	@override String get systemProviderFooter => 'MemoFlow はシステムの位置情報権限で座標を取得し、システムのジオコーダーで住所を調べます。API キーは不要です。住所を調べられるかは端末によって異なり、すべてのスマートフォンで使えるとは限りません。場所の名前はいつでも自分で入力できます。';
+	@override String get systemPlaceName => '場所の名前';
+	@override String get systemPlaceNameHint => 'メモに表示される名前';
+	@override String get systemRelocate => '再取得';
+	@override String get systemNoAddress => 'この場所の住所が見つかりませんでした。名前を自分で入力できます。';
+	@override String get baiduProviderLabel => 'Baidu Map API';
+	@override String get baiduKeyLabel => 'Baidu AK';
+	@override String get baiduKeyHint => 'Baidu AK を入力';
+	@override String get googleProviderLabel => 'Google Maps API';
+	@override String get googleKeyLabel => 'Google API キー';
+	@override String get googleKeyHint => 'Google Maps API キーを入力';
 }
 
 // Path: strings.aiInsight
@@ -6952,7 +8070,7 @@ class _StringsStringsLegacyJa extends _StringsStringsLegacyEn {
 	@override String get msg_keeping_more_versions_uses_more_storage => 'より多くのバージョンを保持すると、より多くのストレージを使用します。古いバージョンの整理を検討してください。';
 	@override String get msg_delete_webhook => 'Webhookを削除';
 	@override String get msg_prompt => 'プロンプト';
-	@override String get msg_location_precision => '位置情報の精度';
+	@override String get msg_location_precision => '住所の詳しさ';
 	@override String get msg_password_required => 'パスワードが必要です';
 	@override String get msg_exit_app => 'アプリを終了';
 	@override String get msg_thanks_energy_fully_restored => 'ありがとうございます！エネルギーが完全に回復しました⚡';
@@ -7674,7 +8792,7 @@ class _StringsStringsLegacyAppLanguageJa extends _StringsStringsLegacyAppLanguag
 	// Translations
 	@override String get system => 'システムに従う';
 	@override String get zh_hans => '中国語（簡体）';
-	@override String get zh_hant_tw => '中国語（繁体・中国台湾）';
+	@override String get zh_hant_tw => '中国語（繁体）';
 	@override String get en => '英語';
 	@override String get ja => '日本語';
 	@override String get de => 'ドイツ語';
@@ -8360,7 +9478,7 @@ class _StringsStringsLanguagesKo extends _StringsStringsLanguagesEn {
 	// Translations
 	@override String get system => '시스템 설정 따르기';
 	@override String get zhHans => '중국어(간체)';
-	@override String get zhHantTw => '중국어(번체, 대만)';
+	@override String get zhHantTw => '중국어(번체)';
 	@override String get en => '영어';
 	@override String get ja => '일본어';
 	@override String get de => '독일어';
@@ -8377,7 +9495,7 @@ class _StringsStringsLanguagesNativeKo extends _StringsStringsLanguagesNativeEn 
 	// Translations
 	@override String get system => '시스템';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => 'English';
 	@override String get ja => '日本語';
 	@override String get de => 'Deutsch';
@@ -8468,6 +9586,18 @@ class _StringsStringsLocationPickerKo extends _StringsStringsLocationPickerEn {
 	@override String get providerMissingBaiduKey => '위치를 선택하려면 Baidu AK가 필요합니다.';
 	@override String get providerMissingGoogleKey => '위치를 선택하려면 Google 지도 API 키가 필요합니다.';
 	@override String get providerUnsupportedPlatform => '내장된 지도 선택기는 Android 및 Windows에서만 사용할 수 있습니다.';
+	@override String get systemProviderLabel => '시스템 위치 (API 키 불필요)';
+	@override String get systemProviderFooter => 'MemoFlow는 시스템 위치 권한으로 좌표를 얻고 시스템 지오코더로 주소를 찾습니다. API 키가 필요 없습니다. 주소 조회는 기기에 따라 다르며 모든 휴대폰에서 작동하지 않을 수 있습니다. 장소 이름은 언제든 직접 입력할 수 있습니다.';
+	@override String get systemPlaceName => '장소 이름';
+	@override String get systemPlaceNameHint => '메모에 표시될 이름';
+	@override String get systemRelocate => '다시 위치 찾기';
+	@override String get systemNoAddress => '시스템이 이 위치의 주소를 찾지 못했습니다. 이름을 직접 입력할 수 있습니다.';
+	@override String get baiduProviderLabel => 'Baidu Map API';
+	@override String get baiduKeyLabel => 'Baidu AK';
+	@override String get baiduKeyHint => 'Baidu AK를 입력하세요';
+	@override String get googleProviderLabel => 'Google Maps API';
+	@override String get googleKeyLabel => 'Google API 키';
+	@override String get googleKeyHint => 'Google Maps API 키를 입력하세요';
 }
 
 // Path: strings.aiInsight
@@ -8477,7 +9607,7 @@ class _StringsStringsAiInsightKo extends _StringsStringsAiInsightEn {
 	@override final _StringsKo _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'AI 인사이트 스튜디오';
+	@override String get title => 'AI 요약';
 	@override String get subtitle => 'AI는 다양한 각도에서 메모를 이해할 수 있도록 도와드립니다.';
 	@override String get settingsTitle => 'AI 분석 설정';
 	@override String get startAnalysis => '분석 시작';
@@ -9610,7 +10740,7 @@ class _StringsStringsLegacyKo extends _StringsStringsLegacyEn {
 	@override String get msg_keeping_more_versions_uses_more_storage => '더 많은 버전을 유지하면 더 많은 저장용량을 사용합니다. 이전 버전을 정리하는 것이 좋습니다.';
 	@override String get msg_delete_webhook => '웹훅 삭제';
 	@override String get msg_prompt => '즉각적인';
-	@override String get msg_location_precision => '위치 정밀도';
+	@override String get msg_location_precision => '주소 상세 수준';
 	@override String get msg_password_required => '비밀번호가 필요합니다';
 	@override String get msg_exit_app => '앱 종료';
 	@override String get msg_thanks_energy_fully_restored => '감사해요! 에너지가 완전히 회복되었습니다 ⚡';
@@ -10411,7 +11541,7 @@ class _StringsStringsAiInsightTemplatesKo extends _StringsStringsAiInsightTempla
 	@override String get customSubtitle => '다양한 분석 목표에 맞게 최대 10개의 템플릿을 생성하세요.';
 	@override String get newTemplate => '새 템플릿';
 	@override String get emptyTitle => '아직 맞춤 템플릿이 없습니다.';
-	@override String get emptyDescription => '다양한 통찰력 각도에 대해 최대 10개의 템플릿을 만듭니다.';
+	@override String emptyDescription({required Object max}) => '다양한 통찰력 각도에 대해 최대 ${max}개의 템플릿을 만듭니다.';
 	@override String maxTemplatesReached({required Object max}) => '최대 ${max} 템플릿을 추가할 수 있습니다.';
 	@override String get deleteDialogTitle => '맞춤 템플릿 삭제';
 	@override String get deleteDialogDescription => '이 템플릿을 삭제해도 기존 기록은 삭제되지 않습니다.';
@@ -10446,7 +11576,7 @@ class _StringsStringsLegacyAppLanguageKo extends _StringsStringsLegacyAppLanguag
 	// Translations
 	@override String get system => '시스템 설정 따르기';
 	@override String get zh_hans => '중국어(간체)';
-	@override String get zh_hant_tw => '중국어(번체, 대만)';
+	@override String get zh_hant_tw => '중국어(번체)';
 	@override String get en => '영어';
 	@override String get ja => '일본어';
 	@override String get de => '독일어';
@@ -11132,7 +12262,7 @@ class _StringsStringsLanguagesPtBr extends _StringsStringsLanguagesEn {
 	// Translations
 	@override String get system => 'Seguir sistema';
 	@override String get zhHans => 'Chinês (simplificado)';
-	@override String get zhHantTw => 'Chinês (tradicional, Taiwan)';
+	@override String get zhHantTw => 'Chinês (tradicional)';
 	@override String get en => 'Inglês';
 	@override String get ja => 'Japonês';
 	@override String get de => 'Alemão';
@@ -11149,7 +12279,7 @@ class _StringsStringsLanguagesNativePtBr extends _StringsStringsLanguagesNativeE
 	// Translations
 	@override String get system => 'Sistema';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => 'English';
 	@override String get ja => '日本語';
 	@override String get de => 'Deutsch';
@@ -11240,6 +12370,18 @@ class _StringsStringsLocationPickerPtBr extends _StringsStringsLocationPickerEn 
 	@override String get providerMissingBaiduKey => 'Baidu AK é necessário antes de selecionar um local.';
 	@override String get providerMissingGoogleKey => 'Mapas Google A chave API é necessária antes de selecionar um local.';
 	@override String get providerUnsupportedPlatform => 'O seletor de mapa incorporado está disponível apenas em Android e Windows.';
+	@override String get systemProviderLabel => 'Localização do sistema (sem chave de API)';
+	@override String get systemProviderFooter => 'O MemoFlow obtém as coordenadas com a permissão de localização do sistema e busca o endereço com o geocodificador do sistema. Não é preciso chave de API. A busca de endereço depende do aparelho e pode não funcionar em todos os celulares; você sempre pode digitar o nome do lugar.';
+	@override String get systemPlaceName => 'Nome do lugar';
+	@override String get systemPlaceNameHint => 'O nome exibido no memo';
+	@override String get systemRelocate => 'Localizar novamente';
+	@override String get systemNoAddress => 'O sistema não encontrou um endereço aqui. Você pode digitar um nome.';
+	@override String get baiduProviderLabel => 'Baidu Map API';
+	@override String get baiduKeyLabel => 'Baidu AK';
+	@override String get baiduKeyHint => 'Digite sua Baidu AK';
+	@override String get googleProviderLabel => 'Google Maps API';
+	@override String get googleKeyLabel => 'Chave de API do Google';
+	@override String get googleKeyHint => 'Digite sua chave de API do Google Maps';
 }
 
 // Path: strings.aiInsight
@@ -11249,7 +12391,7 @@ class _StringsStringsAiInsightPtBr extends _StringsStringsAiInsightEn {
 	@override final _StringsPtBr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'AI Insight Studio';
+	@override String get title => 'Resumo AI';
 	@override String get subtitle => 'Deixe o AI ajudá-lo a entender suas anotações de diferentes ângulos.';
 	@override String get settingsTitle => 'Configurações de análise AI';
 	@override String get startAnalysis => 'Iniciar análise';
@@ -12382,7 +13524,7 @@ class _StringsStringsLegacyPtBr extends _StringsStringsLegacyEn {
 	@override String get msg_keeping_more_versions_uses_more_storage => 'Manter mais versões consome mais armazenamento. Considere limpar versões antigas.';
 	@override String get msg_delete_webhook => 'Excluir webhook';
 	@override String get msg_prompt => 'Alerta';
-	@override String get msg_location_precision => 'Precisão de localização';
+	@override String get msg_location_precision => 'Detalhe do endereço';
 	@override String get msg_password_required => 'Senha necessária';
 	@override String get msg_exit_app => 'Sair do aplicativo';
 	@override String get msg_thanks_energy_fully_restored => 'Obrigado! Energia totalmente restaurada ⚡';
@@ -13183,7 +14325,7 @@ class _StringsStringsAiInsightTemplatesPtBr extends _StringsStringsAiInsightTemp
 	@override String get customSubtitle => 'Crie até 10 modelos para diferentes objetivos de análise.';
 	@override String get newTemplate => 'Novo modelo';
 	@override String get emptyTitle => 'Ainda não há modelos personalizados';
-	@override String get emptyDescription => 'Crie até 10 modelos para diferentes ângulos de visão.';
+	@override String emptyDescription({required Object max}) => 'Crie até ${max} modelos para diferentes ângulos de visão.';
 	@override String maxTemplatesReached({required Object max}) => 'Você pode adicionar até modelos ${max}.';
 	@override String get deleteDialogTitle => 'Excluir modelo personalizado';
 	@override String get deleteDialogDescription => 'Excluir este modelo não removerá o histórico existente.';
@@ -13218,7 +14360,7 @@ class _StringsStringsLegacyAppLanguagePtBr extends _StringsStringsLegacyAppLangu
 	// Translations
 	@override String get system => 'Seguir sistema';
 	@override String get zh_hans => 'Chinês (simplificado)';
-	@override String get zh_hant_tw => 'Chinês (tradicional, Taiwan)';
+	@override String get zh_hant_tw => 'Chinês (tradicional)';
 	@override String get en => 'Inglês';
 	@override String get ja => 'Japonês';
 	@override String get de => 'Alemão';
@@ -13857,6 +14999,8 @@ class _StringsStringsZhHans extends _StringsStringsEn {
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
+	@override late final _StringsStringsWritingReminderZhHans writingReminder = _StringsStringsWritingReminderZhHans._(_root);
+	@override late final _StringsStringsComponentsSettingsZhHans componentsSettings = _StringsStringsComponentsSettingsZhHans._(_root);
 	@override late final _StringsStringsCommonZhHans common = _StringsStringsCommonZhHans._(_root);
 	@override late final _StringsStringsLanguagesZhHans languages = _StringsStringsLanguagesZhHans._(_root);
 	@override late final _StringsStringsLanguagesNativeZhHans languagesNative = _StringsStringsLanguagesNativeZhHans._(_root);
@@ -13871,6 +15015,87 @@ class _StringsStringsZhHans extends _StringsStringsEn {
 	@override late final _StringsStringsShareClipZhHans shareClip = _StringsStringsShareClipZhHans._(_root);
 	@override late final _StringsStringsMemoTimeAdjustmentZhHans memoTimeAdjustment = _StringsStringsMemoTimeAdjustmentZhHans._(_root);
 	@override late final _StringsStringsCollectionsZhHans collections = _StringsStringsCollectionsZhHans._(_root);
+	@override late final _StringsStringsSyncQueueZhHans syncQueue = _StringsStringsSyncQueueZhHans._(_root);
+	@override late final _StringsStringsAccountSecurityZhHans accountSecurity = _StringsStringsAccountSecurityZhHans._(_root);
+	@override late final _StringsStringsAddToCollectionZhHans addToCollection = _StringsStringsAddToCollectionZhHans._(_root);
+	@override late final _StringsStringsAppZhHans app = _StringsStringsAppZhHans._(_root);
+	@override late final _StringsStringsCollectionEditorZhHans collectionEditor = _StringsStringsCollectionEditorZhHans._(_root);
+	@override late final _StringsStringsComposeToolbarSharedZhHans composeToolbarShared = _StringsStringsComposeToolbarSharedZhHans._(_root);
+	@override late final _StringsStringsDesktopSettingsWindowZhHans desktopSettingsWindow = _StringsStringsDesktopSettingsWindowZhHans._(_root);
+	@override late final _StringsStringsDraftBoxMemoCardZhHans draftBoxMemoCard = _StringsStringsDraftBoxMemoCardZhHans._(_root);
+	@override late final _StringsStringsDraftBoxNavigationZhHans draftBoxNavigation = _StringsStringsDraftBoxNavigationZhHans._(_root);
+	@override late final _StringsStringsHomeZhHans home = _StringsStringsHomeZhHans._(_root);
+	@override late final _StringsStringsLocalModeSetupZhHans localModeSetup = _StringsStringsLocalModeSetupZhHans._(_root);
+	@override late final _StringsStringsMemoEditorZhHans memoEditor = _StringsStringsMemoEditorZhHans._(_root);
+	@override late final _StringsStringsMemoflowMigrationReceiverZhHans memoflowMigrationReceiver = _StringsStringsMemoflowMigrationReceiverZhHans._(_root);
+	@override late final _StringsStringsMemoflowMigrationResultZhHans memoflowMigrationResult = _StringsStringsMemoflowMigrationResultZhHans._(_root);
+	@override late final _StringsStringsMemoflowMigrationSenderZhHans memoflowMigrationSender = _StringsStringsMemoflowMigrationSenderZhHans._(_root);
+	@override late final _StringsStringsMemosListZhHans memosList = _StringsStringsMemosListZhHans._(_root);
+	@override late final _StringsStringsNavigationModeZhHans navigationMode = _StringsStringsNavigationModeZhHans._(_root);
+	@override late final _StringsStringsNoteInputZhHans noteInput = _StringsStringsNoteInputZhHans._(_root);
+	@override late final _StringsStringsResourcesZhHans resources = _StringsStringsResourcesZhHans._(_root);
+	@override late final _StringsStringsServerSettingsZhHans serverSettings = _StringsStringsServerSettingsZhHans._(_root);
+	@override late final _StringsStringsSettingsScreenZhHans settingsScreen = _StringsStringsSettingsScreenZhHans._(_root);
+	@override late final _StringsStringsStatsZhHans stats = _StringsStringsStatsZhHans._(_root);
+	@override late final _StringsStringsSupportMemoflowZhHans supportMemoflow = _StringsStringsSupportMemoflowZhHans._(_root);
+	@override late final _StringsStringsVaultSecurityStatusZhHans vaultSecurityStatus = _StringsStringsVaultSecurityStatusZhHans._(_root);
+	@override late final _StringsStringsVoiceRecordZhHans voiceRecord = _StringsStringsVoiceRecordZhHans._(_root);
+	@override late final _StringsStringsWebdavSyncZhHans webdavSync = _StringsStringsWebdavSyncZhHans._(_root);
+	@override late final _StringsStringsMemoflowMigrationSendMethodZhHans memoflowMigrationSendMethod = _StringsStringsMemoflowMigrationSendMethodZhHans._(_root);
+	@override late final _StringsStringsAiAnalysisPreviewZhHans aiAnalysisPreview = _StringsStringsAiAnalysisPreviewZhHans._(_root);
+	@override late final _StringsStringsAiInsightPromptEditorZhHans aiInsightPromptEditor = _StringsStringsAiInsightPromptEditorZhHans._(_root);
+	@override late final _StringsStringsAiInsightScreenZhHans aiInsightScreen = _StringsStringsAiInsightScreenZhHans._(_root);
+	@override late final _StringsStringsAiInsightSettingsZhHans aiInsightSettings = _StringsStringsAiInsightSettingsZhHans._(_root);
+	@override late final _StringsStringsAiProviderSettingsZhHans aiProviderSettings = _StringsStringsAiProviderSettingsZhHans._(_root);
+	@override late final _StringsStringsAiRouteSettingsZhHans aiRouteSettings = _StringsStringsAiRouteSettingsZhHans._(_root);
+	@override late final _StringsStringsAiServiceDetailZhHans aiServiceDetail = _StringsStringsAiServiceDetailZhHans._(_root);
+	@override late final _StringsStringsAiServiceModelZhHans aiServiceModel = _StringsStringsAiServiceModelZhHans._(_root);
+	@override late final _StringsStringsAiServiceWizardZhHans aiServiceWizard = _StringsStringsAiServiceWizardZhHans._(_root);
+	@override late final _StringsStringsAiSettingsZhHans aiSettings = _StringsStringsAiSettingsZhHans._(_root);
+	@override late final _StringsStringsAiSummaryZhHans aiSummary = _StringsStringsAiSummaryZhHans._(_root);
+	@override late final _StringsStringsMemoClipCardZhHans memoClipCard = _StringsStringsMemoClipCardZhHans._(_root);
+	@override late final _StringsStringsRandomWalkZhHans randomWalk = _StringsStringsRandomWalkZhHans._(_root);
+	@override late final _StringsStringsAiProviderTemplatesZhHans aiProviderTemplates = _StringsStringsAiProviderTemplatesZhHans._(_root);
+	@override late final _StringsStringsAiAnalysisZhHans aiAnalysis = _StringsStringsAiAnalysisZhHans._(_root);
+	@override late final _StringsStringsAiInsightHistoryZhHans aiInsightHistory = _StringsStringsAiInsightHistoryZhHans._(_root);
+	@override late final _StringsStringsMemoflowMigrationRuntimeZhHans memoflowMigrationRuntime = _StringsStringsMemoflowMigrationRuntimeZhHans._(_root);
+}
+
+// Path: strings.writingReminder
+class _StringsStringsWritingReminderZhHans extends _StringsStringsWritingReminderEn {
+	_StringsStringsWritingReminderZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '每日写作提醒';
+	@override String get description => '每天在固定时间提醒你打开 MemoFlow 写作。';
+	@override String get time => '每日时间';
+	@override String get test => '测试写作提醒';
+	@override String get testScheduled => '已安排一分钟后的测试通知。';
+	@override String get notificationTitle => '该写点东西了';
+	@override String get notificationBody => '打开 MemoFlow，记录今天的想法吧。';
+	@override String get permissionDenied => '通知权限已关闭，请前往系统设置允许通知以接收写作提醒。';
+	@override String get failed => '无法安排写作提醒，请重试。';
+}
+
+// Path: strings.componentsSettings
+class _StringsStringsComponentsSettingsZhHans extends _StringsStringsComponentsSettingsEn {
+	_StringsStringsComponentsSettingsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get locationPermission => '位置权限';
+	@override String get manageTemplates => '管理模板';
+	@override String get webdavConnection => '设置与连接（WebDAV 备份）';
+	@override String get statusHelp => '指示灯状态：\n空心：未配置\n灰色：已配置但未启用\n绿色：已启用且状态正常\n黄色：缺少权限\n红色：错误或失败\n闪烁绿色：正在工作';
+	@override String get copyrightTitle => '使用说明';
+	@override String get copyrightBody => '本功能为用户提供对公开内容的个人整理与引用能力，相关内容由用户自行获取与使用。\n\n本应用不参与内容的存储与传播，不对内容的合法性与完整性承担责任。\n\n请用户遵守相关法律法规及平台规则使用本功能。\n\n如有侵权内容，请联系我们。';
+	@override String get acknowledge => '我已知晓';
+	@override String acknowledgeCountdown({required Object seconds}) => '我已知晓（${seconds}秒后可勾选）';
+	@override String get enable => '确认开启';
+	@override late final _StringsStringsComponentsSettingsStatusZhHans status = _StringsStringsComponentsSettingsStatusZhHans._(_root);
 }
 
 // Path: strings.common
@@ -13904,7 +15129,7 @@ class _StringsStringsLanguagesZhHans extends _StringsStringsLanguagesEn {
 	// Translations
 	@override String get system => '跟随系统';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁体中文（中国台湾）';
+	@override String get zhHantTw => '繁体中文';
 	@override String get en => '英语';
 	@override String get ja => '日语';
 	@override String get de => '德语';
@@ -13921,7 +15146,7 @@ class _StringsStringsLanguagesNativeZhHans extends _StringsStringsLanguagesNativ
 	// Translations
 	@override String get system => '系统';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => '英语';
 	@override String get ja => '日本語';
 	@override String get de => 'Deutsch';
@@ -14012,6 +15237,18 @@ class _StringsStringsLocationPickerZhHans extends _StringsStringsLocationPickerE
 	@override String get providerMissingBaiduKey => '选择位置前需要先配置百度地图 AK。';
 	@override String get providerMissingGoogleKey => '选择位置前需要先配置 Google Maps API Key。';
 	@override String get providerUnsupportedPlatform => '嵌入式地图选点仅支持 Android 和 Windows。';
+	@override String get systemProviderLabel => '系统定位（免 API Key）';
+	@override String get systemProviderFooter => '定位将使用系统权限获取经纬度，并通过系统内置的地理编码查询地址，不需要 API Key。能否查到地址取决于设备，不一定每台手机都支持；查不到时也可以自己输入地点名称。';
+	@override String get systemPlaceName => '地点名称';
+	@override String get systemPlaceNameHint => '显示在笔记上的名称';
+	@override String get systemRelocate => '重新定位';
+	@override String get systemNoAddress => '系统查不到这里的地址，可以自己输入名称。';
+	@override String get baiduProviderLabel => '百度地图 API';
+	@override String get baiduKeyLabel => '百度地图 AK';
+	@override String get baiduKeyHint => '请输入百度地图 AK';
+	@override String get googleProviderLabel => 'Google Maps API';
+	@override String get googleKeyLabel => 'Google API Key';
+	@override String get googleKeyHint => '请输入 Google Maps API Key';
 }
 
 // Path: strings.aiInsight
@@ -14519,6 +15756,7 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String msg_sync_edit_conflicts_copied({required Object count}) => '有 ${count} 条笔记在你的修改等待同步时被其他设备改过。已保留对方的内容，你的内容另存为一条新笔记。';
 	@override String get action_sync_confirm_remote_deleted => '这些笔记确实已删除';
 	@override String get msg_sync_mass_missing_checking => '正在向服务器确认…';
+	@override String get msg_saving_account => '正在保存账号…';
 	@override String get msg_sync_mass_missing_confirm_title => '移至回收站？';
 	@override String msg_sync_mass_missing_confirm_body({required Object count}) => '有 ${count} 条笔记在服务器上找不到，将移至本机的回收站。它们会一直保留到你手动删除，也可以恢复。';
 	@override String get msg_sync_mass_missing_confirm_changed => '自上次确认以来，服务器上缺少的笔记已有变化。';
@@ -14530,6 +15768,10 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_sync_mass_missing_busy => '正在同步，请稍后再试。';
 	@override String get msg_sync_mass_missing_failed => '无法读取服务器，未做任何更改。';
 	@override String get msg_account_user_unconfirmed_sign_in_again => '服务器无法确认它指的仍是此账号的用户，因此暂不套用来自服务器的更改。请重新登录此账号。';
+	@override String get msg_server_upgraded_title => '服务器已升级';
+	@override String msg_server_upgraded_sign_in_again({required Object version}) => '服务器现在运行 Memos ${version}，需要重新登录才能继续同步。这台设备上的笔记会保留。';
+	@override String get action_later => '稍后';
+	@override String get action_sign_in_again => '重新登录';
 	@override String get msg_recycle_bin_deleted_on_server => '已在服务器上删除 · 保留至你手动删除';
 	@override String get msg_recycle_bin_item_no_longer_available => '此项目已不在回收站中。';
 	@override String get msg_delete_memo_also_deletes_comments => '服务器上这条笔记的评论也会一并删除。';
@@ -15207,7 +16449,7 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_keeping_more_versions_uses_more_storage => '增加保留数量会占用更多存储空间，建议定期清理旧版本。';
 	@override String get msg_delete_webhook => '删除网络回调';
 	@override String get msg_prompt => '提示词 (Prompt)';
-	@override String get msg_location_precision => '定位精度';
+	@override String get msg_location_precision => '地址详细程度';
 	@override String get msg_password_required => '需要密码';
 	@override String get msg_exit_app => '退出应用';
 	@override String get msg_thanks_energy_fully_restored => '收到心意！能量已充满 ⚡';
@@ -15545,6 +16787,9 @@ class _StringsStringsLegacyZhHans extends _StringsStringsLegacyEn {
 	@override String get msg_storage_read_failed_some_features_limited => '存储读取失败，部分功能受限。';
 	@override String msg_monthly_overview({required Object month}) => '${month} 月度概览';
 	@override String get msg_daily_memo_trend => '每日记录趋势';
+	@override String get msg_stats_overview => '概览';
+	@override String get msg_stats_all_time => '全部时间';
+	@override String get msg_stats_no_tags_in_month => '这个月没有使用标签';
 	@override String msg_date_memo_count_tooltip({required Object date, required Object count}) => '${date}\n${count} 条记录';
 	@override String msg_average_value({required Object value}) => '均值 ${value}';
 	@override String get msg_need_at_least_five_tags => '标签数量少于 5 个，请增加标签后再试。';
@@ -15575,6 +16820,15 @@ class _StringsStringsShareClipZhHans extends _StringsStringsShareClipEn {
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
+	@override String get quickClipSheetTitle => '检测到剪贴板链接，可直接剪藏';
+	@override String get quickClipTagHint => '#标签1 #标签2';
+	@override String get quickClipTextOnly => '仅保存文字';
+	@override String get quickClipTitleAndLinkOnly => '仅保存标题和链接';
+	@override String get quickClipConfirm => '立即剪藏';
+	@override String get quickClipPlaceholderTitle => '剪藏中…';
+	@override String get quickClipProcessing => '正在提取链接内容，请稍候。';
+	@override String get quickClipFailureTitle => '已保存链接';
+	@override String get quickClipFailureBody => '内容解析失败，当前已先保存原始链接。';
 	@override String get videoDetected => '已识别为视频内容';
 	@override String get linkOnlyLabel => '仅保存链接';
 	@override String get originalLinkLabel => '原始链接';
@@ -15767,6 +17021,987 @@ class _StringsStringsCollectionsZhHans extends _StringsStringsCollectionsEn {
 	@override String get previewImages => '图片';
 	@override String get noPreviewSmart => '还没有 memo 命中。';
 	@override String get noPreviewManual => '这个手动合集还没有内容。';
+}
+
+// Path: strings.syncQueue
+class _StringsStringsSyncQueueZhHans extends _StringsStringsSyncQueueEn {
+	_StringsStringsSyncQueueZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get needsAttention => '需处理';
+	@override String get attentionMetricLabel => '需处理';
+	@override String get review => '需处理';
+	@override String reviewWithAttempts({required Object attempts}) => '需处理(${attempts})';
+	@override String get retry => '重试';
+	@override String get openMemo => '打开笔记';
+	@override String get deleteAttachment => '删除附件';
+	@override String get memoMissingLocally => '本地笔记不存在，无法打开';
+	@override String failureContentTooLongWithLimit({required Object maxChars}) => '当前服务器限制为 ${maxChars} 个字符，请先调整服务端长度上限后再重试；如果你无法修改服务端，再考虑缩短内容。';
+	@override String get failureContentTooLong => '当前服务器限制了单条笔记长度，请先调整服务端长度上限后再重试；如果你无法修改服务端，再考虑缩短内容。';
+	@override String get failureRemoteMissingMemo => '服务器上已找不到这条笔记，请检查后重试或删除该任务';
+	@override String get failureBlockedByQuarantinedMemoRoot => '该任务依赖一条待处理的笔记同步任务';
+	@override String get failureInvalidPayload => '同步任务数据已损坏，请删除后重新生成';
+	@override String get failureLegacyErrorMigrated => '旧版本失败任务已迁移到待处理区，请手动检查';
+	@override String get failureHttpClientFatal => '请求被服务器拒绝，请检查内容或状态后重试';
+	@override String get failureUnknownNonRetryable => '该任务已多次失败，需手动处理';
+}
+
+// Path: strings.accountSecurity
+class _StringsStringsAccountSecurityZhHans extends _StringsStringsAccountSecurityEn {
+	_StringsStringsAccountSecurityZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get serverSettings => '服务器设置';
+}
+
+// Path: strings.addToCollection
+class _StringsStringsAddToCollectionZhHans extends _StringsStringsAddToCollectionEn {
+	_StringsStringsAddToCollectionZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get addedToCollection => '已加入合集';
+}
+
+// Path: strings.app
+class _StringsStringsAppZhHans extends _StringsStringsAppEn {
+	_StringsStringsAppZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get linkDetected => '检测到链接';
+	@override String get aUrlWasDetectedIn => '剪贴板中检测到 URL，是否现在剪藏？';
+	@override String get clipNow => '立即剪藏';
+}
+
+// Path: strings.collectionEditor
+class _StringsStringsCollectionEditorZhHans extends _StringsStringsCollectionEditorEn {
+	_StringsStringsCollectionEditorZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get addMemosHereFirstThen => '从这里直接添加 memo，创建后不用再跳去别处维护。';
+	@override String get autoMatch => '自动收录';
+	@override String get pickManually => '手动挑选';
+	@override String get giveItAName => '给它起个名字';
+	@override String get optionalAddAShortNote => '可选：写一句这个合集要收什么';
+	@override String get contentSource => '内容来源';
+	@override String get contentType => '内容类型';
+	@override String get moreFilters => '更多条件';
+	@override String get matchModeVisibilityDescendantsPinned => '匹配方式、公开范围、子标签、置顶';
+	@override String get noMemosYetPickA => '还没有添加 memo，先挑几条内容吧。';
+	@override String get livePreview => '实时预览';
+	@override String get personalizeDisplay => '个性化与展示设置';
+	@override String get noRulesYet => '尚未设置条件';
+	@override String get optional => '可选，不影响创建';
+	@override String get saveChanges => '保存修改';
+	@override String get selectedMemos => '已选内容';
+	@override String get emptyManualCollection => '空手动合集';
+	@override String get thisManualCollectionHasNo => '当前还没有添加 memo，仍然保存这个合集吗？';
+	@override String get discardUnsavedChanges => '放弃未保存的修改？';
+	@override String get ifYouLeaveNowThe => '返回后，本页刚才的修改不会保留。';
+	@override String get discard => '放弃';
+	@override String get selectMemos => '选择 memo';
+	@override String get noMemosFound => '没有可添加的 memo';
+	@override String get tryAnotherKeywordOrRelax => '试试换个关键词或放宽筛选条件。';
+	@override String get noMemosSelectedYet => '还没有选择内容';
+	@override String selectedCount({required Object count}) => '已选 ${count} 条';
+	@override String setCount({required Object count}) => '已设置 ${count} 项';
+	@override String get createAndAddMemoOne => '创建并加入 1 条 memo';
+	@override String createAndAddMemos({required Object count}) => '创建并加入 ${count} 条 memo';
+	@override String matchedCount({required Object count}) => '已命中 ${count} 条';
+	@override String selectedPreview({required Object items, required Object suffix}) => '已选：${items}${suffix}';
+	@override String get listSeparator => '、';
+}
+
+// Path: strings.composeToolbarShared
+class _StringsStringsComposeToolbarSharedZhHans extends _StringsStringsComposeToolbarSharedEn {
+	_StringsStringsComposeToolbarSharedZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.desktopSettingsWindow
+class _StringsStringsDesktopSettingsWindowZhHans extends _StringsStringsDesktopSettingsWindowEn {
+	_StringsStringsDesktopSettingsWindowZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get mainWindowUnavailablePleaseReopen => '主窗口不可用，请从主窗口重新打开设置窗口。';
+	@override String get retry => '重试';
+	@override String get close => '关闭';
+	@override String get supportMemoflow => '支持 MemoFlow';
+}
+
+// Path: strings.draftBoxMemoCard
+class _StringsStringsDraftBoxMemoCardZhHans extends _StringsStringsDraftBoxMemoCardEn {
+	_StringsStringsDraftBoxMemoCardZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get editDraft => '编辑草稿';
+}
+
+// Path: strings.draftBoxNavigation
+class _StringsStringsDraftBoxNavigationZhHans extends _StringsStringsDraftBoxNavigationEn {
+	_StringsStringsDraftBoxNavigationZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get theOriginalMemoCannotBe => '原笔记暂时无法打开，编辑草稿仍保留在草稿箱';
+}
+
+// Path: strings.home
+class _StringsStringsHomeZhHans extends _StringsStringsHomeEn {
+	_StringsStringsHomeZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get thisServerLimitsMemoLength => '服务器限制了单条笔记长度，请先调整服务端长度上限后再重试';
+	@override String serverLimitChars({required Object maxChars}) => '服务器当前限制为 ${maxChars} 个字符，请先调整服务端长度上限后再重试';
+}
+
+// Path: strings.localModeSetup
+class _StringsStringsLocalModeSetupZhHans extends _StringsStringsLocalModeSetupEn {
+	_StringsStringsLocalModeSetupZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get localModeDataIsStored => '本地模式数据将默认保存在应用内部文件夹。';
+}
+
+// Path: strings.memoEditor
+class _StringsStringsMemoEditorZhHans extends _StringsStringsMemoEditorEn {
+	_StringsStringsMemoEditorZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get saveEditDraft => '保存编辑草稿？';
+	@override String get thisMemoHasUnsavedChanges => '这条笔记有未保存的修改。你可以继续编辑、放弃修改，或加入草稿箱稍后继续。';
+	@override String get continueEditing => '继续编辑';
+	@override String get discardChanges => '放弃修改';
+	@override String get addToDraftBox => '加入草稿箱';
+}
+
+// Path: strings.memoflowMigrationReceiver
+class _StringsStringsMemoflowMigrationReceiverZhHans extends _StringsStringsMemoflowMigrationReceiverEn {
+	_StringsStringsMemoflowMigrationReceiverZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get drafts => '草稿';
+	@override String get draftAttachments => '草稿附件';
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.memoflowMigrationResult
+class _StringsStringsMemoflowMigrationResultZhHans extends _StringsStringsMemoflowMigrationResultEn {
+	_StringsStringsMemoflowMigrationResultZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get drafts => '草稿';
+	@override String get draftAttachments => '草稿附件';
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.memoflowMigrationSender
+class _StringsStringsMemoflowMigrationSenderZhHans extends _StringsStringsMemoflowMigrationSenderEn {
+	_StringsStringsMemoflowMigrationSenderZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.memosList
+class _StringsStringsMemosListZhHans extends _StringsStringsMemosListEn {
+	_StringsStringsMemosListZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get openEditDraftsFromThe => '请从草稿箱页面打开编辑草稿';
+	@override String get theOriginalMemoCannotBe => '原笔记暂时无法打开，编辑草稿仍保留在草稿箱';
+	@override String dayFilterLabel({required Object date}) => '日期: ${date}';
+}
+
+// Path: strings.navigationMode
+class _StringsStringsNavigationModeZhHans extends _StringsStringsNavigationModeEn {
+	_StringsStringsNavigationModeZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get thisChangesTheHomeScreen => '此设置会影响首页导航样式；返回首页后可看到实际效果。';
+	@override String get useTheClassicHomeNavigation => '使用经典首页导航布局。';
+	@override String get useTheBottomNavigationBar => '使用底部导航栏，并可自定义左右入口。';
+	@override String get selectBottomBarModeBefore => '选中底部导航栏后可自定义入口。';
+}
+
+// Path: strings.noteInput
+class _StringsStringsNoteInputZhHans extends _StringsStringsNoteInputEn {
+	_StringsStringsNoteInputZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get waitForAttachmentsToFinish => '请等待附件准备完成，或先移除未完成的附件';
+	@override String get openEditDraftsFromThe => '请从草稿箱页面打开编辑草稿';
+}
+
+// Path: strings.resources
+class _StringsStringsResourcesZhHans extends _StringsStringsResourcesEn {
+	_StringsStringsResourcesZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get unknown => '未知';
+	@override String get preview => '预览';
+	@override String get name => '名称';
+	@override String get type => '类型';
+	@override String get size => '大小';
+	@override String get date => '日期';
+	@override String get noMatchingAttachments => '没有匹配的附件';
+	@override String attachmentCount({required Object count}) => '${count} 个附件';
+}
+
+// Path: strings.serverSettings
+class _StringsStringsServerSettingsZhHans extends _StringsStringsServerSettingsEn {
+	_StringsStringsServerSettingsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get memoMaximumBytes => '笔记最大字节';
+	@override String get bytes => '字节';
+	@override String get attachmentMaximumCapacity => '附件最大容量';
+	@override String get refresh => '刷新';
+	@override String get enterAnIntegerGreaterThan => '请输入大于 0 的整数。';
+	@override String get allowedRange12147483647Bytes => '可设置范围󿆡-2147483647 字节';
+	@override String get save => '保存';
+	@override String get theCurrentAccountCanRead => '当前账号可以查看，但不能保存此设置。';
+	@override String get serverSettingsAreUnavailableIn => '本地文库模式没有可用的服务器设置。';
+	@override String get thisSettingIsNotSupported => '当前 Memos 版本不支持此设置。';
+	@override String get theCurrentAccountDoesNot => '当前账号没有权限查看或修改此设置。';
+	@override String get thisServerDoesNotExpose => '当前服务器未提供此设置接口。';
+	@override String get theServerReturnedAnInvalid => '服务器返回的设置格式无效。';
+	@override String get theServerReturnedANon => '服务器返回的限制值不是正整数。';
+	@override String get thisSettingCouldNotBe => '暂时无法读取此设置。';
+	@override String get saved => '已保存。';
+	@override String get thisMemosVersionCannotSave => '当前 Memos 版本不支持保存此设置。';
+	@override String get theCurrentAccountDoesNot2 => '当前账号没有权限保存此设置。';
+	@override String get theServerCouldNotSave => '服务器暂时无法保存此设置。';
+	@override String get saveFailed => '保存失败。';
+	@override String get serverSettingsFailedToLoad => '服务器设置加载失败。';
+	@override String get retry => '重试';
+	@override String get serverSettings => '服务器设置';
+	@override String currentServerLimit({required Object value, required Object unit}) => '当前服务器限制：${value} ${unit}';
+}
+
+// Path: strings.settingsScreen
+class _StringsStringsSettingsScreenZhHans extends _StringsStringsSettingsScreenEn {
+	_StringsStringsSettingsScreenZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get supportMemoflow => '支持 MemoFlow';
+}
+
+// Path: strings.stats
+class _StringsStringsStatsZhHans extends _StringsStringsStatsEn {
+	_StringsStringsStatsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get data => '数据';
+	@override String get calendar => '日历';
+	@override String get noMemosOnThisDay => '这一天还没有笔记，可以点其他日期看看。';
+	@override String get loading => '加载中';
+	@override String memoCountLabel({required Object count}) => '共${count}条笔记';
+	@override String dateMemoCount({required Object date, required Object count}) => '${date}  ·  ${count} 条笔记';
+}
+
+// Path: strings.supportMemoflow
+class _StringsStringsSupportMemoflowZhHans extends _StringsStringsSupportMemoflowEn {
+	_StringsStringsSupportMemoflowZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get ifYouWantYouCan => '如果你愿意，可以请开发者喝一杯咖啡';
+	@override String get memoflowWillKeepItsCore => 'MemoFlow 会尽量保持核心体验的完整。你的赞赏会用于项目维护、版本更新，以及未来体验的持续打磨。';
+	@override String get whySupport => '为什么赞赏';
+	@override String get supportIndependentDevelopmentAndMaintenance => '支持独立开发与后续维护';
+	@override String get helpTheProjectKeepImproving => '帮助项目持续更新';
+	@override String get excessSupportWillHelpPublic => '多余支持将按计划用于公益';
+	@override String get publicGoodNote => '公益说明';
+	@override String get afterSupportIncomeCoversThe => '当支持收入覆盖当年的必要维护成本后，超出部分的 50% 将用于公益捐赠。';
+	@override String get viewPublicGoodRecords => '查看公益记录';
+	@override String get supportTheDeveloper => '赞赏开发者';
+	@override String get scanWithAlipayOnYour => '使用手机支付宝扫码完成赞赏。';
+	@override String get openSupportLink => '打开赞赏链接';
+	@override String get theQrCodeIsOnly => '二维码仅用于自愿赞赏，不影响基础功能使用。';
+	@override String get whetherOrNotYouBecome => '无论是否成为支持者，MemoFlow 的基础记录、整理和数据管理能力都会继续保持可用。';
+	@override String get thankYouForSupportingMemoflow => '感谢你愿意支持 MemoFlow。';
+	@override String get supportIsFullyVoluntaryAnd => '赞赏完全自愿，不会影响 MemoFlow 基础功能的正常使用。';
+	@override String get supportMemoflow => '支持 MemoFlow';
+}
+
+// Path: strings.vaultSecurityStatus
+class _StringsStringsVaultSecurityStatusZhHans extends _StringsStringsVaultSecurityStatusEn {
+	_StringsStringsVaultSecurityStatusZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get webdavRequestFailed => 'WebDAV 请求失败';
+	@override String get retry => '重试';
+	@override String get cleanRemotePlaintext => '清理远端明文';
+	@override String get legacyPlaintextFilesWereDetected => '检测到旧明文文件，是否清理？';
+	@override String get cancel => '取消';
+	@override String get confirm => '确认';
+	@override String get cleanExportPlaintext => '清理导出明文';
+	@override String get legacyPlaintextExportWasDetected => '检测到旧明文导出，是否清理？';
+	@override String get noPlaintextFilesDetected => '未检测到明文文件';
+	@override String get remotePlaintextCleaned => '远端明文已清理';
+	@override String get completeAnEncryptedExportUpload => '请先完成加密导出/上传';
+	@override String get noPlaintextExportDetected => '未检测到导出明文';
+	@override String get plaintextExportCleaned => '导出明文已清理';
+	@override String get enterVaultPassword => '请输入 Vault 密码';
+	@override String get verifyVaultPassword => '验证 Vault 密码';
+	@override String get recoveryCodeIsNotStored => '本机未保存恢复码';
+	@override String get vaultRecoveryCode => 'Vault 恢复码';
+	@override String get recoveryCodeCopied => '恢复码已复制';
+	@override String get copy => '复制';
+	@override String get ok => '确定';
+	@override String get backupRestoreTest => '备份恢复测试';
+	@override String get quickVerify => '快速验证';
+	@override String get decryptIndexAndSnapshotWithout => '解密索引与快照，不落盘';
+	@override String get fullRestoreAdvanced => '完整恢复（高级）';
+	@override String get decryptAllObjectsWithTemporary => '解密全部对象并执行临时写入';
+	@override String get backupVerifiedSuccessfully => '备份验证成功';
+	@override String get localPlaintextCacheCleared => '本地明文缓存已清理';
+	@override String get notRecorded => '未记录';
+	@override String get vaultEnabled => 'Vault 已启用';
+	@override String get yes => '是';
+	@override String get no => '否';
+	@override String get recoveryCode => '恢复码';
+	@override String get verified => '已验证';
+	@override String get notVerified => '未验证';
+	@override String get remotePlaintext => '远端明文';
+	@override String get notDetected => '未检测到';
+	@override String get localPlaintextCache => '本地明文缓存';
+	@override String get possible => '可能存在';
+	@override String get exportPlaintext => '导出路径明文';
+	@override String get detectedLegacy => '检测到（残留）';
+	@override String get detected => '检测到';
+	@override String get lastExport => '最近一次导出';
+	@override String get lastUpload => '最近一次上传';
+	@override String get vaultSecurityStatus => '安全状态检查';
+	@override String get checking => '正在检测…';
+	@override String get keepLocalPlaintextTemporarily => '过渡期保留本地明文';
+	@override String get forTransitionOnlyTurnOff => '用于兼容过渡期，建议确认后关闭';
+	@override String get viewRecoveryCode => '查看恢复码';
+	@override String get cleanLocalPlaintext => '清理本地明文';
+	@override String deprecatedDetected({required Object count}) => '检测到 ${count} 个';
+}
+
+// Path: strings.voiceRecord
+class _StringsStringsVoiceRecordZhHans extends _StringsStringsVoiceRecordEn {
+	_StringsStringsVoiceRecordZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get paused => '已暂停';
+	@override String get releaseToDiscardRecording => '松开放弃录音';
+	@override String get releaseToLockRecording => '松开锁定自动录音';
+	@override String get recording => '录音中';
+	@override String get locked => '已锁定';
+	@override String get releaseToDiscard => '松手放弃';
+	@override String get releaseToDraft => '松手转草稿';
+	@override String get readyToSave => '录音完成';
+	@override String get lockedTapMicToFinish => '已锁定，点击麦克风结束';
+	@override String get slideRightToLock => '右滑锁定';
+	@override String get slideUpToLock => '上滑锁定';
+	@override String get slideLeftToDiscard => '左滑放弃';
+	@override String get releaseToFinish => '松手完成';
+	@override String get slideRightToDraft => '右滑转草稿';
+	@override String pauseFailed({required Object error}) => '暂停录音失败：${error}';
+	@override String resumeFailed({required Object error}) => '继续录音失败：${error}';
+	@override String maxDurationLabel({required Object duration}) => '最长 ${duration}';
+}
+
+// Path: strings.webdavSync
+class _StringsStringsWebdavSyncZhHans extends _StringsStringsWebdavSyncEn {
+	_StringsStringsWebdavSyncZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get monthly => '每月';
+	@override String get onAppOpen => '每次打开';
+	@override String get vaultPassword => 'Vault 密码';
+	@override String get enterVaultPassword => '请输入 Vault 密码';
+	@override String get legacyBackupPassword => '旧备份密码';
+	@override String get enterLegacyBackupPassword => '请输入旧备份密码';
+	@override String get existingVaultDetected => '检测到已有 Vault';
+	@override String get verifyVaultPassword => '验证 Vault 密码';
+	@override String get useExistingPasswordToUnlock => '使用已有密码解锁';
+	@override String get useRecoveryCode => '使用恢复码';
+	@override String get resetPasswordUsingRecoveryCode => '通过恢复码重置密码';
+	@override String get cancel => '取消';
+	@override String get vaultRecoveryCode => 'Vault 恢复码';
+	@override String get copyAndSaveTheRecovery => '请复制并保存恢复码。丢失密码时只能用恢复码找回。';
+	@override String get iHaveSavedTheRecovery => '我已保存恢复码';
+	@override String get recoveryCodeCopied => '恢复码已复制';
+	@override String get recoverVaultPassword => '找回 Vault 密码';
+	@override String get vaultPasswordReset => 'Vault 密码已重置';
+	@override String get applyToSubsequentSimilarFailures => '对后续类似失败应用此操作';
+	@override String get vaultSecurityStatusIsAvailable => '安全状态检查仅适用于加密备份。';
+	@override String get enableAndSetAVault => '请先在备份策略设置中启用并设置 Vault 密码。';
+	@override String get preparing => '准备';
+	@override String get exportingLocal => '导出本地';
+	@override String get uploading => '上传';
+	@override String get writingManifest => '写入清单';
+	@override String get downloading => '下载';
+	@override String get writing => '写入';
+	@override String get rebuildScan => '重建/扫描';
+	@override String get completed => '完成';
+	@override String get preparing2 => '正在准备';
+	@override String get exportingLocalData => '正在导出本地';
+	@override String get uploading2 => '正在上传';
+	@override String get writingManifest2 => '正在写入清单';
+	@override String get downloading2 => '正在下载';
+	@override String get writing2 => '正在写入';
+	@override String get rebuildingScanningLocalLibrary => '正在重建/扫描本地库';
+	@override String get completed2 => '已完成';
+	@override String get config => '配置';
+	@override String get manifest => '清单';
+	@override String get files => '文件';
+	@override String get availableForEncryptedBackupOnly => '仅适用于加密备份';
+	@override String get enabled => '已启用';
+	@override String get notEnabled => '未启用';
+	@override String get settingChangesSyncWebdavConfiguration => '设置更改会同步 WebDAV 配置；笔记与附件需要单独备份。';
+	@override String get backupStrategySettings => '备份策略设置';
+	@override String get vaultSecurityStatus => '安全状态检查';
+	@override String get stage => '阶段';
+	@override String get progress => '进度';
+	@override String get detail => '说明';
+	@override String get keepTheAppInForeground => '备份/恢复需要保持前台，进入后台将自动暂停。';
+	@override String get pausedReturnToForegroundTo => '已暂停：回到前台可继续';
+	@override String get resume => '继续';
+	@override String get settingsBackupConflicts => '设置备份冲突';
+	@override String get connectionWorksButCleanupOf => '连接可用，但测试文件清理失败。';
+	@override String get connectionTestPassedWebdavIs => '连接测试通过，WebDAV 可用。';
+	@override String get testConnection => '测试连接';
+	@override String get enterBothUsernameAndPassword => '请同时填写用户名和密码，或均留空。';
+	@override String get encryptionRequired => '需要加密';
+	@override String get fullConfigSensitiveRequiresEncrypted => '“全部配置（敏感）”仅支持加密备份，请先切换为加密模式并设置密码。';
+	@override String get backupMode => '备份方式';
+	@override String get vaultPasswordMissing => 'Vault 密码未设置';
+	@override String get backupPasswordMissing => '备份密码未设置';
+	@override String get encryptedBackupRequiresAVault => '加密备份需要设置 Vault 密码，是否现在设置？';
+	@override String get encryptedBackupRequiresAPassword => '加密备份需要设置密码，是否现在设置？';
+	@override String get abandon => '放弃设置';
+	@override String get setNow => '去设置';
+	@override String get encrypted => '加密';
+	@override String get plaintext => '非加密（明文）';
+	@override String get backupContent => '备份内容';
+	@override String get backupConfig => '备份配置';
+	@override String get configScope => '配置内容';
+	@override String get backupMemos => '备份笔记';
+	@override String get setVaultPassword => '设置 Vault 密码';
+	@override String get setPassword => '设置密码';
+	@override String get set => '已设置';
+	@override String importedToWorkspace({required Object name}) => '已导入到本地工作区：${name}';
+	@override String restoredFromWebdav({required Object stamp}) => '从 WebDAV 恢复 ${stamp}';
+}
+
+// Path: strings.memoflowMigrationSendMethod
+class _StringsStringsMemoflowMigrationSendMethodZhHans extends _StringsStringsMemoflowMigrationSendMethodEn {
+	_StringsStringsMemoflowMigrationSendMethodZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String draftSummary({required Object drafts, required Object attachments}) => '草稿 ${drafts} 条，草稿附件 ${attachments} 个';
+}
+
+// Path: strings.aiAnalysisPreview
+class _StringsStringsAiAnalysisPreviewZhHans extends _StringsStringsAiAnalysisPreviewEn {
+	_StringsStringsAiAnalysisPreviewZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get public => '公开';
+	@override String get private => '私密';
+	@override String get protected => '受保护';
+	@override String get retrievalPreview => '检索预览';
+	@override String get matchingMemos => '匹配笔记数';
+	@override String get candidateChunks => '候选分片数';
+	@override String get visibilityScope => '可见性范围';
+	@override String get noneSelected => '未选择';
+	@override String get embeddingsReady => '向量已就绪';
+	@override String get embeddingsPending => '向量处理中';
+	@override String get embeddingsFailed => '向量失败数';
+	@override String get theCandidateSetExceededThe => '候选集超过上限，当前预览为采样结果。';
+	@override String get noEvidenceSnippetsAreAvailable => '当前没有可展示的证据片段。';
+	@override String get visibilityPrivate => '私密';
+	@override String get visibilityProtected => '受保护';
+	@override String get visibilityPublic => '公开';
+	@override String get embeddingReady => '已就绪';
+	@override String get embeddingPending => '处理中';
+	@override String get embeddingFailed => '失败';
+	@override String get embeddingStale => '已失效';
+}
+
+// Path: strings.aiInsightPromptEditor
+class _StringsStringsAiInsightPromptEditorZhHans extends _StringsStringsAiInsightPromptEditorEn {
+	_StringsStringsAiInsightPromptEditorZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get restoreDefault => '恢复默认';
+	@override String get newCustomTemplate => '新建自定义模板';
+	@override String get editCustomTemplate => '编辑自定义模板';
+	@override String get setTheTitleNoteIcon => '设置标题、说明、图标和提示词，方便你区分这个模板的用途。';
+	@override String get title => '标题';
+	@override String get forExampleMyRecentEnergy => '比如：我最近的能量漏口';
+	@override String get description => '说明';
+	@override String get summarizeThisTemplateSAnalysis => '用来概括这个模板的分析角度，方便你自己识别';
+	@override String get prompt => '提示词';
+	@override String get icon => '图标';
+}
+
+// Path: strings.aiInsightScreen
+class _StringsStringsAiInsightScreenZhHans extends _StringsStringsAiInsightScreenEn {
+	_StringsStringsAiInsightScreenZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get analyzeTheseNotesUsingThe => '请根据我自定义的模板标题、说明和提示词，结合这些记录展开分析。';
+	@override String get useMyCustomTitleDescription => '请根据我自定义的标题、说明和提示词，围绕这些记录做一次有深度、有线索的分析。';
+	@override String get letterBack => '情绪地图';
+	@override String get readThisStretchOfNotes => '分析记录中的情绪流动，看看最近什么在持续影响你的状态。';
+	@override String get customTemplate => '自定义模板';
+	@override String get createAnAiAnalysisPerspective => '创建一个属于你的 AI 分析视角。';
+}
+
+// Path: strings.aiInsightSettings
+class _StringsStringsAiInsightSettingsZhHans extends _StringsStringsAiInsightSettingsEn {
+	_StringsStringsAiInsightSettingsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get aiIsNotConfiguredYet => 'AI 还没有配置';
+	@override String get chatModelSetupIsMissing => '还缺聊天模型配置';
+	@override String get embeddingModelIsOptionalBut => '未配置向量模型';
+	@override String get configureAChatModelFirst => '请先配置 chat 模型。配置好 chat 后即可开始 AI 总结，之后再补充向量模型可以提升分析准确度。';
+	@override String get aChatModelIsStill => '当前还缺 chat 模型，暂时还不能开始 AI 总结。';
+	@override String get chatIsConfiguredSoAi => '当前已配置 chat 模型，可以开始 AI 总结；但未配置向量模型󿃊I 分析准确度会降低。';
+	@override String get editCustomTemplate => '编辑自定义模板';
+	@override String get updateTheTitlePromptIcon => '修改标题、提示词、图标和说明。';
+	@override String get public => '公开';
+	@override String get private => '私密';
+	@override String get protected => '受保护';
+	@override String get checkedVisibilitiesWillBeSent => '勾选后，所选可见性的笔记会直接进入分析。';
+	@override String get openAiSettings => '去 AI 设置';
+}
+
+// Path: strings.aiProviderSettings
+class _StringsStringsAiProviderSettingsZhHans extends _StringsStringsAiProviderSettingsEn {
+	_StringsStringsAiProviderSettingsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get llmModel => 'LLM 模型';
+	@override String get embeddingModel => '向量模型';
+	@override String get usedForSummariesStructuredAnalysis => '用于总结、结构化分析与最终生成。';
+	@override String get usedForRetrievalRecallSimilarity => '用于检索、召回、相似度匹配与证据引用。';
+	@override String get llmAndEmbeddingModelsCan => 'LLM 模型和向量模型可以共用同一个接口与密钥，也可以分别配置。如果当前 LLM 服务不支持 embeddings，请在这里单独配置支持向量的服务。';
+	@override String get apiUrl => '接口地址';
+	@override String get apiKey => '接口密钥';
+	@override String get usedForSummariesAndStructured => '用于总结与结构化生成';
+	@override String get usedForRetrievalRecallAnd => '用于检索、召回和相似度匹配';
+}
+
+// Path: strings.aiRouteSettings
+class _StringsStringsAiRouteSettingsZhHans extends _StringsStringsAiRouteSettingsEn {
+	_StringsStringsAiRouteSettingsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get defaultRoutes => '默认用途';
+	@override String get generationDefault => '生成默认';
+	@override String get noModelSelected => '未绑定模型';
+	@override String get addACompatibleModelFirst => '请先添加可用模型。';
+	@override String get chooseDefaultModel => '选择默认模型';
+	@override String get defaultRoutesUpdated => '默认用途已更新。';
+}
+
+// Path: strings.aiServiceDetail
+class _StringsStringsAiServiceDetailZhHans extends _StringsStringsAiServiceDetailEn {
+	_StringsStringsAiServiceDetailZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get serviceNotFound => '服务不存在。';
+	@override String get serviceDetails => '服务详情';
+	@override String get serviceName => '服务名称';
+	@override String get checking => '检查中';
+	@override String get check => '检查';
+	@override String get thisServiceUsuallyDoesNot => '该服务通常不需要 API Key。';
+	@override String get checkConnection => '检查连接';
+	@override String get extraHeaders => '额外 Headers';
+	@override String get oneHeaderPerLineFormatted => '每行一个，格式 key:value，默认为空可不填写';
+	@override String get enableService => '启用服务';
+	@override String get openDocumentation => '打开官方文档';
+	@override String get connectionStatus => '连接状态';
+	@override String get lastCheckedNever => '最近校验：从未检查';
+	@override String get lastChecked => '最近校验';
+	@override String get duplicateService => '复制服务';
+	@override String get copyTheServiceAndModels => '复制配置和模型，不会改动默认用途绑定。';
+	@override String get serviceDuplicated => '服务已复制。';
+	@override String get deleteService => '删除服务';
+	@override String get thisCannotBeUndone => '此操作不可撤销。';
+	@override String get save => '保存';
+	@override String get saveChanges => '保存更改？';
+	@override String get thisAiServiceHasUnsaved => '此 AI 服务有未保存的修改。你可以保存后关闭、放弃修改，或继续编辑。';
+	@override String get continueEditing => '继续编辑';
+	@override String get discard => '放弃修改';
+	@override String get saveAndClose => '保存并关闭';
+	@override String get connectionCheckSucceeded => '连接检查成功。';
+	@override String get connectionCheckFailed => '连接检查失败。';
+	@override String get unableToOpenLink => '无法打开链接。';
+	@override String get failedToSaveService => '服务保存失败。';
+	@override String get serviceSaved => '服务已保存。';
+	@override String get deleteService2 => '删除服务？';
+	@override String get cancel => '取消';
+	@override String get delete => '删除';
+	@override String get aiSummary => 'AI 总结';
+	@override String get analysisReport => '分析报告';
+	@override String get quickPrompt => '快速提示词';
+	@override String get embeddingRetrieval => 'Embedding 检索';
+	@override String get ready => '可用';
+	@override String get failed => '失败';
+	@override String get notChecked => '未检查';
+	@override String get theLastConnectivityCheckPassed => '最近一次检查通过，服务可正常访问。';
+	@override String get theLastConnectivityCheckFailed => '最近一次检查失败，请确认地址、密钥和模型。';
+	@override String get connectionHasNotBeenChecked => '还没有执行过检查。';
+	@override String impactsRoutes({required Object routes}) => '会影响：${routes}';
+	@override String willAffectRoutes({required Object routes}) => '会影响以下默认用途：${routes}';
+	@override String get routeSeparator => '、';
+}
+
+// Path: strings.aiServiceModel
+class _StringsStringsAiServiceModelZhHans extends _StringsStringsAiServiceModelEn {
+	_StringsStringsAiServiceModelZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get serviceNotFound => '服务不存在。';
+	@override String get models => '模型管理';
+	@override String get modelLibrary => '模型列表';
+	@override String get searchModelNameOrKey => '搜索模型名或 Key';
+	@override String get addModel => '添加模型';
+	@override String get syncModels => '同步模型';
+	@override String get filter => '筛选';
+	@override String get sort => '排序';
+	@override String get builtInModels => '内置模型';
+	@override String get quickAddCommonPresetsFor => '直接从当前服务商的常用模型预设里添加。';
+	@override String get myModels => '我的模型';
+	@override String get noModelsYetAddOne => '还没有模型，请先添加。';
+	@override String get noMatchingModels => '没有匹配的模型。';
+	@override String get modelSyncCompleted => '模型同步完成。';
+	@override String get modelSyncFailed => '模型同步失败。';
+	@override String get allModels => '全部模型';
+	@override String get manualAdded => '手动添加';
+	@override String get synced => '接口同步';
+	@override String get imported => '历史迁移';
+	@override String get disabled => '已关闭';
+	@override String get nameAZ => '名称 A-Z';
+	@override String get nameZA => '名称 Z-A';
+	@override String get bySource => '按来源';
+	@override String get builtInModelAdded => '已添加内置模型。';
+	@override String get modelSaved => '模型已保存。';
+	@override String get deleteModel => '删除模型？';
+	@override String get deletingThisModelAlsoRemoves => '删除后，绑定到这个模型的默认用途会自动解绑。';
+	@override String get cancel => '取消';
+	@override String get delete => '删除';
+	@override String get manual => '手动';
+	@override String get discovered => '同步';
+	@override String get migrated => '迁移';
+	@override String get aiSummary => 'AI 总结';
+	@override String get analysisReport => '分析报告';
+	@override String get quickPrompt => '快速提示词';
+	@override String get embeddingRetrieval => 'Embedding 检索';
+	@override String get added => '已添加';
+	@override String get add => '添加';
+	@override String get disabled2 => '已禁用';
+	@override String get edit => '编辑';
+	@override String get deploymentName => 'Deployment 名称';
+	@override String get modelKey => '模型 Key';
+	@override String get editModel => '编辑模型';
+	@override String get displayName => '显示名称';
+	@override String get capabilities => '能力';
+	@override String get enableModel => '启用模型';
+	@override String get save => '保存';
+}
+
+// Path: strings.aiServiceWizard
+class _StringsStringsAiServiceWizardZhHans extends _StringsStringsAiServiceWizardEn {
+	_StringsStringsAiServiceWizardZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get addService => '添加服务';
+	@override String get createService => '创建服务';
+	@override String get next => '下一步';
+	@override String get back => '上一步';
+	@override String get chooseTemplate => '选择模板';
+	@override String get configureService => '服务配置';
+	@override String get serviceName => '服务名称';
+	@override String get extraHeaders => '额外 Headers';
+	@override String get oneHeaderPerLineFormatted => '每行一个，格式 key:value，默认为空可不填写';
+	@override String get modelRoutes => '模型与用途';
+	@override String get builtInModels => '内置模型';
+	@override String get modelDisplayName => '模型显示名';
+	@override String get deploymentName => 'Deployment 名称';
+	@override String get modelKey => '模型 Key';
+	@override String get capabilities => '能力标签';
+	@override String get useAsGenerationDefault => '设为生成默认';
+	@override String get useAsEmbeddingDefault => '设为 Embedding 默认';
+	@override String get addModel => '增加模型';
+	@override String get modelsToCreate => '待创建模型';
+	@override String get serviceCreated => '服务已创建。';
+	@override String get existingServiceModelsUpdated => '现有服务中的模型已更新。';
+	@override String get modelAddedToExistingService => '模型已添加到现有服务。';
+	@override String get modelAddedToPendingList => '模型已加入待创建列表。';
+	@override String get pleaseEnterAModelKey => '请先填写模型 Key。';
+	@override String get selectAtLeastOneModel => '请至少选择一种模型能力。';
+	@override String get pleaseAddAtLeastOne => '请至少添加一个模型。';
+	@override String get unableToOpenLink => '无法打开链接。';
+	@override String get remove => '移除';
+	@override String get generationDefault => '生成默认';
+	@override String get embeddingDefault => 'Embedding 默认';
+	@override String get searchProviders => '搜索服务商';
+	@override String get allProvidersAreShownTogether => '所有服务商都在这里一起显示，最后一张卡用于添加自定义接入。';
+	@override String get noMatchingProvidersFound => '未找到匹配的服务商。';
+	@override String get openaiCompatibleAnthropicGemini => '可选 OpenAI / Anthropic / Gemini';
+	@override String get addCustomModel => '添加自定义模型';
+	@override String get pickAProtocolFirstThen => '先选择协议类型，再配置 URL、API Key 和模型。';
+	@override String get forOpenaiCompatibleGatewaysProxies => '适用于 OpenAI 兼容网关、代理或第三方 API。';
+	@override String get forClaudeAnthropicStyleApis => '适用于 Claude / Anthropic 协议风格 API。';
+	@override String get forGeminiGoogleAiStyle => '适用于 Gemini / Google AI 协议风格 API。';
+	@override String get chooseCustomProviderType => '选择自定义协议类型';
+	@override String get pickAProtocolFirstYou => '先确定协议类型，下一步再配置 URL、API Key、Headers 和模型。';
+	@override String get cancel => '取消';
+	@override String get configureEndpointManually => '手动配置接入地址';
+	@override String openTemplateDocs({required Object name}) => '打开 ${name} 官方文档';
+	@override String serviceCreatedWithModels({required Object count}) => '服务已创建，并添加了 ${count} 个模型。';
+	@override String modelsAddedToExisting({required Object count}) => '已向现有服务添加 ${count} 个模型。';
+	@override String existingServiceSynced({required Object added, required Object updated}) => '现有服务已同步：新增 ${added} 个，更新 ${updated} 个模型。';
+}
+
+// Path: strings.aiSettings
+class _StringsStringsAiSettingsZhHans extends _StringsStringsAiSettingsEn {
+	_StringsStringsAiSettingsZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get addService => '添加服务';
+	@override String get services => '服务列表';
+	@override String get noAiServicesYetTap => '还没有 AI 服务，点击「添加服务」开始配置。';
+	@override String get baseUrlNotConfigured => '未设置 Base URL';
+	@override String get addModel => '添加模型';
+	@override String get manageService => '管理服务';
+	@override String get modelAdded => '模型已添加。';
+}
+
+// Path: strings.aiSummary
+class _StringsStringsAiSummaryZhHans extends _StringsStringsAiSummaryEn {
+	_StringsStringsAiSummaryZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get leaveSpaceTitle => '不确定的部分';
+	@override String get openOriginalNote => '打开原笔记';
+	@override String get reportBack => '返回 AI 总结';
+	@override String get reportReferenceTitle => '参考的笔记';
+	@override String get reportReferenceSubtitle => '结果里提到的笔记列在这里。';
+	@override String get reportStaleWarning => '这份结果是用较早的笔记生成的，可以重新生成。';
+	@override String get aiIsNotConfiguredYet => 'AI 还没有配置，请先配置 chat 模型。';
+	@override String get pleaseConfigureAWorkingChat => '请先配置可用的 chat 模型。';
+	@override String get noEmbeddingModelIsConfigured => '当前未配置向量模型，仍可以生成 AI 总结，但分析准确度会降低。';
+	@override String get thisInsightDrewOnThese => '这次洞察参考了这些片段：';
+	@override String get preparingAnalysis => '正在准备分析环境...';
+	@override String get checkingAnalyzableContent => '正在检查可分析内容...';
+	@override String get retrievingRelevantNotes => '正在检索相关笔记...';
+	@override String get organizingKeyEvidence => '正在整理关键线索...';
+	@override String get generatingInsights => '正在生成洞察结果...';
+	@override String get finalizingResults => '正在整理最终结果...';
+	@override String get customTemplate => '自定义模板';
+	@override String get shapeThisTemplateAroundYour => '可以按你自己的分析目标来组织这个模板。';
+	@override String get open => '去设置';
+	@override String get aiIsNotConfiguredYet2 => 'AI 还没有配置';
+	@override String get chatModelSetupIsMissing => '还缺 chat 模型配置';
+	@override String get embeddingModelIsOptionalBut => '未配置向量模型';
+	@override String get configureAChatModelFirst => '请先配置 chat 模型。配好 chat 后即可开始 AI 总结，补充向量模型可以提升分析准确度。';
+	@override String get aChatModelIsStill => '当前还缺 chat 模型，暂时还不能开始 AI 总结。';
+	@override String get chatIsConfiguredSoAi => '当前已配置 chat 模型，可以开始 AI 总结；但未配置向量模型󿃊I 分析准确度会降低。';
+	@override String get setupTitle => '先配置 AI 服务';
+	@override String get setupDescription => 'AI 总结需要一个聊天模型。配置好之后，下面的模板就能用。';
+	@override String get setupAction => '配置 AI 服务';
+}
+
+// Path: strings.memoClipCard
+class _StringsStringsMemoClipCardZhHans extends _StringsStringsMemoClipCardEn {
+	_StringsStringsMemoClipCardZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get wechat => '微信公众号';
+	@override String get xiaohongshu => '小红书';
+	@override String get coolapk => '酷安';
+	@override String get web => '网页';
+}
+
+// Path: strings.randomWalk
+class _StringsStringsRandomWalkZhHans extends _StringsStringsRandomWalkEn {
+	_StringsStringsRandomWalkZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get thisInsightDrewOnThese => '这次洞察参考了这些笔记片段：';
+	@override String get deckFinishedTitle => '这一轮都翻完了';
+	@override String get drawAgain => '再抽一轮';
+	@override String get poolFinishedTitle => '这个范围的笔记都看完了';
+	@override String poolFinishedDescription({required Object count}) => '${count} 条笔记都翻过一遍了，再抽会重新洗牌。';
+	@override String get reshuffle => '重新洗牌';
+}
+
+// Path: strings.aiProviderTemplates
+class _StringsStringsAiProviderTemplatesZhHans extends _StringsStringsAiProviderTemplatesEn {
+	_StringsStringsAiProviderTemplatesZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get customOpenAi => '自定义 OpenAI 兼容';
+	@override String get customAnthropic => '自定义 Anthropic';
+	@override String get customGemini => '自定义 Gemini';
+}
+
+// Path: strings.aiAnalysis
+class _StringsStringsAiAnalysisZhHans extends _StringsStringsAiAnalysisEn {
+	_StringsStringsAiAnalysisZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get noEvidenceChunksAreAvailable => '当前时间范围内没有可用于分析的证据片段。';
+	@override String get aiIsNotConfiguredYet => 'AI 还没有配置，请先配置可用的聊天模型。';
+	@override String get pleaseConfigureAGenerationModel => '请先配置可用的聊天模型。';
+	@override String get generationApiReturnedEmptyContent => '生成接口返回为空。';
+	@override String get pleaseConfigureAWorkingEmbedding => '请先配置可用的向量模型后再重试。';
+	@override String get yourEmbeddingSettingsChangedWhile => '检测到你刚刚修改了向量模型配置，本次分析已停止，避免继续混用旧向量。请重新开始分析。';
+	@override String get thePreviousDraftIsToo => '上一版正文太薄了。请至少展开一个完整主线，不要只有开场就结束。';
+	@override String get theOpeningIsTooShort => '开场太短，像刚进入状态就停住了。';
+	@override String get theMainThreadNamesThe => '主线只点到名字，没有真正展开出层次。';
+	@override String get theSecondThreadAlsoNeeds => '第二条主题也需要至少写成一个完整段落，而不是轻轻带过。';
+	@override String get thereIsEnoughMaterialMake => '素材已经够了，请把正文写得更完整一些，至少形成一封写完的回信。';
+	@override String get doNotLeanTooHeavily => '引用不要过度压在同一条笔记上。请让主线尽量落回多条原始笔记，而不是只围着一个片段打转。';
+	@override String get youAreAReflectiveWriting => '你是一个只输出合法 JSON 的来信式阶段回顾助手。不要输出 Markdown，不要解释，不要输出代码块。只返回一个 JSON 对象。analysis_type 固定为 emotion_map。文字要像认真读完这些笔记后写给用户的一封回信：温和、克制、诚实、具体。不要写成分析报告，不要像心理测评，不要说教，也不要编造事实。正文里不要出现 evidence_key，也不要说“提供的证据”“无法识别”“提取失败”这类机器化表达。只能引用提供过的 evidence_key 作为溯源依据。';
+	@override String get reviseThePreviousDraftUsing => '上一次输出不合法，请修正后重新输出合法 JSON。';
+	@override String get directReadingModeNoEmbedding => '直接阅读模式：当前没有向量检索，这些片段是从所选时间范围中按内容与时间顺序挑选出来的。';
+	@override String get findPassagesShowingEmotionalHighs => '找出情绪高点、低点、波动与反复变化的片段。';
+	@override String get findPassagesAboutStressorsAnxiety => '找出压力源、焦虑来源、持续消耗你的触发因素。';
+	@override String get findPassagesAboutCalmingRecovery => '找出让你缓和、恢复、安定、重建秩序的因素。';
+	@override String get findPassagesAboutEmotionalRelationship => '找出与情绪有关的人际关系、反复出现的人和互动主题。';
+	@override String get theEmbeddingModelFailed5 => '向量模型已经连续 5 次请求失败，我先帮你停下来了。请检查 embedding 模型、Base URL 和 API Key 是否正确，然后再试一次。';
+}
+
+// Path: strings.aiInsightHistory
+class _StringsStringsAiInsightHistoryZhHans extends _StringsStringsAiInsightHistoryEn {
+	_StringsStringsAiInsightHistoryZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get emptyTitle => '还没有历史思考';
+	@override String get emptyDescription => '每次完成 AI 思考，都会在这里留下记录。';
+	@override String get title => '历史思考';
+	@override String get openFailed => '这条历史暂时打不开。';
+	@override String get staleLabel => '笔记已更新';
+	@override String get visibilityPublic => '公开';
+	@override String get visibilityPrivate => '私密';
+	@override String get visibilityProtected => '受保护';
+}
+
+// Path: strings.memoflowMigrationRuntime
+class _StringsStringsMemoflowMigrationRuntimeZhHans extends _StringsStringsMemoflowMigrationRuntimeEn {
+	_StringsStringsMemoflowMigrationRuntimeZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get creatingSession => '正在创建接收会话…';
+	@override String get waitingForSender => '等待发送方连接…';
+	@override String get proposalRejected => '接收方已拒绝本次迁移。';
+	@override String get proposalReceived => '已收到迁移提案，请确认导入方式。';
+	@override String importedWorkspaceName({required Object sender, required Object time}) => '来自 ${sender} 的迁移 ${time}';
+}
+
+// Path: strings.componentsSettings.status
+class _StringsStringsComponentsSettingsStatusZhHans extends _StringsStringsComponentsSettingsStatusEn {
+	_StringsStringsComponentsSettingsStatusZhHans._(_StringsZhHans root) : this._root = root, super._(root);
+
+	@override final _StringsZhHans _root; // ignore: unused_field
+
+	// Translations
+	@override String get notConfigured => '未配置';
+	@override String get disabledConfigured => '已配置但未启用';
+	@override String get error => '错误';
+	@override String get permissionMissing => '缺少权限';
+	@override String get enabled => '已启用';
+	@override String get working => '工作中';
 }
 
 // Path: strings.login.mode
@@ -16012,7 +18247,7 @@ class _StringsStringsAiInsightTemplatesZhHans extends _StringsStringsAiInsightTe
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
-	@override String get defaultTitle => '默认模板';
+	@override String get defaultTitle => '内置模板';
 	@override String get defaultSubtitle => '使用内置分析视角快速开始。';
 	@override String get showDefault => '显示默认模板';
 	@override String get hideDefault => '隐藏默认模板';
@@ -16021,13 +18256,14 @@ class _StringsStringsAiInsightTemplatesZhHans extends _StringsStringsAiInsightTe
 	@override String get customSubtitle => '为不同分析目标创建最多 10 个模板。';
 	@override String get newTemplate => '新增模板';
 	@override String get emptyTitle => '还没有自定义模板';
-	@override String get emptyDescription => '你可以创建最多 10 个模板，用于不同的分析视角。';
+	@override String emptyDescription({required Object max}) => '写自己的提示词，最多 ${max} 个。';
 	@override String maxTemplatesReached({required Object max}) => '最多可添加 ${max} 个模板。';
 	@override String get deleteDialogTitle => '删除自定义模板';
 	@override String get deleteDialogDescription => '删除后不会影响已经生成的历史记录。';
 	@override String get moreActions => '更多操作';
 	@override String get editAction => '编辑';
 	@override String get deleteAction => '删除';
+	@override String get needsSetup => '设置后可用';
 }
 
 // Path: strings.aiInsight.cards
@@ -16056,7 +18292,7 @@ class _StringsStringsLegacyAppLanguageZhHans extends _StringsStringsLegacyAppLan
 	// Translations
 	@override String get system => '跟随系统';
 	@override String get zh_hans => '简体中文';
-	@override String get zh_hant_tw => '繁体中文（中国台湾）';
+	@override String get zh_hant_tw => '繁体中文';
 	@override String get en => '英语';
 	@override String get ja => '日语';
 	@override String get de => '德语';
@@ -16510,7 +18746,7 @@ class _StringsStringsAiInsightCardsTodayCluesZhHans extends _StringsStringsAiIns
 
 	// Translations
 	@override String get title => '今日线索';
-	@override String get description => 'AI 找出最近记录中最值得关注的事件、问题和悬而未决的线索。';
+	@override String get description => '找出最近笔记里值得注意的事，和还没解决的问题。';
 }
 
 // Path: strings.aiInsight.cards.emotionMap
@@ -16521,7 +18757,7 @@ class _StringsStringsAiInsightCardsEmotionMapZhHans extends _StringsStringsAiIns
 
 	// Translations
 	@override String get title => '情绪地图';
-	@override String get description => '分析记录中的情绪流动，看看最近什么在持续影响你的状态。';
+	@override String get description => '看看最近的情绪变化，以及什么在影响你。';
 }
 
 // Path: strings.aiInsight.cards.themeResonance
@@ -16531,8 +18767,8 @@ class _StringsStringsAiInsightCardsThemeResonanceZhHans extends _StringsStringsA
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '主题谐鸣';
-	@override String get description => '识别最近反复出现的主题，帮你看见自己正在持续关注什么。';
+	@override String get title => '重复主题';
+	@override String get description => '找出最近笔记里一直出现的主题。';
 }
 
 // Path: strings.aiInsight.cards.thoughtTrace
@@ -16542,8 +18778,8 @@ class _StringsStringsAiInsightCardsThoughtTraceZhHans extends _StringsStringsAiI
 	@override final _StringsZhHans _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '思维迹象';
-	@override String get description => '梳理记录中的思路、疑问与潜在假设，帮助你继续往下想。';
+	@override String get title => '思路整理';
+	@override String get description => '整理笔记里的想法、疑问和假设。';
 }
 
 // Path: strings.aiInsight.cards.blindSpotDiscovery
@@ -16554,7 +18790,7 @@ class _StringsStringsAiInsightCardsBlindSpotDiscoveryZhHans extends _StringsStri
 
 	// Translations
 	@override String get title => '盲点发现';
-	@override String get description => '找出记录里容易被忽视的信号、细节或隐藏模式。';
+	@override String get description => '找出容易被忽略的细节和模式。';
 }
 
 // Path: strings.aiInsight.cards.relationshipView
@@ -16565,7 +18801,7 @@ class _StringsStringsAiInsightCardsRelationshipViewZhHans extends _StringsString
 
 	// Translations
 	@override String get title => '关系视角';
-	@override String get description => '从人与关系的角度重新理解这些记录，看见互动中的变化。';
+	@override String get description => '从人际互动的角度看这些笔记。';
 }
 
 // Path: strings.aiInsight.cards.actionExtraction
@@ -16576,7 +18812,7 @@ class _StringsStringsAiInsightCardsActionExtractionZhHans extends _StringsString
 
 	// Translations
 	@override String get title => '行动提炼';
-	@override String get description => '从记录中提炼出值得尝试的行动，让反思更容易落地。';
+	@override String get description => '从笔记里整理出可以去做的事。';
 }
 
 // Path: strings.aiInsight.cards.longTermTrajectory
@@ -16587,7 +18823,7 @@ class _StringsStringsAiInsightCardsLongTermTrajectoryZhHans extends _StringsStri
 
 	// Translations
 	@override String get title => '长期轨迹';
-	@override String get description => '从更长的时间跨度观察你的变化，识别阶段性趋势与循环。';
+	@override String get description => '看较长一段时间的变化和趋势。';
 }
 
 // Path: strings.legacy.ai_summary.system
@@ -16695,6 +18931,8 @@ class _StringsStringsZhHantTw extends _StringsStringsEn {
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
+	@override late final _StringsStringsWritingReminderZhHantTw writingReminder = _StringsStringsWritingReminderZhHantTw._(_root);
+	@override late final _StringsStringsComponentsSettingsZhHantTw componentsSettings = _StringsStringsComponentsSettingsZhHantTw._(_root);
 	@override late final _StringsStringsCommonZhHantTw common = _StringsStringsCommonZhHantTw._(_root);
 	@override late final _StringsStringsLanguagesZhHantTw languages = _StringsStringsLanguagesZhHantTw._(_root);
 	@override late final _StringsStringsLanguagesNativeZhHantTw languagesNative = _StringsStringsLanguagesNativeZhHantTw._(_root);
@@ -16709,6 +18947,87 @@ class _StringsStringsZhHantTw extends _StringsStringsEn {
 	@override late final _StringsStringsShareClipZhHantTw shareClip = _StringsStringsShareClipZhHantTw._(_root);
 	@override late final _StringsStringsMemoTimeAdjustmentZhHantTw memoTimeAdjustment = _StringsStringsMemoTimeAdjustmentZhHantTw._(_root);
 	@override late final _StringsStringsCollectionsZhHantTw collections = _StringsStringsCollectionsZhHantTw._(_root);
+	@override late final _StringsStringsSyncQueueZhHantTw syncQueue = _StringsStringsSyncQueueZhHantTw._(_root);
+	@override late final _StringsStringsAccountSecurityZhHantTw accountSecurity = _StringsStringsAccountSecurityZhHantTw._(_root);
+	@override late final _StringsStringsAddToCollectionZhHantTw addToCollection = _StringsStringsAddToCollectionZhHantTw._(_root);
+	@override late final _StringsStringsAppZhHantTw app = _StringsStringsAppZhHantTw._(_root);
+	@override late final _StringsStringsCollectionEditorZhHantTw collectionEditor = _StringsStringsCollectionEditorZhHantTw._(_root);
+	@override late final _StringsStringsComposeToolbarSharedZhHantTw composeToolbarShared = _StringsStringsComposeToolbarSharedZhHantTw._(_root);
+	@override late final _StringsStringsDesktopSettingsWindowZhHantTw desktopSettingsWindow = _StringsStringsDesktopSettingsWindowZhHantTw._(_root);
+	@override late final _StringsStringsDraftBoxMemoCardZhHantTw draftBoxMemoCard = _StringsStringsDraftBoxMemoCardZhHantTw._(_root);
+	@override late final _StringsStringsDraftBoxNavigationZhHantTw draftBoxNavigation = _StringsStringsDraftBoxNavigationZhHantTw._(_root);
+	@override late final _StringsStringsHomeZhHantTw home = _StringsStringsHomeZhHantTw._(_root);
+	@override late final _StringsStringsLocalModeSetupZhHantTw localModeSetup = _StringsStringsLocalModeSetupZhHantTw._(_root);
+	@override late final _StringsStringsMemoEditorZhHantTw memoEditor = _StringsStringsMemoEditorZhHantTw._(_root);
+	@override late final _StringsStringsMemoflowMigrationReceiverZhHantTw memoflowMigrationReceiver = _StringsStringsMemoflowMigrationReceiverZhHantTw._(_root);
+	@override late final _StringsStringsMemoflowMigrationResultZhHantTw memoflowMigrationResult = _StringsStringsMemoflowMigrationResultZhHantTw._(_root);
+	@override late final _StringsStringsMemoflowMigrationSenderZhHantTw memoflowMigrationSender = _StringsStringsMemoflowMigrationSenderZhHantTw._(_root);
+	@override late final _StringsStringsMemosListZhHantTw memosList = _StringsStringsMemosListZhHantTw._(_root);
+	@override late final _StringsStringsNavigationModeZhHantTw navigationMode = _StringsStringsNavigationModeZhHantTw._(_root);
+	@override late final _StringsStringsNoteInputZhHantTw noteInput = _StringsStringsNoteInputZhHantTw._(_root);
+	@override late final _StringsStringsResourcesZhHantTw resources = _StringsStringsResourcesZhHantTw._(_root);
+	@override late final _StringsStringsServerSettingsZhHantTw serverSettings = _StringsStringsServerSettingsZhHantTw._(_root);
+	@override late final _StringsStringsSettingsScreenZhHantTw settingsScreen = _StringsStringsSettingsScreenZhHantTw._(_root);
+	@override late final _StringsStringsStatsZhHantTw stats = _StringsStringsStatsZhHantTw._(_root);
+	@override late final _StringsStringsSupportMemoflowZhHantTw supportMemoflow = _StringsStringsSupportMemoflowZhHantTw._(_root);
+	@override late final _StringsStringsVaultSecurityStatusZhHantTw vaultSecurityStatus = _StringsStringsVaultSecurityStatusZhHantTw._(_root);
+	@override late final _StringsStringsVoiceRecordZhHantTw voiceRecord = _StringsStringsVoiceRecordZhHantTw._(_root);
+	@override late final _StringsStringsWebdavSyncZhHantTw webdavSync = _StringsStringsWebdavSyncZhHantTw._(_root);
+	@override late final _StringsStringsMemoflowMigrationSendMethodZhHantTw memoflowMigrationSendMethod = _StringsStringsMemoflowMigrationSendMethodZhHantTw._(_root);
+	@override late final _StringsStringsAiAnalysisPreviewZhHantTw aiAnalysisPreview = _StringsStringsAiAnalysisPreviewZhHantTw._(_root);
+	@override late final _StringsStringsAiInsightPromptEditorZhHantTw aiInsightPromptEditor = _StringsStringsAiInsightPromptEditorZhHantTw._(_root);
+	@override late final _StringsStringsAiInsightScreenZhHantTw aiInsightScreen = _StringsStringsAiInsightScreenZhHantTw._(_root);
+	@override late final _StringsStringsAiInsightSettingsZhHantTw aiInsightSettings = _StringsStringsAiInsightSettingsZhHantTw._(_root);
+	@override late final _StringsStringsAiProviderSettingsZhHantTw aiProviderSettings = _StringsStringsAiProviderSettingsZhHantTw._(_root);
+	@override late final _StringsStringsAiRouteSettingsZhHantTw aiRouteSettings = _StringsStringsAiRouteSettingsZhHantTw._(_root);
+	@override late final _StringsStringsAiServiceDetailZhHantTw aiServiceDetail = _StringsStringsAiServiceDetailZhHantTw._(_root);
+	@override late final _StringsStringsAiServiceModelZhHantTw aiServiceModel = _StringsStringsAiServiceModelZhHantTw._(_root);
+	@override late final _StringsStringsAiServiceWizardZhHantTw aiServiceWizard = _StringsStringsAiServiceWizardZhHantTw._(_root);
+	@override late final _StringsStringsAiSettingsZhHantTw aiSettings = _StringsStringsAiSettingsZhHantTw._(_root);
+	@override late final _StringsStringsAiSummaryZhHantTw aiSummary = _StringsStringsAiSummaryZhHantTw._(_root);
+	@override late final _StringsStringsMemoClipCardZhHantTw memoClipCard = _StringsStringsMemoClipCardZhHantTw._(_root);
+	@override late final _StringsStringsRandomWalkZhHantTw randomWalk = _StringsStringsRandomWalkZhHantTw._(_root);
+	@override late final _StringsStringsAiProviderTemplatesZhHantTw aiProviderTemplates = _StringsStringsAiProviderTemplatesZhHantTw._(_root);
+	@override late final _StringsStringsAiAnalysisZhHantTw aiAnalysis = _StringsStringsAiAnalysisZhHantTw._(_root);
+	@override late final _StringsStringsAiInsightHistoryZhHantTw aiInsightHistory = _StringsStringsAiInsightHistoryZhHantTw._(_root);
+	@override late final _StringsStringsMemoflowMigrationRuntimeZhHantTw memoflowMigrationRuntime = _StringsStringsMemoflowMigrationRuntimeZhHantTw._(_root);
+}
+
+// Path: strings.writingReminder
+class _StringsStringsWritingReminderZhHantTw extends _StringsStringsWritingReminderEn {
+	_StringsStringsWritingReminderZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '每日寫作提醒';
+	@override String get description => '每天在固定時間提醒你打開 MemoFlow 寫作。';
+	@override String get time => '每日時間';
+	@override String get test => '測試寫作提醒';
+	@override String get testScheduled => '已安排一分鐘後的測試通知。';
+	@override String get notificationTitle => '該寫點東西了';
+	@override String get notificationBody => '打開 MemoFlow，記錄今天的想法吧。';
+	@override String get permissionDenied => '通知權限已關閉，請前往系統設定允許通知以接收寫作提醒。';
+	@override String get failed => '無法安排寫作提醒，請重試。';
+}
+
+// Path: strings.componentsSettings
+class _StringsStringsComponentsSettingsZhHantTw extends _StringsStringsComponentsSettingsEn {
+	_StringsStringsComponentsSettingsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get locationPermission => '位置權限';
+	@override String get manageTemplates => '管理範本';
+	@override String get webdavConnection => '設定與連線（WebDAV 備份）';
+	@override String get statusHelp => '指示燈狀態：\n空心：未設定\n灰色：已設定但未啟用\n綠色：已啟用且狀態正常\n黃色：缺少權限\n紅色：錯誤或失敗\n閃爍綠色：正在運作';
+	@override String get copyrightTitle => '使用說明';
+	@override String get copyrightBody => '本功能為使用者提供對公開內容的個人整理與引用能力，相關內容由使用者自行取得與使用。\n\n本應用程式不參與內容的儲存與傳播，也不對內容的合法性與完整性負責。\n\n請使用者遵守相關法律法規及平台規則使用本功能。\n\n如有侵權內容，請聯絡我們。';
+	@override String get acknowledge => '我已知悉';
+	@override String acknowledgeCountdown({required Object seconds}) => '我已知悉（${seconds} 秒後可勾選）';
+	@override String get enable => '確認開啟';
+	@override late final _StringsStringsComponentsSettingsStatusZhHantTw status = _StringsStringsComponentsSettingsStatusZhHantTw._(_root);
 }
 
 // Path: strings.common
@@ -16742,7 +19061,7 @@ class _StringsStringsLanguagesZhHantTw extends _StringsStringsLanguagesEn {
 	// Translations
 	@override String get system => '跟隨系統';
 	@override String get zhHans => '簡體中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => '英文';
 	@override String get ja => '日文';
 	@override String get de => '德文';
@@ -16759,7 +19078,7 @@ class _StringsStringsLanguagesNativeZhHantTw extends _StringsStringsLanguagesNat
 	// Translations
 	@override String get system => '系統';
 	@override String get zhHans => '简体中文';
-	@override String get zhHantTw => '繁體中文（中國台灣）';
+	@override String get zhHantTw => '繁體中文';
 	@override String get en => 'English';
 	@override String get ja => '日本語';
 	@override String get de => 'Deutsch';
@@ -16850,6 +19169,18 @@ class _StringsStringsLocationPickerZhHantTw extends _StringsStringsLocationPicke
 	@override String get providerMissingBaiduKey => '選擇位置前需要先設定百度地圖 AK。';
 	@override String get providerMissingGoogleKey => '選擇位置前需要先設定 Google Maps API Key。';
 	@override String get providerUnsupportedPlatform => '嵌入式地圖選點僅支援 Android 和 Windows。';
+	@override String get systemProviderLabel => '系統定位（免 API Key）';
+	@override String get systemProviderFooter => '定位將使用系統權限取得經緯度，並透過系統內建的地理編碼查詢地址，不需要 API Key。能否查到地址取決於裝置，不一定每支手機都支援；查不到時也可以自己輸入地點名稱。';
+	@override String get systemPlaceName => '地點名稱';
+	@override String get systemPlaceNameHint => '顯示在筆記上的名稱';
+	@override String get systemRelocate => '重新定位';
+	@override String get systemNoAddress => '系統查不到這裡的地址，可以自己輸入名稱。';
+	@override String get baiduProviderLabel => '百度地圖 API';
+	@override String get baiduKeyLabel => '百度地圖 AK';
+	@override String get baiduKeyHint => '請輸入百度地圖 AK';
+	@override String get googleProviderLabel => 'Google Maps API';
+	@override String get googleKeyLabel => 'Google API Key';
+	@override String get googleKeyHint => '請輸入 Google Maps API Key';
 }
 
 // Path: strings.aiInsight
@@ -16867,6 +19198,7 @@ class _StringsStringsAiInsightZhHantTw extends _StringsStringsAiInsightEn {
 	@override String get settingsTitle => 'AI 分析設定';
 	@override String get startAnalysis => '開始分析';
 	@override String get subtitle => '讓 AI 幫你從不同角度理解你的記錄';
+	@override late final _StringsStringsAiInsightTemplatesZhHantTw templates = _StringsStringsAiInsightTemplatesZhHantTw._(_root);
 	@override late final _StringsStringsAiInsightTimeRangeZhHantTw timeRange = _StringsStringsAiInsightTimeRangeZhHantTw._(_root);
 	@override String get title => 'AI 總結';
 }
@@ -16915,115 +19247,115 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get msg_memos_backend_docs => 'memos后端使用文档';
-	@override String get msg_remember_moment_feel_warmth_life_take => '记住这一刻，感受生活的温度。\\n每天来一次随机漫步。';
-	@override String get msg_sure_want_delete_shortcut => '确定要删除该快捷筛选吗？';
-	@override String get msg_scan_completed => '扫描完成';
-	@override String get msg_confirm => '确认';
-	@override String get msg_unable_open_browser_install_browser_app => '无法打开浏览器，请检查是否安装了浏览器';
-	@override String get msg_contributors => '贡献与致谢';
-	@override String get msg_feature_in_progress => '功能建置中，敬请期待';
-	@override String get msg_version_description_unknown => '版本说明：未知版本';
-	@override String msg_version_description_v({required Object version}) => '版本说明：v${version}';
-	@override String msg_version_description_v_build({required Object version, required Object build}) => '版本说明：v${version} (${build})';
-	@override String get msg_about_website_link => '官网连结';
-	@override String get msg_about_website_link_subtitle => '前往 MemoFlow 官方网站';
-	@override String get msg_about_privacy_policy => '隐私协议';
-	@override String get msg_about_privacy_policy_subtitle => '查看隐私资讯与资料说明';
-	@override String get msg_about_user_agreement => '用户协议';
-	@override String get msg_about_user_agreement_subtitle => '查看服务条款与使用规范';
-	@override String get msg_about_help_center => '帮助中心';
-	@override String get msg_about_help_center_subtitle => '常见问题与使用指引';
-	@override String get msg_about_release_notes_subtitle => '查看版本更新与改动明细';
-	@override String get msg_about_submit_feedback => '提交回馈';
-	@override String get msg_about_submit_feedback_subtitle => '提交问题回馈与改进建议';
-	@override String get msg_about_contributors_subtitle => '查看贡献者与捐赠名单';
+	@override String get msg_memos_backend_docs => 'memos後端使用文件';
+	@override String get msg_remember_moment_feel_warmth_life_take => '記住這一刻，感受生活的溫度。\\n每天來一次隨機漫步。';
+	@override String get msg_sure_want_delete_shortcut => '確定要刪除該快捷篩選嗎？';
+	@override String get msg_scan_completed => '掃描完成';
+	@override String get msg_confirm => '確認';
+	@override String get msg_unable_open_browser_install_browser_app => '無法開啟瀏覽器，請檢查是否安裝了瀏覽器';
+	@override String get msg_contributors => '貢獻與致謝';
+	@override String get msg_feature_in_progress => '功能建置中，敬請期待';
+	@override String get msg_version_description_unknown => '版本說明：未知版本';
+	@override String msg_version_description_v({required Object version}) => '版本說明：v${version}';
+	@override String msg_version_description_v_build({required Object version, required Object build}) => '版本說明：v${version} (${build})';
+	@override String get msg_about_website_link => '官網連結';
+	@override String get msg_about_website_link_subtitle => '前往 MemoFlow 官方網站';
+	@override String get msg_about_privacy_policy => '隱私協議';
+	@override String get msg_about_privacy_policy_subtitle => '檢視隱私資訊與資料說明';
+	@override String get msg_about_user_agreement => '使用者協議';
+	@override String get msg_about_user_agreement_subtitle => '檢視服務條款與使用規範';
+	@override String get msg_about_help_center => '幫助中心';
+	@override String get msg_about_help_center_subtitle => '常見問題與使用指引';
+	@override String get msg_about_release_notes_subtitle => '檢視版本更新與改動明細';
+	@override String get msg_about_submit_feedback => '提交回饋';
+	@override String get msg_about_submit_feedback_subtitle => '提交問題回饋與改進建議';
+	@override String get msg_about_contributors_subtitle => '檢視貢獻者與捐贈名單';
 	@override String get msg_status_available => '可用';
-	@override String get msg_status_placeholder => '占位';
-	@override String get msg_debug_tap_logo_enter_debug_tools => 'Debug: 连续点击 Logo 5 次开启调试工具';
-	@override String get msg_donors_intro_thanks => '感谢所有支持 MemoFlow 的用户。\n你们的捐赠帮助专案持续维护与更新。\n\n名单如下，谨此致谢。';
-	@override String get msg_enter_keywords_search_box_query_local => '在搜索框输入关键词可检索本地内容与标签。离线可用；首次使用请等待本地索引完成。';
-	@override String get msg_memo_not_found_locally => '本地暂无该笔记';
+	@override String get msg_status_placeholder => '佔位';
+	@override String get msg_debug_tap_logo_enter_debug_tools => 'Debug: 連續點選 Logo 5 次開啟除錯工具';
+	@override String get msg_donors_intro_thanks => '感謝所有支援 MemoFlow 的使用者。\n你們的捐贈幫助專案持續維護與更新。\n\n名單如下，謹此致謝。';
+	@override String get msg_enter_keywords_search_box_query_local => '在搜尋框輸入關鍵詞可檢索本地內容與標籤。離線可用；首次使用請等待本地索引完成。';
+	@override String get msg_memo_not_found_locally => '本地暫無該筆記';
 	@override String get msg_token => 'Token 摘要';
 	@override String get msg_last_7_days => '最近一周';
-	@override String get msg_search_memo_content => '搜索笔记内容';
-	@override String get msg_retry_started => '已开始重试同步';
-	@override String msg_last_year_memos({required Object lastYearMemos}) => '最近一年记录 ${lastYearMemos} 条笔记';
-	@override String get msg_no_content_yet => '暂无内容';
-	@override String get msg_no_summary_yet => '暂无总结结果';
-	@override String get msg_sooner => ' 上线！';
-	@override String get msg_token_copied => 'Token 已复制';
+	@override String get msg_search_memo_content => '搜尋筆記內容';
+	@override String get msg_retry_started => '已開始重試同步';
+	@override String msg_last_year_memos({required Object lastYearMemos}) => '最近一年記錄 ${lastYearMemos} 條筆記';
+	@override String get msg_no_content_yet => '暫無內容';
+	@override String get msg_no_summary_yet => '暫無總結結果';
+	@override String get msg_sooner => ' 上線！';
+	@override String get msg_token_copied => 'Token 已複製';
 	@override String get msg_share => '分享';
-	@override String get msg_gallery_permission_required => '需要相册权限以保存二维码';
-	@override String get msg_basic_settings => '基础设置';
-	@override String get msg_bad_ssl_certificate => '证书校验失败';
-	@override String get msg_no_notifications => '暂无通知';
-	@override String get msg_import_markdown => '从 Markdown 导入';
-	@override String get msg_upload_zip_package_md_files => '请上传包含 .md 文件的 .zip 压缩包';
-	@override String get msg_request_send_timeout_try => '请求发送超时，请稍后重试';
-	@override String get msg_select_date_range => '选择时间范围';
-	@override String get msg_delete_shortcut => '删除快捷筛选';
-	@override String get msg_auto_lock_time => '自动锁定时间';
-	@override String get msg_replacing_delete_original_attachment_continue => '替换后将删除原图片附件，是否继续？';
-	@override String get msg_add_least_one_condition => '请至少设置一个条件';
-	@override String get msg_upload_images_image_bed_append_links => '开启后自动将图片上传到图床，并在文末插入图片链接。';
-	@override String get msg_request_cancelled => '请求已取消';
+	@override String get msg_gallery_permission_required => '需要相簿權限以儲存 QR Code';
+	@override String get msg_basic_settings => '基礎設定';
+	@override String get msg_bad_ssl_certificate => '證書校驗失敗';
+	@override String get msg_no_notifications => '暫無通知';
+	@override String get msg_import_markdown => '從 Markdown 匯入';
+	@override String get msg_upload_zip_package_md_files => '請上傳包含 .md 檔案的 .zip 壓縮包';
+	@override String get msg_request_send_timeout_try => '請求傳送超時，請稍後重試';
+	@override String get msg_select_date_range => '選擇時間範圍';
+	@override String get msg_delete_shortcut => '刪除快捷篩選';
+	@override String get msg_auto_lock_time => '自動鎖定時間';
+	@override String get msg_replacing_delete_original_attachment_continue => '替換後將刪除原圖片附件，是否繼續？';
+	@override String get msg_add_least_one_condition => '請至少設定一個條件';
+	@override String get msg_upload_images_image_bed_append_links => '開啟後自動將圖片上傳到圖床，並在文末插入圖片連結。';
+	@override String get msg_request_cancelled => '請求已取消';
 	@override String get msg_generating => '生成中…';
-	@override String get msg_permissions_denied_reminders_disabled => '权限未授予，提醒未开启';
+	@override String get msg_permissions_denied_reminders_disabled => '權限未授予，提醒未開啟';
 	@override String get msg_memoflow_local_reminders => 'MemoFlow 本地提醒';
-	@override String get msg_use_legacy_endpoints_older_memos_servers => '使用旧版接口（适配旧版 Memos）';
-	@override String get msg_no_comments_yet => '暂无评论';
-	@override String get msg_open => '打开';
-	@override String get msg_microphone_permission_required => '需要麦克风权限';
-	@override String msg_failed_react({required Object e}) => '点赞失败：${e}';
+	@override String get msg_use_legacy_endpoints_older_memos_servers => '使用舊版介面（適配舊版 Memos）';
+	@override String get msg_no_comments_yet => '暫無評論';
+	@override String get msg_open => '開啟';
+	@override String get msg_microphone_permission_required => '需要麥克風權限';
+	@override String msg_failed_react({required Object e}) => '點贊失敗：${e}';
 	@override String get msg_likes_unavailable_server_version => '目前的伺服器版本暫不支援按讚';
-	@override String get msg_restore_backup => '恢复备份？';
-	@override String get msg_qr_saved_gallery => '二维码已保存到系统相册';
-	@override String get msg_no_attachments => '暂无附件';
-	@override String get msg_enable_reminder_permissions => '启用提醒权限';
-	@override String get msg_created_time => '创建时间 ↑';
-	@override String get msg_prompt_saved_quick_prompts => '提示词将保存在快速总结中';
-	@override String get msg_remember_password => '记住密码';
-	@override String get msg_enter_valid_url => '请输入有效的 URL';
-	@override String get msg_may_take_few_seconds => '可能需要几秒钟';
-	@override String msg_local_sync_failed({required Object type, required Object memoError}) => '本地同步失败（${type}）：${memoError}';
+	@override String get msg_restore_backup => '恢復備份？';
+	@override String get msg_qr_saved_gallery => 'QR Code 已儲存到系統相簿';
+	@override String get msg_no_attachments => '暫無附件';
+	@override String get msg_enable_reminder_permissions => '啟用提醒權限';
+	@override String get msg_created_time => '建立時間 ↑';
+	@override String get msg_prompt_saved_quick_prompts => '提示詞將儲存在快速總結中';
+	@override String get msg_remember_password => '記住密碼';
+	@override String get msg_enter_valid_url => '請輸入有效的 URL';
+	@override String get msg_may_take_few_seconds => '可能需要幾秒鐘';
+	@override String msg_local_sync_failed({required Object type, required Object memoError}) => '本地同步失敗（${type}）：${memoError}';
 	@override String get msg_webdav_sync => 'WebDAV 備份';
 	@override String get msg_clear => '清空';
 	@override String get msg_clear_recycle_bin_confirm => '確認清空回收站？回收站內所有內容將被永久刪除。';
-	@override String get msg_save_failed => '保存失败';
+	@override String get msg_save_failed => '儲存失敗';
 	@override String get msg_endpoint_not_found_version_mismatch => '接口不存在（可能是 Memos 版本不兼容）';
 	@override String get msg_enable_webdav_sync => '啟用 WebDAV 備份';
-	@override String get msg_local_libraries => '本地库';
-	@override String get msg_apply => '确定';
-	@override String get msg_restore_only_available_local_libraries => '仅本地库可恢复备份';
-	@override String get msg_sign => '退出登录？';
-	@override String get msg_reminders_disabled => '提醒功能已关闭';
-	@override String get msg_downloading => '正在下载';
-	@override String get msg_path => '路径';
-	@override String get msg_match_any => '满足任一条件';
-	@override String get msg_local_db_pending_queue => '本地数据库 + 待同步队列';
-	@override String msg_scan_failed({required Object e}) => '扫描失败：${e}';
-	@override String get msg_user => '用户';
-	@override String get msg_pick_future_time => '请选择未来时间';
-	@override String get msg_include_pending_queue => '包含待处理队列';
-	@override String get msg_enter_days => '输入天数';
-	@override String get msg_times => '提醒时间';
-	@override String get msg_token_returned_only_once_cannot_fetched => 'Token 仅返回一次，无法再次获取';
+	@override String get msg_local_libraries => '本地庫';
+	@override String get msg_apply => '確定';
+	@override String get msg_restore_only_available_local_libraries => '僅本地庫可恢復備份';
+	@override String get msg_sign => '退出登入？';
+	@override String get msg_reminders_disabled => '提醒功能已關閉';
+	@override String get msg_downloading => '正在下載';
+	@override String get msg_path => '路徑';
+	@override String get msg_match_any => '滿足任一條件';
+	@override String get msg_local_db_pending_queue => '本地資料庫 + 待同步佇列';
+	@override String msg_scan_failed({required Object e}) => '掃描失敗：${e}';
+	@override String get msg_user => '使用者';
+	@override String get msg_pick_future_time => '請選擇未來時間';
+	@override String get msg_include_pending_queue => '包含待處理佇列';
+	@override String get msg_enter_days => '輸入天數';
+	@override String get msg_times => '提醒時間';
+	@override String get msg_token_returned_only_once_cannot_fetched => 'Token 僅返回一次，無法再次獲取';
 	@override String msg_quoted_lines({required Object quoteLines}) => '引用 ${quoteLines} 行';
-	@override String get msg_use_remote => '使用远端';
-	@override String get msg_enable_memo_location => '启用定位';
-	@override String get msg_failed_get_location => '定位失败';
-	@override String get msg_after_import_memos_sync_list_automatically => '导入完成后，您的笔记将自动同步到笔记列表。对于压缩包导入，请确保文件结构完整。';
+	@override String get msg_use_remote => '使用遠端';
+	@override String get msg_enable_memo_location => '啟用定位';
+	@override String get msg_failed_get_location => '定位失敗';
+	@override String get msg_after_import_memos_sync_list_automatically => '匯入完成後，您的筆記將自動同步到筆記列表。對於壓縮包匯入，請確保檔案結構完整。';
 	@override String get msg_legacy_mode => '兼容模式';
-	@override String get msg_signed => '登录成功';
-	@override String get msg_shortcut_includes_advanced_conditions_saving_overwrite => '该快捷筛选包含高级条件，保存将覆盖这些条件。';
-	@override String get msg_no_results_found => '未找到相关内容';
-	@override String msg_reply({required Object replyName}) => '回复 ${replyName}...';
-	@override String get msg_copy => '复制';
-	@override String get msg_enable_reminders_memos => '开启后可为笔记设置提醒时间。';
-	@override String get msg_comment => '评论';
-	@override String get msg_added_voice_attachment => '已添加录音附件';
-	@override String get msg_customize_sidebar => '自定义侧边栏';
+	@override String get msg_signed => '登入成功';
+	@override String get msg_shortcut_includes_advanced_conditions_saving_overwrite => '該快捷篩選包含高階條件，儲存將覆蓋這些條件。';
+	@override String get msg_no_results_found => '未找到相關內容';
+	@override String msg_reply({required Object replyName}) => '回覆 ${replyName}...';
+	@override String get msg_copy => '複製';
+	@override String get msg_enable_reminders_memos => '開啟後可為筆記設定提醒時間。';
+	@override String get msg_comment => '評論';
+	@override String get msg_added_voice_attachment => '已新增錄音附件';
+	@override String get msg_customize_sidebar => '自定義側邊欄';
 	@override String get msg_customize_quick_entries => '自定義快捷入口';
 	@override String get msg_navigation_mode => '導覽模式';
 	@override String get msg_navigation_mode_classic => '經典模式（無底部導覽列）';
@@ -17037,52 +19369,52 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_quick_entry_slot_1 => '快捷入口 1';
 	@override String get msg_quick_entry_slot_2 => '快捷入口 2';
 	@override String get msg_quick_entry_slot_3 => '快捷入口 3';
-	@override String get msg_coffee_add_drumstick => '☕ 这就是我要的咖啡/加个鸡腿';
-	@override String get msg_pin => '置顶';
-	@override String get msg_enter_password_continue => '请输入密码以继续';
-	@override String get msg_remove_local_library => '移除本地库？';
-	@override String get msg_comment_2 => '新评论';
+	@override String get msg_coffee_add_drumstick => '☕ 這就是我要的咖啡/加個雞腿';
+	@override String get msg_pin => '置頂';
+	@override String get msg_enter_password_continue => '請輸入密碼以繼續';
+	@override String get msg_remove_local_library => '移除本地庫？';
+	@override String get msg_comment_2 => '新評論';
 	@override String get msg_sync_all => '全部同步';
-	@override String get msg_backup_schedule => '备份频率';
-	@override String get msg_server_error => '服务器内部错误';
-	@override String get msg_analyzing_memos => '正在深度分析您的笔记...';
+	@override String get msg_backup_schedule => '備份頻率';
+	@override String get msg_server_error => '伺服器內部錯誤';
+	@override String get msg_analyzing_memos => '正在深度分析您的筆記...';
 	@override String get msg_notification => '通知';
-	@override String get msg_policy => '策略设置';
-	@override String msg_failed_load({required Object error}) => '加载失败: ${error}';
-	@override String get msg_default_visibility => '默认可见性';
-	@override String get msg_filter => '筛选';
-	@override String get msg_imported_memos => '导入笔记';
-	@override String get msg_token_created => 'Token 已创建';
-	@override String get msg_server_response_timeout_try => '服务器响应超时，请稍后重试';
-	@override String get msg_expiring => '即将过期';
-	@override String get msg_delete_task => '删除任务';
-	@override String get msg_body_must_json => 'Body 必须是 JSON';
-	@override String get msg_enable => '去开启';
+	@override String get msg_policy => '策略設定';
+	@override String msg_failed_load({required Object error}) => '載入失敗: ${error}';
+	@override String get msg_default_visibility => '預設可見性';
+	@override String get msg_filter => '篩選';
+	@override String get msg_imported_memos => '匯入筆記';
+	@override String get msg_token_created => 'Token 已建立';
+	@override String get msg_server_response_timeout_try => '伺服器響應超時，請稍後重試';
+	@override String get msg_expiring => '即將過期';
+	@override String get msg_delete_task => '刪除任務';
+	@override String get msg_body_must_json => 'Body 必須是 JSON';
+	@override String get msg_enable => '去開啟';
 	@override String get msg_referenced => '被引用';
-	@override String get msg_replace_image => '确认替换？';
-	@override String get msg_debug_logs => '调试记录';
-	@override String get msg_active_tasks => '正在进行的任务';
+	@override String get msg_replace_image => '確認替換？';
+	@override String get msg_debug_logs => '除錯記錄';
+	@override String get msg_active_tasks => '正在進行的任務';
 	@override String get msg_attachments => '附件';
 	@override String get msg_range => '時間範圍';
-	@override String get msg_no_backups_found => '暂无备份记录';
-	@override String get msg_create_memo => '创建笔记';
+	@override String get msg_no_backups_found => '暫無備份記錄';
+	@override String get msg_create_memo => '建立筆記';
 	@override String get msg_street => '街道';
-	@override String get msg_display_name => '显示名称';
+	@override String get msg_display_name => '顯示名稱';
 	@override String get msg_full_text_search => '全文搜索';
-	@override String get msg_create_edit_delete_actions_offline_stored => '离线创建/编辑/删除会先保存在本地并加入待同步队列，联网后按顺序发送。为避免误操作，未提交的编辑可保留为草稿。';
-	@override String get msg_sign_2 => '退出登录';
-	@override String get msg_end_time => '结束时间';
-	@override String get msg_sync_recent_content => '同步最近内容';
-	@override String get msg_resetting_local_data => '正在重置本地数据...';
-	@override String get msg_incorrect_password => '密码错误';
-	@override String get msg_content_cannot_empty => '内容不能为空';
-	@override String get msg_preparing => '准备中';
-	@override String msg_ai_summary_failed({required Object formatSummaryError_e}) => 'AI 总结失败：${formatSummaryError_e}';
+	@override String get msg_create_edit_delete_actions_offline_stored => '離線建立/編輯/刪除會先儲存在本地並加入待同步佇列，聯網後按順序傳送。為避免誤操作，未提交的編輯可保留為草稿。';
+	@override String get msg_sign_2 => '退出登入';
+	@override String get msg_end_time => '結束時間';
+	@override String get msg_sync_recent_content => '同步最近內容';
+	@override String get msg_resetting_local_data => '正在重置本地資料...';
+	@override String get msg_incorrect_password => '密碼錯誤';
+	@override String get msg_content_cannot_empty => '內容不能為空';
+	@override String get msg_preparing => '準備中';
+	@override String msg_ai_summary_failed({required Object formatSummaryError_e}) => 'AI 總結失敗：${formatSummaryError_e}';
 	@override String get msg_manage => '管理';
 	@override String get msg_keep_data_consistent_across_devices => '將資料備份到 WebDAV，用於復原。';
-	@override String msg_playback_failed({required Object e}) => '播放失败: ${e}';
-	@override String get msg_path_copied => '路径已复制';
-	@override String get msg_auth_settings => '认证设置';
+	@override String msg_playback_failed({required Object e}) => '播放失敗: ${e}';
+	@override String get msg_path_copied => '路徑已複製';
+	@override String get msg_auth_settings => '認證設定';
 	@override String get msg_randomly_draw_memo_cards => '翻開舊時刻、偶遇過去的自己';
 	@override String msg_random_walk_days_ago_exact({required Object days}) => '${days}天前';
 	@override String get msg_random_walk_day_period_dawn => '清晨';
@@ -17095,142 +19427,142 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_random_review_source_explore_notes => '探索筆記';
 	@override String get msg_random_review_source_ai_history => 'AI 歷史';
 	@override String get msg_random_review_ai_history_date_range => 'AI 總結時間';
-	@override String get msg_copy_log_text => '复制日志文本';
+	@override String get msg_copy_log_text => '複製日誌文本';
 	@override String get msg_yes => '是';
-	@override String get msg_save_open_alipay_scan => '长按保存后打开支付宝扫一扫';
-	@override String get msg_signed_but_no_token_returned => '登录成功，但未返回 Token';
-	@override String msg_create_failed({required Object formatError_e_context}) => '创建失败：${formatError_e_context}';
-	@override String get msg_expand => '展开';
-	@override String get msg_local_library_only => '仅本地库可用';
+	@override String get msg_save_open_alipay_scan => '長按儲存後開啟支付寶掃一掃';
+	@override String get msg_signed_but_no_token_returned => '登入成功，但未返回 Token';
+	@override String msg_create_failed({required Object formatError_e_context}) => '建立失敗：${formatError_e_context}';
+	@override String get msg_expand => '展開';
+	@override String get msg_local_library_only => '僅本地庫可用';
 	@override String get msg_reminder_channel => '提醒通知渠道';
-	@override String get msg_grant => '去授权';
-	@override String get msg_import_canceled => '已取消导入';
-	@override String get msg_never => '永不过期';
+	@override String get msg_grant => '去授權';
+	@override String get msg_import_canceled => '已取消匯入';
+	@override String get msg_never => '永不過期';
 	@override String get msg_release_notes => '版本公告';
-	@override String get msg_failed_load_references => '加载引用失败';
-	@override String get msg_select_tags => '选择标签';
-	@override String get msg_failed_load_try => '加载失败，请稍后重试';
-	@override String get msg_logs_copied => '记录已复制';
-	@override String get msg_shortcuts_not_supported_server => '当前服务器不支持快捷筛选';
-	@override String msg_reply_2({required Object name}) => '回复 ${name}...';
+	@override String get msg_failed_load_references => '載入引用失敗';
+	@override String get msg_select_tags => '選擇標籤';
+	@override String get msg_failed_load_try => '載入失敗，請稍後重試';
+	@override String get msg_logs_copied => '記錄已複製';
+	@override String get msg_shortcuts_not_supported_server => '當前伺服器不支援快捷篩選';
+	@override String msg_reply_2({required Object name}) => '回覆 ${name}...';
 	@override String get msg_anonymous => '匿名';
-	@override String get msg_username => '用户名';
-	@override String get msg_update_memo => '更新笔记';
+	@override String get msg_username => '使用者名稱';
+	@override String get msg_update_memo => '更新筆記';
 	@override String msg_saved({required Object targetPath}) => '已保存到: ${targetPath}';
-	@override String get msg_chinese_simplified => '简体中文';
-	@override String get msg_memo_copied => '已复制笔记内容';
+	@override String get msg_chinese_simplified => '簡體中文';
+	@override String get msg_memo_copied => '已複製筆記內容';
 	@override String get msg_collapse => '收起';
-	@override String get msg_retry_count_controls_how_many_extra => '重试次数决定了上传失败后的最大尝试频率。设置较高的次数可以提高成功率，但可能增加等待时间。';
-	@override String get msg_recording_info_missing => '录音信息缺失';
-	@override String get msg_sync_task => '同步任务';
-	@override String get msg_clear_all_debug_logs => '确认清空调试记录？';
+	@override String get msg_retry_count_controls_how_many_extra => '重試次數決定了上傳失敗後的最大嘗試頻率。設定較高的次數可以提高成功率，但可能增加等待時間。';
+	@override String get msg_recording_info_missing => '錄音資訊缺失';
+	@override String get msg_sync_task => '同步任務';
+	@override String get msg_clear_all_debug_logs => '確認清空除錯記錄？';
 	@override String get msg_clear_all_logs => '確認清空本機所有日誌記錄？不會刪除已匯出的日誌檔案。';
-	@override String get msg_export_finished => '导出完成';
-	@override String msg_failed_stop_recording({required Object e}) => '停止录音失败：${e}';
-	@override String get msg_my_profile => '我的资料';
-	@override String get msg_image_bed => '兰空图床';
-	@override String msg_failed_open_notification({required Object e}) => '打开通知失败：${e}';
-	@override String get msg_manual => '手动';
-	@override String get msg_no_html_file_found_zip => '压缩包内未找到 HTML 文件';
-	@override String get msg_also_clear_local_cache_account_offline => '这会同时清除该账号的本地缓存（离线数据/草稿/待同步队列）。此操作无法撤销。';
-	@override String get msg_restore => '恢复';
-	@override String get msg_auto_backup => '自动备份';
-	@override String get msg_generate_summary => '开始生成总结';
+	@override String get msg_export_finished => '匯出完成';
+	@override String msg_failed_stop_recording({required Object e}) => '停止錄音失敗：${e}';
+	@override String get msg_my_profile => '我的資料';
+	@override String get msg_image_bed => '蘭空圖床';
+	@override String msg_failed_open_notification({required Object e}) => '開啟通知失敗：${e}';
+	@override String get msg_manual => '手動';
+	@override String get msg_no_html_file_found_zip => '壓縮包內未找到 HTML 檔案';
+	@override String get msg_also_clear_local_cache_account_offline => '這會同時清除該帳號的本地快取（離線資料/草稿/待同步佇列）。此操作無法撤銷。';
+	@override String get msg_restore => '恢復';
+	@override String get msg_auto_backup => '自動備份';
+	@override String get msg_generate_summary => '開始生成總結';
 	@override String msg_days({required Object stats_activeDays}) => '${stats_activeDays} 天';
 	@override String get msg_count => '- 數量';
 	@override String get msg_weekly => '每周';
 	@override String get msg_notifications => '通知';
-	@override String get msg_backup_failed => '备份失败';
-	@override String get msg_private => '仅私密';
-	@override String get msg_filter_tags => '标签筛选';
-	@override String get msg_clear_logs => '清空记录';
+	@override String get msg_backup_failed => '備份失敗';
+	@override String get msg_private => '僅私密';
+	@override String get msg_filter_tags => '標籤篩選';
+	@override String get msg_clear_logs => '清空記錄';
 	@override String get msg_logs_cleared => '日誌已清空';
-	@override String get msg_unable_open_browser => '无法打开浏览器';
-	@override String get msg_attachment_too_large => '附件过大，超过服务器限制';
+	@override String get msg_unable_open_browser => '無法開啟瀏覽器';
+	@override String get msg_attachment_too_large => '附件過大，超過伺服器限制';
 	@override String get msg_query => '查詢參數';
-	@override String get msg_match_all => '满足所有条件';
-	@override String get msg_record_request_response_logs => '记录请求/响应日志';
-	@override String get msg_import_file => '导入文件';
-	@override String get msg_content_tags => '内容 + 标签';
-	@override String get msg_feature_not_available_local_library_mode => '本地库模式暂不支持该功能';
-	@override String msg_import_failed({required Object e}) => '导入失败: ${e}';
-	@override String get msg_save_memo => '保存为笔记';
-	@override String get msg_scan_disk_directory_merge_local_database => '扫描磁盘目录并合并到本地数据库？缺失文件将视为删除。';
-	@override String get msg_passwords_not_match => '两次密码不一致';
-	@override String msg_signed_2({required Object lastLoginUser}) => '当前登录用户: ${lastLoginUser}';
-	@override String get msg_made_love_note_taking => '为记录而生';
-	@override String get msg_password_updated_local => '密码已更新（仅本地）';
-	@override String get msg_retry => '重试';
-	@override String get msg_memo_stats => '记录统计';
-	@override String get msg_shown_only_once_copy_keep_safe => '仅显示一次，请复制并妥善保存。';
-	@override String get msg_describe_issue_time_repro_steps_etc => '描述问题、时间、复现步骤等';
-	@override String get msg_how_many_days_back => '过去多少天';
-	@override String get msg_local_cache_cleared => '本地缓存已清除';
-	@override String get msg_none => '无';
+	@override String get msg_match_all => '滿足所有條件';
+	@override String get msg_record_request_response_logs => '記錄請求/響應日誌';
+	@override String get msg_import_file => '匯入檔案';
+	@override String get msg_content_tags => '內容 + 標籤';
+	@override String get msg_feature_not_available_local_library_mode => '本地庫模式暫不支援該功能';
+	@override String msg_import_failed({required Object e}) => '匯入失敗: ${e}';
+	@override String get msg_save_memo => '儲存為筆記';
+	@override String get msg_scan_disk_directory_merge_local_database => '掃描磁碟目錄併合併到本地資料庫？缺失檔案將視為刪除。';
+	@override String get msg_passwords_not_match => '兩次密碼不一致';
+	@override String msg_signed_2({required Object lastLoginUser}) => '當前登入使用者: ${lastLoginUser}';
+	@override String get msg_made_love_note_taking => '為記錄而生';
+	@override String get msg_password_updated_local => '密碼已更新（僅本地）';
+	@override String get msg_retry => '重試';
+	@override String get msg_memo_stats => '記錄統計';
+	@override String get msg_shown_only_once_copy_keep_safe => '僅顯示一次，請複製並妥善儲存。';
+	@override String get msg_describe_issue_time_repro_steps_etc => '描述問題、時間、復現步驟等';
+	@override String get msg_how_many_days_back => '過去多少天';
+	@override String get msg_local_cache_cleared => '本地快取已清除';
+	@override String get msg_none => '無';
 	@override String get msg_body_json => '請求本文（JSON）';
-	@override String msg_download_failed({required Object e}) => '下载失败: ${e}';
+	@override String msg_download_failed({required Object e}) => '下載失敗: ${e}';
 	@override String get msg_recycle_bin => '回收站';
-	@override String get msg_unpin => '取消置顶';
-	@override String get msg_advanced_security => '高级与安全';
-	@override String get msg_run_issues_memoflow_e_g_sync => '如果您在使用 MemoFlow 时遇到问题（如同步失败、崩溃等），请按照以下步骤向我们反馈，这将帮助开发者快速定位并修复问题。\\n\\n';
-	@override String get msg_remove_all_reminder_times_memo => '将移除该笔记的全部提醒时间。';
-	@override String get msg_no_summary_save => '暂无可保存的总结';
-	@override String get msg_reset_language_selection => '重置语言选择状态';
+	@override String get msg_unpin => '取消置頂';
+	@override String get msg_advanced_security => '高階與安全';
+	@override String get msg_run_issues_memoflow_e_g_sync => '如果您在使用 MemoFlow 時遇到問題（如同步失敗、崩潰等），請按照以下步驟向我們反饋，這將幫助開發者快速定位並修復問題。\\n\\n';
+	@override String get msg_remove_all_reminder_times_memo => '將移除該筆記的全部提醒時間。';
+	@override String get msg_no_summary_save => '暫無可儲存的總結';
+	@override String get msg_reset_language_selection => '重置語言選擇狀態';
 	@override String get msg_v_30_days => '30 天';
-	@override String get msg_e_g_mood_check => '如：情绪分析';
+	@override String get msg_e_g_mood_check => '如：情緒分析';
 	@override String get msg_note_some_tokens_returned_only_once => '提示：部分 Token 只會顯示一次，請在首次顯示時立即安全保存。';
 	@override String get msg_probe_memo_can_delete => '此筆記由 MemoFlow API 探測建立，可安全刪除。';
 	@override String get msg_syncing => '同步中...';
-	@override String get msg_retention => '版本保留数量';
-	@override String get msg_open_login_screen => '打开登录页面';
-	@override String get msg_apply_all => '应用到全部';
-	@override String get msg_write_something_supports_tag_tasks_x => '写点什么... 支持 #tag 和任务 [ ] / [x]';
+	@override String get msg_retention => '版本保留數量';
+	@override String get msg_open_login_screen => '開啟登入頁面';
+	@override String get msg_apply_all => '應用到全部';
+	@override String get msg_write_something_supports_tag_tasks_x => '寫點什麼... 支援 #tag 和任務 [ ] / [x]';
 	@override String msg_http({required Object base, required Object status, required Object msg}) => '${base}（HTTP ${status}）：${msg}';
-	@override String get msg_single => '单次';
-	@override String get msg_delete_memo => '删除 Memo？';
+	@override String get msg_single => '單次';
+	@override String get msg_delete_memo => '刪除 Memo？';
 	@override String get msg_ai_provider => 'AI 提供方';
 	@override String msg_release_notes_v({required Object version}) => '版本公告 v${version}';
-	@override String get msg_info_only_used_background_ai_summaries => '这些信息仅用于 AI 总结/报告的背景，不会同步到后端。';
-	@override String get msg_not_disturb => '免打扰模式';
-	@override String msg_local_library_import_failed({required Object e}) => '本地库导入失败: ${e}';
+	@override String get msg_info_only_used_background_ai_summaries => '這些資訊僅用於 AI 總結/報告的背景，不會同步到後端。';
+	@override String get msg_not_disturb => '免打擾模式';
+	@override String msg_local_library_import_failed({required Object e}) => '本地庫匯入失敗: ${e}';
 	@override String get msg_key_insights => '核心洞察';
-	@override String get msg_additional_notes_optional => '补充说明（可选）';
-	@override String get msg_server_response_error => '服务响应异常';
+	@override String get msg_additional_notes_optional => '補充說明（可選）';
+	@override String get msg_server_response_error => '服務響應異常';
 	@override String get msg_sort => '排序';
 	@override String get msg_newest_first => '最新優先';
 	@override String get msg_oldest_first => '最早優先';
 	@override String get msg_open_memo => '打開筆記';
-	@override String get msg_api_call => 'API 调用';
+	@override String get msg_api_call => 'API 呼叫';
 	@override String get msg_webhooks => '網路回呼';
-	@override String get msg_local_library => '本地库';
-	@override String get msg_log_copied => '日志已复制';
+	@override String get msg_local_library => '本地庫';
+	@override String get msg_log_copied => '日誌已複製';
 	@override String get msg_last_success => '最近成功';
-	@override String get msg_restore_cloud => '从云端恢复';
-	@override String get msg_search_public_memos => '搜索公开内容';
+	@override String get msg_restore_cloud => '從雲端恢復';
+	@override String get msg_search_public_memos => '搜尋公開內容';
 	@override String get msg_cancel => '取消生成';
-	@override String msg_processing({required Object processed, required Object total}) => '正在处理 ${processed} / ${total}';
-	@override String get msg_failed_items => '失败条数';
-	@override String get msg_recording_file_not_found => '录音文件不存在';
-	@override String get msg_local_db_outbox_queue => '本地数据库 + 待同步队列';
+	@override String msg_processing({required Object processed, required Object total}) => '正在處理 ${processed} / ${total}';
+	@override String get msg_failed_items => '失敗條數';
+	@override String get msg_recording_file_not_found => '錄音檔案不存在';
+	@override String get msg_local_db_outbox_queue => '本地資料庫 + 待同步佇列';
 	@override String get msg_remove => '移除';
-	@override String get msg_export_format => '导出格式';
-	@override String get msg_idle => '空闲';
+	@override String get msg_export_format => '匯出格式';
+	@override String get msg_idle => '空閒';
 	@override String msg_ago({required Object months}) => '${months}個月前';
-	@override String get msg_no_tags_yet => '暂无标签';
+	@override String get msg_no_tags_yet => '暫無標籤';
 	@override String msg_version_v({required Object version}) => '版本 v${version}';
 	@override String get msg_sync => '同步';
 	@override String get msg_done => '完成';
-	@override String get msg_gallery_permission_required_2 => '需要相册权限以保存图片';
-	@override String get msg_insufficient_permissions => '权限不足';
-	@override String get msg_no_download_url_available => '无法获取下载链接';
-	@override String get msg_record_create_memos => '录音生成 memo';
-	@override String get msg_signing => '登录中…';
+	@override String get msg_gallery_permission_required_2 => '需要相簿權限以儲存圖片';
+	@override String get msg_insufficient_permissions => '權限不足';
+	@override String get msg_no_download_url_available => '無法獲取下載連結';
+	@override String get msg_record_create_memos => '錄音生成 memo';
+	@override String get msg_signing => '登入中…';
 	@override String get msg_memoflow_uses_system_location_permission_get => '定位將使用系統權限取得經緯度，並透過你選擇的服務商（如高德、百度或 Google）進行反向地理解析，可在上方選擇顯示精度。';
-	@override String get msg_continue => '继续';
-	@override String get msg_notification_content_unavailable => '通知缺少内容';
+	@override String get msg_continue => '繼續';
+	@override String get msg_notification_content_unavailable => '通知缺少內容';
 	@override String get msg_notification_actions_unavailable_server_version => '目前的伺服器版本暫不支援將通知標為已讀或刪除';
-	@override String get msg_unable_read_file_path => '无法获取文件路径';
-	@override String get msg_all_memos => '全部笔记';
+	@override String get msg_unable_read_file_path => '無法獲取檔案路徑';
+	@override String get msg_all_memos => '全部筆記';
 	@override String get msg_keywords => '關鍵詞';
 	@override String get msg_ai_search_loading_title => 'AI 搜尋正在尋找相關筆記';
 	@override String get msg_ai_search_loading_message => '正在為本次查詢建立索引、向量化並排序本機筆記。';
@@ -17250,103 +19582,103 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_ai_search_index_confirm_local_message => 'AI 搜尋需要先為符合條件的筆記片段建立索引。它們會由本機嵌入模型處理，並可能佔用本機資源。';
 	@override String msg_ai_search_index_confirm_token_estimate({required Object count}) => '預計索引 Token 數：${count}';
 	@override String get msg_ai_search_index_confirm_continue => '繼續 AI 搜尋';
-	@override String get msg_import_result => '导入结果';
-	@override String get msg_offline_sync => '离线同步';
-	@override String get msg_imported_memos_local_library => '已从本地库导入笔记';
-	@override String get msg_request_failed => '请求失败';
+	@override String get msg_import_result => '匯入結果';
+	@override String get msg_offline_sync => '離線同步';
+	@override String get msg_imported_memos_local_library => '已從本地庫匯入筆記';
+	@override String get msg_request_failed => '請求失敗';
 	@override String get msg_log_file => '匯出檔案';
-	@override String get msg_after_confirming_support_unlock_limited_gold => '点击确认赞赏后，将解锁限定版金色标识 or 永久去广告承诺（虽然本来就没广告）';
-	@override String get msg_failed_open_system_settings => '无法打开系统设置';
-	@override String get msg_no_mood_trend => '暂无情绪趋势';
-	@override String get msg_memoflow_export => '# MemoFlow 导出';
-	@override String get msg_sync_queue => '同步队列';
-	@override String get msg_only_delete_sync_task_memo_kept => '仅删除同步任务，笔记会保留。';
+	@override String get msg_after_confirming_support_unlock_limited_gold => '點選確認讚賞後，將解鎖限定版金色標識 or 永久去廣告承諾（雖然本來就沒廣告）';
+	@override String get msg_failed_open_system_settings => '無法開啟系統設定';
+	@override String get msg_no_mood_trend => '暫無情緒趨勢';
+	@override String get msg_memoflow_export => '# MemoFlow 匯出';
+	@override String get msg_sync_queue => '同步佇列';
+	@override String get msg_only_delete_sync_task_memo_kept => '僅刪除同步任務，筆記會保留。';
 	@override String get msg_add_home_screen => '添加到桌面';
-	@override String get msg_past_days => '过去天数';
-	@override String get msg_poster_generation_failed => '海报生成失败';
-	@override String msg_failed_load_stats({required Object e}) => '加载统计失败：${e}';
-	@override String get msg_customize_notification => '自定义通知';
-	@override String get msg_updated_time => '修改时间 ↓';
-	@override String get msg_network_connection_failed_check_network => '网络连接失败，请检查网络';
+	@override String get msg_past_days => '過去天數';
+	@override String get msg_poster_generation_failed => '海報生成失敗';
+	@override String msg_failed_load_stats({required Object e}) => '載入統計失敗：${e}';
+	@override String get msg_customize_notification => '自定義通知';
+	@override String get msg_updated_time => '修改時間 ↓';
+	@override String get msg_network_connection_failed_check_network => '網路連線失敗，請檢查網路';
 	@override String get msg_special_thanks => '本次更新特別鳴謝：';
-	@override String msg_failed_comment({required Object e}) => '评论失败：${e}';
-	@override String get msg_security_key_sig => '安全密钥（sig）';
-	@override String get msg_save_gallery => '保存到相册';
-	@override String get msg_request_sent_confirm_system_prompt => '已发送请求，请在系统提示中确认';
-	@override String get msg_server_url => '服务器地址';
-	@override String get msg_period_review => '阶段回顾';
-	@override String get msg_settings_updated => '已更新设置';
-	@override String get msg_backend_0_21_not_supported_import => '检测到 0.21 版本，暂不支持导入，请升级后端后再试';
-	@override String msg_failed_load_tags({required Object e}) => '加载标签失败：${e}';
-	@override String get msg_enter_email => '请输入邮箱';
+	@override String msg_failed_comment({required Object e}) => '評論失敗：${e}';
+	@override String get msg_security_key_sig => '安全金鑰（sig）';
+	@override String get msg_save_gallery => '儲存到相簿';
+	@override String get msg_request_sent_confirm_system_prompt => '已傳送請求，請在系統提示中確認';
+	@override String get msg_server_url => '伺服器地址';
+	@override String get msg_period_review => '階段回顧';
+	@override String get msg_settings_updated => '已更新設定';
+	@override String get msg_backend_0_21_not_supported_import => '檢測到 0.21 版本，暫不支援匯入，請升級後端後再試';
+	@override String msg_failed_load_tags({required Object e}) => '載入標籤失敗：${e}';
+	@override String get msg_enter_email => '請輸入郵箱';
 	@override String get msg_add_webhook => '新增網路回呼';
-	@override String get msg_read => '已读';
-	@override String get msg_widgets => '小组件';
-	@override String get msg_default => '默认';
-	@override String get msg_memo_reminders => '笔记提醒';
-	@override String get msg_import_flomo => '从 Flomo 导入';
+	@override String get msg_read => '已讀';
+	@override String get msg_widgets => '小元件';
+	@override String get msg_default => '預設';
+	@override String get msg_memo_reminders => '筆記提醒';
+	@override String get msg_import_flomo => '從 Flomo 匯入';
 	@override String get msg_import_swashbuckler_diary => '從俠客日記導入';
 	@override String get msg_supported_json_markdown_txt_zip => 'JSON / Markdown / TXT ZIP';
-	@override String get msg_format_fixed_markdown_zip => '格式固定为 Markdown + ZIP';
-	@override String get msg_enter_username_password => '请输入账号和密码';
-	@override String get msg_loading => '加载中...';
-	@override String msg_test_scheduled({required Object timeLabel, required Object suffix, required Object pendingLabel}) => '已安排测试提醒：${timeLabel}${suffix}${pendingLabel}';
-	@override String get msg_edit_memo => '编辑 Memo';
+	@override String get msg_format_fixed_markdown_zip => '格式固定為 Markdown + ZIP';
+	@override String get msg_enter_username_password => '請輸入帳號和密碼';
+	@override String get msg_loading => '載入中...';
+	@override String msg_test_scheduled({required Object timeLabel, required Object suffix, required Object pendingLabel}) => '已安排測試提醒：${timeLabel}${suffix}${pendingLabel}';
+	@override String get msg_edit_memo => '編輯 Memo';
 	@override String get msg_save => '保存';
-	@override String get msg_laboratory => '实验室';
+	@override String get msg_laboratory => '實驗室';
 	@override String get msg_use_local => '使用本地';
-	@override String get msg_retry_sync => '重试同步';
-	@override String get msg_e_g_my_role_topics_interest => '例如：我的角色 / 兴趣主题 / 写作风格偏好';
-	@override String get msg_confirm_password => '确认密码';
-	@override String get msg_not_set => '未设置';
-	@override String get msg_no_memos_day => '当天无记录';
-	@override String get msg_shortcut_name => '输入名称';
-	@override String get msg_edit_shortcut => '编辑快捷筛选';
-	@override String get msg_days_memos => '坚持记录天数';
-	@override String get msg_delete => '删除';
-	@override String get msg_test_reminder => '测试提醒';
-	@override String get msg_enable_reminders => '开启提醒';
-	@override String get msg_links => '双链';
-	@override String get msg_location => '定位设置';
-	@override String get msg_import_file_2 => '从文件导入';
-	@override String msg_reply_3({required Object creatorDisplayName_commentCreator_commentMemo_creator}) => '回复 ${creatorDisplayName_commentCreator_commentMemo_creator}...';
-	@override String msg_created({required Object widget_createdAtLabel}) => '创建于 ${widget_createdAtLabel}';
-	@override String get msg_notifications_coming_soon => '通知功能即将上线';
-	@override String get msg_view_full_contributors => '查看完整致谢名单';
-	@override String get msg_no_times_set => '尚未设置提醒时间';
-	@override String get msg_ignore_tls_errors => '忽略证书校验';
-	@override String get msg_no_content => '无内容';
-	@override String get msg_about_15_seconds_left => '预计还需 15 秒';
-	@override String get msg_view_imported_memos => '查看导入笔记';
-	@override String get msg_load_failed => '加载失败';
-	@override String get msg_disk_content_conflicts_local_pending_changes => '磁盘与本地未同步内容冲突。选择“以磁盘为准”将覆盖本地内容。';
-	@override String get msg_all_history_so_far_memoflow_since => '以上是全部历史内容\\nMEMOFLOW SINCE 2023';
+	@override String get msg_retry_sync => '重試同步';
+	@override String get msg_e_g_my_role_topics_interest => '例如：我的角色 / 興趣主題 / 寫作風格偏好';
+	@override String get msg_confirm_password => '確認密碼';
+	@override String get msg_not_set => '未設定';
+	@override String get msg_no_memos_day => '當天無記錄';
+	@override String get msg_shortcut_name => '輸入名稱';
+	@override String get msg_edit_shortcut => '編輯快捷篩選';
+	@override String get msg_days_memos => '堅持記錄天數';
+	@override String get msg_delete => '刪除';
+	@override String get msg_test_reminder => '測試提醒';
+	@override String get msg_enable_reminders => '開啟提醒';
+	@override String get msg_links => '雙鏈';
+	@override String get msg_location => '定位設定';
+	@override String get msg_import_file_2 => '從檔案匯入';
+	@override String msg_reply_3({required Object creatorDisplayName_commentCreator_commentMemo_creator}) => '回覆 ${creatorDisplayName_commentCreator_commentMemo_creator}...';
+	@override String msg_created({required Object widget_createdAtLabel}) => '創建於 ${widget_createdAtLabel}';
+	@override String get msg_notifications_coming_soon => '通知功能即將上線';
+	@override String get msg_view_full_contributors => '檢視完整致謝名單';
+	@override String get msg_no_times_set => '尚未設定提醒時間';
+	@override String get msg_ignore_tls_errors => '忽略證書校驗';
+	@override String get msg_no_content => '無內容';
+	@override String get msg_about_15_seconds_left => '預計還需 15 秒';
+	@override String get msg_view_imported_memos => '檢視匯入筆記';
+	@override String get msg_load_failed => '載入失敗';
+	@override String get msg_disk_content_conflicts_local_pending_changes => '磁碟與本地未同步內容衝突。選擇“以磁碟為準”將覆蓋本地內容。';
+	@override String get msg_all_history_so_far_memoflow_since => '以上是全部歷史內容\\nMEMOFLOW SINCE 2023';
 	@override String get msg_cancelling => '取消中';
-	@override String get msg_reading_file => '正在读取文件...';
-	@override String get msg_switch_workspace => '切换工作区';
-	@override String get msg_optional_leave_empty_default => '选填，使用默认存储策略时请留空';
-	@override String get msg_memo_reminders_2 => '笔记提醒';
-	@override String msg_save_failed_2({required Object e}) => '保存失败: ${e}';
-	@override String get msg_record_create_memos_sync_later => '录音生成 memo（可稍后同步）';
-	@override String get msg_use_https_avoid_ignoring_tls_errors => '为了安全，建议使用 HTTPS，且避免忽略证书校验。';
-	@override String get msg_failed_load_announcement_config => '未获取到公告配置';
-	@override String get msg_shortcuts => '快捷筛选';
-	@override String get msg_memo => '笔记';
+	@override String get msg_reading_file => '正在讀取檔案...';
+	@override String get msg_switch_workspace => '切換工作區';
+	@override String get msg_optional_leave_empty_default => '選填，使用預設儲存策略時請留空';
+	@override String get msg_memo_reminders_2 => '筆記提醒';
+	@override String msg_save_failed_2({required Object e}) => '儲存失敗: ${e}';
+	@override String get msg_record_create_memos_sync_later => '錄音生成 memo（可稍後同步）';
+	@override String get msg_use_https_avoid_ignoring_tls_errors => '為了安全，建議使用 HTTPS，且避免忽略證書校驗。';
+	@override String get msg_failed_load_announcement_config => '未獲取到公告配置';
+	@override String get msg_shortcuts => '快捷篩選';
+	@override String get msg_memo => '筆記';
 	@override String get msg_maybe_later => '此版本不再提醒';
-	@override String get msg_server_connection => '服务器连接';
+	@override String get msg_server_connection => '伺服器連線';
 	@override String get msg_days_2 => '天';
-	@override String get msg_include_archived => '包含归档';
-	@override String get msg_during_quiet_hours_reminders_silenced => '在免打扰期间，应用将保持静默，不会弹出任何提醒。';
-	@override String get msg_preview_not_supported_type => '暂不支持该类型预览';
-	@override String get msg_failed_load_2 => '加载失败';
-	@override String get msg_create_token => '创建新 Token';
-	@override String get msg_enter_name => '请输入筛选名称';
-	@override String get msg_api_url_incorrect => 'API URL 不正确';
-	@override String get msg_user_general_settings => '用户通用设置';
-	@override String get msg_saved_memo => '已保存为笔记';
-	@override String msg_restore_failed({required Object e}) => '恢复失败：${e}';
-	@override String msg_token_tail({required Object tail}) => 'Token 尾号 ${tail}';
-	@override String get msg_manual_token => '手动 Token';
+	@override String get msg_include_archived => '包含歸檔';
+	@override String get msg_during_quiet_hours_reminders_silenced => '在免打擾期間，應用將保持靜默，不會彈出任何提醒。';
+	@override String get msg_preview_not_supported_type => '暫不支援該類型預覽';
+	@override String get msg_failed_load_2 => '載入失敗';
+	@override String get msg_create_token => '建立新 Token';
+	@override String get msg_enter_name => '請輸入篩選名稱';
+	@override String get msg_api_url_incorrect => 'API URL 不正確';
+	@override String get msg_user_general_settings => '使用者通用設定';
+	@override String get msg_saved_memo => '已儲存為筆記';
+	@override String msg_restore_failed({required Object e}) => '恢復失敗：${e}';
+	@override String msg_token_tail({required Object tail}) => 'Token 尾號 ${tail}';
+	@override String get msg_manual_token => '手動 Token';
 	@override String msg_ago_2({required Object years}) => '${years}年前';
 	@override String get msg_recent_searches => '最近搜索';
 	@override String get msg_restored => '已恢復';
@@ -17356,6 +19688,7 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String msg_sync_edit_conflicts_copied({required Object count}) => '有 ${count} 則筆記在你的修改等待同步時被其他裝置改過。已保留對方的內容，你的內容另存為一則新筆記。';
 	@override String get action_sync_confirm_remote_deleted => '這些筆記確實已刪除';
 	@override String get msg_sync_mass_missing_checking => '正在向伺服器確認…';
+	@override String get msg_saving_account => '正在儲存帳號…';
 	@override String get msg_sync_mass_missing_confirm_title => '移至回收站？';
 	@override String msg_sync_mass_missing_confirm_body({required Object count}) => '有 ${count} 則筆記在伺服器上找不到，將移至本機的回收站。它們會一直保留到你手動刪除，也可以還原。';
 	@override String get msg_sync_mass_missing_confirm_changed => '自上次確認以來，伺服器上缺少的筆記已有變化。';
@@ -17367,6 +19700,10 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_sync_mass_missing_busy => '正在同步，請稍後再試。';
 	@override String get msg_sync_mass_missing_failed => '無法讀取伺服器，未做任何變更。';
 	@override String get msg_account_user_unconfirmed_sign_in_again => '伺服器無法確認它指的仍是此帳號的使用者，因此暫不套用來自伺服器的變更。請重新登入此帳號。';
+	@override String get msg_server_upgraded_title => '伺服器已升級';
+	@override String msg_server_upgraded_sign_in_again({required Object version}) => '伺服器現在執行 Memos ${version}，需要重新登入才能繼續同步。這台裝置上的筆記會保留。';
+	@override String get action_later => '稍後';
+	@override String get action_sign_in_again => '重新登入';
 	@override String get msg_recycle_bin_deleted_on_server => '已在伺服器上刪除 · 保留至你手動刪除';
 	@override String get msg_recycle_bin_item_no_longer_available => '此項目已不在回收站中。';
 	@override String get msg_delete_memo_also_deletes_comments => '伺服器上這則筆記的留言也會一併刪除。';
@@ -17391,149 +19728,149 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_sync_task_attachment_too_large => '這個檔案超過了伺服器的上傳大小上限。檔案保留在這台裝置上，尚未同步。請在伺服器管理員提高上限後重試。';
 	@override String get msg_sync_task_saved_text => '已儲存的內文';
 	@override String get msg_sync_task_view_saved_text => '檢視已儲存的內文';
-	@override String get msg_no_contributors_yet => '暂无致谢名单';
-	@override String get msg_no_record_yet => '暂无记录';
+	@override String get msg_no_contributors_yet => '暫無致謝名單';
+	@override String get msg_no_record_yet => '暫無記錄';
 	@override String get msg_reminder => '提醒';
-	@override String get msg_enter_api_key_ai_settings => '请先在 AI 设置中填写 API Key';
-	@override String get msg_reminder_settings => '提醒设置';
+	@override String get msg_enter_api_key_ai_settings => '請先在 AI 設定中填寫 API Key';
+	@override String get msg_reminder_settings => '提醒設定';
 	@override String msg_http_2({required Object base, required Object status}) => '${base}（HTTP ${status}）';
 	@override String get msg_edit_webhook => '編輯網路回呼';
-	@override String get msg_generate_share_poster => '生成分享海报';
-	@override String msg_archive_failed({required Object e}) => '归档失败：${e}';
+	@override String get msg_generate_share_poster => '生成分享海報';
+	@override String msg_archive_failed({required Object e}) => '歸檔失敗：${e}';
 	@override String msg_comments({required Object widget_commentCount}) => '${widget_commentCount} 則評論';
-	@override String get msg_remove_account => '移除账号？';
+	@override String get msg_remove_account => '移除帳號？';
 	@override String get msg_chinese_traditional => '繁體中文';
 	@override String get msg_private_2 => '私密';
-	@override String get msg_current_streak => '当前连击';
+	@override String get msg_current_streak => '當前連擊';
 	@override String get msg_generated_ai_memoflow => '由 AI 生成 · MemoFlow';
-	@override String get msg_edit_completed => '编辑完成';
-	@override String get msg_local => '本地调试';
-	@override String get msg_edit => '编辑';
-	@override String msg_text({required Object shortUserName_item_sender}) => '来自 ${shortUserName_item_sender}';
+	@override String get msg_edit_completed => '編輯完成';
+	@override String get msg_local => '本地除錯';
+	@override String get msg_edit => '編輯';
+	@override String msg_text({required Object shortUserName_item_sender}) => '來自 ${shortUserName_item_sender}';
 	@override String get msg_got => '知道了';
 	@override String get msg_web_api_key => 'Web API 金鑰';
-	@override String get msg_preview => '预览';
-	@override String get msg_enter_password => '请输入密码';
+	@override String get msg_preview => '預覽';
+	@override String get msg_enter_password => '請輸入密碼';
 	@override String get msg_api => '接口';
-	@override String get msg_ok => '确定';
-	@override String get msg_failed_load_shortcuts => '快捷筛选加载失败';
-	@override String get msg_after_recording_audio_added_current_draft => '录音完成后会将音频作为附件加入当前草稿，便于继续编辑后再发送。最长 60 分钟；可后续通过第三方服务转写。';
+	@override String get msg_ok => '確定';
+	@override String get msg_failed_load_shortcuts => '快捷篩選載入失敗';
+	@override String get msg_after_recording_audio_added_current_draft => '錄音完成後會將音訊作為附件加入當前草稿，便於繼續編輯後再發送。最長 60 分鐘；可後續通過第三方服務轉寫。';
 	@override String get msg_pull_refresh => '下拉刷新';
-	@override String get msg_unable_open_photo => '无法打开照片';
+	@override String get msg_unable_open_photo => '無法開啟照片';
 	@override String get msg_existing_tokens => '已有 Token';
-	@override String get msg_ai_settings => 'AI 设置';
-	@override String get msg_app_lock => '应用锁';
-	@override String get msg_total_notes => '总记录';
-	@override String get msg_stats_loading => '统计数据加载中...';
-	@override String get msg_enter_token_description => '请输入 Token 描述';
-	@override String get msg_enter_token => '请输入 Token';
-	@override String get msg_api_plugins => 'API 与插件';
+	@override String get msg_ai_settings => 'AI 設定';
+	@override String get msg_app_lock => '應用鎖';
+	@override String get msg_total_notes => '總記錄';
+	@override String get msg_stats_loading => '統計資料載入中...';
+	@override String get msg_enter_token_description => '請輸入 Token 描述';
+	@override String get msg_enter_token => '請輸入 Token';
+	@override String get msg_api_plugins => 'API 與外掛';
 	@override String get msg_parsing_file => '正在解析文件...';
-	@override String get msg_english => '英语';
-	@override String get msg_activity_heatmap => '记录热力图';
-	@override String get msg_mark_read => '标记已读';
-	@override String get msg_request => '申请';
-	@override String msg_sync_failed({required Object type, required Object memoError}) => '同步失败（${type}）：${memoError}';
-	@override String get msg_error_copied => '已复制错误信息';
-	@override String get msg_only_local_index_removed_disk_files => '仅移除本地索引，磁盘文件保留。此操作无法撤销。';
-	@override String get msg_switch_account => '切换账号';
-	@override String get msg_invalid_download_link => '无效的更新链接';
-	@override String get msg_about => '关于';
-	@override String get msg_icon => '图标选择';
-	@override String get msg_reset_done_syncing => '已重置，开始重新同步';
-	@override String get msg_enter_amap_web_api_key => '请输入高德 Web API Key';
-	@override String get msg_recycle_bin_coming_soon => '回收站功能暂未开放';
+	@override String get msg_english => '英語';
+	@override String get msg_activity_heatmap => '記錄熱力圖';
+	@override String get msg_mark_read => '標記已讀';
+	@override String get msg_request => '申請';
+	@override String msg_sync_failed({required Object type, required Object memoError}) => '同步失敗（${type}）：${memoError}';
+	@override String get msg_error_copied => '已複製錯誤資訊';
+	@override String get msg_only_local_index_removed_disk_files => '僅移除本地索引，磁碟檔案保留。此操作無法撤銷。';
+	@override String get msg_switch_account => '切換帳號';
+	@override String get msg_invalid_download_link => '無效的更新連結';
+	@override String get msg_about => '關於';
+	@override String get msg_icon => '圖示選擇';
+	@override String get msg_reset_done_syncing => '已重置，開始重新同步';
+	@override String get msg_enter_amap_web_api_key => '請輸入高德 Web API Key';
+	@override String get msg_recycle_bin_coming_soon => '回收站功能暫未開放';
 	@override String get msg_empty_content => '內容為空';
-	@override String get msg_note_most_features_offline_stats_ai => '提示：大部分功能（离线/统计/AI 总结/导出）无需后端改动，但 Token 只返回一次，请妥善保存。';
-	@override String get msg_fixed => '修复：';
-	@override String get msg_allow_sharing_links_images_other_apps => '允许从其他应用分享链接或图片到 MemoFlow。';
-	@override String get msg_invalid_request_parameters => '请求参数错误';
-	@override String get msg_enter_api_url => '请输入 API URL';
-	@override String msg_pending({required Object result_pendingCount}) => '（待发送 ${result_pendingCount}）';
+	@override String get msg_note_most_features_offline_stats_ai => '提示：大部分功能（離線/統計/AI 總結/匯出）無需後端改動，但 Token 只返回一次，請妥善儲存。';
+	@override String get msg_fixed => '修復：';
+	@override String get msg_allow_sharing_links_images_other_apps => '允許從其他應用分享連結或圖片到 MemoFlow。';
+	@override String get msg_invalid_request_parameters => '請求引數錯誤';
+	@override String get msg_enter_api_url => '請輸入 API URL';
+	@override String msg_pending({required Object result_pendingCount}) => '（待發送 ${result_pendingCount}）';
 	@override String msg_days_3({required Object currentStreak}) => '${currentStreak} 天';
-	@override String get msg_poster_not_ready_yet => '暂时无法生成海报';
+	@override String get msg_poster_not_ready_yet => '暫時無法生成海報';
 	@override String get msg_generated_memoflow => '由 MemoFlow 生成';
-	@override String get msg_enter_name_2 => '请输入名称';
+	@override String get msg_enter_name_2 => '請輸入名稱';
 	@override String get msg_version => '版本';
-	@override String get msg_memo_missing_disk_but_has_local => '磁盘缺失该笔记，但本地还有未同步改动。选择“以磁盘为准”将删除本地记录。';
-	@override String get msg_legacy_api_compatibility => '旧版 API 兼容';
-	@override String get msg_sync_parameters => '同步参数';
-	@override String get msg_quick_prompts => '快速提示词';
-	@override String msg_share_failed({required Object e}) => '分享失败：${e}';
-	@override String get msg_no_memos_summarize_range => '该时间范围内没有可总结的笔记';
-	@override String get msg_characters => '字数';
-	@override String get msg_capture_every_moment_record => '记录每一个瞬间';
-	@override String get msg_vibration => '震动';
+	@override String get msg_memo_missing_disk_but_has_local => '磁碟缺失該筆記，但本地還有未同步改動。選擇“以磁碟為準”將刪除本地記錄。';
+	@override String get msg_legacy_api_compatibility => '舊版 API 相容';
+	@override String get msg_sync_parameters => '同步引數';
+	@override String get msg_quick_prompts => '快速提示詞';
+	@override String msg_share_failed({required Object e}) => '分享失敗：${e}';
+	@override String get msg_no_memos_summarize_range => '該時間範圍內沒有可總結的筆記';
+	@override String get msg_characters => '字數';
+	@override String get msg_capture_every_moment_record => '記錄每一個瞬間';
+	@override String get msg_vibration => '震動';
 	@override String get msg_days_4 => '天';
-	@override String get msg_prompt_title => '提示词标题';
-	@override String get msg_show_all => '展开';
-	@override String get msg_no_memos_available => '暂无可关联的笔记';
-	@override String get msg_comment_unavailable => '评论内容不可用';
+	@override String get msg_prompt_title => '提示詞標題';
+	@override String get msg_show_all => '展開';
+	@override String get msg_no_memos_available => '暫無可關聯的筆記';
+	@override String get msg_comment_unavailable => '評論內容不可用';
 	@override String get msg_refresh => '刷新';
 	@override String get msg_syncing_2 => '同步中';
 	@override String get msg_body => '通知正文';
 	@override String get msg_clear_2 => '清除';
 	@override String get msg_third_party_share => '第三方分享';
-	@override String get msg_charging_station => '充电站';
-	@override String get msg_attachments_2 => '附件资源';
-	@override String get msg_when_enabled_must_verify_each_app => '开启后每次进入应用需要验证。自动锁定时间决定应用进入后台后多久需要再次验证。';
-	@override String get msg_add_prompt => '添加提示词';
+	@override String get msg_charging_station => '充電站';
+	@override String get msg_attachments_2 => '附件資源';
+	@override String get msg_when_enabled_must_verify_each_app => '開啟後每次進入應用需要驗證。自動鎖定時間決定應用進入後台後多久需要再次驗證。';
+	@override String get msg_add_prompt => '新增提示詞';
 	@override String get msg_include => '包含';
-	@override String get msg_created_time_2 => '创建时间 ↓';
-	@override String get msg_choose_data_source_start_importing_memos => '选择一个数据来源开始导入您的笔记';
-	@override String get msg_describe_how_want_summary => '请分析我本周笔记中体现的情绪波动曲线…';
-	@override String get msg_keep_token_safe_not_share_api => '请妥善保存 Token，不要泄露。\\nAPI 访问频率限制为每分钟 60 次。';
-	@override String get msg_open_2 => '去开启';
+	@override String get msg_created_time_2 => '建立時間 ↓';
+	@override String get msg_choose_data_source_start_importing_memos => '選擇一個數據來源開始匯入您的筆記';
+	@override String get msg_describe_how_want_summary => '請分析我本週筆記中體現的情緒波動曲線…';
+	@override String get msg_keep_token_safe_not_share_api => '請妥善儲存 Token，不要洩露。\\nAPI 訪問頻率限制為每分鐘 60 次。';
+	@override String get msg_open_2 => '去開啟';
 	@override String get msg_e_g_claude_3_5_sonnet => '例如 claude-3-5-sonnet-20241022';
-	@override String get msg_failed_request_whitelist => '无法申请电池白名单';
-	@override String get msg_notification_deleted => '通知已删除';
-	@override String get msg_accounts => '账号';
-	@override String get msg_add_local_library => '添加本地库';
-	@override String get msg_sign_first => '请先登录';
-	@override String get msg_failed_parse_query => 'Query 解析失败';
-	@override String get msg_note_logs_sanitized_automatically_sensitive_data => '提示：日志已自动去除敏感信息，如仍包含敏感数据，请提交前自行处理。';
+	@override String get msg_failed_request_whitelist => '無法申請電池白名單';
+	@override String get msg_notification_deleted => '通知已刪除';
+	@override String get msg_accounts => '帳號';
+	@override String get msg_add_local_library => '新增本地庫';
+	@override String get msg_sign_first => '請先登入';
+	@override String get msg_failed_parse_query => 'Query 解析失敗';
+	@override String get msg_note_logs_sanitized_automatically_sensitive_data => '提示：日誌已自動去除敏感資訊，如仍包含敏感資料，請提交前自行處理。';
 	@override String get msg_add => '新增';
-	@override String msg_failed_load_3({required Object memosError}) => '加载失败：${memosError}';
-	@override String get msg_max_chars_day => '单日最多字数';
-	@override String get msg_choose_what_edited_image => '请选择要执行的操作';
-	@override String get msg_select => '请选择';
+	@override String msg_failed_load_3({required Object memosError}) => '載入失敗：${memosError}';
+	@override String get msg_max_chars_day => '單日最多字數';
+	@override String get msg_choose_what_edited_image => '請選擇要執行的操作';
+	@override String get msg_select => '請選擇';
 	@override String get msg_unnamed_token => '(未命名 Token)';
-	@override String get msg_name => '筛选名称';
+	@override String get msg_name => '篩選名稱';
 	@override String get msg_sure_want_delete_webhook => '確定要刪除此網路回呼嗎？';
 	@override String get msg_back => '返回';
 	@override String get msg_no => '否';
 	@override String get msg_untitled => '未命名';
-	@override String get msg_open_language_onboarding => '打开语言首次设置';
-	@override String get msg_voice_memos => '语音备忘';
-	@override String get msg_unable_open_browser_try => '无法打开浏览器，请稍后重试';
-	@override String get msg_date_range => '时间范围';
-	@override String get msg_not_authenticated => '未登录';
+	@override String get msg_open_language_onboarding => '開啟語言首次設定';
+	@override String get msg_voice_memos => '語音備忘';
+	@override String get msg_unable_open_browser_try => '無法開啟瀏覽器，請稍後重試';
+	@override String get msg_date_range => '時間範圍';
+	@override String get msg_not_authenticated => '未登入';
 	@override String get msg_back_2 => '返回';
-	@override String get msg_local_library_removed => '本地库已移除';
-	@override String get msg_exact_alarm_permission_required => '需要闹钟与提醒权限';
-	@override String get msg_visibility => '可见性';
-	@override String msg_failed_start_recording({required Object e}) => '启动录音失败：${e}';
+	@override String get msg_local_library_removed => '本地庫已移除';
+	@override String get msg_exact_alarm_permission_required => '需要鬧鐘與提醒權限';
+	@override String get msg_visibility => '可見性';
+	@override String msg_failed_start_recording({required Object e}) => '啟動錄音失敗：${e}';
 	@override String get msg_mood_trend => '情緒趨勢';
-	@override String get msg_local_library_name => '本地库名称';
-	@override String get msg_no_tokens_yet => '暂无 Token';
-	@override String get msg_loading_2 => '加载中…';
-	@override String get msg_location_permission_denied_permanently => '定位权限被永久拒绝';
-	@override String get msg_download => '下载';
+	@override String get msg_local_library_name => '本地庫名稱';
+	@override String get msg_no_tokens_yet => '暫無 Token';
+	@override String get msg_loading_2 => '載入中…';
+	@override String get msg_location_permission_denied_permanently => '定位權限被永久拒絕';
+	@override String get msg_download => '下載';
 	@override String get msg_export_time => '- 匯出時間';
-	@override String get msg_enter_password_2 => '请输入密码';
-	@override String get msg_no_image_available => '没有可显示的图片';
+	@override String get msg_enter_password_2 => '請輸入密碼';
+	@override String get msg_no_image_available => '沒有可顯示的圖片';
 	@override String get msg_daily => '每天';
-	@override String get msg_no_likes_yet => '暂无点赞';
-	@override String get msg_basics => '基础配置';
-	@override String get msg_shortcut => '新建快捷筛选';
-	@override String get msg_debug_tools => '调试工具';
-	@override String get msg_save_settings => '保存设置';
-	@override String get msg_date_range_2 => '日期范围';
-	@override String get msg_feedback => '反馈';
+	@override String get msg_no_likes_yet => '暫無點贊';
+	@override String get msg_basics => '基礎配置';
+	@override String get msg_shortcut => '新建快捷篩選';
+	@override String get msg_debug_tools => '除錯工具';
+	@override String get msg_save_settings => '儲存設定';
+	@override String get msg_date_range_2 => '日期範圍';
+	@override String get msg_feedback => '反饋';
 	@override String get msg_help_diagnostics => '幫助與診斷';
 	@override String get msg_storage_space => '儲存空間';
 	@override String get msg_storage_space_subtitle => '查看 MemoFlow 已知佔用並清理快取。';
-	@override String get msg_image_bed_2 => '图床';
+	@override String get msg_image_bed_2 => '圖床';
 	@override String get msg_image_compression => '圖片壓縮';
 	@override String get msg_enable_image_compression => '啟用圖片壓縮';
 	@override String get msg_image_compression_desc => '在上傳前壓縮新加入的圖片附件。';
@@ -17596,87 +19933,87 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_gb => 'GB';
 	@override String get msg_percentage => '百分比';
 	@override String get msg_lossless_warning => '即使啟用無損，格式轉換或縮放仍可能帶來畫質變化。';
-	@override String get msg_restoring => '恢复中…';
-	@override String get msg_export => '导出';
-	@override String get msg_enter_token_name => '请输入 Token 名称';
-	@override String get msg_start_time => '开始时间';
-	@override String get msg_preparing_file_structure => '正在准备文件结构';
-	@override String get msg_sign_3 => '登录';
-	@override String get msg_scan_local_library => '扫描本地库';
-	@override String get msg_lsky_pro => '兰空图床 (Lsky Pro)';
-	@override String get msg_exact_alarm_permission_off_reminders_may => '未开启闹钟与提醒权限，定时提醒可能无法触发。是否前往开启？';
+	@override String get msg_restoring => '恢復中…';
+	@override String get msg_export => '匯出';
+	@override String get msg_enter_token_name => '請輸入 Token 名稱';
+	@override String get msg_start_time => '開始時間';
+	@override String get msg_preparing_file_structure => '正在準備檔案結構';
+	@override String get msg_sign_3 => '登入';
+	@override String get msg_scan_local_library => '掃描本地庫';
+	@override String get msg_lsky_pro => '蘭空圖床 (Lsky Pro)';
+	@override String get msg_exact_alarm_permission_off_reminders_may => '未開啟鬧鐘與提醒權限，定時提醒可能無法觸發。是否前往開啟？';
 	@override String get msg_last_30_days => '最近一月';
 	@override String get msg_match => '匹配方式';
-	@override String get msg_auth_mode => '认证方式';
+	@override String get msg_auth_mode => '認證方式';
 	@override String get msg_unsupported_file_type => '不支持的文件格式';
-	@override String get msg_only_delete_sync_task => '仅删除同步任务。';
-	@override String get msg_change_password => '修改密码';
+	@override String get msg_only_delete_sync_task => '僅刪除同步任務。';
+	@override String get msg_change_password => '修改密碼';
 	@override String get msg_saved_2 => '已保存';
-	@override String get msg_import_export => '导入 / 导出';
-	@override String get msg_created_2 => '创建时间';
-	@override String get msg_ai_summary => 'AI 总结';
+	@override String get msg_import_export => '匯入 / 匯出';
+	@override String get msg_created_2 => '建立時間';
+	@override String get msg_ai_summary => 'AI 總結';
 	@override String get msg_progress => '完成進度';
-	@override String get msg_replace_memo_image => '替换笔记图片';
-	@override String get msg_app_settings => '应用设置';
-	@override String get msg_copy_path => '复制路径';
-	@override String get msg_components => '功能组件';
-	@override String get msg_no_shortcuts => '暂无快捷筛选';
-	@override String get msg_location_timed_try => '定位超时，请重试';
-	@override String get msg_attach_location_info_memos_show_subtle => '为笔记记录定位信息，并展示简洁地名。';
-	@override String msg_send_failed({required Object e}) => '发送失败：${e}';
-	@override String get msg_repeat => '重复';
-	@override String get msg_not_signed => '未登录';
+	@override String get msg_replace_memo_image => '替換筆記圖片';
+	@override String get msg_app_settings => '應用設定';
+	@override String get msg_copy_path => '複製路徑';
+	@override String get msg_components => '功能元件';
+	@override String get msg_no_shortcuts => '暫無快捷篩選';
+	@override String get msg_location_timed_try => '定位超時，請重試';
+	@override String get msg_attach_location_info_memos_show_subtle => '為筆記記錄定位資訊，並展示簡潔地名。';
+	@override String msg_send_failed({required Object e}) => '傳送失敗：${e}';
+	@override String get msg_repeat => '重複';
+	@override String get msg_not_signed => '未登入';
 	@override String get msg_no_webhooks_configured => '尚未設定網路回呼';
-	@override String get msg_apply_token => '应用 Token';
-	@override String get msg_enable_reminder_permissions_2 => '开启提醒权限';
-	@override String get msg_enter_backup_password => '请输入备份密码';
-	@override String get msg_start_backup => '开始备份';
+	@override String get msg_apply_token => '應用 Token';
+	@override String get msg_enable_reminder_permissions_2 => '開啟提醒權限';
+	@override String get msg_enter_backup_password => '請輸入備份密碼';
+	@override String get msg_start_backup => '開始備份';
 	@override String get msg_last_sync => '上次同步';
-	@override String get msg_note_export_includes_content_already_synced => '提示：导出包含已同步到本地数据库的内容（含离线数据）。';
-	@override String get msg_enter_username => '请输入用户名';
-	@override String get msg_settings_saved => '设置已保存';
-	@override String get msg_no_keywords => '暂无关键词';
-	@override String get msg_these_settings_apply_newly_created_memos => '此设置将应用于新建的 Memo。';
-	@override String get msg_back_home => '返回主页';
-	@override String get msg_quiet_hours => '休息时间';
-	@override String get msg_add_account => '添加账号';
+	@override String get msg_note_export_includes_content_already_synced => '提示：匯出包含已同步到本地資料庫的內容（含離線資料）。';
+	@override String get msg_enter_username => '請輸入使用者名稱';
+	@override String get msg_settings_saved => '設定已儲存';
+	@override String get msg_no_keywords => '暫無關鍵詞';
+	@override String get msg_these_settings_apply_newly_created_memos => '此設定將應用於新建的 Memo。';
+	@override String get msg_back_home => '返回主頁';
+	@override String get msg_quiet_hours => '休息時間';
+	@override String get msg_add_account => '新增帳號';
 	@override String get msg_reset_complete => '已重置';
-	@override String get msg_no_shortcuts_configured => '暂无快捷筛选';
-	@override String get msg_password => '密码';
-	@override String get msg_importing => '导入中';
-	@override String msg_visibility_2({required Object visibilityLabel}) => '可见性：${visibilityLabel}';
-	@override String get msg_no_logs_yet => '暂无记录';
-	@override String get msg_v_9_times_allowed => '最多设置 9 个提醒时间';
+	@override String get msg_no_shortcuts_configured => '暫無快捷篩選';
+	@override String get msg_password => '密碼';
+	@override String get msg_importing => '匯入中';
+	@override String msg_visibility_2({required Object visibilityLabel}) => '可見性：${visibilityLabel}';
+	@override String get msg_no_logs_yet => '暫無記錄';
+	@override String get msg_v_9_times_allowed => '最多設定 9 個提醒時間';
 	@override String get msg_last_14_days => '最近 14 天';
-	@override String get msg_location_disabled_enable_settings_first => '定位未启用，请先在设置中开启。';
+	@override String get msg_location_disabled_enable_settings_first => '定位未啟用，請先在設定中開啟。';
 	@override String get msg_add_2 => '添加';
 	@override String get msg_logs => '日志';
 	@override String get msg_references => '引用了';
-	@override String get msg_importing_memos => '正在导入笔记...';
-	@override String get msg_account_security => '账号与安全';
-	@override String get msg_reminder_2 => '提醒设置';
-	@override String get msg_enable_scheduled_reminder_notifications => '开启后将按计划发送笔记提醒通知。';
-	@override String get msg_no_links => '暂无双链';
-	@override String get msg_delete_memo_2 => '删除笔记';
-	@override String get msg_one_tap_add_not_supported_add => '不支持一键添加，请从小组件列表添加';
-	@override String get msg_password_2 => '新密码';
-	@override String get msg_processing_content => '正在处理内容...';
-	@override String get msg_status => '状态';
-	@override String get msg_local_library_added => '本地库已添加';
-	@override String get msg_failed_open_try => '打开失败，请稍后重试';
-	@override String get msg_removed_locally_now_deleted_server_when => '本地会立即移除，联网后将同步删除服务器内容。';
-	@override String get msg_server_url_unavailable => '未找到服务器地址';
-	@override String get msg_no_release_notes_yet => '暂无更新日志';
+	@override String get msg_importing_memos => '正在匯入筆記...';
+	@override String get msg_account_security => '帳號與安全';
+	@override String get msg_reminder_2 => '提醒設定';
+	@override String get msg_enable_scheduled_reminder_notifications => '開啟後將按計劃傳送筆記提醒通知。';
+	@override String get msg_no_links => '暫無雙鏈';
+	@override String get msg_delete_memo_2 => '刪除筆記';
+	@override String get msg_one_tap_add_not_supported_add => '不支援一鍵新增，請從小元件列表新增';
+	@override String get msg_password_2 => '新密碼';
+	@override String get msg_processing_content => '正在處理內容...';
+	@override String get msg_status => '狀態';
+	@override String get msg_local_library_added => '本地庫已新增';
+	@override String get msg_failed_open_try => '開啟失敗，請稍後重試';
+	@override String get msg_removed_locally_now_deleted_server_when => '本地會立即移除，聯網後將同步刪除伺服器內容。';
+	@override String get msg_server_url_unavailable => '未找到伺服器地址';
+	@override String get msg_no_release_notes_yet => '暫無更新日誌';
 	@override String get msg_cancelling_2 => '正在取消...';
-	@override String get msg_summaries_selected_range => '支持按时间范围总结';
-	@override String get msg_expand_2 => '展开更多';
-	@override String get msg_close => '关闭';
-	@override String msg_more_comments({required Object remainingComments}) => '还有 ${remainingComments} 条评论';
+	@override String get msg_summaries_selected_range => '支援按時間範圍總結';
+	@override String get msg_expand_2 => '展開更多';
+	@override String get msg_close => '關閉';
+	@override String msg_more_comments({required Object remainingComments}) => '還有 ${remainingComments} 條評論';
 	@override String get msg_view_all_comments => '查看全部評論';
-	@override String get msg_backing => '备份中…';
-	@override String get msg_view_debug_logs => '查看调试记录';
-	@override String get msg_location_permission_denied => '定位权限被拒绝';
-	@override String get msg_self_repair_reset_heatmap => '自助修复：重置热力图';
+	@override String get msg_backing => '備份中…';
+	@override String get msg_view_debug_logs => '檢視除錯記錄';
+	@override String get msg_location_permission_denied => '定位權限被拒絕';
+	@override String get msg_self_repair_reset_heatmap => '自助修復：重置熱力圖';
 	@override String get msg_self_repair => '自助修復';
 	@override String get msg_self_repair_subtitle => '修復本地標籤、搜尋和統計';
 	@override String get msg_repair_abnormal_tags => '修復異常標籤';
@@ -17723,114 +20060,114 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_storage_cache_description => '臨時派生媒體資料。清理不會刪除筆記或附件來源檔案。';
 	@override String get msg_storage_note_content_description => '本地筆記文字內容的估算大小。';
 	@override String get msg_storage_attachment_read_only_description => '僅顯示佔用。如需移除，請刪除相關筆記或附件來源檔案。';
-	@override String get msg_these_settings_changed_locally_remotely_choose => '以下设置在本地和远端都有修改，请选择保留哪个版本。';
-	@override String get msg_not_authenticated_2 => '未登录账号';
-	@override String msg_action_failed({required Object e}) => '操作失败：${e}';
-	@override String get msg_shortcut_2 => '新建快捷筛选';
+	@override String get msg_these_settings_changed_locally_remotely_choose => '以下設定在本地和遠端都有修改，請選擇保留哪個版本。';
+	@override String get msg_not_authenticated_2 => '未登入帳號';
+	@override String msg_action_failed({required Object e}) => '操作失敗：${e}';
+	@override String get msg_shortcut_2 => '新建快捷篩選';
 	@override String get msg_url => 'URL';
-	@override String get msg_no_memos_found_html => 'HTML 内未找到可导入的内容';
-	@override String get msg_enter_what_want_summarize => '输入你想总结的内容或指令...';
-	@override String get msg_unable_load_audio_source => '无法读取音频资源';
+	@override String get msg_no_memos_found_html => 'HTML 內未找到可匯入的內容';
+	@override String get msg_enter_what_want_summarize => '輸入你想總結的內容或指令...';
+	@override String get msg_unable_load_audio_source => '無法讀取音訊資源';
 	@override String get msg_strategy_id => '策略 ID';
-	@override String msg_copy_failed({required Object e}) => '复制失败：${e}';
-	@override String get msg_enable_image_bed => '启用图床';
+	@override String msg_copy_failed({required Object e}) => '複製失敗：${e}';
+	@override String get msg_enable_image_bed => '啟用圖床';
 	@override String get msg_active => '有效';
-	@override String get msg_account => '账号';
-	@override String get msg_invalid_webdav_server_url => 'WebDAV 服务器地址无效';
-	@override String get msg_keep_local => '以本地为准';
-	@override String get msg_within_range => '在时间范围内';
+	@override String get msg_account => '帳號';
+	@override String get msg_invalid_webdav_server_url => 'WebDAV 伺服器地址無效';
+	@override String get msg_keep_local => '以本地為準';
+	@override String get msg_within_range => '在時間範圍內';
 	@override String get msg_generate_log_file => '匯出日誌包';
-	@override String get msg_ai_reports => 'AI 总结';
-	@override String get msg_battery_optimization => '电池优化';
-	@override String get msg_sync_overview => '同步概览';
-	@override String get msg_legacy_servers_not_support_search_filters => '旧版本服务器不支持搜索过滤，结果可能不完整。';
-	@override String get msg_conflicts_detected_run_manual_sync => '存在冲突，需要手动同步';
-	@override String get msg_authentication_failed_check_token => '认证失败，请检查 Token';
-	@override String get msg_date_range_3 => '时间范围';
-	@override String get msg_help_ai_understand_better => '帮助 AI 更了解你';
-	@override String get msg_no_search_history => '暂无搜索记录';
-	@override String get msg_enter_api_path => '请输入接口路径';
-	@override String get msg_stats => '统计';
+	@override String get msg_ai_reports => 'AI 總結';
+	@override String get msg_battery_optimization => '電池最佳化';
+	@override String get msg_sync_overview => '同步概覽';
+	@override String get msg_legacy_servers_not_support_search_filters => '舊版本伺服器不支援搜尋過濾，結果可能不完整。';
+	@override String get msg_conflicts_detected_run_manual_sync => '存在衝突，需要手動同步';
+	@override String get msg_authentication_failed_check_token => '認證失敗，請檢查 Token';
+	@override String get msg_date_range_3 => '時間範圍';
+	@override String get msg_help_ai_understand_better => '幫助 AI 更瞭解你';
+	@override String get msg_no_search_history => '暫無搜尋記錄';
+	@override String get msg_enter_api_path => '請輸入介面路徑';
+	@override String get msg_stats => '統計';
 	@override String get msg_text_2 => '新增：';
-	@override String get msg_removing_signing_clear_local_cache_account => '移除/退出将清除该账号的本地缓存（离线数据/草稿/待同步队列）。';
-	@override String get msg_updated_time_2 => '修改时间 ↑';
+	@override String get msg_removing_signing_clear_local_cache_account => '移除/退出將清除該帳號的本地快取（離線資料/草稿/待同步佇列）。';
+	@override String get msg_updated_time_2 => '修改時間 ↑';
 	@override String get msg_province => '省';
-	@override String get msg_submitting_sync_queue => '正在提交同步队列';
-	@override String get msg_failed => '失败';
-	@override String get msg_set_time => '设置时间';
-	@override String get msg_enable_local_library_backup => '启用本地库备份';
+	@override String get msg_submitting_sync_queue => '正在提交同步佇列';
+	@override String get msg_failed => '失敗';
+	@override String get msg_set_time => '設定時間';
+	@override String get msg_enable_local_library_backup => '啟用本地庫備份';
 	@override String get msg_cancel_2 => '取消';
-	@override String get msg_week => '本周回顾';
-	@override String get msg_like => '赞';
-	@override String get msg_location_services_disabled => '定位服务未开启';
-	@override String get msg_clears_local_cache_offline_memos_pending => '这会清空本地缓存（离线笔记/待同步队列）并重新全量同步。未同步内容会丢失，可能需要一些时间。是否继续？';
-	@override String get msg_load_more => '加载更多';
+	@override String get msg_week => '本週回顧';
+	@override String get msg_like => '贊';
+	@override String get msg_location_services_disabled => '定位服務未開啟';
+	@override String get msg_clears_local_cache_offline_memos_pending => '這會清空本地快取（離線筆記/待同步佇列）並重新全量同步。未同步內容會丟失，可能需要一些時間。是否繼續？';
+	@override String get msg_load_more => '載入更多';
 	@override String get msg_pull_up_to_load_more => '繼續上拉可載入更多';
 	@override String get msg_release_to_load_more => '鬆開載入更多';
 	@override String get msg_scroll_down_to_load_more => '繼續下滾可載入更多';
 	@override String get msg_loaded_all_content => '已載入全部內容';
-	@override String get msg_pull_memo_list_refresh_sync_sync => '在笔记列表下拉即可刷新并同步。同步会优先拉取最新内容；建议定期全量同步以保持统计/热力图完整。';
-	@override String msg_server_returned_error({required Object code}) => '服务返回错误（${code}）';
-	@override String get msg_sound_feedback => '声音与反馈';
-	@override String msg_memos_skipped_attachments_skipped({required Object exportedMemoCount, required Object skippedMemoCount, required Object exportedAttachmentCount, required Object skippedAttachmentCount}) => '笔记 ${exportedMemoCount} 条（跳过 ${skippedMemoCount} 条），附件 ${exportedAttachmentCount} 个（跳过 ${skippedAttachmentCount} 个）';
-	@override String get msg_import_complete => '导入完成';
+	@override String get msg_pull_memo_list_refresh_sync_sync => '在筆記列表下拉即可重新整理並同步。同步會優先拉取最新內容；建議定期全量同步以保持統計/熱力圖完整。';
+	@override String msg_server_returned_error({required Object code}) => '服務返回錯誤（${code}）';
+	@override String get msg_sound_feedback => '聲音與反饋';
+	@override String msg_memos_skipped_attachments_skipped({required Object exportedMemoCount, required Object skippedMemoCount, required Object exportedAttachmentCount, required Object skippedAttachmentCount}) => '筆記 ${exportedMemoCount} 條（跳過 ${skippedMemoCount} 條），附件 ${exportedAttachmentCount} 個（跳過 ${skippedAttachmentCount} 個）';
+	@override String get msg_import_complete => '匯入完成';
 	@override String get msg_text_3 => '新增';
 	@override String get msg_max_per_day => '單日最高';
-	@override String get msg_permissions_denied => '权限未授予';
+	@override String get msg_permissions_denied => '權限未授予';
 	@override String get msg_memo_2 => '新建 Memo';
-	@override String get msg_delete_reminder => '删除提醒';
-	@override String get msg_select_month => '选择月份';
-	@override String get msg_select_backup => '选择备份';
-	@override String get msg_no_keywords_2 => '#暂无关键词';
-	@override String get msg_preparing_memo_content => '正在准备笔记内容';
-	@override String get msg_prompt_content => '具体指令内容';
-	@override String get msg_default_prompt_ai_summaries_reports => '用于 AI 总结/报告的默认提示词';
+	@override String get msg_delete_reminder => '刪除提醒';
+	@override String get msg_select_month => '選擇月份';
+	@override String get msg_select_backup => '選擇備份';
+	@override String get msg_no_keywords_2 => '#暫無關鍵詞';
+	@override String get msg_preparing_memo_content => '正在準備筆記內容';
+	@override String get msg_prompt_content => '具體指令內容';
+	@override String get msg_default_prompt_ai_summaries_reports => '用於 AI 總結/報告的預設提示詞';
 	@override String get msg_intro => '引言';
-	@override String get msg_monthly_stats => '每月统计';
+	@override String get msg_monthly_stats => '每月統計';
 	@override String get msg_times_2 => '次';
-	@override String get msg_file_has_already_been_imported_skipped => '该文件已导入过，已跳过';
-	@override String get msg_token_tail_unknown => 'Token 尾号未知';
+	@override String get msg_file_has_already_been_imported_skipped => '該檔案已匯入過，已跳過';
+	@override String get msg_token_tail_unknown => 'Token 尾號未知';
 	@override String get msg_press_back_exit => '再按一次返回退出';
-	@override String get msg_enter_password_3 => '输入密码';
-	@override String get msg_sync_conflicts => '同步冲突';
-	@override String get msg_locale => '语言';
+	@override String get msg_enter_password_3 => '輸入密碼';
+	@override String get msg_sync_conflicts => '同步衝突';
+	@override String get msg_locale => '語言';
 	@override String get msg_any => '包含任一';
-	@override String get msg_provider => '服务商';
-	@override String get msg_preview_2 => '预览效果';
-	@override String get msg_automatically_upload_images_append_links_memo => '开启后自动上传图片并在正文末尾插入链接。';
-	@override String get msg_import_file_not_found => '找不到导入文件';
+	@override String get msg_provider => '服務商';
+	@override String get msg_preview_2 => '預覽效果';
+	@override String get msg_automatically_upload_images_append_links_memo => '開啟後自動上傳圖片並在正文末尾插入連結。';
+	@override String get msg_import_file_not_found => '找不到匯入檔案';
 	@override String get msg_today => '今天';
-	@override String get msg_link_card => '关联卡片';
+	@override String get msg_link_card => '關聯卡片';
 	@override String get msg_expiration => '有效期';
-	@override String get msg_summary_prompt_optional => '总结指令 (可选)';
-	@override String get msg_memos => '笔记';
-	@override String get msg_recording_file_not_found_2 => '录音文件不存在';
-	@override String get msg_backup_settings => '备份设置';
+	@override String get msg_summary_prompt_optional => '總結指令 (可選)';
+	@override String get msg_memos => '筆記';
+	@override String get msg_recording_file_not_found_2 => '錄音檔案不存在';
+	@override String get msg_backup_settings => '備份設定';
 	@override String get msg_mode => '提醒模式';
-	@override String get msg_no_markdown_memos_found_zip => '压缩包内未找到 Markdown 笔记';
-	@override String get msg_archived => '已归档';
-	@override String msg_update_failed({required Object e}) => '更新失败：${e}';
-	@override String get msg_enable_app_lock => '启用应用锁';
+	@override String get msg_no_markdown_memos_found_zip => '壓縮包內未找到 Markdown 筆記';
+	@override String get msg_archived => '已歸檔';
+	@override String msg_update_failed({required Object e}) => '更新失敗：${e}';
+	@override String get msg_enable_app_lock => '啟用應用鎖';
 	@override String get msg_html_zip => 'HTML / ZIP';
 	@override String get msg_all => '包含全部';
 	@override String get msg_model => '模型';
-	@override String get msg_title => '通知标题';
+	@override String get msg_title => '通知標題';
 	@override String get msg_amap_web_api => '高德 Web API';
-	@override String get msg_saved_gallery => '已保存到相册';
-	@override String get msg_unread => '未读';
-	@override String get msg_exporting => '正在导出...';
-	@override String get msg_network_timeout_try => '网络超时，请稍后重试';
-	@override String get msg_unlock => '解锁';
+	@override String get msg_saved_gallery => '已儲存到相簿';
+	@override String get msg_unread => '未讀';
+	@override String get msg_exporting => '正在匯出...';
+	@override String get msg_network_timeout_try => '網路超時，請稍後重試';
+	@override String get msg_unlock => '解鎖';
 	@override String msg_ago_3({required Object diff_inDays}) => '${diff_inDays}天前';
-	@override String get msg_deserve_coffee_i_m_pulling_all => '为了对得起这杯咖啡，今晚我决定不睡了，写它个一百行代码！';
-	@override String get msg_token_name => 'Token 名称';
-	@override String get msg_restore_completed => '恢复完成';
-	@override String msg_restore_completed_to_path({required Object path}) => '恢复完成，檔案已保存到 ${path}';
+	@override String get msg_deserve_coffee_i_m_pulling_all => '為了對得起這杯咖啡，今晚我決定不睡了，寫它個一百行程式碼！';
+	@override String get msg_token_name => 'Token 名稱';
+	@override String get msg_restore_completed => '恢復完成';
+	@override String msg_restore_completed_to_path({required Object path}) => '恢復完成，檔案已儲存到 ${path}';
 	@override String msg_restore_missing_attachments({required Object count}) => '有 ${count} 個附件下載失敗';
-	@override String get msg_restore_to_directory => '恢复到匯出目錄';
-	@override String get msg_restore_export_only_notice => '伺服器模式恢复不會寫回伺服器，只會下載備份到所選目錄。';
-	@override String get msg_restore_config_confirm_title => '恢复敏感設定？';
-	@override String get msg_restore_config_confirm_hint => '請選擇要恢复的敏感設定，其他安全設定將自動恢复。';
+	@override String get msg_restore_to_directory => '恢復到匯出目錄';
+	@override String get msg_restore_export_only_notice => '伺服器模式恢復不會寫回伺服器，只會下載備份到所選目錄。';
+	@override String get msg_restore_config_confirm_title => '恢復敏感設定？';
+	@override String get msg_restore_config_confirm_hint => '請選擇要恢復的敏感設定，其他安全設定將自動恢復。';
 	@override String get msg_restore_config_item_webdav => 'WebDAV 設定';
 	@override String get msg_restore_config_item_image_bed => '圖床設定';
 	@override String get msg_restore_config_item_image_compression => '圖片壓縮設定';
@@ -17847,19 +20184,19 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_backup_config_full_desc => '包含 WebDAV、AI、應用鎖、圖床與草稿。';
 	@override String get msg_backup_config_full_requires_encryption => '全部設定需要加密備份。';
 	@override String get msg_skip => '跳過';
-	@override String get msg_copied_clipboard => '已复制到剪贴板';
+	@override String get msg_copied_clipboard => '已複製到剪貼簿';
 	@override String msg_failed_2({required Object attempts}) => '失敗 ${attempts}次';
-	@override String get msg_too_many_requests_try_later => '请求过于频繁，请稍后重试';
+	@override String get msg_too_many_requests_try_later => '請求過於頻繁，請稍後重試';
 	@override String get msg_more => '更多';
-	@override String get msg_already_whitelisted => '已在电池白名单';
-	@override String get msg_local_library_backup => '本地库备份';
+	@override String get msg_already_whitelisted => '已在電池白名單';
+	@override String get msg_local_library_backup => '本地庫備份';
 	@override String get msg_awesome => '太棒啦！ ❤️';
-	@override String get msg_now => '现在';
-	@override String get msg_select_reminder_time => '请设置提醒时间';
-	@override String get msg_protected => '受保护';
-	@override String msg_failed_load_4({required Object e}) => '加载失败：${e}';
-	@override String msg_operation_failed({required Object e}) => '操作失败：${e}';
-	@override String get msg_no_tags => '暂无标签';
+	@override String get msg_now => '現在';
+	@override String get msg_select_reminder_time => '請設定提醒時間';
+	@override String get msg_protected => '受保護';
+	@override String msg_failed_load_4({required Object e}) => '載入失敗：${e}';
+	@override String msg_operation_failed({required Object e}) => '操作失敗：${e}';
+	@override String get msg_no_tags => '暫無標籤';
 	@override String get msg_create_tag => '建立標籤';
 	@override String get msg_edit_tag => '編輯標籤';
 	@override String get msg_tag_name => '標籤名稱';
@@ -17874,142 +20211,142 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_delete_tag => '刪除標籤';
 	@override String get msg_delete_tag_confirm => '確定刪除此標籤？';
 	@override String get msg_delete_tag_warning => '子標籤將提升到父層，且此標籤將從 memo 中移除。';
-	@override String get msg_server => '服务器';
-	@override String get msg_improved => '优化';
-	@override String get msg_request_2 => '请求';
-	@override String msg_export_failed({required Object e}) => '导出失败：${e}';
-	@override String get msg_notification_settings => '通知设置';
-	@override String get msg_related_memo_was_deleted => '通知对应的内容已被删除';
-	@override String get msg_email => '邮箱';
-	@override String get msg_enter_password_4 => '请输入密码';
-	@override String get msg_retry_count => '失败重试次数';
-	@override String get msg_import_exported_html_zip_package => '导入导出的 HTML 或压缩包';
-	@override String get msg_archive => '归档';
-	@override String get msg_reset_heatmap => '重置热力图？';
-	@override String get msg_token_applied => 'Token 已应用';
+	@override String get msg_server => '伺服器';
+	@override String get msg_improved => '最佳化';
+	@override String get msg_request_2 => '請求';
+	@override String msg_export_failed({required Object e}) => '匯出失敗：${e}';
+	@override String get msg_notification_settings => '通知設定';
+	@override String get msg_related_memo_was_deleted => '通知對應的內容已被刪除';
+	@override String get msg_email => '郵箱';
+	@override String get msg_enter_password_4 => '請輸入密碼';
+	@override String get msg_retry_count => '失敗重試次數';
+	@override String get msg_import_exported_html_zip_package => '匯入匯出的 HTML 或壓縮包';
+	@override String get msg_archive => '歸檔';
+	@override String get msg_reset_heatmap => '重置熱力圖？';
+	@override String get msg_token_applied => 'Token 已應用';
 	@override String get msg_log_file_created => '日誌包已匯出';
-	@override String get msg_delete_sync_task => '删除同步任务';
+	@override String get msg_delete_sync_task => '刪除同步任務';
 	@override String get msg_include_archived_2 => '- 包含歸檔';
-	@override String get msg_memoflow_side_project_i_build_my => 'MemoFlow 是我用业余时间肝出来的孩子。目前开发者已连续熬夜修 Bug，急需一杯冰美式“续命”。你的投喂不仅能恢复我的电量，还能让新功能提早 ';
-	@override String msg_failed_generate({required Object e}) => '生成失败：${e}';
-	@override String get msg_search_logs => '搜索内容';
-	@override String get msg_active_days => '累计天数';
-	@override String get msg_back_top => '回到顶部';
-	@override String get msg_month => '本月回顾';
-	@override String get msg_loading_references => '正在加载引用';
-	@override String get msg_silent => '静音';
-	@override String get msg_settings => '设置';
+	@override String get msg_memoflow_side_project_i_build_my => 'MemoFlow 是我用業餘時間肝出來的孩子。目前開發者已連續熬夜修 Bug，急需一杯冰美式“續命”。你的投餵不僅能恢復我的電量，還能讓新功能提早 ';
+	@override String msg_failed_generate({required Object e}) => '生成失敗：${e}';
+	@override String get msg_search_logs => '搜尋內容';
+	@override String get msg_active_days => '累計天數';
+	@override String get msg_back_top => '回到頂部';
+	@override String get msg_month => '本月回顧';
+	@override String get msg_loading_references => '正在載入引用';
+	@override String get msg_silent => '靜音';
+	@override String get msg_settings => '設定';
 	@override String get msg_locating => '正在定位…';
-	@override String get msg_scan => '扫描';
-	@override String get msg_recording_path_missing => '录音路径缺失';
+	@override String get msg_scan => '掃描';
+	@override String get msg_recording_path_missing => '錄音路徑缺失';
 	@override String get msg_date_range_4 => '- 時間範圍';
-	@override String get msg_suggested_tags => '推荐标签';
+	@override String get msg_suggested_tags => '推薦標籤';
 	@override String get msg_energy_restored => '⚡ 能量已恢復';
-	@override String get msg_username_2 => '账号';
-	@override String get msg_ai_summary_report => 'AI 总结报告';
-	@override String get msg_all_tags => '全部标签';
-	@override String get msg_preferences => '偏好设置';
-	@override String get msg_image_bed_3 => '图床设置';
-	@override String get msg_quick_input => '快速输入';
-	@override String get msg_tags => '标签';
+	@override String get msg_username_2 => '帳號';
+	@override String get msg_ai_summary_report => 'AI 總結報告';
+	@override String get msg_all_tags => '全部標籤';
+	@override String get msg_preferences => '偏好設定';
+	@override String get msg_image_bed_3 => '圖床設定';
+	@override String get msg_quick_input => '快速輸入';
+	@override String get msg_tags => '標籤';
 	@override String get msg_energy_critically_low => '能量值告急！';
-	@override String msg_delete_failed({required Object e}) => '删除失败：${e}';
-	@override String get msg_server_login => '服务端登录';
-	@override String get msg_like_2 => '点赞';
-	@override String get msg_save_2 => '确定';
-	@override String get msg_unknown => '未知用户';
+	@override String msg_delete_failed({required Object e}) => '刪除失敗：${e}';
+	@override String get msg_server_login => '服務端登入';
+	@override String get msg_like_2 => '點贊';
+	@override String get msg_save_2 => '確定';
+	@override String get msg_unknown => '未知使用者';
 	@override String get msg_release_notes_2 => '更新日志';
-	@override String get msg_include_error_details => '包含错误详情';
-	@override String get msg_write_comment => '写下评论...';
-	@override String get msg_write_thoughts => '写下你的想法...';
+	@override String get msg_include_error_details => '包含錯誤詳情';
+	@override String get msg_write_comment => '寫下評論...';
+	@override String get msg_write_thoughts => '寫下你的想法...';
 	@override String get msg_draft_box_title => '草稿箱';
 	@override String get msg_draft_box_empty_desc => '當前還沒有可恢復的草稿。';
-	@override String msg_draft_box_pending_hint({required Object count}) => '草稿箱中有未完成草稿（${count}），点击草稿箱查看';
+	@override String msg_draft_box_pending_hint({required Object count}) => '草稿箱中有未完成草稿（${count}），點選草稿箱檢視';
 	@override String get msg_empty_draft => '空白草稿';
 	@override String get msg_editing => '編輯中';
 	@override String get msg_delete_draft => '刪除草稿';
 	@override String get msg_delete_draft_confirm => '確定刪除這條草稿嗎？';
 	@override String get msg_draft_deleted => '草稿已刪除';
 	@override String get msg_local_2 => '本地';
-	@override String get msg_expired => '已过期';
-	@override String get msg_fixed_2 => '修复';
-	@override String get msg_upload_attachment => '上传附件';
-	@override String get msg_battery_whitelist => '电池白名单';
-	@override String get msg_district => '区';
-	@override String get msg_voice_memo => '🎙️ 语音记录\\n';
-	@override String get msg_system_default => '系统默认';
-	@override String get msg_all_memos_2 => '全部笔记';
-	@override String get msg_network_request_failed => '网络请求失败';
-	@override String get msg_memo_not_found => '笔记不存在';
-	@override String msg_playback_failed_2({required Object e}) => '播放失败：${e}';
+	@override String get msg_expired => '已過期';
+	@override String get msg_fixed_2 => '修復';
+	@override String get msg_upload_attachment => '上傳附件';
+	@override String get msg_battery_whitelist => '電池白名單';
+	@override String get msg_district => '區';
+	@override String get msg_voice_memo => '🎙️ 語音記錄\\n';
+	@override String get msg_system_default => '系統預設';
+	@override String get msg_all_memos_2 => '全部筆記';
+	@override String get msg_network_request_failed => '網路請求失敗';
+	@override String get msg_memo_not_found => '筆記不存在';
+	@override String msg_playback_failed_2({required Object e}) => '播放失敗：${e}';
 	@override String get msg_sync_settings_webdav_across_devices => '將設定備份到 WebDAV，用於復原。';
-	@override String get msg_offline_first_client_memos_backend => '一个基于 Memos 后端的离线优先客户端。';
+	@override String get msg_offline_first_client_memos_backend => '一個基於 Memos 後端的離線優先客戶端。';
 	@override String get msg_user_guide => '使用指南';
 	@override String get msg_notice => '通知';
-	@override String get msg_exact_alarms => '闹钟与提醒';
-	@override String get msg_restoring_overwrite_local_library_files_rebuild => '恢复会覆盖本地库文件，并重新导入数据库。此操作无法撤销。';
-	@override String get msg_enter_api_url_ai_settings => '请先在 AI 设置中填写 API URL';
-	@override String msg_create_failed_2({required Object e}) => '创建失败：${e}';
-	@override String get msg_close_search => '关闭搜索';
-	@override String get msg_imported_memos_2 => '查看导入笔记';
+	@override String get msg_exact_alarms => '鬧鐘與提醒';
+	@override String get msg_restoring_overwrite_local_library_files_rebuild => '恢復會覆蓋本地庫檔案，並重新匯入資料庫。此操作無法撤銷。';
+	@override String get msg_enter_api_url_ai_settings => '請先在 AI 設定中填寫 API URL';
+	@override String msg_create_failed_2({required Object e}) => '建立失敗：${e}';
+	@override String get msg_close_search => '關閉搜尋';
+	@override String get msg_imported_memos_2 => '檢視匯入筆記';
 	@override String get msg_explore => '探索';
-	@override String get msg_network_connection_failed => '网络连接失败，请检查网络';
-	@override String msg_save_failed_3({required Object e}) => '保存失败：${e}';
-	@override String get msg_no_summary_share => '暂无可分享的总结';
-	@override String get msg_custom_model => '自定义模型';
-	@override String msg_sign_failed({required Object message}) => '登录失败: ${message}';
-	@override String get msg_notification_exact_alarm_permissions_required_send => '需要通知权限与精确闹钟权限，才能在指定时间发送提醒。';
-	@override String get msg_random_review => '随机漫步';
-	@override String get msg_public => '公开';
+	@override String get msg_network_connection_failed => '網路連線失敗，請檢查網路';
+	@override String msg_save_failed_3({required Object e}) => '儲存失敗：${e}';
+	@override String get msg_no_summary_share => '暫無可分享的總結';
+	@override String get msg_custom_model => '自定義模型';
+	@override String msg_sign_failed({required Object message}) => '登入失敗: ${message}';
+	@override String get msg_notification_exact_alarm_permissions_required_send => '需要通知權限與精確鬧鐘權限，才能在指定時間傳送提醒。';
+	@override String get msg_random_review => '隨機漫步';
+	@override String get msg_public => '公開';
 	@override String get msg_all_2 => '全部';
-	@override String get msg_add_custom_model => '添加自定义模型';
-	@override String get msg_backup_password => '备份密码';
-	@override String get msg_optional_used_sign_requests => '选填，用于签名请求';
+	@override String get msg_add_custom_model => '新增自定義模型';
+	@override String get msg_backup_password => '備份密碼';
+	@override String get msg_optional_used_sign_requests => '選填，用於簽名請求';
 	@override String get msg_search => '搜索';
-	@override String get msg_set_password => '设置密码';
+	@override String get msg_set_password => '設定密碼';
 	@override String get msg_submit_logs => '匯出日誌';
 	@override String get msg_logs_export_local_only => '匯出只會將日誌儲存在本機。App 不會自動上傳，也不會自動建立 memo。';
 	@override String get msg_enable_network_logging_before_exporting => '若要排查登入 / 同步 / 備份問題，請先開啟網路日誌再匯出。';
-	@override String get msg_activity_heatmap_2 => '记录热力图';
-	@override String get msg_invalid_api_key_insufficient_permissions => 'API Key 无效或无权限';
-	@override String get msg_data_has_been_migrated_app_successfully => '您的数据已成功迁移至本应用。';
-	@override String get msg_get_version => '立即获取新版本';
-	@override String get msg_token_source => 'Token 来源';
-	@override String get msg_send => '发送';
-	@override String get msg_no_pending_sync_tasks => '暂无待同步任务';
-	@override String get msg_locating_memo_content => '正在定位笔记内容';
-	@override String get msg_offline_ready => '离线可用';
-	@override String get msg_use_relative_path => '请使用相对路径';
-	@override String get msg_total => '总记录';
+	@override String get msg_activity_heatmap_2 => '記錄熱力圖';
+	@override String get msg_invalid_api_key_insufficient_permissions => 'API Key 無效或無權限';
+	@override String get msg_data_has_been_migrated_app_successfully => '您的資料已成功遷移至本應用。';
+	@override String get msg_get_version => '立即獲取新版本';
+	@override String get msg_token_source => 'Token 來源';
+	@override String get msg_send => '傳送';
+	@override String get msg_no_pending_sync_tasks => '暫無待同步任務';
+	@override String get msg_locating_memo_content => '正在定位筆記內容';
+	@override String get msg_offline_ready => '離線可用';
+	@override String get msg_use_relative_path => '請使用相對路徑';
+	@override String get msg_total => '總記錄';
 	@override String get msg_location_2 => '定位';
-	@override String get msg_show_location_metadata_memos_not_configured => '在笔记中显示定位信息，未配置密钥时将仅显示经纬度。';
+	@override String get msg_show_location_metadata_memos_not_configured => '在筆記中顯示定位資訊，未配置金鑰時將僅顯示經緯度。';
 	@override String get msg_api_url => 'API 地址';
-	@override String get msg_parsing_progress => '解析进度';
+	@override String get msg_parsing_progress => '解析進度';
 	@override String get msg_parsing => '解析中';
-	@override String get msg_custom => '自定义';
-	@override String get msg_tags_created => '新生成的标签';
-	@override String get msg_third_party_share_disabled => '第三方分享未开启';
-	@override String get msg_loading_links => '双链加载中';
-	@override String get msg_how_report => '如何反馈？';
-	@override String get msg_confirm_password_2 => '再次输入确认';
-	@override String get msg_search_title_content_tags => '您可以搜索标题、内容或标签';
-	@override String msg_reset_failed({required Object e}) => '重置失败：${e}';
-	@override String get msg_debug_preview_update_dialog => '调试：预览更新公告';
-	@override String get msg_what_s => '写点什么…';
-	@override String get msg_ringtone => '提醒铃声';
-	@override String get msg_unable_detect_backend_version_check_server => '无法识别后端版本，请检查地址或网络';
+	@override String get msg_custom => '自定義';
+	@override String get msg_tags_created => '新生成的標籤';
+	@override String get msg_third_party_share_disabled => '第三方分享未開啟';
+	@override String get msg_loading_links => '雙鏈載入中';
+	@override String get msg_how_report => '如何反饋？';
+	@override String get msg_confirm_password_2 => '再次輸入確認';
+	@override String get msg_search_title_content_tags => '您可以搜尋標題、內容或標籤';
+	@override String msg_reset_failed({required Object e}) => '重置失敗：${e}';
+	@override String get msg_debug_preview_update_dialog => '除錯：預覽更新公告';
+	@override String get msg_what_s => '寫點什麼…';
+	@override String get msg_ringtone => '提醒鈴聲';
+	@override String get msg_unable_detect_backend_version_check_server => '無法識別後端版本，請檢查地址或網路';
 	@override String get msg_pending_2 => '待同步';
 	@override String get msg_parsing_html => '正在解析 HTML...';
 	@override String get msg_actions => '操作';
-	@override String get msg_import_complete_2 => '导入完成';
-	@override String get msg_use_disk => '以磁盘为准';
-	@override String get msg_root_path => '根路径';
-	@override String get msg_disabled => '未启用';
-	@override String get msg_improved_2 => '优化：';
+	@override String get msg_import_complete_2 => '匯入完成';
+	@override String get msg_use_disk => '以磁碟為準';
+	@override String get msg_root_path => '根路徑';
+	@override String get msg_disabled => '未啟用';
+	@override String get msg_improved_2 => '最佳化：';
 	@override String get msg_city => '市';
-	@override String get msg_decoding_zip => '正在解压 ZIP...';
-	@override String get msg_notification_content => '通知内容';
-	@override String get msg_resolve_conflict => '冲突处理';
+	@override String get msg_decoding_zip => '正在解壓 ZIP...';
+	@override String get msg_notification_content => '通知內容';
+	@override String get msg_resolve_conflict => '衝突處理';
 	@override String get msg_webhooks_not_supported_server => '目前伺服器不支援網路回呼';
 	@override String get msg_webhooks_read_only_server_version => '目前的伺服器版本暫不支援新增、編輯或刪除網路回呼';
 	@override String get msg_change_not_available_server_version => '目前的伺服器版本暫不支援這項變更';
@@ -18024,30 +20361,30 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String msg_failed_delete_comment({required Object e}) => '刪除留言失敗：${e}';
 	@override String get msg_reorder_shortcuts => '調整快捷篩選順序';
 	@override String get msg_reorder_shortcuts_hint => '拖曳以調整順序。只存在這台裝置上的快捷篩選不包含在內。';
-	@override String get msg_may_delayed => '（可能延迟）';
-	@override String get msg_permissions_system_settings => '权限与系统设置';
-	@override String get msg_waiting_tasks_stop => '正在等待任务停止';
-	@override String get msg_done_2 => '确定';
-	@override String get msg_parsing_memoflow_export => '正在解析 MemoFlow 导出...';
+	@override String get msg_may_delayed => '（可能延遲）';
+	@override String get msg_permissions_system_settings => '權限與系統設定';
+	@override String get msg_waiting_tasks_stop => '正在等待任務停止';
+	@override String get msg_done_2 => '確定';
+	@override String get msg_parsing_memoflow_export => '正在解析 MemoFlow 匯出...';
 	@override String msg_location_updated({required Object next_displayText_fractionDigits_6}) => '定位成功：${next_displayText_fractionDigits_6}';
-	@override String get msg_checking_server_version => '正在检查后端版本...';
+	@override String get msg_checking_server_version => '正在檢查後端版本...';
 	@override String get msg_next_time_back_fixing_bugs => '👀 下次一定，先去修 Bug';
 	@override String msg_ago_4({required Object weeks}) => '${weeks}週前';
-	@override String get msg_import => '导入';
-	@override String get msg_create_token_2 => '创建 Token';
-	@override String get msg_marked_read => '已标记为已读';
-	@override String get msg_pinned => '置顶';
+	@override String get msg_import => '匯入';
+	@override String get msg_create_token_2 => '建立 Token';
+	@override String get msg_marked_read => '已標記為已讀';
+	@override String get msg_pinned => '置頂';
 	@override String get msg_version_update => '版本更新';
-	@override String get msg_allow_private_memos => '允许发送私有权限笔记';
-	@override String get msg_token_copied_clipboard => 'Token 已复制到剪贴板';
-	@override String get msg_keeping_more_versions_uses_more_storage => '增加保留数量会占用更多存储空间，建议定期清理旧版本。';
+	@override String get msg_allow_private_memos => '允許傳送私有權限筆記';
+	@override String get msg_token_copied_clipboard => 'Token 已複製到剪貼簿';
+	@override String get msg_keeping_more_versions_uses_more_storage => '增加保留數量會佔用更多儲存空間，建議定期清理舊版本。';
 	@override String get msg_delete_webhook => '刪除網路回呼';
-	@override String get msg_prompt => '提示词 (Prompt)';
-	@override String get msg_location_precision => '定位精度';
-	@override String get msg_password_required => '需要密码';
-	@override String get msg_exit_app => '退出应用';
-	@override String get msg_thanks_energy_fully_restored => '收到心意！能量已充满 ⚡';
-	@override String get msg_connection_timeout_check_network_api_url => '连接超时，请检查网络或 API URL';
+	@override String get msg_prompt => '提示詞 (Prompt)';
+	@override String get msg_location_precision => '地址詳細程度';
+	@override String get msg_password_required => '需要密碼';
+	@override String get msg_exit_app => '退出應用';
+	@override String get msg_thanks_energy_fully_restored => '收到心意！能量已充滿 ⚡';
+	@override String get msg_connection_timeout_check_network_api_url => '連線超時，請檢查網路或 API URL';
 	@override String get msg_local_network_migration => '局域網遷移';
 	@override String get msg_local_network_migration_desc => '透過局域網遷移連接 MemoFlow 裝置與第三方筆記工具。目前已支援 MemoFlow 遷移與 Obsidian。';
 	@override String get msg_connect_obsidian => '連接 Obsidian';
@@ -18103,7 +20440,7 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_bridge_component_title => 'MemoFlow 同步橋';
 	@override String get msg_bridge_component_desc => '與 Obsidian 外掛配對以進行本地同步。';
 	@override String get msg_bridge_title => '連接 Obsidian';
-	@override String get msg_bridge_local_mode_only => '透過局域網與 Obsidian 配對連接，後續會支援更多目標。';
+	@override String get msg_bridge_local_mode_only => '透過區域網路與 Obsidian 配對連接，後續會支援更多目標。';
 	@override String msg_bridge_paired_target({required Object target}) => '已配對：${target}';
 	@override String get msg_bridge_unpaired => '未配對';
 	@override String msg_bridge_server({required Object server}) => '伺服器：${server}';
@@ -18209,10 +20546,10 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_open_camera_settings => '打開相機設定';
 	@override String get msg_unable_open_windows_camera_settings => '無法打開 Windows 相機設定。';
 	@override String get msg_qr_scan_not_supported_use_manual_pairing => '目前平台不支援掃碼。\n請改用手動配對。';
-	@override String get msg_qr_scan_not_supported_pair_manually => '目前平台不支援掃碼。請使用主機、連接埠與配對碼手動配對。';
+	@override String get msg_qr_scan_not_supported_pair_manually => '目前平台不支援掃碼。請使用主機、連線埠與配對碼手動配對。';
 	@override String get msg_loading_memos => '正在載入記錄...';
-	@override String get msg_encryption_feature_placeholder => '加密功能目前仍為占位實作，尚未真正生效。';
-	@override String get msg_password_feature_placeholder => '密碼支援目前仍為占位實作，尚未真正生效。';
+	@override String get msg_encryption_feature_placeholder => '加密功能目前仍為佔位實作，尚未真正生效。';
+	@override String get msg_password_feature_placeholder => '密碼支援目前仍為佔位實作，尚未真正生效。';
 	@override String get msg_template_feature_manage_desc => '啟用模板後可管理模板名稱、內容和變數。';
 	@override String get msg_shortcuts_overview => '快捷鍵總覽';
 	@override String get msg_restore_defaults => '恢復預設';
@@ -18225,9 +20562,9 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_select_file_save_location => '請選擇檔案儲存位置。';
 	@override String get msg_enter_repository_name_prompt => '請輸入儲存庫名稱。';
 	@override String get msg_enter_and_confirm_password => '請輸入並確認密碼。';
-	@override String get msg_encrypt_save_placeholder => '加密儲存（占位）';
+	@override String get msg_encrypt_save_placeholder => '加密儲存（佔位）';
 	@override String get msg_desktop_settings => '桌面設定';
-	@override String get msg_only_windows_desktop_supports_this_setting => '仅 Windows 桌面端支援此設定。';
+	@override String get msg_only_windows_desktop_supports_this_setting => '僅 Windows 桌面端支援此設定。';
 	@override String get msg_shortcut_settings => '快捷鍵設定';
 	@override String get msg_configure_desktop_shortcuts => '設定桌面快捷鍵';
 	@override String get msg_close_window_minimize_to_tray => '關閉視窗時最小化到系統匣';
@@ -18335,7 +20672,7 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_example_beijing => '北京';
 	@override String get msg_example_beijing_city => '北京市';
 	@override String get msg_example_sunny => '晴';
-	@override String get msg_example_northeast => '东北';
+	@override String get msg_example_northeast => '東北';
 	@override String msg_total_count_times({required Object count}) => '累計 ${count} 次';
 	@override String get msg_current_streak_days => '目前連續天數';
 	@override String get msg_total_days => '總天數';
@@ -18371,7 +20708,7 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_saved_to_memoflow => '已儲存到 MemoFlow';
 	@override String msg_quick_input_failed_with_error({required Object error}) => '快速輸入失敗：${error}';
 	@override String get msg_feature => '功能';
-	@override String msg_feature_not_implemented_placeholder_with_label({required Object label}) => '「${label}」功能尚未實作（占位）。';
+	@override String msg_feature_not_implemented_placeholder_with_label({required Object label}) => '「${label}」功能尚未實作（佔位）。';
 	@override String msg_quick_input_save_failed_with_error({required Object error}) => '快速輸入儲存失敗：${error}';
 	@override String msg_toggle_memoflow_failed_with_error({required Object error}) => '顯示 / 隱藏 MemoFlow 失敗：${error}';
 	@override String get msg_shortcuts_overview_opened => '已開啟快捷鍵總覽。';
@@ -18381,10 +20718,13 @@ class _StringsStringsLegacyZhHantTw extends _StringsStringsLegacyEn {
 	@override String get msg_storage_read_failed_some_features_limited => '儲存讀取失敗，部分功能受限。';
 	@override String msg_monthly_overview({required Object month}) => '${month} 月度概覽';
 	@override String get msg_daily_memo_trend => '每日記錄趨勢';
+	@override String get msg_stats_overview => '概覽';
+	@override String get msg_stats_all_time => '全部時間';
+	@override String get msg_stats_no_tags_in_month => '這個月沒有使用標籤';
 	@override String msg_date_memo_count_tooltip({required Object date, required Object count}) => '${date}\n${count} 條記錄';
 	@override String msg_average_value({required Object value}) => '均值 ${value}';
 	@override String get msg_need_at_least_five_tags => '標籤數量少於 5 個，請增加標籤後再試。';
-	@override String msg_tag_cloud_tooltip({required Object count, required Object percent, required Object latest}) => '${count} 條記錄\n占比 ${percent}%\n最近一次：${latest}';
+	@override String msg_tag_cloud_tooltip({required Object count, required Object percent, required Object latest}) => '${count} 條記錄\n佔比 ${percent}%\n最近一次：${latest}';
 	@override String get msg_unnamed_tag => '未命名標籤';
 	@override String get msg_yearly_character_trend => '年度字數趨勢';
 	@override String get msg_no_data => '暫無資料';
@@ -18412,7 +20752,46 @@ class _StringsStringsShareClipZhHantTw extends _StringsStringsShareClipEn {
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get localSavedPendingSync => '已保存到本機，後續同步會在可用時繼續。';
+	@override String get quickClipSheetTitle => '偵測到剪貼簿連結，可直接剪藏';
+	@override String get quickClipTagHint => '#標籤1 #標籤2';
+	@override String get quickClipTextOnly => '僅儲存文字';
+	@override String get quickClipTitleAndLinkOnly => '僅儲存標題和連結';
+	@override String get quickClipConfirm => '立即剪藏';
+	@override String get quickClipPlaceholderTitle => '剪藏中…';
+	@override String get quickClipProcessing => '正在擷取連結內容，請稍候。';
+	@override String get quickClipFailureTitle => '已儲存連結';
+	@override String get quickClipFailureBody => '內容解析失敗，目前已先儲存原始連結。';
+	@override String get videoDetected => '已辨識為影片內容';
+	@override String get linkOnlyLabel => '僅儲存連結';
+	@override String get originalLinkLabel => '原始連結';
+	@override String get videoCandidatesTitle => '影片候選';
+	@override String get downloadAndAttach => '下載並附加';
+	@override String get notSupportedLabel => '暫不支援';
+	@override String get directLinkLabel => '直接連結';
+	@override String get xiaohongshuLabel => '小紅書';
+	@override String get unsupportedDash => 'DASH 音影片分離資源暫不支援';
+	@override String get unsupportedStream => '僅串流媒體資源暫不支援';
+	@override String fileTooLargeTitle({required Object limit}) => '影片大小超過 ${limit}';
+	@override String fileTooLargeBody({required Object size, required Object limit}) => '目前影片大小為 ${size}，已超過伺服器附件限制 ${limit}。';
+	@override String get compressAndSave => '壓縮後儲存';
+	@override String get fallbackParseFailed => '影片解析失敗，已改為僅儲存連結。';
+	@override String get fallbackDownloadFailed => '影片下載失敗，已改為僅儲存連結。';
+	@override String get fallbackCompressionFailed => '影片壓縮失敗，已改為僅儲存連結。';
+	@override String fallbackCompressionStillTooLarge({required Object limit}) => '壓縮後影片仍超過 ${limit}，已改為僅儲存連結。';
+	@override String get failureUnsupportedUrl => '不支援的 URL 類型。';
+	@override String get failureLoadTimeout => '載入頁面逾時。';
+	@override String get failureWebView => 'WebView 載入頁面失敗。';
+	@override String get failureDom => '無法讀取頁面內容。';
+	@override String get failureParserEmpty => '未能擷取到可閱讀的內容。';
+	@override String get failureUnknown => '準備分享預覽時發生異常。';
+	@override String get stageLoadingPage => '正在載入頁面';
+	@override String get stageWaitingContent => '等待動態內容';
+	@override String get stageDetectingMedia => '正在辨識影片資源';
+	@override String get stageParsingArticle => '正在解析圖文內容';
+	@override String get stageBuildingPreview => '正在產生預覽';
+	@override String get stageDownloadingVideo => '正在下載影片';
+	@override String get stageCompressingVideo => '正在壓縮影片';
+	@override String get localSavedPendingSync => '已儲存到本機，後續同步會在可用時繼續。';
 }
 
 // Path: strings.memoTimeAdjustment
@@ -18442,7 +20821,7 @@ class _StringsStringsCollectionsZhHantTw extends _StringsStringsCollectionsEn {
 	@override String get title => '合集';
 	@override String get collection => '合集';
 	@override String get pinned => '置頂';
-	@override String get archived => '已归檔';
+	@override String get archived => '已歸檔';
 	@override String get addToCollection => '加入合集';
 	@override String get newManual => '新建手動';
 	@override String get create => '新建';
@@ -18567,13 +20946,994 @@ class _StringsStringsCollectionsZhHantTw extends _StringsStringsCollectionsEn {
 	@override String get updatedTimeDesc => '更新時間 ↓';
 	@override String get updatedTimeAsc => '更新時間 ↑';
 	@override String get showDetailStats => '顯示詳情統計';
-	@override String get showDetailStatsDescription => '在詳情標頭顯示 memo 數、圖片數和最近活跃情況。';
+	@override String get showDetailStatsDescription => '在詳情標頭顯示 memo 數、圖片數和最近活躍情況。';
 	@override String get hideWhenEmpty => '空合集時從書架隱藏';
 	@override String get hideWhenEmptyDescription => '當合集暫時沒有命中 memo 時，不在主書架中顯示。';
 	@override String get previewMemos => 'Memo';
 	@override String get previewImages => '圖片';
 	@override String get noPreviewSmart => '還沒有 memo 命中。';
 	@override String get noPreviewManual => '這個手動合集還沒有內容。';
+}
+
+// Path: strings.syncQueue
+class _StringsStringsSyncQueueZhHantTw extends _StringsStringsSyncQueueEn {
+	_StringsStringsSyncQueueZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get needsAttention => '需處理';
+	@override String get attentionMetricLabel => '需處理';
+	@override String get review => '需處理';
+	@override String reviewWithAttempts({required Object attempts}) => '需處理(${attempts})';
+	@override String get retry => '重試';
+	@override String get openMemo => '開啟筆記';
+	@override String get deleteAttachment => '刪除附件';
+	@override String get memoMissingLocally => '本機筆記不存在，無法開啟';
+	@override String failureContentTooLongWithLimit({required Object maxChars}) => '目前伺服器限制為 ${maxChars} 個字元，請先調整伺服端長度上限後再重試；如果你無法修改伺服端，再考慮縮短內容。';
+	@override String get failureContentTooLong => '目前伺服器限制了單則筆記長度，請先調整伺服端長度上限後再重試；如果你無法修改伺服端，再考慮縮短內容。';
+	@override String get failureRemoteMissingMemo => '伺服器上已找不到這則筆記，請檢查後重試或刪除該任務';
+	@override String get failureBlockedByQuarantinedMemoRoot => '該任務依賴一則待處理的筆記同步任務';
+	@override String get failureInvalidPayload => '同步任務資料已損毀，請刪除後重新產生';
+	@override String get failureLegacyErrorMigrated => '舊版本失敗任務已遷移到待處理區，請手動檢查';
+	@override String get failureHttpClientFatal => '請求被伺服器拒絕，請檢查內容或狀態後重試';
+	@override String get failureUnknownNonRetryable => '該任務已多次失敗，需手動處理';
+}
+
+// Path: strings.accountSecurity
+class _StringsStringsAccountSecurityZhHantTw extends _StringsStringsAccountSecurityEn {
+	_StringsStringsAccountSecurityZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get serverSettings => '伺服器設定';
+}
+
+// Path: strings.addToCollection
+class _StringsStringsAddToCollectionZhHantTw extends _StringsStringsAddToCollectionEn {
+	_StringsStringsAddToCollectionZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get addedToCollection => '已加入合集';
+}
+
+// Path: strings.app
+class _StringsStringsAppZhHantTw extends _StringsStringsAppEn {
+	_StringsStringsAppZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get linkDetected => '檢測到連結';
+	@override String get aUrlWasDetectedIn => '剪貼簿中檢測到 URL，是否現在剪藏？';
+	@override String get clipNow => '立即剪藏';
+}
+
+// Path: strings.collectionEditor
+class _StringsStringsCollectionEditorZhHantTw extends _StringsStringsCollectionEditorEn {
+	_StringsStringsCollectionEditorZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get addMemosHereFirstThen => '從這裡直接新增 memo，建立後不用再跳去別處維護。';
+	@override String get autoMatch => '自動收錄';
+	@override String get pickManually => '手動挑選';
+	@override String get giveItAName => '給它起個名字';
+	@override String get optionalAddAShortNote => '可選：寫一句這個合集要收什麼';
+	@override String get contentSource => '內容來源';
+	@override String get contentType => '內容類型';
+	@override String get moreFilters => '更多條件';
+	@override String get matchModeVisibilityDescendantsPinned => '匹配方式、公開範圍、子標籤、置頂';
+	@override String get noMemosYetPickA => '還沒有新增 memo，先挑幾條內容吧。';
+	@override String get livePreview => '即時預覽';
+	@override String get personalizeDisplay => '個性化與展示設定';
+	@override String get noRulesYet => '尚未設定條件';
+	@override String get optional => '可選，不影響建立';
+	@override String get saveChanges => '儲存修改';
+	@override String get selectedMemos => '已選內容';
+	@override String get emptyManualCollection => '空手動合集';
+	@override String get thisManualCollectionHasNo => '當前還沒有新增 memo，仍然儲存這個合集嗎？';
+	@override String get discardUnsavedChanges => '放棄未儲存的修改？';
+	@override String get ifYouLeaveNowThe => '返回後，本頁剛才的修改不會保留。';
+	@override String get discard => '放棄';
+	@override String get selectMemos => '選擇 memo';
+	@override String get noMemosFound => '沒有可新增的 memo';
+	@override String get tryAnotherKeywordOrRelax => '試試換個關鍵詞或放寬篩選條件。';
+	@override String get noMemosSelectedYet => '還沒有選擇內容';
+	@override String selectedCount({required Object count}) => '已選 ${count} 則';
+	@override String setCount({required Object count}) => '已設定 ${count} 項';
+	@override String get createAndAddMemoOne => '建立並加入 1 則 memo';
+	@override String createAndAddMemos({required Object count}) => '建立並加入 ${count} 則 memo';
+	@override String matchedCount({required Object count}) => '已命中 ${count} 則';
+	@override String selectedPreview({required Object items, required Object suffix}) => '已選：${items}${suffix}';
+	@override String get listSeparator => '、';
+}
+
+// Path: strings.composeToolbarShared
+class _StringsStringsComposeToolbarSharedZhHantTw extends _StringsStringsComposeToolbarSharedEn {
+	_StringsStringsComposeToolbarSharedZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.desktopSettingsWindow
+class _StringsStringsDesktopSettingsWindowZhHantTw extends _StringsStringsDesktopSettingsWindowEn {
+	_StringsStringsDesktopSettingsWindowZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get mainWindowUnavailablePleaseReopen => '主視窗不可用，請從主視窗重新開啟設定視窗。';
+	@override String get retry => '重試';
+	@override String get close => '關閉';
+	@override String get supportMemoflow => '支援 MemoFlow';
+}
+
+// Path: strings.draftBoxMemoCard
+class _StringsStringsDraftBoxMemoCardZhHantTw extends _StringsStringsDraftBoxMemoCardEn {
+	_StringsStringsDraftBoxMemoCardZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get editDraft => '編輯草稿';
+}
+
+// Path: strings.draftBoxNavigation
+class _StringsStringsDraftBoxNavigationZhHantTw extends _StringsStringsDraftBoxNavigationEn {
+	_StringsStringsDraftBoxNavigationZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get theOriginalMemoCannotBe => '原筆記暫時無法開啟，編輯草稿仍保留在草稿箱';
+}
+
+// Path: strings.home
+class _StringsStringsHomeZhHantTw extends _StringsStringsHomeEn {
+	_StringsStringsHomeZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get thisServerLimitsMemoLength => '伺服器限制了單條筆記長度，請先調整服務端長度上限後再重試';
+	@override String serverLimitChars({required Object maxChars}) => '伺服器目前限制為 ${maxChars} 個字元，請先調整伺服端長度上限後再重試';
+}
+
+// Path: strings.localModeSetup
+class _StringsStringsLocalModeSetupZhHantTw extends _StringsStringsLocalModeSetupEn {
+	_StringsStringsLocalModeSetupZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get localModeDataIsStored => '本地模式資料將預設儲存在應用內部資料夾。';
+}
+
+// Path: strings.memoEditor
+class _StringsStringsMemoEditorZhHantTw extends _StringsStringsMemoEditorEn {
+	_StringsStringsMemoEditorZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get saveEditDraft => '儲存編輯草稿？';
+	@override String get thisMemoHasUnsavedChanges => '這條筆記有未儲存的修改。你可以繼續編輯、放棄修改，或加入草稿箱稍後繼續。';
+	@override String get continueEditing => '繼續編輯';
+	@override String get discardChanges => '放棄修改';
+	@override String get addToDraftBox => '加入草稿箱';
+}
+
+// Path: strings.memoflowMigrationReceiver
+class _StringsStringsMemoflowMigrationReceiverZhHantTw extends _StringsStringsMemoflowMigrationReceiverEn {
+	_StringsStringsMemoflowMigrationReceiverZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get drafts => '草稿';
+	@override String get draftAttachments => '草稿附件';
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.memoflowMigrationResult
+class _StringsStringsMemoflowMigrationResultZhHantTw extends _StringsStringsMemoflowMigrationResultEn {
+	_StringsStringsMemoflowMigrationResultZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get drafts => '草稿';
+	@override String get draftAttachments => '草稿附件';
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.memoflowMigrationSender
+class _StringsStringsMemoflowMigrationSenderZhHantTw extends _StringsStringsMemoflowMigrationSenderEn {
+	_StringsStringsMemoflowMigrationSenderZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get draftBox => '草稿箱';
+}
+
+// Path: strings.memosList
+class _StringsStringsMemosListZhHantTw extends _StringsStringsMemosListEn {
+	_StringsStringsMemosListZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get openEditDraftsFromThe => '請從草稿箱頁面開啟編輯草稿';
+	@override String get theOriginalMemoCannotBe => '原筆記暫時無法開啟，編輯草稿仍保留在草稿箱';
+	@override String dayFilterLabel({required Object date}) => '日期: ${date}';
+}
+
+// Path: strings.navigationMode
+class _StringsStringsNavigationModeZhHantTw extends _StringsStringsNavigationModeEn {
+	_StringsStringsNavigationModeZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get thisChangesTheHomeScreen => '此設定會影響首頁導航樣式；返回首頁後可看到實際效果。';
+	@override String get useTheClassicHomeNavigation => '使用經典首頁導航佈局。';
+	@override String get useTheBottomNavigationBar => '使用底部導航欄，並可自定義左右入口。';
+	@override String get selectBottomBarModeBefore => '選中底部導航欄後可自定義入口。';
+}
+
+// Path: strings.noteInput
+class _StringsStringsNoteInputZhHantTw extends _StringsStringsNoteInputEn {
+	_StringsStringsNoteInputZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get waitForAttachmentsToFinish => '請等待附件準備完成，或先移除未完成的附件';
+	@override String get openEditDraftsFromThe => '請從草稿箱頁面開啟編輯草稿';
+}
+
+// Path: strings.resources
+class _StringsStringsResourcesZhHantTw extends _StringsStringsResourcesEn {
+	_StringsStringsResourcesZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get unknown => '未知';
+	@override String get preview => '預覽';
+	@override String get name => '名稱';
+	@override String get type => '類型';
+	@override String get size => '大小';
+	@override String get date => '日期';
+	@override String get noMatchingAttachments => '沒有匹配的附件';
+	@override String attachmentCount({required Object count}) => '${count} 個附件';
+}
+
+// Path: strings.serverSettings
+class _StringsStringsServerSettingsZhHantTw extends _StringsStringsServerSettingsEn {
+	_StringsStringsServerSettingsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get memoMaximumBytes => '筆記最大位元組';
+	@override String get bytes => '位元組';
+	@override String get attachmentMaximumCapacity => '附件最大容量';
+	@override String get refresh => '重新整理';
+	@override String get enterAnIntegerGreaterThan => '請輸入大於 0 的整數。';
+	@override String get allowedRange12147483647Bytes => '可設定範圍󿆡-2147483647 位元組';
+	@override String get save => '儲存';
+	@override String get theCurrentAccountCanRead => '當前帳號可以檢視，但不能儲存此設定。';
+	@override String get serverSettingsAreUnavailableIn => '本地文庫模式沒有可用的伺服器設定。';
+	@override String get thisSettingIsNotSupported => '當前 Memos 版本不支援此設定。';
+	@override String get theCurrentAccountDoesNot => '當前帳號沒有權限檢視或修改此設定。';
+	@override String get thisServerDoesNotExpose => '當前伺服器未提供此設定介面。';
+	@override String get theServerReturnedAnInvalid => '伺服器返回的設定格式無效。';
+	@override String get theServerReturnedANon => '伺服器返回的限制值不是正整數。';
+	@override String get thisSettingCouldNotBe => '暫時無法讀取此設定。';
+	@override String get saved => '已儲存。';
+	@override String get thisMemosVersionCannotSave => '當前 Memos 版本不支援儲存此設定。';
+	@override String get theCurrentAccountDoesNot2 => '當前帳號沒有權限儲存此設定。';
+	@override String get theServerCouldNotSave => '伺服器暫時無法儲存此設定。';
+	@override String get saveFailed => '儲存失敗。';
+	@override String get serverSettingsFailedToLoad => '伺服器設定載入失敗。';
+	@override String get retry => '重試';
+	@override String get serverSettings => '伺服器設定';
+	@override String currentServerLimit({required Object value, required Object unit}) => '目前伺服器限制：${value} ${unit}';
+}
+
+// Path: strings.settingsScreen
+class _StringsStringsSettingsScreenZhHantTw extends _StringsStringsSettingsScreenEn {
+	_StringsStringsSettingsScreenZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get supportMemoflow => '支援 MemoFlow';
+}
+
+// Path: strings.stats
+class _StringsStringsStatsZhHantTw extends _StringsStringsStatsEn {
+	_StringsStringsStatsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get data => '資料';
+	@override String get calendar => '日曆';
+	@override String get noMemosOnThisDay => '這一天還沒有筆記，可以點其他日期看看。';
+	@override String get loading => '載入中';
+	@override String memoCountLabel({required Object count}) => '共 ${count} 則筆記';
+	@override String dateMemoCount({required Object date, required Object count}) => '${date}  ·  ${count} 則筆記';
+}
+
+// Path: strings.supportMemoflow
+class _StringsStringsSupportMemoflowZhHantTw extends _StringsStringsSupportMemoflowEn {
+	_StringsStringsSupportMemoflowZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get ifYouWantYouCan => '如果你願意，可以請開發者喝一杯咖啡';
+	@override String get memoflowWillKeepItsCore => 'MemoFlow 會盡量保持核心體驗的完整。你的讚賞會用於專案維護、版本更新，以及未來體驗的持續打磨。';
+	@override String get whySupport => '為什麼讚賞';
+	@override String get supportIndependentDevelopmentAndMaintenance => '支援獨立開發與後續維護';
+	@override String get helpTheProjectKeepImproving => '幫助專案持續更新';
+	@override String get excessSupportWillHelpPublic => '多餘支援將按計劃用於公益';
+	@override String get publicGoodNote => '公益說明';
+	@override String get afterSupportIncomeCoversThe => '當支援收入覆蓋當年的必要維護成本後，超出部分的 50% 將用於公益捐贈。';
+	@override String get viewPublicGoodRecords => '檢視公益記錄';
+	@override String get supportTheDeveloper => '讚賞開發者';
+	@override String get scanWithAlipayOnYour => '使用手機支付寶掃碼完成讚賞。';
+	@override String get openSupportLink => '開啟讚賞連結';
+	@override String get theQrCodeIsOnly => 'QR Code僅用於自願讚賞，不影響基礎功能使用。';
+	@override String get whetherOrNotYouBecome => '無論是否成為支持者，MemoFlow 的基礎記錄、整理和資料管理能力都會繼續保持可用。';
+	@override String get thankYouForSupportingMemoflow => '感謝你願意支援 MemoFlow。';
+	@override String get supportIsFullyVoluntaryAnd => '讚賞完全自願，不會影響 MemoFlow 基礎功能的正常使用。';
+	@override String get supportMemoflow => '支援 MemoFlow';
+}
+
+// Path: strings.vaultSecurityStatus
+class _StringsStringsVaultSecurityStatusZhHantTw extends _StringsStringsVaultSecurityStatusEn {
+	_StringsStringsVaultSecurityStatusZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get webdavRequestFailed => 'WebDAV 請求失敗';
+	@override String get retry => '重試';
+	@override String get cleanRemotePlaintext => '清理遠端明文';
+	@override String get legacyPlaintextFilesWereDetected => '檢測到舊明文檔案，是否清理？';
+	@override String get cancel => '取消';
+	@override String get confirm => '確認';
+	@override String get cleanExportPlaintext => '清理匯出明文';
+	@override String get legacyPlaintextExportWasDetected => '檢測到舊明文匯出，是否清理？';
+	@override String get noPlaintextFilesDetected => '未檢測到明文檔案';
+	@override String get remotePlaintextCleaned => '遠端明文已清理';
+	@override String get completeAnEncryptedExportUpload => '請先完成加密匯出/上傳';
+	@override String get noPlaintextExportDetected => '未檢測到匯出明文';
+	@override String get plaintextExportCleaned => '匯出明文已清理';
+	@override String get enterVaultPassword => '請輸入 Vault 密碼';
+	@override String get verifyVaultPassword => '驗證 Vault 密碼';
+	@override String get recoveryCodeIsNotStored => '本機未儲存恢復碼';
+	@override String get vaultRecoveryCode => 'Vault 恢復碼';
+	@override String get recoveryCodeCopied => '恢復碼已複製';
+	@override String get copy => '複製';
+	@override String get ok => '確定';
+	@override String get backupRestoreTest => '備份恢復測試';
+	@override String get quickVerify => '快速驗證';
+	@override String get decryptIndexAndSnapshotWithout => '解密索引與快照，不落盤';
+	@override String get fullRestoreAdvanced => '完整恢復（高階）';
+	@override String get decryptAllObjectsWithTemporary => '解密全部物件並執行臨時寫入';
+	@override String get backupVerifiedSuccessfully => '備份驗證成功';
+	@override String get localPlaintextCacheCleared => '本地明文快取已清理';
+	@override String get notRecorded => '未記錄';
+	@override String get vaultEnabled => 'Vault 已啟用';
+	@override String get yes => '是';
+	@override String get no => '否';
+	@override String get recoveryCode => '恢復碼';
+	@override String get verified => '已驗證';
+	@override String get notVerified => '未驗證';
+	@override String get remotePlaintext => '遠端明文';
+	@override String get notDetected => '未檢測到';
+	@override String get localPlaintextCache => '本地明文快取';
+	@override String get possible => '可能存在';
+	@override String get exportPlaintext => '匯出路徑明文';
+	@override String get detectedLegacy => '檢測到（殘留）';
+	@override String get detected => '檢測到';
+	@override String get lastExport => '最近一次匯出';
+	@override String get lastUpload => '最近一次上傳';
+	@override String get vaultSecurityStatus => '安全狀態檢查';
+	@override String get checking => '正在檢測…';
+	@override String get keepLocalPlaintextTemporarily => '過渡期保留本地明文';
+	@override String get forTransitionOnlyTurnOff => '用於相容過渡期，建議確認後關閉';
+	@override String get viewRecoveryCode => '檢視恢復碼';
+	@override String get cleanLocalPlaintext => '清理本地明文';
+	@override String deprecatedDetected({required Object count}) => '偵測到 ${count} 個';
+}
+
+// Path: strings.voiceRecord
+class _StringsStringsVoiceRecordZhHantTw extends _StringsStringsVoiceRecordEn {
+	_StringsStringsVoiceRecordZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get paused => '已暫停';
+	@override String get releaseToDiscardRecording => '鬆開放棄錄音';
+	@override String get releaseToLockRecording => '鬆開鎖定自動錄音';
+	@override String get recording => '錄音中';
+	@override String get locked => '已鎖定';
+	@override String get releaseToDiscard => '鬆手放棄';
+	@override String get releaseToDraft => '鬆手轉草稿';
+	@override String get readyToSave => '錄音完成';
+	@override String get lockedTapMicToFinish => '已鎖定，點選麥克風結束';
+	@override String get slideRightToLock => '右滑鎖定';
+	@override String get slideUpToLock => '上滑鎖定';
+	@override String get slideLeftToDiscard => '左滑放棄';
+	@override String get releaseToFinish => '鬆手完成';
+	@override String get slideRightToDraft => '右滑轉草稿';
+	@override String pauseFailed({required Object error}) => '暫停錄音失敗：${error}';
+	@override String resumeFailed({required Object error}) => '繼續錄音失敗：${error}';
+	@override String maxDurationLabel({required Object duration}) => '最長 ${duration}';
+}
+
+// Path: strings.webdavSync
+class _StringsStringsWebdavSyncZhHantTw extends _StringsStringsWebdavSyncEn {
+	_StringsStringsWebdavSyncZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get monthly => '每月';
+	@override String get onAppOpen => '每次開啟';
+	@override String get vaultPassword => 'Vault 密碼';
+	@override String get enterVaultPassword => '請輸入 Vault 密碼';
+	@override String get legacyBackupPassword => '舊備份密碼';
+	@override String get enterLegacyBackupPassword => '請輸入舊備份密碼';
+	@override String get existingVaultDetected => '檢測到已有 Vault';
+	@override String get verifyVaultPassword => '驗證 Vault 密碼';
+	@override String get useExistingPasswordToUnlock => '使用已有密碼解鎖';
+	@override String get useRecoveryCode => '使用恢復碼';
+	@override String get resetPasswordUsingRecoveryCode => '通過恢復碼重置密碼';
+	@override String get cancel => '取消';
+	@override String get vaultRecoveryCode => 'Vault 恢復碼';
+	@override String get copyAndSaveTheRecovery => '請複製並儲存恢復碼。丟失密碼時只能用恢復碼找回。';
+	@override String get iHaveSavedTheRecovery => '我已儲存恢復碼';
+	@override String get recoveryCodeCopied => '恢復碼已複製';
+	@override String get recoverVaultPassword => '找回 Vault 密碼';
+	@override String get vaultPasswordReset => 'Vault 密碼已重置';
+	@override String get applyToSubsequentSimilarFailures => '對後續類似失敗應用此操作';
+	@override String get vaultSecurityStatusIsAvailable => '安全狀態檢查僅適用於加密備份。';
+	@override String get enableAndSetAVault => '請先在備份策略設定中啟用並設定 Vault 密碼。';
+	@override String get preparing => '準備';
+	@override String get exportingLocal => '匯出本地';
+	@override String get uploading => '上傳';
+	@override String get writingManifest => '寫入清單';
+	@override String get downloading => '下載';
+	@override String get writing => '寫入';
+	@override String get rebuildScan => '重建/掃描';
+	@override String get completed => '完成';
+	@override String get preparing2 => '正在準備';
+	@override String get exportingLocalData => '正在匯出本地';
+	@override String get uploading2 => '正在上傳';
+	@override String get writingManifest2 => '正在寫入清單';
+	@override String get downloading2 => '正在下載';
+	@override String get writing2 => '正在寫入';
+	@override String get rebuildingScanningLocalLibrary => '正在重建/掃描本地庫';
+	@override String get completed2 => '已完成';
+	@override String get config => '配置';
+	@override String get manifest => '清單';
+	@override String get files => '檔案';
+	@override String get availableForEncryptedBackupOnly => '僅適用於加密備份';
+	@override String get enabled => '已啟用';
+	@override String get notEnabled => '未啟用';
+	@override String get settingChangesSyncWebdavConfiguration => '設定更改會同步 WebDAV 配置；筆記與附件需要單獨備份。';
+	@override String get backupStrategySettings => '備份策略設定';
+	@override String get vaultSecurityStatus => '安全狀態檢查';
+	@override String get stage => '階段';
+	@override String get progress => '進度';
+	@override String get detail => '說明';
+	@override String get keepTheAppInForeground => '備份/恢復需要保持前台，進入後台將自動暫停。';
+	@override String get pausedReturnToForegroundTo => '已暫停：回到前台可繼續';
+	@override String get resume => '繼續';
+	@override String get settingsBackupConflicts => '設定備份衝突';
+	@override String get connectionWorksButCleanupOf => '連線可用，但測試檔案清理失敗。';
+	@override String get connectionTestPassedWebdavIs => '連線測試通過，WebDAV 可用。';
+	@override String get testConnection => '測試連線';
+	@override String get enterBothUsernameAndPassword => '請同時填寫使用者名稱和密碼，或均留空。';
+	@override String get encryptionRequired => '需要加密';
+	@override String get fullConfigSensitiveRequiresEncrypted => '“全部配置（敏感）”僅支援加密備份，請先切換為加密模式並設定密碼。';
+	@override String get backupMode => '備份方式';
+	@override String get vaultPasswordMissing => 'Vault 密碼未設定';
+	@override String get backupPasswordMissing => '備份密碼未設定';
+	@override String get encryptedBackupRequiresAVault => '加密備份需要設定 Vault 密碼，是否現在設定？';
+	@override String get encryptedBackupRequiresAPassword => '加密備份需要設定密碼，是否現在設定？';
+	@override String get abandon => '放棄設定';
+	@override String get setNow => '去設定';
+	@override String get encrypted => '加密';
+	@override String get plaintext => '非加密（明文）';
+	@override String get backupContent => '備份內容';
+	@override String get backupConfig => '備份配置';
+	@override String get configScope => '配置內容';
+	@override String get backupMemos => '備份筆記';
+	@override String get setVaultPassword => '設定 Vault 密碼';
+	@override String get setPassword => '設定密碼';
+	@override String get set => '已設定';
+	@override String importedToWorkspace({required Object name}) => '已匯入到本機工作區：${name}';
+	@override String restoredFromWebdav({required Object stamp}) => '從 WebDAV 還原 ${stamp}';
+}
+
+// Path: strings.memoflowMigrationSendMethod
+class _StringsStringsMemoflowMigrationSendMethodZhHantTw extends _StringsStringsMemoflowMigrationSendMethodEn {
+	_StringsStringsMemoflowMigrationSendMethodZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String draftSummary({required Object drafts, required Object attachments}) => '草稿 ${drafts} 則，草稿附件 ${attachments} 個';
+}
+
+// Path: strings.aiAnalysisPreview
+class _StringsStringsAiAnalysisPreviewZhHantTw extends _StringsStringsAiAnalysisPreviewEn {
+	_StringsStringsAiAnalysisPreviewZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get public => '公開';
+	@override String get private => '私密';
+	@override String get protected => '受保護';
+	@override String get retrievalPreview => '檢索預覽';
+	@override String get matchingMemos => '匹配筆記數';
+	@override String get candidateChunks => '候選分片數';
+	@override String get visibilityScope => '可見性範圍';
+	@override String get noneSelected => '未選擇';
+	@override String get embeddingsReady => '向量已就緒';
+	@override String get embeddingsPending => '向量處理中';
+	@override String get embeddingsFailed => '向量失敗數';
+	@override String get theCandidateSetExceededThe => '候選集超過上限，當前預覽為取樣結果。';
+	@override String get noEvidenceSnippetsAreAvailable => '當前沒有可展示的證據片段。';
+	@override String get visibilityPrivate => '私密';
+	@override String get visibilityProtected => '受保護';
+	@override String get visibilityPublic => '公開';
+	@override String get embeddingReady => '已就緒';
+	@override String get embeddingPending => '處理中';
+	@override String get embeddingFailed => '失敗';
+	@override String get embeddingStale => '已失效';
+}
+
+// Path: strings.aiInsightPromptEditor
+class _StringsStringsAiInsightPromptEditorZhHantTw extends _StringsStringsAiInsightPromptEditorEn {
+	_StringsStringsAiInsightPromptEditorZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get restoreDefault => '恢復預設';
+	@override String get newCustomTemplate => '新建自定義模板';
+	@override String get editCustomTemplate => '編輯自定義模板';
+	@override String get setTheTitleNoteIcon => '設定標題、說明、圖示和提示詞，方便你區分這個模板的用途。';
+	@override String get title => '標題';
+	@override String get forExampleMyRecentEnergy => '比如：我最近的能量漏口';
+	@override String get description => '說明';
+	@override String get summarizeThisTemplateSAnalysis => '用來概括這個模板的分析角度，方便你自己識別';
+	@override String get prompt => '提示詞';
+	@override String get icon => '圖示';
+}
+
+// Path: strings.aiInsightScreen
+class _StringsStringsAiInsightScreenZhHantTw extends _StringsStringsAiInsightScreenEn {
+	_StringsStringsAiInsightScreenZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get analyzeTheseNotesUsingThe => '請根據我自定義的模板標題、說明和提示詞，結合這些記錄展開分析。';
+	@override String get useMyCustomTitleDescription => '請根據我自定義的標題、說明和提示詞，圍繞這些記錄做一次有深度、有線索的分析。';
+	@override String get letterBack => '情緒地圖';
+	@override String get readThisStretchOfNotes => '分析記錄中的情緒流動，看看最近什麼在持續影響你的狀態。';
+	@override String get customTemplate => '自定義模板';
+	@override String get createAnAiAnalysisPerspective => '建立一個屬於你的 AI 分析視角。';
+}
+
+// Path: strings.aiInsightSettings
+class _StringsStringsAiInsightSettingsZhHantTw extends _StringsStringsAiInsightSettingsEn {
+	_StringsStringsAiInsightSettingsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get aiIsNotConfiguredYet => '還沒設定 AI 服務';
+	@override String get chatModelSetupIsMissing => '還沒設定聊天模型';
+	@override String get embeddingModelIsOptionalBut => '還沒設定向量模型';
+	@override String get configureAChatModelFirst => '請先設定聊天模型，設定好就能開始 AI 總結。之後再加上向量模型，分析會更準確。';
+	@override String get aChatModelIsStill => '還沒設定聊天模型，暫時不能開始 AI 總結。';
+	@override String get chatIsConfiguredSoAi => '已設定聊天模型，可以開始 AI 總結。沒有向量模型時，分析準確度會降低。';
+	@override String get editCustomTemplate => '編輯自定義模板';
+	@override String get updateTheTitlePromptIcon => '修改標題、提示詞、圖示和說明。';
+	@override String get public => '公開';
+	@override String get private => '私密';
+	@override String get protected => '受保護';
+	@override String get checkedVisibilitiesWillBeSent => '勾選後，所選可見性的筆記會直接進入分析。';
+	@override String get openAiSettings => '去 AI 設定';
+}
+
+// Path: strings.aiProviderSettings
+class _StringsStringsAiProviderSettingsZhHantTw extends _StringsStringsAiProviderSettingsEn {
+	_StringsStringsAiProviderSettingsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get llmModel => 'LLM 模型';
+	@override String get embeddingModel => '向量模型';
+	@override String get usedForSummariesStructuredAnalysis => '用於總結、結構化分析與最終生成。';
+	@override String get usedForRetrievalRecallSimilarity => '用於檢索、召回、相似度匹配與證據引用。';
+	@override String get llmAndEmbeddingModelsCan => 'LLM 模型和向量模型可以共用同一個介面與金鑰，也可以分別配置。如果當前 LLM 服務不支援 embeddings，請在這裡單獨配置支援向量的服務。';
+	@override String get apiUrl => '介面地址';
+	@override String get apiKey => '介面金鑰';
+	@override String get usedForSummariesAndStructured => '用於總結與結構化生成';
+	@override String get usedForRetrievalRecallAnd => '用於檢索、召回和相似度匹配';
+}
+
+// Path: strings.aiRouteSettings
+class _StringsStringsAiRouteSettingsZhHantTw extends _StringsStringsAiRouteSettingsEn {
+	_StringsStringsAiRouteSettingsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get defaultRoutes => '預設用途';
+	@override String get generationDefault => '生成預設';
+	@override String get noModelSelected => '未繫結模型';
+	@override String get addACompatibleModelFirst => '請先新增可用模型。';
+	@override String get chooseDefaultModel => '選擇預設模型';
+	@override String get defaultRoutesUpdated => '預設用途已更新。';
+}
+
+// Path: strings.aiServiceDetail
+class _StringsStringsAiServiceDetailZhHantTw extends _StringsStringsAiServiceDetailEn {
+	_StringsStringsAiServiceDetailZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get serviceNotFound => '服務不存在。';
+	@override String get serviceDetails => '服務詳情';
+	@override String get serviceName => '服務名稱';
+	@override String get checking => '檢查中';
+	@override String get check => '檢查';
+	@override String get thisServiceUsuallyDoesNot => '該服務通常不需要 API Key。';
+	@override String get checkConnection => '檢查連線';
+	@override String get extraHeaders => '額外 Headers';
+	@override String get oneHeaderPerLineFormatted => '每行一個，格式 key:value，預設為空可不填寫';
+	@override String get enableService => '啟用服務';
+	@override String get openDocumentation => '開啟官方文件';
+	@override String get connectionStatus => '連線狀態';
+	@override String get lastCheckedNever => '最近校驗：從未檢查';
+	@override String get lastChecked => '最近校驗';
+	@override String get duplicateService => '複製服務';
+	@override String get copyTheServiceAndModels => '複製配置和模型，不會改動預設用途繫結。';
+	@override String get serviceDuplicated => '服務已複製。';
+	@override String get deleteService => '刪除服務';
+	@override String get thisCannotBeUndone => '此操作不可撤銷。';
+	@override String get save => '儲存';
+	@override String get saveChanges => '儲存更改？';
+	@override String get thisAiServiceHasUnsaved => '此 AI 服務有未儲存的修改。你可以儲存後關閉、放棄修改，或繼續編輯。';
+	@override String get continueEditing => '繼續編輯';
+	@override String get discard => '放棄修改';
+	@override String get saveAndClose => '儲存並關閉';
+	@override String get connectionCheckSucceeded => '連線檢查成功。';
+	@override String get connectionCheckFailed => '連線檢查失敗。';
+	@override String get unableToOpenLink => '無法開啟連結。';
+	@override String get failedToSaveService => '服務儲存失敗。';
+	@override String get serviceSaved => '服務已儲存。';
+	@override String get deleteService2 => '刪除服務？';
+	@override String get cancel => '取消';
+	@override String get delete => '刪除';
+	@override String get aiSummary => 'AI 總結';
+	@override String get analysisReport => '分析報告';
+	@override String get quickPrompt => '快速提示詞';
+	@override String get embeddingRetrieval => 'Embedding 檢索';
+	@override String get ready => '可用';
+	@override String get failed => '失敗';
+	@override String get notChecked => '未檢查';
+	@override String get theLastConnectivityCheckPassed => '最近一次檢查通過，服務可正常訪問。';
+	@override String get theLastConnectivityCheckFailed => '最近一次檢查失敗，請確認地址、金鑰和模型。';
+	@override String get connectionHasNotBeenChecked => '還沒有執行過檢查。';
+	@override String impactsRoutes({required Object routes}) => '會影響：${routes}';
+	@override String willAffectRoutes({required Object routes}) => '會影響以下預設用途：${routes}';
+	@override String get routeSeparator => '、';
+}
+
+// Path: strings.aiServiceModel
+class _StringsStringsAiServiceModelZhHantTw extends _StringsStringsAiServiceModelEn {
+	_StringsStringsAiServiceModelZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get serviceNotFound => '服務不存在。';
+	@override String get models => '模型管理';
+	@override String get modelLibrary => '模型列表';
+	@override String get searchModelNameOrKey => '搜尋模型名或 Key';
+	@override String get addModel => '新增模型';
+	@override String get syncModels => '同步模型';
+	@override String get filter => '篩選';
+	@override String get sort => '排序';
+	@override String get builtInModels => '內建模型';
+	@override String get quickAddCommonPresetsFor => '直接從當前服務商的常用模型預設裡新增。';
+	@override String get myModels => '我的模型';
+	@override String get noModelsYetAddOne => '還沒有模型，請先新增。';
+	@override String get noMatchingModels => '沒有匹配的模型。';
+	@override String get modelSyncCompleted => '模型同步完成。';
+	@override String get modelSyncFailed => '模型同步失敗。';
+	@override String get allModels => '全部模型';
+	@override String get manualAdded => '手動新增';
+	@override String get synced => '介面同步';
+	@override String get imported => '歷史遷移';
+	@override String get disabled => '已關閉';
+	@override String get nameAZ => '名稱 A-Z';
+	@override String get nameZA => '名稱 Z-A';
+	@override String get bySource => '按來源';
+	@override String get builtInModelAdded => '已新增內建模型。';
+	@override String get modelSaved => '模型已儲存。';
+	@override String get deleteModel => '刪除模型？';
+	@override String get deletingThisModelAlsoRemoves => '刪除後，繫結到這個模型的預設用途會自動解綁。';
+	@override String get cancel => '取消';
+	@override String get delete => '刪除';
+	@override String get manual => '手動';
+	@override String get discovered => '同步';
+	@override String get migrated => '遷移';
+	@override String get aiSummary => 'AI 總結';
+	@override String get analysisReport => '分析報告';
+	@override String get quickPrompt => '快速提示詞';
+	@override String get embeddingRetrieval => 'Embedding 檢索';
+	@override String get added => '已新增';
+	@override String get add => '新增';
+	@override String get disabled2 => '已停用';
+	@override String get edit => '編輯';
+	@override String get deploymentName => 'Deployment 名稱';
+	@override String get modelKey => '模型 Key';
+	@override String get editModel => '編輯模型';
+	@override String get displayName => '顯示名稱';
+	@override String get capabilities => '能力';
+	@override String get enableModel => '啟用模型';
+	@override String get save => '儲存';
+}
+
+// Path: strings.aiServiceWizard
+class _StringsStringsAiServiceWizardZhHantTw extends _StringsStringsAiServiceWizardEn {
+	_StringsStringsAiServiceWizardZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get addService => '新增服務';
+	@override String get createService => '建立服務';
+	@override String get next => '下一步';
+	@override String get back => '上一步';
+	@override String get chooseTemplate => '選擇模板';
+	@override String get configureService => '服務配置';
+	@override String get serviceName => '服務名稱';
+	@override String get extraHeaders => '額外 Headers';
+	@override String get oneHeaderPerLineFormatted => '每行一個，格式 key:value，預設為空可不填寫';
+	@override String get modelRoutes => '模型與用途';
+	@override String get builtInModels => '內建模型';
+	@override String get modelDisplayName => '模型顯示名';
+	@override String get deploymentName => 'Deployment 名稱';
+	@override String get modelKey => '模型 Key';
+	@override String get capabilities => '能力標籤';
+	@override String get useAsGenerationDefault => '設為生成預設';
+	@override String get useAsEmbeddingDefault => '設為 Embedding 預設';
+	@override String get addModel => '增加模型';
+	@override String get modelsToCreate => '待建立模型';
+	@override String get serviceCreated => '服務已建立。';
+	@override String get existingServiceModelsUpdated => '現有服務中的模型已更新。';
+	@override String get modelAddedToExistingService => '模型已新增到現有服務。';
+	@override String get modelAddedToPendingList => '模型已加入待建立列表。';
+	@override String get pleaseEnterAModelKey => '請先填寫模型 Key。';
+	@override String get selectAtLeastOneModel => '請至少選擇一種模型能力。';
+	@override String get pleaseAddAtLeastOne => '請至少新增一個模型。';
+	@override String get unableToOpenLink => '無法開啟連結。';
+	@override String get remove => '移除';
+	@override String get generationDefault => '生成預設';
+	@override String get embeddingDefault => 'Embedding 預設';
+	@override String get searchProviders => '搜尋服務商';
+	@override String get allProvidersAreShownTogether => '所有服務商都在這裡一起顯示，最後一張卡用於新增自定義接入。';
+	@override String get noMatchingProvidersFound => '未找到匹配的服務商。';
+	@override String get openaiCompatibleAnthropicGemini => '可選 OpenAI / Anthropic / Gemini';
+	@override String get addCustomModel => '新增自定義模型';
+	@override String get pickAProtocolFirstThen => '先選擇協議類型，再配置 URL、API Key 和模型。';
+	@override String get forOpenaiCompatibleGatewaysProxies => '適用於 OpenAI 相容閘道器、代理或第三方 API。';
+	@override String get forClaudeAnthropicStyleApis => '適用於 Claude / Anthropic 協議風格 API。';
+	@override String get forGeminiGoogleAiStyle => '適用於 Gemini / Google AI 協議風格 API。';
+	@override String get chooseCustomProviderType => '選擇自定義協議類型';
+	@override String get pickAProtocolFirstYou => '先確定協議類型，下一步再配置 URL、API Key、Headers 和模型。';
+	@override String get cancel => '取消';
+	@override String get configureEndpointManually => '手動配置接入地址';
+	@override String openTemplateDocs({required Object name}) => '開啟 ${name} 官方文件';
+	@override String serviceCreatedWithModels({required Object count}) => '服務已建立，並加入了 ${count} 個模型。';
+	@override String modelsAddedToExisting({required Object count}) => '已向現有服務加入 ${count} 個模型。';
+	@override String existingServiceSynced({required Object added, required Object updated}) => '現有服務已同步：新增 ${added} 個，更新 ${updated} 個模型。';
+}
+
+// Path: strings.aiSettings
+class _StringsStringsAiSettingsZhHantTw extends _StringsStringsAiSettingsEn {
+	_StringsStringsAiSettingsZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get addService => '新增服務';
+	@override String get services => '服務列表';
+	@override String get noAiServicesYetTap => '還沒有 AI 服務，點選「新增服務」開始配置。';
+	@override String get baseUrlNotConfigured => '未設定 Base URL';
+	@override String get addModel => '新增模型';
+	@override String get manageService => '管理服務';
+	@override String get modelAdded => '模型已新增。';
+}
+
+// Path: strings.aiSummary
+class _StringsStringsAiSummaryZhHantTw extends _StringsStringsAiSummaryEn {
+	_StringsStringsAiSummaryZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get leaveSpaceTitle => '不確定的部分';
+	@override String get openOriginalNote => '打開原筆記';
+	@override String get reportBack => '返回 AI 總結';
+	@override String get reportReferenceTitle => '參考的筆記';
+	@override String get reportReferenceSubtitle => '結果裡提到的筆記列在這裡。';
+	@override String get reportStaleWarning => '這份結果是用較早的筆記產生的，可以重新產生。';
+	@override String get aiIsNotConfiguredYet => '還沒設定 AI 服務，請先設定聊天模型。';
+	@override String get pleaseConfigureAWorkingChat => '請先設定可用的聊天模型。';
+	@override String get noEmbeddingModelIsConfigured => '目前沒有設定向量模型，仍然可以產生 AI 總結，但分析準確度會降低。';
+	@override String get thisInsightDrewOnThese => '這次洞察參考了這些片段：';
+	@override String get preparingAnalysis => '正在準備分析環境...';
+	@override String get checkingAnalyzableContent => '正在檢查可分析內容...';
+	@override String get retrievingRelevantNotes => '正在檢索相關筆記...';
+	@override String get organizingKeyEvidence => '正在整理關鍵線索...';
+	@override String get generatingInsights => '正在生成洞察結果...';
+	@override String get finalizingResults => '正在整理最終結果...';
+	@override String get customTemplate => '自定義模板';
+	@override String get shapeThisTemplateAroundYour => '可以按你自己的分析目標來組織這個模板。';
+	@override String get open => '去設定';
+	@override String get aiIsNotConfiguredYet2 => '還沒設定 AI 服務';
+	@override String get chatModelSetupIsMissing => '還沒設定聊天模型';
+	@override String get embeddingModelIsOptionalBut => '還沒設定向量模型';
+	@override String get configureAChatModelFirst => '請先設定聊天模型，設定好就能開始 AI 總結。之後再加上向量模型，分析會更準確。';
+	@override String get aChatModelIsStill => '還沒設定聊天模型，暫時不能開始 AI 總結。';
+	@override String get chatIsConfiguredSoAi => '已設定聊天模型，可以開始 AI 總結。沒有向量模型時，分析準確度會降低。';
+	@override String get setupTitle => '先設定 AI 服務';
+	@override String get setupDescription => 'AI 總結需要一個聊天模型。設定好之後，下面的模板就能用。';
+	@override String get setupAction => '設定 AI 服務';
+}
+
+// Path: strings.memoClipCard
+class _StringsStringsMemoClipCardZhHantTw extends _StringsStringsMemoClipCardEn {
+	_StringsStringsMemoClipCardZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get wechat => '微信公眾號';
+	@override String get xiaohongshu => '小紅書';
+	@override String get coolapk => '酷安';
+	@override String get web => '網頁';
+}
+
+// Path: strings.randomWalk
+class _StringsStringsRandomWalkZhHantTw extends _StringsStringsRandomWalkEn {
+	_StringsStringsRandomWalkZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get thisInsightDrewOnThese => '這次洞察參考了這些筆記片段：';
+	@override String get deckFinishedTitle => '這一輪都翻完了';
+	@override String get drawAgain => '再抽一輪';
+	@override String get poolFinishedTitle => '這個範圍的筆記都看完了';
+	@override String poolFinishedDescription({required Object count}) => '${count} 則筆記都翻過一遍了，再抽會重新洗牌。';
+	@override String get reshuffle => '重新洗牌';
+}
+
+// Path: strings.aiProviderTemplates
+class _StringsStringsAiProviderTemplatesZhHantTw extends _StringsStringsAiProviderTemplatesEn {
+	_StringsStringsAiProviderTemplatesZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get customOpenAi => '自訂 OpenAI 相容';
+	@override String get customAnthropic => '自訂 Anthropic';
+	@override String get customGemini => '自訂 Gemini';
+}
+
+// Path: strings.aiAnalysis
+class _StringsStringsAiAnalysisZhHantTw extends _StringsStringsAiAnalysisEn {
+	_StringsStringsAiAnalysisZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get noEvidenceChunksAreAvailable => '當前時間範圍內沒有可用於分析的證據片段。';
+	@override String get aiIsNotConfiguredYet => 'AI 還沒有配置，請先配置可用的聊天模型。';
+	@override String get pleaseConfigureAGenerationModel => '請先配置可用的聊天模型。';
+	@override String get generationApiReturnedEmptyContent => '生成介面返回為空。';
+	@override String get pleaseConfigureAWorkingEmbedding => '請先配置可用的向量模型後再重試。';
+	@override String get yourEmbeddingSettingsChangedWhile => '檢測到你剛剛修改了向量模型配置，本次分析已停止，避免繼續混用舊向量。請重新開始分析。';
+	@override String get thePreviousDraftIsToo => '上一版正文太薄了。請至少展開一個完整主線，不要只有開場就結束。';
+	@override String get theOpeningIsTooShort => '開場太短，像剛進入狀態就停住了。';
+	@override String get theMainThreadNamesThe => '主線只點到名字，沒有真正展開出層次。';
+	@override String get theSecondThreadAlsoNeeds => '第二條主題也需要至少寫成一個完整段落，而不是輕輕帶過。';
+	@override String get thereIsEnoughMaterialMake => '素材已經夠了，請把正文寫得更完整一些，至少形成一封寫完的回信。';
+	@override String get doNotLeanTooHeavily => '引用不要過度壓在同一條筆記上。請讓主線儘量落回多條原始筆記，而不是隻圍著一個片段打轉。';
+	@override String get youAreAReflectiveWriting => '你是一個只輸出合法 JSON 的來信式階段回顧助手。不要輸出 Markdown，不要解釋，不要輸出程式碼塊。只返回一個 JSON 物件。analysis_type 固定為 emotion_map。文字要像認真讀完這些筆記後寫給使用者的一封回信：溫和、剋制、誠實、具體。不要寫成分析報告，不要像心理測評，不要說教，也不要編造事實。正文裡不要出現 evidence_key，也不要說“提供的證據”“無法識別”“提取失敗”這類機器化表達。只能引用提供過的 evidence_key 作為溯源依據。';
+	@override String get reviseThePreviousDraftUsing => '上一次輸出不合法，請修正後重新輸出合法 JSON。';
+	@override String get directReadingModeNoEmbedding => '直接閱讀模式：當前沒有向量檢索，這些片段是從所選時間範圍中按內容與時間順序挑選出來的。';
+	@override String get findPassagesShowingEmotionalHighs => '找出情緒高點、低點、波動與反覆變化的片段。';
+	@override String get findPassagesAboutStressorsAnxiety => '找出壓力源、焦慮來源、持續消耗你的觸發因素。';
+	@override String get findPassagesAboutCalmingRecovery => '找出讓你緩和、恢復、安定、重建秩序的因素。';
+	@override String get findPassagesAboutEmotionalRelationship => '找出與情緒有關的人際關係、反覆出現的人和互動主題。';
+	@override String get theEmbeddingModelFailed5 => '向量模型已經連續 5 次請求失敗，我先幫你停下來了。請檢查 embedding 模型、Base URL 和 API Key 是否正確，然後再試一次。';
+}
+
+// Path: strings.aiInsightHistory
+class _StringsStringsAiInsightHistoryZhHantTw extends _StringsStringsAiInsightHistoryEn {
+	_StringsStringsAiInsightHistoryZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get emptyTitle => '還沒有歷史思考';
+	@override String get emptyDescription => '每次完成 AI 思考，都會在這裡留下記錄。';
+	@override String get title => '歷史思考';
+	@override String get openFailed => '這則歷史暫時打不開。';
+	@override String get staleLabel => '筆記已更新';
+	@override String get visibilityPublic => '公開';
+	@override String get visibilityPrivate => '私密';
+	@override String get visibilityProtected => '受保護';
+}
+
+// Path: strings.memoflowMigrationRuntime
+class _StringsStringsMemoflowMigrationRuntimeZhHantTw extends _StringsStringsMemoflowMigrationRuntimeEn {
+	_StringsStringsMemoflowMigrationRuntimeZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get creatingSession => '正在建立接收工作階段…';
+	@override String get waitingForSender => '等待傳送方連線…';
+	@override String get proposalRejected => '接收方已拒絕本次遷移。';
+	@override String get proposalReceived => '已收到遷移提案，請確認匯入方式。';
+	@override String importedWorkspaceName({required Object sender, required Object time}) => '來自 ${sender} 的遷移 ${time}';
+}
+
+// Path: strings.componentsSettings.status
+class _StringsStringsComponentsSettingsStatusZhHantTw extends _StringsStringsComponentsSettingsStatusEn {
+	_StringsStringsComponentsSettingsStatusZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get notConfigured => '未設定';
+	@override String get disabledConfigured => '已設定但未啟用';
+	@override String get error => '錯誤';
+	@override String get permissionMissing => '缺少權限';
+	@override String get enabled => '已啟用';
+	@override String get working => '運作中';
 }
 
 // Path: strings.login.mode
@@ -18815,6 +22175,32 @@ class _StringsStringsAiInsightPromptSettingsZhHantTw extends _StringsStringsAiIn
 	@override String get title => '提示詞設定';
 }
 
+// Path: strings.aiInsight.templates
+class _StringsStringsAiInsightTemplatesZhHantTw extends _StringsStringsAiInsightTemplatesEn {
+	_StringsStringsAiInsightTemplatesZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
+
+	@override final _StringsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get customSubtitle => '為不同的分析目標建立最多 10 個模板。';
+	@override String get customTitle => '自訂模板';
+	@override String get defaultSubtitle => '使用內建的分析視角快速開始。';
+	@override String get defaultTitle => '內建模板';
+	@override String get deleteAction => '刪除';
+	@override String get deleteDialogDescription => '刪除後不會影響已經產生的歷史記錄。';
+	@override String get deleteDialogTitle => '刪除自定義模板';
+	@override String get editAction => '編輯';
+	@override String emptyDescription({required Object max}) => '寫自己的提示詞，最多 ${max} 個。';
+	@override String get emptyTitle => '還沒有自訂模板';
+	@override String get hiddenHint => '預設模板已隱藏。';
+	@override String get hideDefault => '隱藏預設模板';
+	@override String maxTemplatesReached({required Object max}) => '最多可新增 ${max} 個模板。';
+	@override String get moreActions => '更多操作';
+	@override String get newTemplate => '新增模板';
+	@override String get showDefault => '顯示預設模板';
+	@override String get needsSetup => '設定後可用';
+}
+
 // Path: strings.aiInsight.timeRange
 class _StringsStringsAiInsightTimeRangeZhHantTw extends _StringsStringsAiInsightTimeRangeEn {
 	_StringsStringsAiInsightTimeRangeZhHantTw._(_StringsZhHantTw root) : this._root = root, super._(root);
@@ -18838,7 +22224,7 @@ class _StringsStringsLegacyAppLanguageZhHantTw extends _StringsStringsLegacyAppL
 	// Translations
 	@override String get system => '跟隨系統';
 	@override String get zh_hans => '簡體中文';
-	@override String get zh_hant_tw => '繁體中文（中國台灣）';
+	@override String get zh_hant_tw => '繁體中文';
 	@override String get en => '英語';
 	@override String get ja => '日語';
 	@override String get de => '德語';
@@ -19291,7 +22677,7 @@ class _StringsStringsAiInsightCardsActionExtractionZhHantTw extends _StringsStri
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '從記錄中提煉出值得嘗試的行動，讓反思更容易落地。';
+	@override String get description => '從筆記裡整理出可以去做的事。';
 	@override String get title => '行動提煉';
 }
 
@@ -19302,7 +22688,7 @@ class _StringsStringsAiInsightCardsBlindSpotDiscoveryZhHantTw extends _StringsSt
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '找出記錄裡容易被忽視的訊號、細節或隱藏模式。';
+	@override String get description => '找出容易被忽略的細節和模式。';
 	@override String get title => '盲點發現';
 }
 
@@ -19313,7 +22699,7 @@ class _StringsStringsAiInsightCardsEmotionMapZhHantTw extends _StringsStringsAiI
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '分析記錄中的情緒流動，看看最近什麼在持續影響你的狀態。';
+	@override String get description => '看看最近的情緒變化，以及什麼在影響你。';
 	@override String get title => '情緒地圖';
 }
 
@@ -19324,7 +22710,7 @@ class _StringsStringsAiInsightCardsLongTermTrajectoryZhHantTw extends _StringsSt
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '從更長的時間跨度觀察你的變化，識別階段性趨勢與迴圈。';
+	@override String get description => '看較長一段時間的變化和趨勢。';
 	@override String get title => '長期軌跡';
 }
 
@@ -19335,7 +22721,7 @@ class _StringsStringsAiInsightCardsRelationshipViewZhHantTw extends _StringsStri
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '從人與關係的角度重新理解這些記錄，看見互動中的變化。';
+	@override String get description => '從人際互動的角度看這些筆記。';
 	@override String get title => '關係視角';
 }
 
@@ -19346,8 +22732,8 @@ class _StringsStringsAiInsightCardsThemeResonanceZhHantTw extends _StringsString
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '識別最近反覆出現的主題，幫你看見自己正在持續關注什麼。';
-	@override String get title => '主題諧鳴';
+	@override String get description => '找出最近筆記裡一直出現的主題。';
+	@override String get title => '重複主題';
 }
 
 // Path: strings.aiInsight.cards.thoughtTrace
@@ -19357,8 +22743,8 @@ class _StringsStringsAiInsightCardsThoughtTraceZhHantTw extends _StringsStringsA
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => '梳理記錄中的思路、疑問與潛在假設，幫助你繼續往下想。';
-	@override String get title => '思維跡象';
+	@override String get description => '整理筆記裡的想法、疑問和假設。';
+	@override String get title => '思路整理';
 }
 
 // Path: strings.aiInsight.cards.todayClues
@@ -19368,7 +22754,7 @@ class _StringsStringsAiInsightCardsTodayCluesZhHantTw extends _StringsStringsAiI
 	@override final _StringsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get description => 'AI 找出最近記錄中最值得關注的事件、問題和懸而未決的線索。';
+	@override String get description => '找出最近筆記裡值得注意的事，和還沒解決的問題。';
 	@override String get title => '今日線索';
 }
 
@@ -19447,6 +22833,30 @@ class _StringsStringsSettingsPreferencesEditorToolbarActionsZhHantTw extends _St
 extension on Translations {
 	dynamic _flatMapFunction(String path) {
 		switch (path) {
+			case 'strings.writingReminder.title': return 'Daily writing reminder';
+			case 'strings.writingReminder.description': return 'Reminds you to open MemoFlow and write at the same time every day.';
+			case 'strings.writingReminder.time': return 'Daily time';
+			case 'strings.writingReminder.test': return 'Test writing reminder';
+			case 'strings.writingReminder.testScheduled': return 'Test notification scheduled in one minute.';
+			case 'strings.writingReminder.notificationTitle': return 'Time to write something';
+			case 'strings.writingReminder.notificationBody': return 'Open MemoFlow and capture today\'s thoughts.';
+			case 'strings.writingReminder.permissionDenied': return 'Notifications are disabled. Allow notifications in system settings to receive writing reminders.';
+			case 'strings.writingReminder.failed': return 'Unable to schedule the writing reminder. Please try again.';
+			case 'strings.componentsSettings.locationPermission': return 'Location permission';
+			case 'strings.componentsSettings.manageTemplates': return 'Manage templates';
+			case 'strings.componentsSettings.webdavConnection': return 'Connection settings (WebDAV Backup)';
+			case 'strings.componentsSettings.statusHelp': return 'Indicator status:\nHollow: not configured\nGray: configured but disabled\nGreen: enabled and healthy\nYellow: permission missing\nRed: error or failure\nBlinking green: working';
+			case 'strings.componentsSettings.copyrightTitle': return 'Copyright notice';
+			case 'strings.componentsSettings.copyrightBody': return 'This feature helps users personally organize and cite publicly available content, and the relevant content is obtained and used by users themselves.\n\nThis app does not participate in the storage or distribution of that content and is not responsible for its legality or completeness.\n\nPlease use this feature in compliance with applicable laws, regulations, and platform rules.\n\nIf any content is infringing, please contact us.';
+			case 'strings.componentsSettings.acknowledge': return 'I understand';
+			case 'strings.componentsSettings.acknowledgeCountdown': return ({required Object seconds}) => 'I understand (${seconds}s before it can be checked)';
+			case 'strings.componentsSettings.enable': return 'Enable';
+			case 'strings.componentsSettings.status.notConfigured': return 'Not configured';
+			case 'strings.componentsSettings.status.disabledConfigured': return 'Configured but disabled';
+			case 'strings.componentsSettings.status.error': return 'Error';
+			case 'strings.componentsSettings.status.permissionMissing': return 'Permission missing';
+			case 'strings.componentsSettings.status.enabled': return 'Enabled';
+			case 'strings.componentsSettings.status.working': return 'Working';
 			case 'strings.common.back': return 'Back';
 			case 'strings.common.cancel': return 'Cancel';
 			case 'strings.common.confirm': return 'Confirm';
@@ -19462,7 +22872,7 @@ extension on Translations {
 			case 'strings.common.selectServerVersionRange021To026': return 'Please manually select a server version between 0.21 and 0.26';
 			case 'strings.languages.system': return 'Follow System';
 			case 'strings.languages.zhHans': return 'Chinese (Simplified)';
-			case 'strings.languages.zhHantTw': return 'Chinese (Traditional, China Taiwan)';
+			case 'strings.languages.zhHantTw': return 'Chinese (Traditional)';
 			case 'strings.languages.en': return 'English';
 			case 'strings.languages.ja': return 'Japanese';
 			case 'strings.languages.de': return 'German';
@@ -19470,7 +22880,7 @@ extension on Translations {
 			case 'strings.languages.ko': return 'Korean';
 			case 'strings.languagesNative.system': return 'System';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return 'English';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -19638,7 +23048,19 @@ extension on Translations {
 			case 'strings.locationPicker.providerMissingBaiduKey': return 'Baidu AK is required before selecting a location.';
 			case 'strings.locationPicker.providerMissingGoogleKey': return 'Google Maps API Key is required before selecting a location.';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return 'Embedded map picker is only available on Android and Windows.';
-			case 'strings.aiInsight.title': return 'AI Insight Studio';
+			case 'strings.locationPicker.systemProviderLabel': return 'System location (no API key)';
+			case 'strings.locationPicker.systemProviderFooter': return 'MemoFlow gets coordinates with the system location permission and looks up the address with the system geocoder. No API key is needed. Address lookup depends on the device and may not work on every phone; you can always type the place name yourself.';
+			case 'strings.locationPicker.systemPlaceName': return 'Place name';
+			case 'strings.locationPicker.systemPlaceNameHint': return 'The name shown on the memo';
+			case 'strings.locationPicker.systemRelocate': return 'Locate again';
+			case 'strings.locationPicker.systemNoAddress': return 'The system could not find an address here. You can type a name yourself.';
+			case 'strings.locationPicker.baiduProviderLabel': return 'Baidu Map API';
+			case 'strings.locationPicker.baiduKeyLabel': return 'Baidu AK';
+			case 'strings.locationPicker.baiduKeyHint': return 'Enter your Baidu AK';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Google API Key';
+			case 'strings.locationPicker.googleKeyHint': return 'Enter your Google Maps API Key';
+			case 'strings.aiInsight.title': return 'AI Insight';
 			case 'strings.aiInsight.subtitle': return 'Let AI help you understand your notes from different angles.';
 			case 'strings.aiInsight.settingsTitle': return 'AI Analysis Settings';
 			case 'strings.aiInsight.startAnalysis': return 'Start Analysis';
@@ -19671,7 +23093,7 @@ extension on Translations {
 			case 'strings.aiInsight.contentPreview.emptyState': return 'No notes match the current settings. Try changing the time range or privacy scope.';
 			case 'strings.aiInsight.contentPreview.noteCount': return ({required Object count}) => '${count} notes';
 			case 'strings.aiInsight.contentPreview.tokenCount': return ({required Object count}) => '${count} tokens';
-			case 'strings.aiInsight.templates.defaultTitle': return 'Default Templates';
+			case 'strings.aiInsight.templates.defaultTitle': return 'Built-in Templates';
 			case 'strings.aiInsight.templates.defaultSubtitle': return 'Start with the built-in analysis views.';
 			case 'strings.aiInsight.templates.showDefault': return 'Show default templates';
 			case 'strings.aiInsight.templates.hideDefault': return 'Hide default templates';
@@ -19680,29 +23102,30 @@ extension on Translations {
 			case 'strings.aiInsight.templates.customSubtitle': return 'Create up to 10 templates for different analysis goals.';
 			case 'strings.aiInsight.templates.newTemplate': return 'New Template';
 			case 'strings.aiInsight.templates.emptyTitle': return 'No custom templates yet';
-			case 'strings.aiInsight.templates.emptyDescription': return 'Create up to 10 templates for different insight angles.';
+			case 'strings.aiInsight.templates.emptyDescription': return ({required Object max}) => 'Write your own prompts, up to ${max}.';
 			case 'strings.aiInsight.templates.maxTemplatesReached': return ({required Object max}) => 'You can add up to ${max} templates.';
 			case 'strings.aiInsight.templates.deleteDialogTitle': return 'Delete custom template';
 			case 'strings.aiInsight.templates.deleteDialogDescription': return 'Deleting this template will not remove existing history.';
 			case 'strings.aiInsight.templates.moreActions': return 'More actions';
 			case 'strings.aiInsight.templates.editAction': return 'Edit';
 			case 'strings.aiInsight.templates.deleteAction': return 'Delete';
+			case 'strings.aiInsight.templates.needsSetup': return 'Available after setup';
 			case 'strings.aiInsight.cards.todayClues.title': return 'Today Clues';
-			case 'strings.aiInsight.cards.todayClues.description': return 'AI highlights the recent events, tensions, and open loops that deserve your attention first.';
+			case 'strings.aiInsight.cards.todayClues.description': return 'Find what stands out in recent notes and questions still open.';
 			case 'strings.aiInsight.cards.emotionMap.title': return 'Emotion Map';
-			case 'strings.aiInsight.cards.emotionMap.description': return 'Analyze the emotional flow in your notes and see what has been shaping your state lately.';
-			case 'strings.aiInsight.cards.themeResonance.title': return 'Theme Resonance';
-			case 'strings.aiInsight.cards.themeResonance.description': return 'Find repeated themes across recent notes and surface what you keep returning to.';
-			case 'strings.aiInsight.cards.thoughtTrace.title': return 'Thought Trace';
-			case 'strings.aiInsight.cards.thoughtTrace.description': return 'Reveal hidden assumptions, unresolved questions, and lines of thinking worth exploring further.';
+			case 'strings.aiInsight.cards.emotionMap.description': return 'See how your mood has changed lately and what is affecting it.';
+			case 'strings.aiInsight.cards.themeResonance.title': return 'Recurring Themes';
+			case 'strings.aiInsight.cards.themeResonance.description': return 'Find the topics that keep coming up in recent notes.';
+			case 'strings.aiInsight.cards.thoughtTrace.title': return 'Thought Review';
+			case 'strings.aiInsight.cards.thoughtTrace.description': return 'Sort out the ideas, questions, and assumptions in your notes.';
 			case 'strings.aiInsight.cards.blindSpotDiscovery.title': return 'Blind Spot Discovery';
-			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return 'Spot overlooked signals or subtle patterns that are easy to miss while writing.';
+			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return 'Find details and patterns that are easy to miss.';
 			case 'strings.aiInsight.cards.relationshipView.title': return 'Relationship View';
-			case 'strings.aiInsight.cards.relationshipView.description': return 'Reframe your notes through the lens of people, interactions, and changing relationship dynamics.';
+			case 'strings.aiInsight.cards.relationshipView.description': return 'Look at your notes in terms of people and interactions.';
 			case 'strings.aiInsight.cards.actionExtraction.title': return 'Action Extraction';
-			case 'strings.aiInsight.cards.actionExtraction.description': return 'Turn reflections into concrete next actions you can try, test, or follow up on.';
+			case 'strings.aiInsight.cards.actionExtraction.description': return 'Turn your notes into things you can actually do.';
 			case 'strings.aiInsight.cards.longTermTrajectory.title': return 'Long-term Trajectory';
-			case 'strings.aiInsight.cards.longTermTrajectory.description': return 'Look across time and identify meaningful shifts, recurring cycles, and long-term change.';
+			case 'strings.aiInsight.cards.longTermTrajectory.description': return 'See changes and trends over a longer period.';
 			case 'strings.aiProxy.title': return 'Proxy Settings';
 			case 'strings.aiProxy.notConfigured': return 'Not configured';
 			case 'strings.aiProxy.statusHttp': return ({required Object host, required Object port}) => 'HTTP · ${host}:${port}';
@@ -19900,7 +23323,7 @@ extension on Translations {
 			case 'strings.legacy.msg_playback_failed': return ({required Object e}) => 'Playback failed: ${e}';
 			case 'strings.legacy.msg_path_copied': return 'Path copied';
 			case 'strings.legacy.msg_auth_settings': return 'Auth settings';
-			case 'strings.legacy.msg_randomly_draw_memo_cards': return 'Randomly draw your memo cards';
+			case 'strings.legacy.msg_randomly_draw_memo_cards': return 'Turn over an old moment, meet your past self';
 			case 'strings.legacy.msg_copy_log_text': return 'Copy log text';
 			case 'strings.legacy.msg_yes': return 'Yes';
 			case 'strings.legacy.msg_save_open_alipay_scan': return 'Save and open Alipay to scan';
@@ -20162,6 +23585,7 @@ extension on Translations {
 			case 'strings.legacy.msg_sync_edit_conflicts_copied': return ({required Object count}) => '${count} memo(s) were changed on another device while your edit waited. The other text was kept, and yours was saved as a separate memo.';
 			case 'strings.legacy.action_sync_confirm_remote_deleted': return 'These were deleted';
 			case 'strings.legacy.msg_sync_mass_missing_checking': return 'Checking with the server…';
+			case 'strings.legacy.msg_saving_account': return 'Saving your account…';
 			case 'strings.legacy.msg_sync_mass_missing_confirm_title': return 'Move to the recycle bin?';
 			case 'strings.legacy.msg_sync_mass_missing_confirm_body': return ({required Object count}) => '${count} memo(s) were not found on the server and will be moved to the recycle bin on this device. They are kept there until you delete them, and you can restore them.';
 			case 'strings.legacy.msg_sync_mass_missing_confirm_changed': return 'The memos missing on the server changed since the last check.';
@@ -20173,6 +23597,10 @@ extension on Translations {
 			case 'strings.legacy.msg_sync_mass_missing_busy': return 'A sync is running. Try again in a moment.';
 			case 'strings.legacy.msg_sync_mass_missing_failed': return 'Could not read the server. Nothing was changed.';
 			case 'strings.legacy.msg_account_user_unconfirmed_sign_in_again': return 'The server could not confirm that it still means this account\'s user, so changes from the server are not being applied. Please sign in to this account again.';
+			case 'strings.legacy.msg_server_upgraded_title': return 'Server was upgraded';
+			case 'strings.legacy.msg_server_upgraded_sign_in_again': return ({required Object version}) => 'The server now runs Memos ${version}. Sign in again to keep syncing. Your memos on this device are kept.';
+			case 'strings.legacy.action_later': return 'Later';
+			case 'strings.legacy.action_sign_in_again': return 'Sign in again';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return 'Deleted on the server · Kept until you delete it';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return 'This item is no longer in the recycle bin.';
 			case 'strings.legacy.msg_delete_memo_also_deletes_comments': return 'Its comments on the server will be deleted with it.';
@@ -20420,7 +23848,7 @@ extension on Translations {
 			case 'strings.legacy.msg_saved_2': return 'Saved';
 			case 'strings.legacy.msg_import_export': return 'Import / Export';
 			case 'strings.legacy.msg_created_2': return 'Created';
-			case 'strings.legacy.msg_ai_summary': return 'AI Summary';
+			case 'strings.legacy.msg_ai_summary': return 'AI Insight';
 			case 'strings.legacy.msg_progress': return 'Progress';
 			case 'strings.legacy.msg_replace_memo_image': return 'Replace memo image';
 			case 'strings.legacy.msg_app_settings': return 'App settings';
@@ -20720,7 +24148,7 @@ extension on Translations {
 			case 'strings.legacy.msg_suggested_tags': return 'Suggested tags';
 			case 'strings.legacy.msg_energy_restored': return '⚡ ENERGY RESTORED';
 			case 'strings.legacy.msg_username_2': return 'Username';
-			case 'strings.legacy.msg_ai_summary_report': return 'AI Summary Report';
+			case 'strings.legacy.msg_ai_summary_report': return 'AI Insight Report';
 			case 'strings.legacy.msg_all_tags': return 'All Tags';
 			case 'strings.legacy.msg_preferences': return 'Preferences';
 			case 'strings.legacy.msg_image_bed_3': return 'Image Bed';
@@ -20863,7 +24291,7 @@ extension on Translations {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return 'Keeping more versions uses more storage. Consider cleaning old versions.';
 			case 'strings.legacy.msg_delete_webhook': return 'Delete Webhook';
 			case 'strings.legacy.msg_prompt': return 'Prompt';
-			case 'strings.legacy.msg_location_precision': return 'Location precision';
+			case 'strings.legacy.msg_location_precision': return 'Address detail';
 			case 'strings.legacy.msg_password_required': return 'Password required';
 			case 'strings.legacy.msg_exit_app': return 'Exit app';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return 'Thanks! Energy fully restored ⚡';
@@ -20962,7 +24390,7 @@ extension on Translations {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => 'Health check failed: ${e}';
 			case 'strings.legacy.app_language.system': return 'Follow System';
 			case 'strings.legacy.app_language.zh_hans': return 'Chinese (Simplified)';
-			case 'strings.legacy.app_language.zh_hant_tw': return 'Chinese (Traditional, China Taiwan)';
+			case 'strings.legacy.app_language.zh_hant_tw': return 'Chinese (Traditional)';
 			case 'strings.legacy.app_language.en': return 'English';
 			case 'strings.legacy.app_language.ja': return 'Japanese';
 			case 'strings.legacy.app_language.de': return 'German';
@@ -21256,6 +24684,9 @@ extension on Translations {
 			case 'strings.legacy.msg_storage_read_failed_some_features_limited': return 'Storage read failed. Some features are limited.';
 			case 'strings.legacy.msg_monthly_overview': return ({required Object month}) => '${month} monthly overview';
 			case 'strings.legacy.msg_daily_memo_trend': return 'Daily memo trend';
+			case 'strings.legacy.msg_stats_overview': return 'Overview';
+			case 'strings.legacy.msg_stats_all_time': return 'All time';
+			case 'strings.legacy.msg_stats_no_tags_in_month': return 'No tags used this month';
 			case 'strings.legacy.msg_date_memo_count_tooltip': return ({required Object date, required Object count}) => '${date}\n${count} memos';
 			case 'strings.legacy.msg_average_value': return ({required Object value}) => 'Average ${value}';
 			case 'strings.legacy.msg_need_at_least_five_tags': return 'There are fewer than 5 tags. Please add more tags and try again.';
@@ -21281,6 +24712,15 @@ extension on Translations {
 			case 'strings.legacy.ai_summary.error_empty_response': return 'AI response is empty';
 			case 'strings.legacy.ai_summary.error_missing_content': return 'AI response content is missing';
 			case 'strings.legacy.ai_summary.default_prompt': return 'You are a minimalist note assistant. Extract key points and present them in a clean format. Keep the tone professional, warm, and concise. Prefer lists and short paragraphs.';
+			case 'strings.shareClip.quickClipSheetTitle': return 'Clipboard link detected. You can clip it now.';
+			case 'strings.shareClip.quickClipTagHint': return '#tag1 #tag2';
+			case 'strings.shareClip.quickClipTextOnly': return 'Save text only';
+			case 'strings.shareClip.quickClipTitleAndLinkOnly': return 'Save title and link only';
+			case 'strings.shareClip.quickClipConfirm': return 'Clip now';
+			case 'strings.shareClip.quickClipPlaceholderTitle': return 'Clipping...';
+			case 'strings.shareClip.quickClipProcessing': return 'Extracting content...';
+			case 'strings.shareClip.quickClipFailureTitle': return 'Link saved';
+			case 'strings.shareClip.quickClipFailureBody': return 'Content parsing failed, so the original link was saved.';
 			case 'strings.shareClip.videoDetected': return 'Detected as video content';
 			case 'strings.shareClip.linkOnlyLabel': return 'Save Link Only';
 			case 'strings.shareClip.originalLinkLabel': return 'Original link';
@@ -21677,6 +25117,576 @@ extension on Translations {
 			case 'strings.collections.previewImages': return 'Images';
 			case 'strings.collections.noPreviewSmart': return 'No memo matches yet.';
 			case 'strings.collections.noPreviewManual': return 'This manual collection has no items yet.';
+			case 'strings.syncQueue.needsAttention': return 'Needs attention';
+			case 'strings.syncQueue.attentionMetricLabel': return 'Attention';
+			case 'strings.syncQueue.review': return 'Review';
+			case 'strings.syncQueue.reviewWithAttempts': return ({required Object attempts}) => 'Review (${attempts})';
+			case 'strings.syncQueue.retry': return 'Retry';
+			case 'strings.syncQueue.openMemo': return 'Open memo';
+			case 'strings.syncQueue.deleteAttachment': return 'Delete attachment';
+			case 'strings.syncQueue.memoMissingLocally': return 'The local memo no longer exists.';
+			case 'strings.syncQueue.failureContentTooLongWithLimit': return ({required Object maxChars}) => 'The current server limit is ${maxChars} characters. Increase the server memo length limit and retry. If you cannot change the server, shorten this memo and retry.';
+			case 'strings.syncQueue.failureContentTooLong': return 'This server limits memo length. Increase the server memo length limit and retry. If you cannot change the server, shorten this memo and retry.';
+			case 'strings.syncQueue.failureRemoteMissingMemo': return 'This memo no longer exists on the server. Check it, then retry or delete the task.';
+			case 'strings.syncQueue.failureBlockedByQuarantinedMemoRoot': return 'This task depends on a memo sync task that needs attention.';
+			case 'strings.syncQueue.failureInvalidPayload': return 'This sync task payload is invalid. Delete it and recreate it.';
+			case 'strings.syncQueue.failureLegacyErrorMigrated': return 'This legacy failed task was migrated and needs manual review.';
+			case 'strings.syncQueue.failureHttpClientFatal': return 'The server rejected this request. Review the memo and retry.';
+			case 'strings.syncQueue.failureUnknownNonRetryable': return 'This task failed repeatedly and needs manual review.';
+			case 'strings.accountSecurity.serverSettings': return 'Server Settings';
+			case 'strings.addToCollection.addedToCollection': return 'Added to collection';
+			case 'strings.app.linkDetected': return 'Link detected';
+			case 'strings.app.aUrlWasDetectedIn': return 'A URL was detected in your clipboard. Clip it now?';
+			case 'strings.app.clipNow': return 'Clip now';
+			case 'strings.collectionEditor.addMemosHereFirstThen': return 'Add memos here first, then finish creating in one go.';
+			case 'strings.collectionEditor.autoMatch': return 'Auto match';
+			case 'strings.collectionEditor.pickManually': return 'Pick manually';
+			case 'strings.collectionEditor.giveItAName': return 'Give it a name';
+			case 'strings.collectionEditor.optionalAddAShortNote': return 'Optional: add a short note';
+			case 'strings.collectionEditor.contentSource': return 'Content source';
+			case 'strings.collectionEditor.contentType': return 'Content type';
+			case 'strings.collectionEditor.moreFilters': return 'More filters';
+			case 'strings.collectionEditor.matchModeVisibilityDescendantsPinned': return 'Match mode, visibility, descendants, pinned';
+			case 'strings.collectionEditor.noMemosYetPickA': return 'No memos yet. Pick a few to start this collection.';
+			case 'strings.collectionEditor.livePreview': return 'Live preview';
+			case 'strings.collectionEditor.personalizeDisplay': return 'Personalize & display';
+			case 'strings.collectionEditor.noRulesYet': return 'No rules yet';
+			case 'strings.collectionEditor.optional': return 'Optional';
+			case 'strings.collectionEditor.saveChanges': return 'Save changes';
+			case 'strings.collectionEditor.selectedMemos': return 'Selected memos';
+			case 'strings.collectionEditor.emptyManualCollection': return 'Empty manual collection';
+			case 'strings.collectionEditor.thisManualCollectionHasNo': return 'This manual collection has no memos yet. Save it anyway?';
+			case 'strings.collectionEditor.discardUnsavedChanges': return 'Discard unsaved changes?';
+			case 'strings.collectionEditor.ifYouLeaveNowThe': return 'If you leave now, the changes on this screen will be lost.';
+			case 'strings.collectionEditor.discard': return 'Discard';
+			case 'strings.collectionEditor.selectMemos': return 'Select memos';
+			case 'strings.collectionEditor.noMemosFound': return 'No memos found';
+			case 'strings.collectionEditor.tryAnotherKeywordOrRelax': return 'Try another keyword or relax the filters.';
+			case 'strings.collectionEditor.noMemosSelectedYet': return 'No memos selected yet';
+			case 'strings.collectionEditor.selectedCount': return ({required Object count}) => '${count} selected';
+			case 'strings.collectionEditor.setCount': return ({required Object count}) => '${count} set';
+			case 'strings.collectionEditor.createAndAddMemoOne': return 'Create and add 1 memo';
+			case 'strings.collectionEditor.createAndAddMemos': return ({required Object count}) => 'Create and add ${count} memos';
+			case 'strings.collectionEditor.matchedCount': return ({required Object count}) => '${count} matched';
+			case 'strings.collectionEditor.selectedPreview': return ({required Object items, required Object suffix}) => 'Selected: ${items}${suffix}';
+			case 'strings.collectionEditor.listSeparator': return ', ';
+			case 'strings.composeToolbarShared.draftBox': return 'Draft Box';
+			case 'strings.desktopSettingsWindow.mainWindowUnavailablePleaseReopen': return 'Main window unavailable. Please reopen settings from the main window.';
+			case 'strings.desktopSettingsWindow.retry': return 'Retry';
+			case 'strings.desktopSettingsWindow.close': return 'Close';
+			case 'strings.desktopSettingsWindow.supportMemoflow': return 'Support MemoFlow';
+			case 'strings.draftBoxMemoCard.editDraft': return 'Edit draft';
+			case 'strings.draftBoxNavigation.theOriginalMemoCannotBe': return 'The original memo cannot be opened right now. The edit draft remains in Draft Box.';
+			case 'strings.home.thisServerLimitsMemoLength': return 'This server limits memo length. Increase the server memo length limit and retry.';
+			case 'strings.home.serverLimitChars': return ({required Object maxChars}) => 'Server limit is ${maxChars} characters. Increase the server memo length limit and retry.';
+			case 'strings.localModeSetup.localModeDataIsStored': return 'Local mode data is stored in the app\'s private files by default.';
+			case 'strings.memoEditor.saveEditDraft': return 'Save edit draft?';
+			case 'strings.memoEditor.thisMemoHasUnsavedChanges': return 'This memo has unsaved changes. Continue editing, discard them, or add the edit to Draft Box.';
+			case 'strings.memoEditor.continueEditing': return 'Continue editing';
+			case 'strings.memoEditor.discardChanges': return 'Discard changes';
+			case 'strings.memoEditor.addToDraftBox': return 'Add to Draft Box';
+			case 'strings.memoflowMigrationReceiver.drafts': return 'Drafts';
+			case 'strings.memoflowMigrationReceiver.draftAttachments': return 'Draft attachments';
+			case 'strings.memoflowMigrationReceiver.draftBox': return 'Draft box';
+			case 'strings.memoflowMigrationResult.drafts': return 'Drafts';
+			case 'strings.memoflowMigrationResult.draftAttachments': return 'Draft attachments';
+			case 'strings.memoflowMigrationResult.draftBox': return 'Draft box';
+			case 'strings.memoflowMigrationSender.draftBox': return 'Draft box';
+			case 'strings.memosList.openEditDraftsFromThe': return 'Open edit drafts from the Draft Box page.';
+			case 'strings.memosList.theOriginalMemoCannotBe': return 'The original memo cannot be opened right now. The edit draft remains in Draft Box.';
+			case 'strings.memosList.dayFilterLabel': return ({required Object date}) => 'Date: ${date}';
+			case 'strings.navigationMode.thisChangesTheHomeScreen': return 'This changes the Home screen navigation style; go back to Home to preview it.';
+			case 'strings.navigationMode.useTheClassicHomeNavigation': return 'Use the classic Home navigation layout.';
+			case 'strings.navigationMode.useTheBottomNavigationBar': return 'Use the bottom navigation bar and customize the side entries.';
+			case 'strings.navigationMode.selectBottomBarModeBefore': return 'Select bottom bar mode before customizing entries.';
+			case 'strings.noteInput.waitForAttachmentsToFinish': return 'Wait for attachments to finish preparing, or remove them first.';
+			case 'strings.noteInput.openEditDraftsFromThe': return 'Open edit drafts from the Draft Box page.';
+			case 'strings.resources.unknown': return 'Unknown';
+			case 'strings.resources.preview': return 'Preview';
+			case 'strings.resources.name': return 'Name';
+			case 'strings.resources.type': return 'Type';
+			case 'strings.resources.size': return 'Size';
+			case 'strings.resources.date': return 'Date';
+			case 'strings.resources.noMatchingAttachments': return 'No matching attachments';
+			case 'strings.resources.attachmentCount': return ({required Object count}) => '${count} items';
+			case 'strings.serverSettings.memoMaximumBytes': return 'Memo maximum bytes';
+			case 'strings.serverSettings.bytes': return 'Bytes';
+			case 'strings.serverSettings.attachmentMaximumCapacity': return 'Attachment maximum capacity';
+			case 'strings.serverSettings.refresh': return 'Refresh';
+			case 'strings.serverSettings.enterAnIntegerGreaterThan': return 'Enter an integer greater than 0.';
+			case 'strings.serverSettings.allowedRange12147483647Bytes': return 'Allowed range: 1-2147483647 bytes';
+			case 'strings.serverSettings.save': return 'Save';
+			case 'strings.serverSettings.theCurrentAccountCanRead': return 'The current account can read this value but cannot save it.';
+			case 'strings.serverSettings.serverSettingsAreUnavailableIn': return 'Server settings are unavailable in local library mode.';
+			case 'strings.serverSettings.thisSettingIsNotSupported': return 'This setting is not supported by the current Memos version.';
+			case 'strings.serverSettings.theCurrentAccountDoesNot': return 'The current account does not have permission for this setting.';
+			case 'strings.serverSettings.thisServerDoesNotExpose': return 'This server does not expose the setting endpoint.';
+			case 'strings.serverSettings.theServerReturnedAnInvalid': return 'The server returned an invalid setting response.';
+			case 'strings.serverSettings.theServerReturnedANon': return 'The server returned a non-positive limit.';
+			case 'strings.serverSettings.thisSettingCouldNotBe': return 'This setting could not be loaded right now.';
+			case 'strings.serverSettings.saved': return 'Saved.';
+			case 'strings.serverSettings.thisMemosVersionCannotSave': return 'This Memos version cannot save this setting.';
+			case 'strings.serverSettings.theCurrentAccountDoesNot2': return 'The current account does not have permission to save this setting.';
+			case 'strings.serverSettings.theServerCouldNotSave': return 'The server could not save this setting.';
+			case 'strings.serverSettings.saveFailed': return 'Save failed.';
+			case 'strings.serverSettings.serverSettingsFailedToLoad': return 'Server settings failed to load.';
+			case 'strings.serverSettings.retry': return 'Retry';
+			case 'strings.serverSettings.serverSettings': return 'Server Settings';
+			case 'strings.serverSettings.currentServerLimit': return ({required Object value, required Object unit}) => 'Current server limit: ${value} ${unit}';
+			case 'strings.settingsScreen.supportMemoflow': return 'Support MemoFlow';
+			case 'strings.stats.data': return 'Data';
+			case 'strings.stats.calendar': return 'Calendar';
+			case 'strings.stats.noMemosOnThisDay': return 'No memos on this day yet. Try another date.';
+			case 'strings.stats.loading': return 'Loading';
+			case 'strings.stats.memoCountLabel': return ({required Object count}) => '${count} memos';
+			case 'strings.stats.dateMemoCount': return ({required Object date, required Object count}) => '${date} · ${count} memos';
+			case 'strings.supportMemoflow.ifYouWantYouCan': return 'If you want, you can buy the developer a coffee.';
+			case 'strings.supportMemoflow.memoflowWillKeepItsCore': return 'MemoFlow will keep its core experience intact. Your support helps with maintenance, updates, and steady product refinement.';
+			case 'strings.supportMemoflow.whySupport': return 'Why support';
+			case 'strings.supportMemoflow.supportIndependentDevelopmentAndMaintenance': return 'Support independent development and maintenance';
+			case 'strings.supportMemoflow.helpTheProjectKeepImproving': return 'Help the project keep improving';
+			case 'strings.supportMemoflow.excessSupportWillHelpPublic': return 'Excess support will help public-good causes';
+			case 'strings.supportMemoflow.publicGoodNote': return 'Public-good note';
+			case 'strings.supportMemoflow.afterSupportIncomeCoversThe': return 'After support income covers the necessary maintenance costs for the year, 50% of the excess will be donated to public-good causes.';
+			case 'strings.supportMemoflow.viewPublicGoodRecords': return 'View public-good records';
+			case 'strings.supportMemoflow.supportTheDeveloper': return 'Support the developer';
+			case 'strings.supportMemoflow.scanWithAlipayOnYour': return 'Scan with Alipay on your phone to support MemoFlow.';
+			case 'strings.supportMemoflow.openSupportLink': return 'Open support link';
+			case 'strings.supportMemoflow.theQrCodeIsOnly': return 'The QR code is only for voluntary support and does not affect basic features.';
+			case 'strings.supportMemoflow.whetherOrNotYouBecome': return 'Whether or not you become a supporter, MemoFlow will keep its basic recording, organizing, and data management capabilities available.';
+			case 'strings.supportMemoflow.thankYouForSupportingMemoflow': return 'Thank you for supporting MemoFlow.';
+			case 'strings.supportMemoflow.supportIsFullyVoluntaryAnd': return 'Support is fully voluntary and does not affect normal use of MemoFlow basics.';
+			case 'strings.supportMemoflow.supportMemoflow': return 'Support MemoFlow';
+			case 'strings.vaultSecurityStatus.webdavRequestFailed': return 'WebDAV request failed';
+			case 'strings.vaultSecurityStatus.retry': return 'Retry';
+			case 'strings.vaultSecurityStatus.cleanRemotePlaintext': return 'Clean remote plaintext';
+			case 'strings.vaultSecurityStatus.legacyPlaintextFilesWereDetected': return 'Legacy plaintext files were detected. Clean them now?';
+			case 'strings.vaultSecurityStatus.cancel': return 'Cancel';
+			case 'strings.vaultSecurityStatus.confirm': return 'Confirm';
+			case 'strings.vaultSecurityStatus.cleanExportPlaintext': return 'Clean export plaintext';
+			case 'strings.vaultSecurityStatus.legacyPlaintextExportWasDetected': return 'Legacy plaintext export was detected. Clean it now?';
+			case 'strings.vaultSecurityStatus.noPlaintextFilesDetected': return 'No plaintext files detected';
+			case 'strings.vaultSecurityStatus.remotePlaintextCleaned': return 'Remote plaintext cleaned';
+			case 'strings.vaultSecurityStatus.completeAnEncryptedExportUpload': return 'Complete an encrypted export/upload first';
+			case 'strings.vaultSecurityStatus.noPlaintextExportDetected': return 'No plaintext export detected';
+			case 'strings.vaultSecurityStatus.plaintextExportCleaned': return 'Plaintext export cleaned';
+			case 'strings.vaultSecurityStatus.enterVaultPassword': return 'Enter Vault password';
+			case 'strings.vaultSecurityStatus.verifyVaultPassword': return 'Verify Vault password';
+			case 'strings.vaultSecurityStatus.recoveryCodeIsNotStored': return 'Recovery code is not stored on this device';
+			case 'strings.vaultSecurityStatus.vaultRecoveryCode': return 'Vault recovery code';
+			case 'strings.vaultSecurityStatus.recoveryCodeCopied': return 'Recovery code copied';
+			case 'strings.vaultSecurityStatus.copy': return 'Copy';
+			case 'strings.vaultSecurityStatus.ok': return 'OK';
+			case 'strings.vaultSecurityStatus.backupRestoreTest': return 'Backup restore test';
+			case 'strings.vaultSecurityStatus.quickVerify': return 'Quick verify';
+			case 'strings.vaultSecurityStatus.decryptIndexAndSnapshotWithout': return 'Decrypt index and snapshot without writing files';
+			case 'strings.vaultSecurityStatus.fullRestoreAdvanced': return 'Full restore (advanced)';
+			case 'strings.vaultSecurityStatus.decryptAllObjectsWithTemporary': return 'Decrypt all objects with temporary writes';
+			case 'strings.vaultSecurityStatus.backupVerifiedSuccessfully': return 'Backup verified successfully';
+			case 'strings.vaultSecurityStatus.localPlaintextCacheCleared': return 'Local plaintext cache cleared';
+			case 'strings.vaultSecurityStatus.notRecorded': return 'Not recorded';
+			case 'strings.vaultSecurityStatus.vaultEnabled': return 'Vault enabled';
+			case 'strings.vaultSecurityStatus.yes': return 'Yes';
+			case 'strings.vaultSecurityStatus.no': return 'No';
+			case 'strings.vaultSecurityStatus.recoveryCode': return 'Recovery code';
+			case 'strings.vaultSecurityStatus.verified': return 'Verified';
+			case 'strings.vaultSecurityStatus.notVerified': return 'Not verified';
+			case 'strings.vaultSecurityStatus.remotePlaintext': return 'Remote plaintext';
+			case 'strings.vaultSecurityStatus.notDetected': return 'Not detected';
+			case 'strings.vaultSecurityStatus.localPlaintextCache': return 'Local plaintext cache';
+			case 'strings.vaultSecurityStatus.possible': return 'Possible';
+			case 'strings.vaultSecurityStatus.exportPlaintext': return 'Export plaintext';
+			case 'strings.vaultSecurityStatus.detectedLegacy': return 'Detected (legacy)';
+			case 'strings.vaultSecurityStatus.detected': return 'Detected';
+			case 'strings.vaultSecurityStatus.lastExport': return 'Last export';
+			case 'strings.vaultSecurityStatus.lastUpload': return 'Last upload';
+			case 'strings.vaultSecurityStatus.vaultSecurityStatus': return 'Vault security status';
+			case 'strings.vaultSecurityStatus.checking': return 'Checking…';
+			case 'strings.vaultSecurityStatus.keepLocalPlaintextTemporarily': return 'Keep local plaintext temporarily';
+			case 'strings.vaultSecurityStatus.forTransitionOnlyTurnOff': return 'For transition only. Turn off after verification.';
+			case 'strings.vaultSecurityStatus.viewRecoveryCode': return 'View recovery code';
+			case 'strings.vaultSecurityStatus.cleanLocalPlaintext': return 'Clean local plaintext';
+			case 'strings.vaultSecurityStatus.deprecatedDetected': return ({required Object count}) => '${count} detected';
+			case 'strings.voiceRecord.paused': return 'Paused';
+			case 'strings.voiceRecord.releaseToDiscardRecording': return 'Release to discard recording';
+			case 'strings.voiceRecord.releaseToLockRecording': return 'Release to lock recording';
+			case 'strings.voiceRecord.recording': return 'Recording';
+			case 'strings.voiceRecord.locked': return 'Locked';
+			case 'strings.voiceRecord.releaseToDiscard': return 'Release to discard';
+			case 'strings.voiceRecord.releaseToDraft': return 'Release to draft';
+			case 'strings.voiceRecord.readyToSave': return 'Ready to save';
+			case 'strings.voiceRecord.lockedTapMicToFinish': return 'Locked - tap mic to finish';
+			case 'strings.voiceRecord.slideRightToLock': return 'Slide right to lock';
+			case 'strings.voiceRecord.slideUpToLock': return 'Slide up to lock';
+			case 'strings.voiceRecord.slideLeftToDiscard': return 'Slide left to discard';
+			case 'strings.voiceRecord.releaseToFinish': return 'Release to finish';
+			case 'strings.voiceRecord.slideRightToDraft': return 'Slide right to draft';
+			case 'strings.voiceRecord.pauseFailed': return ({required Object error}) => 'Failed to pause recording: ${error}';
+			case 'strings.voiceRecord.resumeFailed': return ({required Object error}) => 'Failed to resume recording: ${error}';
+			case 'strings.voiceRecord.maxDurationLabel': return ({required Object duration}) => '${duration} max';
+			case 'strings.webdavSync.monthly': return 'Monthly';
+			case 'strings.webdavSync.onAppOpen': return 'On app open';
+			case 'strings.webdavSync.vaultPassword': return 'Vault password';
+			case 'strings.webdavSync.enterVaultPassword': return 'Enter Vault password';
+			case 'strings.webdavSync.legacyBackupPassword': return 'Legacy backup password';
+			case 'strings.webdavSync.enterLegacyBackupPassword': return 'Enter legacy backup password';
+			case 'strings.webdavSync.existingVaultDetected': return 'Existing Vault detected';
+			case 'strings.webdavSync.verifyVaultPassword': return 'Verify Vault password';
+			case 'strings.webdavSync.useExistingPasswordToUnlock': return 'Use existing password to unlock';
+			case 'strings.webdavSync.useRecoveryCode': return 'Use recovery code';
+			case 'strings.webdavSync.resetPasswordUsingRecoveryCode': return 'Reset password using recovery code';
+			case 'strings.webdavSync.cancel': return 'Cancel';
+			case 'strings.webdavSync.vaultRecoveryCode': return 'Vault recovery code';
+			case 'strings.webdavSync.copyAndSaveTheRecovery': return 'Copy and save the recovery code. It is required if you lose the password.';
+			case 'strings.webdavSync.iHaveSavedTheRecovery': return 'I have saved the recovery code';
+			case 'strings.webdavSync.recoveryCodeCopied': return 'Recovery code copied';
+			case 'strings.webdavSync.recoverVaultPassword': return 'Recover Vault password';
+			case 'strings.webdavSync.vaultPasswordReset': return 'Vault password reset';
+			case 'strings.webdavSync.applyToSubsequentSimilarFailures': return 'Apply to subsequent similar failures';
+			case 'strings.webdavSync.vaultSecurityStatusIsAvailable': return 'Vault security status is available for encrypted backup only.';
+			case 'strings.webdavSync.enableAndSetAVault': return 'Enable and set a Vault password in Backup strategy settings first.';
+			case 'strings.webdavSync.preparing': return 'Preparing';
+			case 'strings.webdavSync.exportingLocal': return 'Exporting local';
+			case 'strings.webdavSync.uploading': return 'Uploading';
+			case 'strings.webdavSync.writingManifest': return 'Writing manifest';
+			case 'strings.webdavSync.downloading': return 'Downloading';
+			case 'strings.webdavSync.writing': return 'Writing';
+			case 'strings.webdavSync.rebuildScan': return 'Rebuild/Scan';
+			case 'strings.webdavSync.completed': return 'Completed';
+			case 'strings.webdavSync.preparing2': return 'Preparing';
+			case 'strings.webdavSync.exportingLocalData': return 'Exporting local data';
+			case 'strings.webdavSync.uploading2': return 'Uploading';
+			case 'strings.webdavSync.writingManifest2': return 'Writing manifest';
+			case 'strings.webdavSync.downloading2': return 'Downloading';
+			case 'strings.webdavSync.writing2': return 'Writing';
+			case 'strings.webdavSync.rebuildingScanningLocalLibrary': return 'Rebuilding/Scanning local library';
+			case 'strings.webdavSync.completed2': return 'Completed';
+			case 'strings.webdavSync.config': return 'Config';
+			case 'strings.webdavSync.manifest': return 'Manifest';
+			case 'strings.webdavSync.files': return 'Files';
+			case 'strings.webdavSync.availableForEncryptedBackupOnly': return 'Available for encrypted backup only';
+			case 'strings.webdavSync.enabled': return 'Enabled';
+			case 'strings.webdavSync.notEnabled': return 'Not enabled';
+			case 'strings.webdavSync.settingChangesSyncWebdavConfiguration': return 'Setting changes sync WebDAV configuration. Memos and attachments are backed up separately.';
+			case 'strings.webdavSync.backupStrategySettings': return 'Backup strategy settings';
+			case 'strings.webdavSync.vaultSecurityStatus': return 'Vault security status';
+			case 'strings.webdavSync.stage': return 'Stage';
+			case 'strings.webdavSync.progress': return 'Progress';
+			case 'strings.webdavSync.detail': return 'Detail';
+			case 'strings.webdavSync.keepTheAppInForeground': return 'Keep the app in foreground during backup/restore; it will pause in background.';
+			case 'strings.webdavSync.pausedReturnToForegroundTo': return 'Paused: return to foreground to continue';
+			case 'strings.webdavSync.resume': return 'Resume';
+			case 'strings.webdavSync.settingsBackupConflicts': return 'Settings backup conflicts';
+			case 'strings.webdavSync.connectionWorksButCleanupOf': return 'Connection works, but cleanup of the probe file failed.';
+			case 'strings.webdavSync.connectionTestPassedWebdavIs': return 'Connection test passed. WebDAV is reachable and writable.';
+			case 'strings.webdavSync.testConnection': return 'Test connection';
+			case 'strings.webdavSync.enterBothUsernameAndPassword': return 'Enter both username and password, or leave both empty.';
+			case 'strings.webdavSync.encryptionRequired': return 'Encryption required';
+			case 'strings.webdavSync.fullConfigSensitiveRequiresEncrypted': return '"Full config (sensitive)" requires encrypted backup. Switch to encrypted mode and set a password first.';
+			case 'strings.webdavSync.backupMode': return 'Backup mode';
+			case 'strings.webdavSync.vaultPasswordMissing': return 'Vault password missing';
+			case 'strings.webdavSync.backupPasswordMissing': return 'Backup password missing';
+			case 'strings.webdavSync.encryptedBackupRequiresAVault': return 'Encrypted backup requires a Vault password. Set it now?';
+			case 'strings.webdavSync.encryptedBackupRequiresAPassword': return 'Encrypted backup requires a password. Set it now?';
+			case 'strings.webdavSync.abandon': return 'Abandon';
+			case 'strings.webdavSync.setNow': return 'Set now';
+			case 'strings.webdavSync.encrypted': return 'Encrypted';
+			case 'strings.webdavSync.plaintext': return 'Plaintext';
+			case 'strings.webdavSync.backupContent': return 'Backup content';
+			case 'strings.webdavSync.backupConfig': return 'Backup config';
+			case 'strings.webdavSync.configScope': return 'Config scope';
+			case 'strings.webdavSync.backupMemos': return 'Backup memos';
+			case 'strings.webdavSync.setVaultPassword': return 'Set Vault password';
+			case 'strings.webdavSync.setPassword': return 'Set password';
+			case 'strings.webdavSync.set': return 'Set';
+			case 'strings.webdavSync.importedToWorkspace': return ({required Object name}) => 'Imported to local workspace: ${name}';
+			case 'strings.webdavSync.restoredFromWebdav': return ({required Object stamp}) => 'Restored from WebDAV ${stamp}';
+			case 'strings.memoflowMigrationSendMethod.draftSummary': return ({required Object drafts, required Object attachments}) => 'Drafts ${drafts}, draft attachments ${attachments}';
+			case 'strings.aiAnalysisPreview.public': return 'Public';
+			case 'strings.aiAnalysisPreview.private': return 'Private';
+			case 'strings.aiAnalysisPreview.protected': return 'Protected';
+			case 'strings.aiAnalysisPreview.retrievalPreview': return 'Retrieval Preview';
+			case 'strings.aiAnalysisPreview.matchingMemos': return 'Matching memos';
+			case 'strings.aiAnalysisPreview.candidateChunks': return 'Candidate chunks';
+			case 'strings.aiAnalysisPreview.visibilityScope': return 'Visibility scope';
+			case 'strings.aiAnalysisPreview.noneSelected': return 'None selected';
+			case 'strings.aiAnalysisPreview.embeddingsReady': return 'Embeddings ready';
+			case 'strings.aiAnalysisPreview.embeddingsPending': return 'Embeddings pending';
+			case 'strings.aiAnalysisPreview.embeddingsFailed': return 'Embeddings failed';
+			case 'strings.aiAnalysisPreview.theCandidateSetExceededThe': return 'The candidate set exceeded the limit, so this preview is sampled.';
+			case 'strings.aiAnalysisPreview.noEvidenceSnippetsAreAvailable': return 'No evidence snippets are available yet.';
+			case 'strings.aiAnalysisPreview.visibilityPrivate': return 'Private';
+			case 'strings.aiAnalysisPreview.visibilityProtected': return 'Protected';
+			case 'strings.aiAnalysisPreview.visibilityPublic': return 'Public';
+			case 'strings.aiAnalysisPreview.embeddingReady': return 'Ready';
+			case 'strings.aiAnalysisPreview.embeddingPending': return 'Pending';
+			case 'strings.aiAnalysisPreview.embeddingFailed': return 'Failed';
+			case 'strings.aiAnalysisPreview.embeddingStale': return 'Stale';
+			case 'strings.aiInsightPromptEditor.restoreDefault': return 'Restore Default';
+			case 'strings.aiInsightPromptEditor.newCustomTemplate': return 'New Custom Template';
+			case 'strings.aiInsightPromptEditor.editCustomTemplate': return 'Edit Custom Template';
+			case 'strings.aiInsightPromptEditor.setTheTitleNoteIcon': return 'Set the title, note, icon, and prompt so you can quickly recognize this template.';
+			case 'strings.aiInsightPromptEditor.title': return 'Title';
+			case 'strings.aiInsightPromptEditor.forExampleMyRecentEnergy': return 'For example: My Recent Energy Drains';
+			case 'strings.aiInsightPromptEditor.description': return 'Description';
+			case 'strings.aiInsightPromptEditor.summarizeThisTemplateSAnalysis': return 'Summarize this template\'s analysis angle for your own reference';
+			case 'strings.aiInsightPromptEditor.prompt': return 'Prompt';
+			case 'strings.aiInsightPromptEditor.icon': return 'Icon';
+			case 'strings.aiInsightScreen.analyzeTheseNotesUsingThe': return 'Analyze these notes using the custom title, description, and prompt I provided.';
+			case 'strings.aiInsightScreen.useMyCustomTitleDescription': return 'Use my custom title, description, and prompt to analyze these notes in a focused and thoughtful way.';
+			case 'strings.aiInsightScreen.letterBack': return 'Letter Back';
+			case 'strings.aiInsightScreen.readThisStretchOfNotes': return 'Read this stretch of notes back as a gentle reply instead of a report.';
+			case 'strings.aiInsightScreen.customTemplate': return 'Custom Template';
+			case 'strings.aiInsightScreen.createAnAiAnalysisPerspective': return 'Create an AI analysis perspective that fits you.';
+			case 'strings.aiInsightSettings.aiIsNotConfiguredYet': return 'AI is not configured yet';
+			case 'strings.aiInsightSettings.chatModelSetupIsMissing': return 'Chat model setup is missing';
+			case 'strings.aiInsightSettings.embeddingModelIsOptionalBut': return 'Embedding model is optional but recommended';
+			case 'strings.aiInsightSettings.configureAChatModelFirst': return 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
+			case 'strings.aiInsightSettings.aChatModelIsStill': return 'A chat model is still missing, so AI summaries cannot start yet.';
+			case 'strings.aiInsightSettings.chatIsConfiguredSoAi': return 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+			case 'strings.aiInsightSettings.editCustomTemplate': return 'Edit Custom Template';
+			case 'strings.aiInsightSettings.updateTheTitlePromptIcon': return 'Update the title, prompt, icon, and note.';
+			case 'strings.aiInsightSettings.public': return 'Public';
+			case 'strings.aiInsightSettings.private': return 'Private';
+			case 'strings.aiInsightSettings.protected': return 'Protected';
+			case 'strings.aiInsightSettings.checkedVisibilitiesWillBeSent': return 'Checked visibilities will be sent directly into the analysis.';
+			case 'strings.aiInsightSettings.openAiSettings': return 'Open AI Settings';
+			case 'strings.aiProviderSettings.llmModel': return 'LLM Model';
+			case 'strings.aiProviderSettings.embeddingModel': return 'Embedding Model';
+			case 'strings.aiProviderSettings.usedForSummariesStructuredAnalysis': return 'Used for summaries, structured analysis, and final generation.';
+			case 'strings.aiProviderSettings.usedForRetrievalRecallSimilarity': return 'Used for retrieval, recall, similarity matching, and evidence links.';
+			case 'strings.aiProviderSettings.llmAndEmbeddingModelsCan': return 'LLM and embedding models can share the same endpoint and API key, or use separate ones. If your current LLM service does not support embeddings, configure a dedicated embedding service here.';
+			case 'strings.aiProviderSettings.apiUrl': return 'API URL';
+			case 'strings.aiProviderSettings.apiKey': return 'API Key';
+			case 'strings.aiProviderSettings.usedForSummariesAndStructured': return 'Used for summaries and structured generation.';
+			case 'strings.aiProviderSettings.usedForRetrievalRecallAnd': return 'Used for retrieval, recall, and similarity matching.';
+			case 'strings.aiRouteSettings.defaultRoutes': return 'Default Routes';
+			case 'strings.aiRouteSettings.generationDefault': return 'Generation Default';
+			case 'strings.aiRouteSettings.noModelSelected': return 'No model selected';
+			case 'strings.aiRouteSettings.addACompatibleModelFirst': return 'Add a compatible model first.';
+			case 'strings.aiRouteSettings.chooseDefaultModel': return 'Choose Default Model';
+			case 'strings.aiRouteSettings.defaultRoutesUpdated': return 'Default routes updated.';
+			case 'strings.aiServiceDetail.serviceNotFound': return 'Service not found.';
+			case 'strings.aiServiceDetail.serviceDetails': return 'Service Details';
+			case 'strings.aiServiceDetail.serviceName': return 'Service Name';
+			case 'strings.aiServiceDetail.checking': return 'Checking';
+			case 'strings.aiServiceDetail.check': return 'Check';
+			case 'strings.aiServiceDetail.thisServiceUsuallyDoesNot': return 'This service usually does not require an API key.';
+			case 'strings.aiServiceDetail.checkConnection': return 'Check Connection';
+			case 'strings.aiServiceDetail.extraHeaders': return 'Extra Headers';
+			case 'strings.aiServiceDetail.oneHeaderPerLineFormatted': return 'One header per line, formatted as key:value. Optional; leave empty if unused.';
+			case 'strings.aiServiceDetail.enableService': return 'Enable Service';
+			case 'strings.aiServiceDetail.openDocumentation': return 'Open documentation';
+			case 'strings.aiServiceDetail.connectionStatus': return 'Connection Status';
+			case 'strings.aiServiceDetail.lastCheckedNever': return 'Last checked: never';
+			case 'strings.aiServiceDetail.lastChecked': return 'Last checked';
+			case 'strings.aiServiceDetail.duplicateService': return 'Duplicate Service';
+			case 'strings.aiServiceDetail.copyTheServiceAndModels': return 'Copy the service and models without changing route bindings.';
+			case 'strings.aiServiceDetail.serviceDuplicated': return 'Service duplicated.';
+			case 'strings.aiServiceDetail.deleteService': return 'Delete Service';
+			case 'strings.aiServiceDetail.thisCannotBeUndone': return 'This cannot be undone.';
+			case 'strings.aiServiceDetail.save': return 'Save';
+			case 'strings.aiServiceDetail.saveChanges': return 'Save changes?';
+			case 'strings.aiServiceDetail.thisAiServiceHasUnsaved': return 'This AI service has unsaved changes. Save before closing, discard them, or continue editing.';
+			case 'strings.aiServiceDetail.continueEditing': return 'Continue editing';
+			case 'strings.aiServiceDetail.discard': return 'Discard';
+			case 'strings.aiServiceDetail.saveAndClose': return 'Save and close';
+			case 'strings.aiServiceDetail.connectionCheckSucceeded': return 'Connection check succeeded.';
+			case 'strings.aiServiceDetail.connectionCheckFailed': return 'Connection check failed.';
+			case 'strings.aiServiceDetail.unableToOpenLink': return 'Unable to open link.';
+			case 'strings.aiServiceDetail.failedToSaveService': return 'Failed to save service.';
+			case 'strings.aiServiceDetail.serviceSaved': return 'Service saved.';
+			case 'strings.aiServiceDetail.deleteService2': return 'Delete service?';
+			case 'strings.aiServiceDetail.cancel': return 'Cancel';
+			case 'strings.aiServiceDetail.delete': return 'Delete';
+			case 'strings.aiServiceDetail.aiSummary': return 'AI Insight';
+			case 'strings.aiServiceDetail.analysisReport': return 'Analysis Report';
+			case 'strings.aiServiceDetail.quickPrompt': return 'Quick Prompt';
+			case 'strings.aiServiceDetail.embeddingRetrieval': return 'Embedding Retrieval';
+			case 'strings.aiServiceDetail.ready': return 'Ready';
+			case 'strings.aiServiceDetail.failed': return 'Failed';
+			case 'strings.aiServiceDetail.notChecked': return 'Not checked';
+			case 'strings.aiServiceDetail.theLastConnectivityCheckPassed': return 'The last connectivity check passed.';
+			case 'strings.aiServiceDetail.theLastConnectivityCheckFailed': return 'The last connectivity check failed. Verify the URL, key, and model.';
+			case 'strings.aiServiceDetail.connectionHasNotBeenChecked': return 'Connection has not been checked yet.';
+			case 'strings.aiServiceDetail.impactsRoutes': return ({required Object routes}) => 'Impacts: ${routes}';
+			case 'strings.aiServiceDetail.willAffectRoutes': return ({required Object routes}) => 'This will affect routes: ${routes}';
+			case 'strings.aiServiceDetail.routeSeparator': return ', ';
+			case 'strings.aiServiceModel.serviceNotFound': return 'Service not found.';
+			case 'strings.aiServiceModel.models': return 'Models';
+			case 'strings.aiServiceModel.modelLibrary': return 'Model Library';
+			case 'strings.aiServiceModel.searchModelNameOrKey': return 'Search model name or key';
+			case 'strings.aiServiceModel.addModel': return 'Add Model';
+			case 'strings.aiServiceModel.syncModels': return 'Sync Models';
+			case 'strings.aiServiceModel.filter': return 'Filter';
+			case 'strings.aiServiceModel.sort': return 'Sort';
+			case 'strings.aiServiceModel.builtInModels': return 'Built-in Models';
+			case 'strings.aiServiceModel.quickAddCommonPresetsFor': return 'Quick add common presets for this provider.';
+			case 'strings.aiServiceModel.myModels': return 'My Models';
+			case 'strings.aiServiceModel.noModelsYetAddOne': return 'No models yet. Add one to get started.';
+			case 'strings.aiServiceModel.noMatchingModels': return 'No matching models.';
+			case 'strings.aiServiceModel.modelSyncCompleted': return 'Model sync completed.';
+			case 'strings.aiServiceModel.modelSyncFailed': return 'Model sync failed.';
+			case 'strings.aiServiceModel.allModels': return 'All Models';
+			case 'strings.aiServiceModel.manualAdded': return 'Manual Added';
+			case 'strings.aiServiceModel.synced': return 'Synced';
+			case 'strings.aiServiceModel.imported': return 'Imported';
+			case 'strings.aiServiceModel.disabled': return 'Disabled';
+			case 'strings.aiServiceModel.nameAZ': return 'Name A-Z';
+			case 'strings.aiServiceModel.nameZA': return 'Name Z-A';
+			case 'strings.aiServiceModel.bySource': return 'By Source';
+			case 'strings.aiServiceModel.builtInModelAdded': return 'Built-in model added.';
+			case 'strings.aiServiceModel.modelSaved': return 'Model saved.';
+			case 'strings.aiServiceModel.deleteModel': return 'Delete model?';
+			case 'strings.aiServiceModel.deletingThisModelAlsoRemoves': return 'Deleting this model also removes any route binding that uses it.';
+			case 'strings.aiServiceModel.cancel': return 'Cancel';
+			case 'strings.aiServiceModel.delete': return 'Delete';
+			case 'strings.aiServiceModel.manual': return 'Manual';
+			case 'strings.aiServiceModel.discovered': return 'Discovered';
+			case 'strings.aiServiceModel.migrated': return 'Migrated';
+			case 'strings.aiServiceModel.aiSummary': return 'AI Insight';
+			case 'strings.aiServiceModel.analysisReport': return 'Analysis Report';
+			case 'strings.aiServiceModel.quickPrompt': return 'Quick Prompt';
+			case 'strings.aiServiceModel.embeddingRetrieval': return 'Embedding Retrieval';
+			case 'strings.aiServiceModel.added': return 'Added';
+			case 'strings.aiServiceModel.add': return 'Add';
+			case 'strings.aiServiceModel.disabled2': return 'Disabled';
+			case 'strings.aiServiceModel.edit': return 'Edit';
+			case 'strings.aiServiceModel.deploymentName': return 'Deployment Name';
+			case 'strings.aiServiceModel.modelKey': return 'Model Key';
+			case 'strings.aiServiceModel.editModel': return 'Edit Model';
+			case 'strings.aiServiceModel.displayName': return 'Display Name';
+			case 'strings.aiServiceModel.capabilities': return 'Capabilities';
+			case 'strings.aiServiceModel.enableModel': return 'Enable Model';
+			case 'strings.aiServiceModel.save': return 'Save';
+			case 'strings.aiServiceWizard.addService': return 'Add Service';
+			case 'strings.aiServiceWizard.createService': return 'Create Service';
+			case 'strings.aiServiceWizard.next': return 'Next';
+			case 'strings.aiServiceWizard.back': return 'Back';
+			case 'strings.aiServiceWizard.chooseTemplate': return 'Choose Template';
+			case 'strings.aiServiceWizard.configureService': return 'Configure Service';
+			case 'strings.aiServiceWizard.serviceName': return 'Service Name';
+			case 'strings.aiServiceWizard.extraHeaders': return 'Extra Headers';
+			case 'strings.aiServiceWizard.oneHeaderPerLineFormatted': return 'One header per line, formatted as key:value. Optional; leave empty if unused.';
+			case 'strings.aiServiceWizard.modelRoutes': return 'Model & Routes';
+			case 'strings.aiServiceWizard.builtInModels': return 'Built-in Models';
+			case 'strings.aiServiceWizard.modelDisplayName': return 'Model Display Name';
+			case 'strings.aiServiceWizard.deploymentName': return 'Deployment Name';
+			case 'strings.aiServiceWizard.modelKey': return 'Model Key';
+			case 'strings.aiServiceWizard.capabilities': return 'Capabilities';
+			case 'strings.aiServiceWizard.useAsGenerationDefault': return 'Use as generation default';
+			case 'strings.aiServiceWizard.useAsEmbeddingDefault': return 'Use as embedding default';
+			case 'strings.aiServiceWizard.addModel': return 'Add Model';
+			case 'strings.aiServiceWizard.modelsToCreate': return 'Models to create';
+			case 'strings.aiServiceWizard.serviceCreated': return 'Service created.';
+			case 'strings.aiServiceWizard.existingServiceModelsUpdated': return 'Existing service models updated.';
+			case 'strings.aiServiceWizard.modelAddedToExistingService': return 'Model added to existing service.';
+			case 'strings.aiServiceWizard.modelAddedToPendingList': return 'Model added to pending list.';
+			case 'strings.aiServiceWizard.pleaseEnterAModelKey': return 'Please enter a model key first.';
+			case 'strings.aiServiceWizard.selectAtLeastOneModel': return 'Select at least one model capability.';
+			case 'strings.aiServiceWizard.pleaseAddAtLeastOne': return 'Please add at least one model.';
+			case 'strings.aiServiceWizard.unableToOpenLink': return 'Unable to open link.';
+			case 'strings.aiServiceWizard.remove': return 'Remove';
+			case 'strings.aiServiceWizard.generationDefault': return 'Generation Default';
+			case 'strings.aiServiceWizard.embeddingDefault': return 'Embedding Default';
+			case 'strings.aiServiceWizard.searchProviders': return 'Search providers';
+			case 'strings.aiServiceWizard.allProvidersAreShownTogether': return 'All providers are shown together. Use the last tile for custom integrations.';
+			case 'strings.aiServiceWizard.noMatchingProvidersFound': return 'No matching providers found.';
+			case 'strings.aiServiceWizard.openaiCompatibleAnthropicGemini': return 'OpenAI-compatible / Anthropic / Gemini';
+			case 'strings.aiServiceWizard.addCustomModel': return 'Add Custom Model';
+			case 'strings.aiServiceWizard.pickAProtocolFirstThen': return 'Pick a protocol first, then configure URL, API key, and models.';
+			case 'strings.aiServiceWizard.forOpenaiCompatibleGatewaysProxies': return 'For OpenAI-compatible gateways, proxies, and third-party APIs.';
+			case 'strings.aiServiceWizard.forClaudeAnthropicStyleApis': return 'For Claude / Anthropic-style APIs.';
+			case 'strings.aiServiceWizard.forGeminiGoogleAiStyle': return 'For Gemini / Google AI-style APIs.';
+			case 'strings.aiServiceWizard.chooseCustomProviderType': return 'Choose Custom Provider Type';
+			case 'strings.aiServiceWizard.pickAProtocolFirstYou': return 'Pick a protocol first. You can configure URL, API key, headers, and models in the next steps.';
+			case 'strings.aiServiceWizard.cancel': return 'Cancel';
+			case 'strings.aiServiceWizard.configureEndpointManually': return 'Configure endpoint manually';
+			case 'strings.aiServiceWizard.openTemplateDocs': return ({required Object name}) => 'Open ${name} documentation';
+			case 'strings.aiServiceWizard.serviceCreatedWithModels': return ({required Object count}) => 'Service created with ${count} models.';
+			case 'strings.aiServiceWizard.modelsAddedToExisting': return ({required Object count}) => '${count} models added to existing service.';
+			case 'strings.aiServiceWizard.existingServiceSynced': return ({required Object added, required Object updated}) => 'Existing service synced: ${added} added, ${updated} updated.';
+			case 'strings.aiSettings.addService': return 'Add Service';
+			case 'strings.aiSettings.services': return 'Services';
+			case 'strings.aiSettings.noAiServicesYetTap': return 'No AI services yet. Tap Add Service to get started.';
+			case 'strings.aiSettings.baseUrlNotConfigured': return 'Base URL not configured';
+			case 'strings.aiSettings.addModel': return 'Add Model';
+			case 'strings.aiSettings.manageService': return 'Manage Service';
+			case 'strings.aiSettings.modelAdded': return 'Model added.';
+			case 'strings.aiSummary.leaveSpaceTitle': return 'Less certain';
+			case 'strings.aiSummary.openOriginalNote': return 'Open note';
+			case 'strings.aiSummary.reportBack': return 'Back to AI Insight';
+			case 'strings.aiSummary.reportReferenceTitle': return 'Referenced notes';
+			case 'strings.aiSummary.reportReferenceSubtitle': return 'Notes mentioned in this result.';
+			case 'strings.aiSummary.reportStaleWarning': return 'This result was generated from older notes. You can generate it again.';
+			case 'strings.aiSummary.aiIsNotConfiguredYet': return 'AI is not configured yet. Please configure a chat model first.';
+			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return 'Please configure a working chat model first.';
+			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return 'No embedding model is configured. AI summaries can still run, but analysis accuracy may be lower.';
+			case 'strings.aiSummary.thisInsightDrewOnThese': return 'This insight drew on these note fragments:';
+			case 'strings.aiSummary.preparingAnalysis': return 'Preparing analysis...';
+			case 'strings.aiSummary.checkingAnalyzableContent': return 'Checking analyzable content...';
+			case 'strings.aiSummary.retrievingRelevantNotes': return 'Retrieving relevant notes...';
+			case 'strings.aiSummary.organizingKeyEvidence': return 'Organizing key evidence...';
+			case 'strings.aiSummary.generatingInsights': return 'Generating insights...';
+			case 'strings.aiSummary.finalizingResults': return 'Finalizing results...';
+			case 'strings.aiSummary.customTemplate': return 'Custom Template';
+			case 'strings.aiSummary.shapeThisTemplateAroundYour': return 'Shape this template around your own analysis goal.';
+			case 'strings.aiSummary.open': return 'Open';
+			case 'strings.aiSummary.aiIsNotConfiguredYet2': return 'AI is not configured yet';
+			case 'strings.aiSummary.chatModelSetupIsMissing': return 'Chat model setup is missing';
+			case 'strings.aiSummary.embeddingModelIsOptionalBut': return 'Embedding model is optional but recommended';
+			case 'strings.aiSummary.configureAChatModelFirst': return 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
+			case 'strings.aiSummary.aChatModelIsStill': return 'A chat model is still missing, so AI summaries cannot start yet.';
+			case 'strings.aiSummary.chatIsConfiguredSoAi': return 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+			case 'strings.aiSummary.setupTitle': return 'Set up an AI service first';
+			case 'strings.aiSummary.setupDescription': return 'AI Insight needs a chat model. Once it is set up, the templates below are ready to use.';
+			case 'strings.aiSummary.setupAction': return 'Set up AI service';
+			case 'strings.memoClipCard.wechat': return 'WeChat';
+			case 'strings.memoClipCard.xiaohongshu': return 'Xiaohongshu';
+			case 'strings.memoClipCard.coolapk': return 'CoolApk';
+			case 'strings.memoClipCard.web': return 'Web';
+			case 'strings.randomWalk.thisInsightDrewOnThese': return 'This insight drew on these note fragments:';
+			case 'strings.randomWalk.deckFinishedTitle': return 'That is the whole draw';
+			case 'strings.randomWalk.drawAgain': return 'Draw again';
+			case 'strings.randomWalk.poolFinishedTitle': return 'You have seen every note here';
+			case 'strings.randomWalk.poolFinishedDescription': return ({required Object count}) => 'All ${count} notes have come up once. Drawing again reshuffles them.';
+			case 'strings.randomWalk.reshuffle': return 'Reshuffle';
+			case 'strings.aiProviderTemplates.customOpenAi': return 'Custom OpenAI Compatible';
+			case 'strings.aiProviderTemplates.customAnthropic': return 'Custom Anthropic';
+			case 'strings.aiProviderTemplates.customGemini': return 'Custom Gemini';
+			case 'strings.aiAnalysis.noEvidenceChunksAreAvailable': return 'No evidence chunks are available for this analysis range.';
+			case 'strings.aiAnalysis.aiIsNotConfiguredYet': return 'AI is not configured yet. Please configure a working chat model first.';
+			case 'strings.aiAnalysis.pleaseConfigureAGenerationModel': return 'Please configure a generation model first.';
+			case 'strings.aiAnalysis.generationApiReturnedEmptyContent': return 'Generation API returned empty content.';
+			case 'strings.aiAnalysis.pleaseConfigureAWorkingEmbedding': return 'Please configure a working embedding model before trying again.';
+			case 'strings.aiAnalysis.yourEmbeddingSettingsChangedWhile': return 'Your embedding settings changed while analysis was running, so this run was stopped to avoid mixing old and new vectors. Please start the analysis again.';
+			case 'strings.aiAnalysis.thePreviousDraftIsToo': return 'The previous draft is too thin. Expand at least one full main thread instead of stopping after the opening.';
+			case 'strings.aiAnalysis.theOpeningIsTooShort': return 'The opening is too short and stops before it settles in.';
+			case 'strings.aiAnalysis.theMainThreadNamesThe': return 'The main thread names the idea but does not really unfold it.';
+			case 'strings.aiAnalysis.theSecondThreadAlsoNeeds': return 'The second thread also needs at least one complete paragraph instead of a brief mention.';
+			case 'strings.aiAnalysis.thereIsEnoughMaterialMake': return 'There is enough material. Make the body feel complete, like a finished letter rather than a sketch.';
+			case 'strings.aiAnalysis.doNotLeanTooHeavily': return 'Do not lean too heavily on a single memo. Let each thread draw from multiple original notes when the material allows it.';
+			case 'strings.aiAnalysis.youAreAReflectiveWriting': return 'You are a reflective writing assistant that must output valid JSON only. No markdown, no explanations, and no code fences. Return exactly one JSON object with analysis_type set to emotion_map. The prose should read like a careful letter written after closely reading the notes: warm, restrained, honest, and concrete. Do not sound like a report, diagnosis, checklist, or coach. Do not invent facts. Never mention evidence_key values or phrases like “provided evidence”, “unable to identify”, or “extraction failed” in the prose. Only cite evidence_key values that were provided.';
+			case 'strings.aiAnalysis.reviseThePreviousDraftUsing': return 'Revise the previous draft using the feedback below, and return valid JSON only.';
+			case 'strings.aiAnalysis.directReadingModeNoEmbedding': return 'Direct reading mode: no embedding retrieval was available, so these fragments were selected directly from the chosen range.';
+			case 'strings.aiAnalysis.findPassagesShowingEmotionalHighs': return 'Find passages showing emotional highs, lows, volatility, and repeated swings.';
+			case 'strings.aiAnalysis.findPassagesAboutStressorsAnxiety': return 'Find passages about stressors, anxiety sources, and draining triggers.';
+			case 'strings.aiAnalysis.findPassagesAboutCalmingRecovery': return 'Find passages about calming, recovery, stability, and restoring balance.';
+			case 'strings.aiAnalysis.findPassagesAboutEmotionalRelationship': return 'Find passages about emotional relationship themes, recurring people, and interaction patterns.';
+			case 'strings.aiAnalysis.theEmbeddingModelFailed5': return 'The embedding model failed 5 times in a row, so I stopped further requests. Please check the embedding model, base URL, and API key, then try again.';
+			case 'strings.aiInsightHistory.emptyTitle': return 'No past insights yet';
+			case 'strings.aiInsightHistory.emptyDescription': return 'Every completed AI insight will show up here.';
+			case 'strings.aiInsightHistory.title': return 'Insight History';
+			case 'strings.aiInsightHistory.openFailed': return 'This history entry cannot be opened right now.';
+			case 'strings.aiInsightHistory.staleLabel': return 'Notes updated';
+			case 'strings.aiInsightHistory.visibilityPublic': return 'Public';
+			case 'strings.aiInsightHistory.visibilityPrivate': return 'Private';
+			case 'strings.aiInsightHistory.visibilityProtected': return 'Protected';
+			case 'strings.memoflowMigrationRuntime.creatingSession': return 'Creating receive session…';
+			case 'strings.memoflowMigrationRuntime.waitingForSender': return 'Waiting for the sender to connect…';
+			case 'strings.memoflowMigrationRuntime.proposalRejected': return 'The receiver rejected this migration.';
+			case 'strings.memoflowMigrationRuntime.proposalReceived': return 'Migration proposal received. Confirm the import mode.';
+			case 'strings.memoflowMigrationRuntime.importedWorkspaceName': return ({required Object sender, required Object time}) => 'Migration from ${sender} ${time}';
 			default: return null;
 		}
 	}
@@ -21700,7 +25710,7 @@ extension on _StringsDe {
 			case 'strings.common.serverVersionProbeHint': return 'Vor der Anmeldung werden nur die Kern-APIs der ausgewaehlten Serverversion geprueft.';
 			case 'strings.languages.system': return 'System folgen';
 			case 'strings.languages.zhHans': return 'Chinesisch (Vereinfacht)';
-			case 'strings.languages.zhHantTw': return 'Chinesisch (Traditionell, China Taiwan)';
+			case 'strings.languages.zhHantTw': return 'Chinesisch (Traditionell)';
 			case 'strings.languages.en': return 'Englisch';
 			case 'strings.languages.ja': return 'Japanisch';
 			case 'strings.languages.de': return 'Deutsch';
@@ -21708,7 +25718,7 @@ extension on _StringsDe {
 			case 'strings.languages.ko': return 'Koreanisch';
 			case 'strings.languagesNative.system': return 'System';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return 'English';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -21868,6 +25878,18 @@ extension on _StringsDe {
 			case 'strings.locationPicker.providerMissingBaiduKey': return 'Vor der Standortauswahl wird der Baidu AK benötigt.';
 			case 'strings.locationPicker.providerMissingGoogleKey': return 'Vor der Standortauswahl wird der Google Maps API Key benötigt.';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return 'Der eingebettete Kartenwähler ist nur auf Android und Windows verfügbar.';
+			case 'strings.locationPicker.systemProviderLabel': return 'Systemstandort (ohne API-Schlüssel)';
+			case 'strings.locationPicker.systemProviderFooter': return 'MemoFlow ermittelt die Koordinaten über die Standortberechtigung des Systems und sucht die Adresse mit dem Geocoder des Systems. Ein API-Schlüssel ist nicht nötig. Die Adresssuche hängt vom Gerät ab und funktioniert nicht auf jedem Telefon; den Ortsnamen kannst du jederzeit selbst eingeben.';
+			case 'strings.locationPicker.systemPlaceName': return 'Ortsname';
+			case 'strings.locationPicker.systemPlaceNameHint': return 'Der Name, der am Memo angezeigt wird';
+			case 'strings.locationPicker.systemRelocate': return 'Erneut orten';
+			case 'strings.locationPicker.systemNoAddress': return 'Das System hat hier keine Adresse gefunden. Du kannst selbst einen Namen eingeben.';
+			case 'strings.locationPicker.baiduProviderLabel': return 'Baidu Map API';
+			case 'strings.locationPicker.baiduKeyLabel': return 'Baidu AK';
+			case 'strings.locationPicker.baiduKeyHint': return 'Baidu AK eingeben';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Google-API-Schlüssel';
+			case 'strings.locationPicker.googleKeyHint': return 'Google-Maps-API-Schlüssel eingeben';
 			case 'strings.aiInsight.cards.actionExtraction.description': return 'Verwandeln Sie Reflexionen in konkrete naechste Schritte, die Sie ausprobieren, testen oder weiterverfolgen koennen.';
 			case 'strings.aiInsight.cards.actionExtraction.title': return 'Handlungsableitung';
 			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return 'Erkennen Sie uebersehene Signale oder subtile Muster, die beim Schreiben leicht untergehen.';
@@ -23021,7 +27043,7 @@ extension on _StringsDe {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return 'Das Beibehalten mehrerer Versionen benötigt mehr Speicherplatz. Erwäge, alte Versionen zu bereinigen.';
 			case 'strings.legacy.msg_delete_webhook': return 'Webhook löschen';
 			case 'strings.legacy.msg_prompt': return 'Eingabeaufforderung';
-			case 'strings.legacy.msg_location_precision': return 'Standortgenauigkeit';
+			case 'strings.legacy.msg_location_precision': return 'Adressdetail';
 			case 'strings.legacy.msg_password_required': return 'Passwort erforderlich';
 			case 'strings.legacy.msg_exit_app': return 'App beenden';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return 'Danke! Energie vollständig wiederhergestellt ⚡';
@@ -23068,7 +27090,7 @@ extension on _StringsDe {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => 'Health-Check fehlgeschlagen: ${e}';
 			case 'strings.legacy.app_language.system': return 'System';
 			case 'strings.legacy.app_language.zh_hans': return 'Chinesisch (Vereinfacht)';
-			case 'strings.legacy.app_language.zh_hant_tw': return 'Chinesisch (Traditionell, China Taiwan)';
+			case 'strings.legacy.app_language.zh_hant_tw': return 'Chinesisch (Traditionell)';
 			case 'strings.legacy.app_language.en': return 'Englisch';
 			case 'strings.legacy.app_language.ja': return 'Japanisch';
 			case 'strings.legacy.app_language.de': return 'Deutsch';
@@ -23766,7 +27788,7 @@ extension on _StringsJa {
 			case 'strings.common.serverVersionProbeHint': return 'サインインする前に、選択したサーバー バージョンのコア API のみがプローブされます。';
 			case 'strings.languages.system': return 'システムに従う';
 			case 'strings.languages.zhHans': return '中国語（簡体字）';
-			case 'strings.languages.zhHantTw': return '中国語（繁体字・中国台湾）';
+			case 'strings.languages.zhHantTw': return '中国語（繁体字）';
 			case 'strings.languages.en': return '英語';
 			case 'strings.languages.ja': return '日本語';
 			case 'strings.languages.de': return 'ドイツ語';
@@ -23774,7 +27796,7 @@ extension on _StringsJa {
 			case 'strings.languages.ko': return '韓国語';
 			case 'strings.languagesNative.system': return 'システム';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return 'English';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -23934,6 +27956,18 @@ extension on _StringsJa {
 			case 'strings.locationPicker.providerMissingBaiduKey': return '位置を選択する前に、Baidu AK の設定が必要です。';
 			case 'strings.locationPicker.providerMissingGoogleKey': return '位置を選択する前に、Google Maps API Key の設定が必要です。';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return '埋め込み地図ピッカーは Android と Windows でのみ利用できます。';
+			case 'strings.locationPicker.systemProviderLabel': return 'システムの位置情報（API キー不要）';
+			case 'strings.locationPicker.systemProviderFooter': return 'MemoFlow はシステムの位置情報権限で座標を取得し、システムのジオコーダーで住所を調べます。API キーは不要です。住所を調べられるかは端末によって異なり、すべてのスマートフォンで使えるとは限りません。場所の名前はいつでも自分で入力できます。';
+			case 'strings.locationPicker.systemPlaceName': return '場所の名前';
+			case 'strings.locationPicker.systemPlaceNameHint': return 'メモに表示される名前';
+			case 'strings.locationPicker.systemRelocate': return '再取得';
+			case 'strings.locationPicker.systemNoAddress': return 'この場所の住所が見つかりませんでした。名前を自分で入力できます。';
+			case 'strings.locationPicker.baiduProviderLabel': return 'Baidu Map API';
+			case 'strings.locationPicker.baiduKeyLabel': return 'Baidu AK';
+			case 'strings.locationPicker.baiduKeyHint': return 'Baidu AK を入力';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Google API キー';
+			case 'strings.locationPicker.googleKeyHint': return 'Google Maps API キーを入力';
 			case 'strings.aiInsight.title': return 'AI要約';
 			case 'strings.aiInsight.subtitle': return 'AI があなたの記録をさまざまな角度から読み解くのを手伝います';
 			case 'strings.aiInsight.settingsTitle': return 'AI分析設定';
@@ -25086,7 +29120,7 @@ extension on _StringsJa {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return 'より多くのバージョンを保持すると、より多くのストレージを使用します。古いバージョンの整理を検討してください。';
 			case 'strings.legacy.msg_delete_webhook': return 'Webhookを削除';
 			case 'strings.legacy.msg_prompt': return 'プロンプト';
-			case 'strings.legacy.msg_location_precision': return '位置情報の精度';
+			case 'strings.legacy.msg_location_precision': return '住所の詳しさ';
 			case 'strings.legacy.msg_password_required': return 'パスワードが必要です';
 			case 'strings.legacy.msg_exit_app': return 'アプリを終了';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return 'ありがとうございます！エネルギーが完全に回復しました⚡';
@@ -25133,7 +29167,7 @@ extension on _StringsJa {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => 'ヘルスチェック失敗: ${e}';
 			case 'strings.legacy.app_language.system': return 'システムに従う';
 			case 'strings.legacy.app_language.zh_hans': return '中国語（簡体）';
-			case 'strings.legacy.app_language.zh_hant_tw': return '中国語（繁体・中国台湾）';
+			case 'strings.legacy.app_language.zh_hant_tw': return '中国語（繁体）';
 			case 'strings.legacy.app_language.en': return '英語';
 			case 'strings.legacy.app_language.ja': return '日本語';
 			case 'strings.legacy.app_language.de': return 'ドイツ語';
@@ -25832,7 +29866,7 @@ extension on _StringsKo {
 			case 'strings.common.selectServerVersionRange021To026': return '0.21~0.26 사이의 서버 버전을 수동으로 선택하세요';
 			case 'strings.languages.system': return '시스템 설정 따르기';
 			case 'strings.languages.zhHans': return '중국어(간체)';
-			case 'strings.languages.zhHantTw': return '중국어(번체, 대만)';
+			case 'strings.languages.zhHantTw': return '중국어(번체)';
 			case 'strings.languages.en': return '영어';
 			case 'strings.languages.ja': return '일본어';
 			case 'strings.languages.de': return '독일어';
@@ -25840,7 +29874,7 @@ extension on _StringsKo {
 			case 'strings.languages.ko': return '한국어';
 			case 'strings.languagesNative.system': return '시스템';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return 'English';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -26000,7 +30034,19 @@ extension on _StringsKo {
 			case 'strings.locationPicker.providerMissingBaiduKey': return '위치를 선택하려면 Baidu AK가 필요합니다.';
 			case 'strings.locationPicker.providerMissingGoogleKey': return '위치를 선택하려면 Google 지도 API 키가 필요합니다.';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return '내장된 지도 선택기는 Android 및 Windows에서만 사용할 수 있습니다.';
-			case 'strings.aiInsight.title': return 'AI 인사이트 스튜디오';
+			case 'strings.locationPicker.systemProviderLabel': return '시스템 위치 (API 키 불필요)';
+			case 'strings.locationPicker.systemProviderFooter': return 'MemoFlow는 시스템 위치 권한으로 좌표를 얻고 시스템 지오코더로 주소를 찾습니다. API 키가 필요 없습니다. 주소 조회는 기기에 따라 다르며 모든 휴대폰에서 작동하지 않을 수 있습니다. 장소 이름은 언제든 직접 입력할 수 있습니다.';
+			case 'strings.locationPicker.systemPlaceName': return '장소 이름';
+			case 'strings.locationPicker.systemPlaceNameHint': return '메모에 표시될 이름';
+			case 'strings.locationPicker.systemRelocate': return '다시 위치 찾기';
+			case 'strings.locationPicker.systemNoAddress': return '시스템이 이 위치의 주소를 찾지 못했습니다. 이름을 직접 입력할 수 있습니다.';
+			case 'strings.locationPicker.baiduProviderLabel': return 'Baidu Map API';
+			case 'strings.locationPicker.baiduKeyLabel': return 'Baidu AK';
+			case 'strings.locationPicker.baiduKeyHint': return 'Baidu AK를 입력하세요';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Google API 키';
+			case 'strings.locationPicker.googleKeyHint': return 'Google Maps API 키를 입력하세요';
+			case 'strings.aiInsight.title': return 'AI 요약';
 			case 'strings.aiInsight.subtitle': return 'AI는 다양한 각도에서 메모를 이해할 수 있도록 도와드립니다.';
 			case 'strings.aiInsight.settingsTitle': return 'AI 분석 설정';
 			case 'strings.aiInsight.startAnalysis': return '분석 시작';
@@ -26042,7 +30088,7 @@ extension on _StringsKo {
 			case 'strings.aiInsight.templates.customSubtitle': return '다양한 분석 목표에 맞게 최대 10개의 템플릿을 생성하세요.';
 			case 'strings.aiInsight.templates.newTemplate': return '새 템플릿';
 			case 'strings.aiInsight.templates.emptyTitle': return '아직 맞춤 템플릿이 없습니다.';
-			case 'strings.aiInsight.templates.emptyDescription': return '다양한 통찰력 각도에 대해 최대 10개의 템플릿을 만듭니다.';
+			case 'strings.aiInsight.templates.emptyDescription': return ({required Object max}) => '다양한 통찰력 각도에 대해 최대 ${max}개의 템플릿을 만듭니다.';
 			case 'strings.aiInsight.templates.maxTemplatesReached': return ({required Object max}) => '최대 ${max} 템플릿을 추가할 수 있습니다.';
 			case 'strings.aiInsight.templates.deleteDialogTitle': return '맞춤 템플릿 삭제';
 			case 'strings.aiInsight.templates.deleteDialogDescription': return '이 템플릿을 삭제해도 기존 기록은 삭제되지 않습니다.';
@@ -27169,7 +31215,7 @@ extension on _StringsKo {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return '더 많은 버전을 유지하면 더 많은 저장용량을 사용합니다. 이전 버전을 정리하는 것이 좋습니다.';
 			case 'strings.legacy.msg_delete_webhook': return '웹훅 삭제';
 			case 'strings.legacy.msg_prompt': return '즉각적인';
-			case 'strings.legacy.msg_location_precision': return '위치 정밀도';
+			case 'strings.legacy.msg_location_precision': return '주소 상세 수준';
 			case 'strings.legacy.msg_password_required': return '비밀번호가 필요합니다';
 			case 'strings.legacy.msg_exit_app': return '앱 종료';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return '감사해요! 에너지가 완전히 회복되었습니다 ⚡';
@@ -27268,7 +31314,7 @@ extension on _StringsKo {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => '상태 확인 실패: ${e}';
 			case 'strings.legacy.app_language.system': return '시스템 설정 따르기';
 			case 'strings.legacy.app_language.zh_hans': return '중국어(간체)';
-			case 'strings.legacy.app_language.zh_hant_tw': return '중국어(번체, 대만)';
+			case 'strings.legacy.app_language.zh_hant_tw': return '중국어(번체)';
 			case 'strings.legacy.app_language.en': return '영어';
 			case 'strings.legacy.app_language.ja': return '일본어';
 			case 'strings.legacy.app_language.de': return '독일어';
@@ -28004,7 +32050,7 @@ extension on _StringsPtBr {
 			case 'strings.common.selectServerVersionRange021To026': return 'Selecione manualmente uma versão do servidor entre 0.21 e 0.26';
 			case 'strings.languages.system': return 'Seguir sistema';
 			case 'strings.languages.zhHans': return 'Chinês (simplificado)';
-			case 'strings.languages.zhHantTw': return 'Chinês (tradicional, Taiwan)';
+			case 'strings.languages.zhHantTw': return 'Chinês (tradicional)';
 			case 'strings.languages.en': return 'Inglês';
 			case 'strings.languages.ja': return 'Japonês';
 			case 'strings.languages.de': return 'Alemão';
@@ -28012,7 +32058,7 @@ extension on _StringsPtBr {
 			case 'strings.languages.ko': return 'Coreano';
 			case 'strings.languagesNative.system': return 'Sistema';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return 'English';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -28172,7 +32218,19 @@ extension on _StringsPtBr {
 			case 'strings.locationPicker.providerMissingBaiduKey': return 'Baidu AK é necessário antes de selecionar um local.';
 			case 'strings.locationPicker.providerMissingGoogleKey': return 'Mapas Google A chave API é necessária antes de selecionar um local.';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return 'O seletor de mapa incorporado está disponível apenas em Android e Windows.';
-			case 'strings.aiInsight.title': return 'AI Insight Studio';
+			case 'strings.locationPicker.systemProviderLabel': return 'Localização do sistema (sem chave de API)';
+			case 'strings.locationPicker.systemProviderFooter': return 'O MemoFlow obtém as coordenadas com a permissão de localização do sistema e busca o endereço com o geocodificador do sistema. Não é preciso chave de API. A busca de endereço depende do aparelho e pode não funcionar em todos os celulares; você sempre pode digitar o nome do lugar.';
+			case 'strings.locationPicker.systemPlaceName': return 'Nome do lugar';
+			case 'strings.locationPicker.systemPlaceNameHint': return 'O nome exibido no memo';
+			case 'strings.locationPicker.systemRelocate': return 'Localizar novamente';
+			case 'strings.locationPicker.systemNoAddress': return 'O sistema não encontrou um endereço aqui. Você pode digitar um nome.';
+			case 'strings.locationPicker.baiduProviderLabel': return 'Baidu Map API';
+			case 'strings.locationPicker.baiduKeyLabel': return 'Baidu AK';
+			case 'strings.locationPicker.baiduKeyHint': return 'Digite sua Baidu AK';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Chave de API do Google';
+			case 'strings.locationPicker.googleKeyHint': return 'Digite sua chave de API do Google Maps';
+			case 'strings.aiInsight.title': return 'Resumo AI';
 			case 'strings.aiInsight.subtitle': return 'Deixe o AI ajudá-lo a entender suas anotações de diferentes ângulos.';
 			case 'strings.aiInsight.settingsTitle': return 'Configurações de análise AI';
 			case 'strings.aiInsight.startAnalysis': return 'Iniciar análise';
@@ -28214,7 +32272,7 @@ extension on _StringsPtBr {
 			case 'strings.aiInsight.templates.customSubtitle': return 'Crie até 10 modelos para diferentes objetivos de análise.';
 			case 'strings.aiInsight.templates.newTemplate': return 'Novo modelo';
 			case 'strings.aiInsight.templates.emptyTitle': return 'Ainda não há modelos personalizados';
-			case 'strings.aiInsight.templates.emptyDescription': return 'Crie até 10 modelos para diferentes ângulos de visão.';
+			case 'strings.aiInsight.templates.emptyDescription': return ({required Object max}) => 'Crie até ${max} modelos para diferentes ângulos de visão.';
 			case 'strings.aiInsight.templates.maxTemplatesReached': return ({required Object max}) => 'Você pode adicionar até modelos ${max}.';
 			case 'strings.aiInsight.templates.deleteDialogTitle': return 'Excluir modelo personalizado';
 			case 'strings.aiInsight.templates.deleteDialogDescription': return 'Excluir este modelo não removerá o histórico existente.';
@@ -29341,7 +33399,7 @@ extension on _StringsPtBr {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return 'Manter mais versões consome mais armazenamento. Considere limpar versões antigas.';
 			case 'strings.legacy.msg_delete_webhook': return 'Excluir webhook';
 			case 'strings.legacy.msg_prompt': return 'Alerta';
-			case 'strings.legacy.msg_location_precision': return 'Precisão de localização';
+			case 'strings.legacy.msg_location_precision': return 'Detalhe do endereço';
 			case 'strings.legacy.msg_password_required': return 'Senha necessária';
 			case 'strings.legacy.msg_exit_app': return 'Sair do aplicativo';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return 'Obrigado! Energia totalmente restaurada ⚡';
@@ -29440,7 +33498,7 @@ extension on _StringsPtBr {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => 'Falha na verificação de integridade: ${e}';
 			case 'strings.legacy.app_language.system': return 'Seguir sistema';
 			case 'strings.legacy.app_language.zh_hans': return 'Chinês (simplificado)';
-			case 'strings.legacy.app_language.zh_hant_tw': return 'Chinês (tradicional, Taiwan)';
+			case 'strings.legacy.app_language.zh_hant_tw': return 'Chinês (tradicional)';
 			case 'strings.legacy.app_language.en': return 'Inglês';
 			case 'strings.legacy.app_language.ja': return 'Japonês';
 			case 'strings.legacy.app_language.de': return 'Alemão';
@@ -30161,6 +34219,30 @@ extension on _StringsPtBr {
 extension on _StringsZhHans {
 	dynamic _flatMapFunction(String path) {
 		switch (path) {
+			case 'strings.writingReminder.title': return '每日写作提醒';
+			case 'strings.writingReminder.description': return '每天在固定时间提醒你打开 MemoFlow 写作。';
+			case 'strings.writingReminder.time': return '每日时间';
+			case 'strings.writingReminder.test': return '测试写作提醒';
+			case 'strings.writingReminder.testScheduled': return '已安排一分钟后的测试通知。';
+			case 'strings.writingReminder.notificationTitle': return '该写点东西了';
+			case 'strings.writingReminder.notificationBody': return '打开 MemoFlow，记录今天的想法吧。';
+			case 'strings.writingReminder.permissionDenied': return '通知权限已关闭，请前往系统设置允许通知以接收写作提醒。';
+			case 'strings.writingReminder.failed': return '无法安排写作提醒，请重试。';
+			case 'strings.componentsSettings.locationPermission': return '位置权限';
+			case 'strings.componentsSettings.manageTemplates': return '管理模板';
+			case 'strings.componentsSettings.webdavConnection': return '设置与连接（WebDAV 备份）';
+			case 'strings.componentsSettings.statusHelp': return '指示灯状态：\n空心：未配置\n灰色：已配置但未启用\n绿色：已启用且状态正常\n黄色：缺少权限\n红色：错误或失败\n闪烁绿色：正在工作';
+			case 'strings.componentsSettings.copyrightTitle': return '使用说明';
+			case 'strings.componentsSettings.copyrightBody': return '本功能为用户提供对公开内容的个人整理与引用能力，相关内容由用户自行获取与使用。\n\n本应用不参与内容的存储与传播，不对内容的合法性与完整性承担责任。\n\n请用户遵守相关法律法规及平台规则使用本功能。\n\n如有侵权内容，请联系我们。';
+			case 'strings.componentsSettings.acknowledge': return '我已知晓';
+			case 'strings.componentsSettings.acknowledgeCountdown': return ({required Object seconds}) => '我已知晓（${seconds}秒后可勾选）';
+			case 'strings.componentsSettings.enable': return '确认开启';
+			case 'strings.componentsSettings.status.notConfigured': return '未配置';
+			case 'strings.componentsSettings.status.disabledConfigured': return '已配置但未启用';
+			case 'strings.componentsSettings.status.error': return '错误';
+			case 'strings.componentsSettings.status.permissionMissing': return '缺少权限';
+			case 'strings.componentsSettings.status.enabled': return '已启用';
+			case 'strings.componentsSettings.status.working': return '工作中';
 			case 'strings.common.back': return '返回';
 			case 'strings.common.cancel': return '取消';
 			case 'strings.common.confirm': return '确认';
@@ -30176,7 +34258,7 @@ extension on _StringsZhHans {
 			case 'strings.common.selectServerVersionRange021To026': return '请先手动选择 0.21~0.26 服务端版本';
 			case 'strings.languages.system': return '跟随系统';
 			case 'strings.languages.zhHans': return '简体中文';
-			case 'strings.languages.zhHantTw': return '繁体中文（中国台湾）';
+			case 'strings.languages.zhHantTw': return '繁体中文';
 			case 'strings.languages.en': return '英语';
 			case 'strings.languages.ja': return '日语';
 			case 'strings.languages.de': return '德语';
@@ -30184,7 +34266,7 @@ extension on _StringsZhHans {
 			case 'strings.languages.ko': return '韩语';
 			case 'strings.languagesNative.system': return '系统';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return '英语';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -30352,6 +34434,18 @@ extension on _StringsZhHans {
 			case 'strings.locationPicker.providerMissingBaiduKey': return '选择位置前需要先配置百度地图 AK。';
 			case 'strings.locationPicker.providerMissingGoogleKey': return '选择位置前需要先配置 Google Maps API Key。';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return '嵌入式地图选点仅支持 Android 和 Windows。';
+			case 'strings.locationPicker.systemProviderLabel': return '系统定位（免 API Key）';
+			case 'strings.locationPicker.systemProviderFooter': return '定位将使用系统权限获取经纬度，并通过系统内置的地理编码查询地址，不需要 API Key。能否查到地址取决于设备，不一定每台手机都支持；查不到时也可以自己输入地点名称。';
+			case 'strings.locationPicker.systemPlaceName': return '地点名称';
+			case 'strings.locationPicker.systemPlaceNameHint': return '显示在笔记上的名称';
+			case 'strings.locationPicker.systemRelocate': return '重新定位';
+			case 'strings.locationPicker.systemNoAddress': return '系统查不到这里的地址，可以自己输入名称。';
+			case 'strings.locationPicker.baiduProviderLabel': return '百度地图 API';
+			case 'strings.locationPicker.baiduKeyLabel': return '百度地图 AK';
+			case 'strings.locationPicker.baiduKeyHint': return '请输入百度地图 AK';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Google API Key';
+			case 'strings.locationPicker.googleKeyHint': return '请输入 Google Maps API Key';
 			case 'strings.aiInsight.title': return 'AI 总结';
 			case 'strings.aiInsight.subtitle': return '让 AI 帮你从不同角度理解你的记录';
 			case 'strings.aiInsight.settingsTitle': return 'AI 分析设置';
@@ -30385,7 +34479,7 @@ extension on _StringsZhHans {
 			case 'strings.aiInsight.contentPreview.emptyState': return '当前设置下没有可发送的记录，试试调整时间范围或隐私范围。';
 			case 'strings.aiInsight.contentPreview.noteCount': return ({required Object count}) => '${count} 条记录';
 			case 'strings.aiInsight.contentPreview.tokenCount': return ({required Object count}) => '${count} 个 Token';
-			case 'strings.aiInsight.templates.defaultTitle': return '默认模板';
+			case 'strings.aiInsight.templates.defaultTitle': return '内置模板';
 			case 'strings.aiInsight.templates.defaultSubtitle': return '使用内置分析视角快速开始。';
 			case 'strings.aiInsight.templates.showDefault': return '显示默认模板';
 			case 'strings.aiInsight.templates.hideDefault': return '隐藏默认模板';
@@ -30394,29 +34488,30 @@ extension on _StringsZhHans {
 			case 'strings.aiInsight.templates.customSubtitle': return '为不同分析目标创建最多 10 个模板。';
 			case 'strings.aiInsight.templates.newTemplate': return '新增模板';
 			case 'strings.aiInsight.templates.emptyTitle': return '还没有自定义模板';
-			case 'strings.aiInsight.templates.emptyDescription': return '你可以创建最多 10 个模板，用于不同的分析视角。';
+			case 'strings.aiInsight.templates.emptyDescription': return ({required Object max}) => '写自己的提示词，最多 ${max} 个。';
 			case 'strings.aiInsight.templates.maxTemplatesReached': return ({required Object max}) => '最多可添加 ${max} 个模板。';
 			case 'strings.aiInsight.templates.deleteDialogTitle': return '删除自定义模板';
 			case 'strings.aiInsight.templates.deleteDialogDescription': return '删除后不会影响已经生成的历史记录。';
 			case 'strings.aiInsight.templates.moreActions': return '更多操作';
 			case 'strings.aiInsight.templates.editAction': return '编辑';
 			case 'strings.aiInsight.templates.deleteAction': return '删除';
+			case 'strings.aiInsight.templates.needsSetup': return '设置后可用';
 			case 'strings.aiInsight.cards.todayClues.title': return '今日线索';
-			case 'strings.aiInsight.cards.todayClues.description': return 'AI 找出最近记录中最值得关注的事件、问题和悬而未决的线索。';
+			case 'strings.aiInsight.cards.todayClues.description': return '找出最近笔记里值得注意的事，和还没解决的问题。';
 			case 'strings.aiInsight.cards.emotionMap.title': return '情绪地图';
-			case 'strings.aiInsight.cards.emotionMap.description': return '分析记录中的情绪流动，看看最近什么在持续影响你的状态。';
-			case 'strings.aiInsight.cards.themeResonance.title': return '主题谐鸣';
-			case 'strings.aiInsight.cards.themeResonance.description': return '识别最近反复出现的主题，帮你看见自己正在持续关注什么。';
-			case 'strings.aiInsight.cards.thoughtTrace.title': return '思维迹象';
-			case 'strings.aiInsight.cards.thoughtTrace.description': return '梳理记录中的思路、疑问与潜在假设，帮助你继续往下想。';
+			case 'strings.aiInsight.cards.emotionMap.description': return '看看最近的情绪变化，以及什么在影响你。';
+			case 'strings.aiInsight.cards.themeResonance.title': return '重复主题';
+			case 'strings.aiInsight.cards.themeResonance.description': return '找出最近笔记里一直出现的主题。';
+			case 'strings.aiInsight.cards.thoughtTrace.title': return '思路整理';
+			case 'strings.aiInsight.cards.thoughtTrace.description': return '整理笔记里的想法、疑问和假设。';
 			case 'strings.aiInsight.cards.blindSpotDiscovery.title': return '盲点发现';
-			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return '找出记录里容易被忽视的信号、细节或隐藏模式。';
+			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return '找出容易被忽略的细节和模式。';
 			case 'strings.aiInsight.cards.relationshipView.title': return '关系视角';
-			case 'strings.aiInsight.cards.relationshipView.description': return '从人与关系的角度重新理解这些记录，看见互动中的变化。';
+			case 'strings.aiInsight.cards.relationshipView.description': return '从人际互动的角度看这些笔记。';
 			case 'strings.aiInsight.cards.actionExtraction.title': return '行动提炼';
-			case 'strings.aiInsight.cards.actionExtraction.description': return '从记录中提炼出值得尝试的行动，让反思更容易落地。';
+			case 'strings.aiInsight.cards.actionExtraction.description': return '从笔记里整理出可以去做的事。';
 			case 'strings.aiInsight.cards.longTermTrajectory.title': return '长期轨迹';
-			case 'strings.aiInsight.cards.longTermTrajectory.description': return '从更长的时间跨度观察你的变化，识别阶段性趋势与循环。';
+			case 'strings.aiInsight.cards.longTermTrajectory.description': return '看较长一段时间的变化和趋势。';
 			case 'strings.aiProxy.title': return '代理设置';
 			case 'strings.aiProxy.notConfigured': return '未配置';
 			case 'strings.aiProxy.statusHttp': return ({required Object host, required Object port}) => 'HTTP · ${host}:${port}';
@@ -30886,6 +34981,7 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_sync_edit_conflicts_copied': return ({required Object count}) => '有 ${count} 条笔记在你的修改等待同步时被其他设备改过。已保留对方的内容，你的内容另存为一条新笔记。';
 			case 'strings.legacy.action_sync_confirm_remote_deleted': return '这些笔记确实已删除';
 			case 'strings.legacy.msg_sync_mass_missing_checking': return '正在向服务器确认…';
+			case 'strings.legacy.msg_saving_account': return '正在保存账号…';
 			case 'strings.legacy.msg_sync_mass_missing_confirm_title': return '移至回收站？';
 			case 'strings.legacy.msg_sync_mass_missing_confirm_body': return ({required Object count}) => '有 ${count} 条笔记在服务器上找不到，将移至本机的回收站。它们会一直保留到你手动删除，也可以恢复。';
 			case 'strings.legacy.msg_sync_mass_missing_confirm_changed': return '自上次确认以来，服务器上缺少的笔记已有变化。';
@@ -30897,6 +34993,10 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_sync_mass_missing_busy': return '正在同步，请稍后再试。';
 			case 'strings.legacy.msg_sync_mass_missing_failed': return '无法读取服务器，未做任何更改。';
 			case 'strings.legacy.msg_account_user_unconfirmed_sign_in_again': return '服务器无法确认它指的仍是此账号的用户，因此暂不套用来自服务器的更改。请重新登录此账号。';
+			case 'strings.legacy.msg_server_upgraded_title': return '服务器已升级';
+			case 'strings.legacy.msg_server_upgraded_sign_in_again': return ({required Object version}) => '服务器现在运行 Memos ${version}，需要重新登录才能继续同步。这台设备上的笔记会保留。';
+			case 'strings.legacy.action_later': return '稍后';
+			case 'strings.legacy.action_sign_in_again': return '重新登录';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return '已在服务器上删除 · 保留至你手动删除';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return '此项目已不在回收站中。';
 			case 'strings.legacy.msg_delete_memo_also_deletes_comments': return '服务器上这条笔记的评论也会一并删除。';
@@ -31574,7 +35674,7 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return '增加保留数量会占用更多存储空间，建议定期清理旧版本。';
 			case 'strings.legacy.msg_delete_webhook': return '删除网络回调';
 			case 'strings.legacy.msg_prompt': return '提示词 (Prompt)';
-			case 'strings.legacy.msg_location_precision': return '定位精度';
+			case 'strings.legacy.msg_location_precision': return '地址详细程度';
 			case 'strings.legacy.msg_password_required': return '需要密码';
 			case 'strings.legacy.msg_exit_app': return '退出应用';
 			case 'strings.legacy.msg_thanks_energy_fully_restored': return '收到心意！能量已充满 ⚡';
@@ -31673,7 +35773,7 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => '健康检查失败：${e}';
 			case 'strings.legacy.app_language.system': return '跟随系统';
 			case 'strings.legacy.app_language.zh_hans': return '简体中文';
-			case 'strings.legacy.app_language.zh_hant_tw': return '繁体中文（中国台湾）';
+			case 'strings.legacy.app_language.zh_hant_tw': return '繁体中文';
 			case 'strings.legacy.app_language.en': return '英语';
 			case 'strings.legacy.app_language.ja': return '日语';
 			case 'strings.legacy.app_language.de': return '德语';
@@ -31961,6 +36061,9 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_storage_read_failed_some_features_limited': return '存储读取失败，部分功能受限。';
 			case 'strings.legacy.msg_monthly_overview': return ({required Object month}) => '${month} 月度概览';
 			case 'strings.legacy.msg_daily_memo_trend': return '每日记录趋势';
+			case 'strings.legacy.msg_stats_overview': return '概览';
+			case 'strings.legacy.msg_stats_all_time': return '全部时间';
+			case 'strings.legacy.msg_stats_no_tags_in_month': return '这个月没有使用标签';
 			case 'strings.legacy.msg_date_memo_count_tooltip': return ({required Object date, required Object count}) => '${date}\n${count} 条记录';
 			case 'strings.legacy.msg_average_value': return ({required Object value}) => '均值 ${value}';
 			case 'strings.legacy.msg_need_at_least_five_tags': return '标签数量少于 5 个，请增加标签后再试。';
@@ -31995,6 +36098,15 @@ extension on _StringsZhHans {
 			case 'strings.legacy.msg_attachment_type': return '附件类型';
 			case 'strings.legacy.msg_linked_memos': return '双链';
 			case 'strings.legacy.msg_clear_all_filters': return '清除所有筛选';
+			case 'strings.shareClip.quickClipSheetTitle': return '检测到剪贴板链接，可直接剪藏';
+			case 'strings.shareClip.quickClipTagHint': return '#标签1 #标签2';
+			case 'strings.shareClip.quickClipTextOnly': return '仅保存文字';
+			case 'strings.shareClip.quickClipTitleAndLinkOnly': return '仅保存标题和链接';
+			case 'strings.shareClip.quickClipConfirm': return '立即剪藏';
+			case 'strings.shareClip.quickClipPlaceholderTitle': return '剪藏中…';
+			case 'strings.shareClip.quickClipProcessing': return '正在提取链接内容，请稍候。';
+			case 'strings.shareClip.quickClipFailureTitle': return '已保存链接';
+			case 'strings.shareClip.quickClipFailureBody': return '内容解析失败，当前已先保存原始链接。';
 			case 'strings.shareClip.videoDetected': return '已识别为视频内容';
 			case 'strings.shareClip.linkOnlyLabel': return '仅保存链接';
 			case 'strings.shareClip.originalLinkLabel': return '原始链接';
@@ -32391,6 +36503,576 @@ extension on _StringsZhHans {
 			case 'strings.collections.previewImages': return '图片';
 			case 'strings.collections.noPreviewSmart': return '还没有 memo 命中。';
 			case 'strings.collections.noPreviewManual': return '这个手动合集还没有内容。';
+			case 'strings.syncQueue.needsAttention': return '需处理';
+			case 'strings.syncQueue.attentionMetricLabel': return '需处理';
+			case 'strings.syncQueue.review': return '需处理';
+			case 'strings.syncQueue.reviewWithAttempts': return ({required Object attempts}) => '需处理(${attempts})';
+			case 'strings.syncQueue.retry': return '重试';
+			case 'strings.syncQueue.openMemo': return '打开笔记';
+			case 'strings.syncQueue.deleteAttachment': return '删除附件';
+			case 'strings.syncQueue.memoMissingLocally': return '本地笔记不存在，无法打开';
+			case 'strings.syncQueue.failureContentTooLongWithLimit': return ({required Object maxChars}) => '当前服务器限制为 ${maxChars} 个字符，请先调整服务端长度上限后再重试；如果你无法修改服务端，再考虑缩短内容。';
+			case 'strings.syncQueue.failureContentTooLong': return '当前服务器限制了单条笔记长度，请先调整服务端长度上限后再重试；如果你无法修改服务端，再考虑缩短内容。';
+			case 'strings.syncQueue.failureRemoteMissingMemo': return '服务器上已找不到这条笔记，请检查后重试或删除该任务';
+			case 'strings.syncQueue.failureBlockedByQuarantinedMemoRoot': return '该任务依赖一条待处理的笔记同步任务';
+			case 'strings.syncQueue.failureInvalidPayload': return '同步任务数据已损坏，请删除后重新生成';
+			case 'strings.syncQueue.failureLegacyErrorMigrated': return '旧版本失败任务已迁移到待处理区，请手动检查';
+			case 'strings.syncQueue.failureHttpClientFatal': return '请求被服务器拒绝，请检查内容或状态后重试';
+			case 'strings.syncQueue.failureUnknownNonRetryable': return '该任务已多次失败，需手动处理';
+			case 'strings.accountSecurity.serverSettings': return '服务器设置';
+			case 'strings.addToCollection.addedToCollection': return '已加入合集';
+			case 'strings.app.linkDetected': return '检测到链接';
+			case 'strings.app.aUrlWasDetectedIn': return '剪贴板中检测到 URL，是否现在剪藏？';
+			case 'strings.app.clipNow': return '立即剪藏';
+			case 'strings.collectionEditor.addMemosHereFirstThen': return '从这里直接添加 memo，创建后不用再跳去别处维护。';
+			case 'strings.collectionEditor.autoMatch': return '自动收录';
+			case 'strings.collectionEditor.pickManually': return '手动挑选';
+			case 'strings.collectionEditor.giveItAName': return '给它起个名字';
+			case 'strings.collectionEditor.optionalAddAShortNote': return '可选：写一句这个合集要收什么';
+			case 'strings.collectionEditor.contentSource': return '内容来源';
+			case 'strings.collectionEditor.contentType': return '内容类型';
+			case 'strings.collectionEditor.moreFilters': return '更多条件';
+			case 'strings.collectionEditor.matchModeVisibilityDescendantsPinned': return '匹配方式、公开范围、子标签、置顶';
+			case 'strings.collectionEditor.noMemosYetPickA': return '还没有添加 memo，先挑几条内容吧。';
+			case 'strings.collectionEditor.livePreview': return '实时预览';
+			case 'strings.collectionEditor.personalizeDisplay': return '个性化与展示设置';
+			case 'strings.collectionEditor.noRulesYet': return '尚未设置条件';
+			case 'strings.collectionEditor.optional': return '可选，不影响创建';
+			case 'strings.collectionEditor.saveChanges': return '保存修改';
+			case 'strings.collectionEditor.selectedMemos': return '已选内容';
+			case 'strings.collectionEditor.emptyManualCollection': return '空手动合集';
+			case 'strings.collectionEditor.thisManualCollectionHasNo': return '当前还没有添加 memo，仍然保存这个合集吗？';
+			case 'strings.collectionEditor.discardUnsavedChanges': return '放弃未保存的修改？';
+			case 'strings.collectionEditor.ifYouLeaveNowThe': return '返回后，本页刚才的修改不会保留。';
+			case 'strings.collectionEditor.discard': return '放弃';
+			case 'strings.collectionEditor.selectMemos': return '选择 memo';
+			case 'strings.collectionEditor.noMemosFound': return '没有可添加的 memo';
+			case 'strings.collectionEditor.tryAnotherKeywordOrRelax': return '试试换个关键词或放宽筛选条件。';
+			case 'strings.collectionEditor.noMemosSelectedYet': return '还没有选择内容';
+			case 'strings.collectionEditor.selectedCount': return ({required Object count}) => '已选 ${count} 条';
+			case 'strings.collectionEditor.setCount': return ({required Object count}) => '已设置 ${count} 项';
+			case 'strings.collectionEditor.createAndAddMemoOne': return '创建并加入 1 条 memo';
+			case 'strings.collectionEditor.createAndAddMemos': return ({required Object count}) => '创建并加入 ${count} 条 memo';
+			case 'strings.collectionEditor.matchedCount': return ({required Object count}) => '已命中 ${count} 条';
+			case 'strings.collectionEditor.selectedPreview': return ({required Object items, required Object suffix}) => '已选：${items}${suffix}';
+			case 'strings.collectionEditor.listSeparator': return '、';
+			case 'strings.composeToolbarShared.draftBox': return '草稿箱';
+			case 'strings.desktopSettingsWindow.mainWindowUnavailablePleaseReopen': return '主窗口不可用，请从主窗口重新打开设置窗口。';
+			case 'strings.desktopSettingsWindow.retry': return '重试';
+			case 'strings.desktopSettingsWindow.close': return '关闭';
+			case 'strings.desktopSettingsWindow.supportMemoflow': return '支持 MemoFlow';
+			case 'strings.draftBoxMemoCard.editDraft': return '编辑草稿';
+			case 'strings.draftBoxNavigation.theOriginalMemoCannotBe': return '原笔记暂时无法打开，编辑草稿仍保留在草稿箱';
+			case 'strings.home.thisServerLimitsMemoLength': return '服务器限制了单条笔记长度，请先调整服务端长度上限后再重试';
+			case 'strings.home.serverLimitChars': return ({required Object maxChars}) => '服务器当前限制为 ${maxChars} 个字符，请先调整服务端长度上限后再重试';
+			case 'strings.localModeSetup.localModeDataIsStored': return '本地模式数据将默认保存在应用内部文件夹。';
+			case 'strings.memoEditor.saveEditDraft': return '保存编辑草稿？';
+			case 'strings.memoEditor.thisMemoHasUnsavedChanges': return '这条笔记有未保存的修改。你可以继续编辑、放弃修改，或加入草稿箱稍后继续。';
+			case 'strings.memoEditor.continueEditing': return '继续编辑';
+			case 'strings.memoEditor.discardChanges': return '放弃修改';
+			case 'strings.memoEditor.addToDraftBox': return '加入草稿箱';
+			case 'strings.memoflowMigrationReceiver.drafts': return '草稿';
+			case 'strings.memoflowMigrationReceiver.draftAttachments': return '草稿附件';
+			case 'strings.memoflowMigrationReceiver.draftBox': return '草稿箱';
+			case 'strings.memoflowMigrationResult.drafts': return '草稿';
+			case 'strings.memoflowMigrationResult.draftAttachments': return '草稿附件';
+			case 'strings.memoflowMigrationResult.draftBox': return '草稿箱';
+			case 'strings.memoflowMigrationSender.draftBox': return '草稿箱';
+			case 'strings.memosList.openEditDraftsFromThe': return '请从草稿箱页面打开编辑草稿';
+			case 'strings.memosList.theOriginalMemoCannotBe': return '原笔记暂时无法打开，编辑草稿仍保留在草稿箱';
+			case 'strings.memosList.dayFilterLabel': return ({required Object date}) => '日期: ${date}';
+			case 'strings.navigationMode.thisChangesTheHomeScreen': return '此设置会影响首页导航样式；返回首页后可看到实际效果。';
+			case 'strings.navigationMode.useTheClassicHomeNavigation': return '使用经典首页导航布局。';
+			case 'strings.navigationMode.useTheBottomNavigationBar': return '使用底部导航栏，并可自定义左右入口。';
+			case 'strings.navigationMode.selectBottomBarModeBefore': return '选中底部导航栏后可自定义入口。';
+			case 'strings.noteInput.waitForAttachmentsToFinish': return '请等待附件准备完成，或先移除未完成的附件';
+			case 'strings.noteInput.openEditDraftsFromThe': return '请从草稿箱页面打开编辑草稿';
+			case 'strings.resources.unknown': return '未知';
+			case 'strings.resources.preview': return '预览';
+			case 'strings.resources.name': return '名称';
+			case 'strings.resources.type': return '类型';
+			case 'strings.resources.size': return '大小';
+			case 'strings.resources.date': return '日期';
+			case 'strings.resources.noMatchingAttachments': return '没有匹配的附件';
+			case 'strings.resources.attachmentCount': return ({required Object count}) => '${count} 个附件';
+			case 'strings.serverSettings.memoMaximumBytes': return '笔记最大字节';
+			case 'strings.serverSettings.bytes': return '字节';
+			case 'strings.serverSettings.attachmentMaximumCapacity': return '附件最大容量';
+			case 'strings.serverSettings.refresh': return '刷新';
+			case 'strings.serverSettings.enterAnIntegerGreaterThan': return '请输入大于 0 的整数。';
+			case 'strings.serverSettings.allowedRange12147483647Bytes': return '可设置范围󿆡-2147483647 字节';
+			case 'strings.serverSettings.save': return '保存';
+			case 'strings.serverSettings.theCurrentAccountCanRead': return '当前账号可以查看，但不能保存此设置。';
+			case 'strings.serverSettings.serverSettingsAreUnavailableIn': return '本地文库模式没有可用的服务器设置。';
+			case 'strings.serverSettings.thisSettingIsNotSupported': return '当前 Memos 版本不支持此设置。';
+			case 'strings.serverSettings.theCurrentAccountDoesNot': return '当前账号没有权限查看或修改此设置。';
+			case 'strings.serverSettings.thisServerDoesNotExpose': return '当前服务器未提供此设置接口。';
+			case 'strings.serverSettings.theServerReturnedAnInvalid': return '服务器返回的设置格式无效。';
+			case 'strings.serverSettings.theServerReturnedANon': return '服务器返回的限制值不是正整数。';
+			case 'strings.serverSettings.thisSettingCouldNotBe': return '暂时无法读取此设置。';
+			case 'strings.serverSettings.saved': return '已保存。';
+			case 'strings.serverSettings.thisMemosVersionCannotSave': return '当前 Memos 版本不支持保存此设置。';
+			case 'strings.serverSettings.theCurrentAccountDoesNot2': return '当前账号没有权限保存此设置。';
+			case 'strings.serverSettings.theServerCouldNotSave': return '服务器暂时无法保存此设置。';
+			case 'strings.serverSettings.saveFailed': return '保存失败。';
+			case 'strings.serverSettings.serverSettingsFailedToLoad': return '服务器设置加载失败。';
+			case 'strings.serverSettings.retry': return '重试';
+			case 'strings.serverSettings.serverSettings': return '服务器设置';
+			case 'strings.serverSettings.currentServerLimit': return ({required Object value, required Object unit}) => '当前服务器限制：${value} ${unit}';
+			case 'strings.settingsScreen.supportMemoflow': return '支持 MemoFlow';
+			case 'strings.stats.data': return '数据';
+			case 'strings.stats.calendar': return '日历';
+			case 'strings.stats.noMemosOnThisDay': return '这一天还没有笔记，可以点其他日期看看。';
+			case 'strings.stats.loading': return '加载中';
+			case 'strings.stats.memoCountLabel': return ({required Object count}) => '共${count}条笔记';
+			case 'strings.stats.dateMemoCount': return ({required Object date, required Object count}) => '${date}  ·  ${count} 条笔记';
+			case 'strings.supportMemoflow.ifYouWantYouCan': return '如果你愿意，可以请开发者喝一杯咖啡';
+			case 'strings.supportMemoflow.memoflowWillKeepItsCore': return 'MemoFlow 会尽量保持核心体验的完整。你的赞赏会用于项目维护、版本更新，以及未来体验的持续打磨。';
+			case 'strings.supportMemoflow.whySupport': return '为什么赞赏';
+			case 'strings.supportMemoflow.supportIndependentDevelopmentAndMaintenance': return '支持独立开发与后续维护';
+			case 'strings.supportMemoflow.helpTheProjectKeepImproving': return '帮助项目持续更新';
+			case 'strings.supportMemoflow.excessSupportWillHelpPublic': return '多余支持将按计划用于公益';
+			case 'strings.supportMemoflow.publicGoodNote': return '公益说明';
+			case 'strings.supportMemoflow.afterSupportIncomeCoversThe': return '当支持收入覆盖当年的必要维护成本后，超出部分的 50% 将用于公益捐赠。';
+			case 'strings.supportMemoflow.viewPublicGoodRecords': return '查看公益记录';
+			case 'strings.supportMemoflow.supportTheDeveloper': return '赞赏开发者';
+			case 'strings.supportMemoflow.scanWithAlipayOnYour': return '使用手机支付宝扫码完成赞赏。';
+			case 'strings.supportMemoflow.openSupportLink': return '打开赞赏链接';
+			case 'strings.supportMemoflow.theQrCodeIsOnly': return '二维码仅用于自愿赞赏，不影响基础功能使用。';
+			case 'strings.supportMemoflow.whetherOrNotYouBecome': return '无论是否成为支持者，MemoFlow 的基础记录、整理和数据管理能力都会继续保持可用。';
+			case 'strings.supportMemoflow.thankYouForSupportingMemoflow': return '感谢你愿意支持 MemoFlow。';
+			case 'strings.supportMemoflow.supportIsFullyVoluntaryAnd': return '赞赏完全自愿，不会影响 MemoFlow 基础功能的正常使用。';
+			case 'strings.supportMemoflow.supportMemoflow': return '支持 MemoFlow';
+			case 'strings.vaultSecurityStatus.webdavRequestFailed': return 'WebDAV 请求失败';
+			case 'strings.vaultSecurityStatus.retry': return '重试';
+			case 'strings.vaultSecurityStatus.cleanRemotePlaintext': return '清理远端明文';
+			case 'strings.vaultSecurityStatus.legacyPlaintextFilesWereDetected': return '检测到旧明文文件，是否清理？';
+			case 'strings.vaultSecurityStatus.cancel': return '取消';
+			case 'strings.vaultSecurityStatus.confirm': return '确认';
+			case 'strings.vaultSecurityStatus.cleanExportPlaintext': return '清理导出明文';
+			case 'strings.vaultSecurityStatus.legacyPlaintextExportWasDetected': return '检测到旧明文导出，是否清理？';
+			case 'strings.vaultSecurityStatus.noPlaintextFilesDetected': return '未检测到明文文件';
+			case 'strings.vaultSecurityStatus.remotePlaintextCleaned': return '远端明文已清理';
+			case 'strings.vaultSecurityStatus.completeAnEncryptedExportUpload': return '请先完成加密导出/上传';
+			case 'strings.vaultSecurityStatus.noPlaintextExportDetected': return '未检测到导出明文';
+			case 'strings.vaultSecurityStatus.plaintextExportCleaned': return '导出明文已清理';
+			case 'strings.vaultSecurityStatus.enterVaultPassword': return '请输入 Vault 密码';
+			case 'strings.vaultSecurityStatus.verifyVaultPassword': return '验证 Vault 密码';
+			case 'strings.vaultSecurityStatus.recoveryCodeIsNotStored': return '本机未保存恢复码';
+			case 'strings.vaultSecurityStatus.vaultRecoveryCode': return 'Vault 恢复码';
+			case 'strings.vaultSecurityStatus.recoveryCodeCopied': return '恢复码已复制';
+			case 'strings.vaultSecurityStatus.copy': return '复制';
+			case 'strings.vaultSecurityStatus.ok': return '确定';
+			case 'strings.vaultSecurityStatus.backupRestoreTest': return '备份恢复测试';
+			case 'strings.vaultSecurityStatus.quickVerify': return '快速验证';
+			case 'strings.vaultSecurityStatus.decryptIndexAndSnapshotWithout': return '解密索引与快照，不落盘';
+			case 'strings.vaultSecurityStatus.fullRestoreAdvanced': return '完整恢复（高级）';
+			case 'strings.vaultSecurityStatus.decryptAllObjectsWithTemporary': return '解密全部对象并执行临时写入';
+			case 'strings.vaultSecurityStatus.backupVerifiedSuccessfully': return '备份验证成功';
+			case 'strings.vaultSecurityStatus.localPlaintextCacheCleared': return '本地明文缓存已清理';
+			case 'strings.vaultSecurityStatus.notRecorded': return '未记录';
+			case 'strings.vaultSecurityStatus.vaultEnabled': return 'Vault 已启用';
+			case 'strings.vaultSecurityStatus.yes': return '是';
+			case 'strings.vaultSecurityStatus.no': return '否';
+			case 'strings.vaultSecurityStatus.recoveryCode': return '恢复码';
+			case 'strings.vaultSecurityStatus.verified': return '已验证';
+			case 'strings.vaultSecurityStatus.notVerified': return '未验证';
+			case 'strings.vaultSecurityStatus.remotePlaintext': return '远端明文';
+			case 'strings.vaultSecurityStatus.notDetected': return '未检测到';
+			case 'strings.vaultSecurityStatus.localPlaintextCache': return '本地明文缓存';
+			case 'strings.vaultSecurityStatus.possible': return '可能存在';
+			case 'strings.vaultSecurityStatus.exportPlaintext': return '导出路径明文';
+			case 'strings.vaultSecurityStatus.detectedLegacy': return '检测到（残留）';
+			case 'strings.vaultSecurityStatus.detected': return '检测到';
+			case 'strings.vaultSecurityStatus.lastExport': return '最近一次导出';
+			case 'strings.vaultSecurityStatus.lastUpload': return '最近一次上传';
+			case 'strings.vaultSecurityStatus.vaultSecurityStatus': return '安全状态检查';
+			case 'strings.vaultSecurityStatus.checking': return '正在检测…';
+			case 'strings.vaultSecurityStatus.keepLocalPlaintextTemporarily': return '过渡期保留本地明文';
+			case 'strings.vaultSecurityStatus.forTransitionOnlyTurnOff': return '用于兼容过渡期，建议确认后关闭';
+			case 'strings.vaultSecurityStatus.viewRecoveryCode': return '查看恢复码';
+			case 'strings.vaultSecurityStatus.cleanLocalPlaintext': return '清理本地明文';
+			case 'strings.vaultSecurityStatus.deprecatedDetected': return ({required Object count}) => '检测到 ${count} 个';
+			case 'strings.voiceRecord.paused': return '已暂停';
+			case 'strings.voiceRecord.releaseToDiscardRecording': return '松开放弃录音';
+			case 'strings.voiceRecord.releaseToLockRecording': return '松开锁定自动录音';
+			case 'strings.voiceRecord.recording': return '录音中';
+			case 'strings.voiceRecord.locked': return '已锁定';
+			case 'strings.voiceRecord.releaseToDiscard': return '松手放弃';
+			case 'strings.voiceRecord.releaseToDraft': return '松手转草稿';
+			case 'strings.voiceRecord.readyToSave': return '录音完成';
+			case 'strings.voiceRecord.lockedTapMicToFinish': return '已锁定，点击麦克风结束';
+			case 'strings.voiceRecord.slideRightToLock': return '右滑锁定';
+			case 'strings.voiceRecord.slideUpToLock': return '上滑锁定';
+			case 'strings.voiceRecord.slideLeftToDiscard': return '左滑放弃';
+			case 'strings.voiceRecord.releaseToFinish': return '松手完成';
+			case 'strings.voiceRecord.slideRightToDraft': return '右滑转草稿';
+			case 'strings.voiceRecord.pauseFailed': return ({required Object error}) => '暂停录音失败：${error}';
+			case 'strings.voiceRecord.resumeFailed': return ({required Object error}) => '继续录音失败：${error}';
+			case 'strings.voiceRecord.maxDurationLabel': return ({required Object duration}) => '最长 ${duration}';
+			case 'strings.webdavSync.monthly': return '每月';
+			case 'strings.webdavSync.onAppOpen': return '每次打开';
+			case 'strings.webdavSync.vaultPassword': return 'Vault 密码';
+			case 'strings.webdavSync.enterVaultPassword': return '请输入 Vault 密码';
+			case 'strings.webdavSync.legacyBackupPassword': return '旧备份密码';
+			case 'strings.webdavSync.enterLegacyBackupPassword': return '请输入旧备份密码';
+			case 'strings.webdavSync.existingVaultDetected': return '检测到已有 Vault';
+			case 'strings.webdavSync.verifyVaultPassword': return '验证 Vault 密码';
+			case 'strings.webdavSync.useExistingPasswordToUnlock': return '使用已有密码解锁';
+			case 'strings.webdavSync.useRecoveryCode': return '使用恢复码';
+			case 'strings.webdavSync.resetPasswordUsingRecoveryCode': return '通过恢复码重置密码';
+			case 'strings.webdavSync.cancel': return '取消';
+			case 'strings.webdavSync.vaultRecoveryCode': return 'Vault 恢复码';
+			case 'strings.webdavSync.copyAndSaveTheRecovery': return '请复制并保存恢复码。丢失密码时只能用恢复码找回。';
+			case 'strings.webdavSync.iHaveSavedTheRecovery': return '我已保存恢复码';
+			case 'strings.webdavSync.recoveryCodeCopied': return '恢复码已复制';
+			case 'strings.webdavSync.recoverVaultPassword': return '找回 Vault 密码';
+			case 'strings.webdavSync.vaultPasswordReset': return 'Vault 密码已重置';
+			case 'strings.webdavSync.applyToSubsequentSimilarFailures': return '对后续类似失败应用此操作';
+			case 'strings.webdavSync.vaultSecurityStatusIsAvailable': return '安全状态检查仅适用于加密备份。';
+			case 'strings.webdavSync.enableAndSetAVault': return '请先在备份策略设置中启用并设置 Vault 密码。';
+			case 'strings.webdavSync.preparing': return '准备';
+			case 'strings.webdavSync.exportingLocal': return '导出本地';
+			case 'strings.webdavSync.uploading': return '上传';
+			case 'strings.webdavSync.writingManifest': return '写入清单';
+			case 'strings.webdavSync.downloading': return '下载';
+			case 'strings.webdavSync.writing': return '写入';
+			case 'strings.webdavSync.rebuildScan': return '重建/扫描';
+			case 'strings.webdavSync.completed': return '完成';
+			case 'strings.webdavSync.preparing2': return '正在准备';
+			case 'strings.webdavSync.exportingLocalData': return '正在导出本地';
+			case 'strings.webdavSync.uploading2': return '正在上传';
+			case 'strings.webdavSync.writingManifest2': return '正在写入清单';
+			case 'strings.webdavSync.downloading2': return '正在下载';
+			case 'strings.webdavSync.writing2': return '正在写入';
+			case 'strings.webdavSync.rebuildingScanningLocalLibrary': return '正在重建/扫描本地库';
+			case 'strings.webdavSync.completed2': return '已完成';
+			case 'strings.webdavSync.config': return '配置';
+			case 'strings.webdavSync.manifest': return '清单';
+			case 'strings.webdavSync.files': return '文件';
+			case 'strings.webdavSync.availableForEncryptedBackupOnly': return '仅适用于加密备份';
+			case 'strings.webdavSync.enabled': return '已启用';
+			case 'strings.webdavSync.notEnabled': return '未启用';
+			case 'strings.webdavSync.settingChangesSyncWebdavConfiguration': return '设置更改会同步 WebDAV 配置；笔记与附件需要单独备份。';
+			case 'strings.webdavSync.backupStrategySettings': return '备份策略设置';
+			case 'strings.webdavSync.vaultSecurityStatus': return '安全状态检查';
+			case 'strings.webdavSync.stage': return '阶段';
+			case 'strings.webdavSync.progress': return '进度';
+			case 'strings.webdavSync.detail': return '说明';
+			case 'strings.webdavSync.keepTheAppInForeground': return '备份/恢复需要保持前台，进入后台将自动暂停。';
+			case 'strings.webdavSync.pausedReturnToForegroundTo': return '已暂停：回到前台可继续';
+			case 'strings.webdavSync.resume': return '继续';
+			case 'strings.webdavSync.settingsBackupConflicts': return '设置备份冲突';
+			case 'strings.webdavSync.connectionWorksButCleanupOf': return '连接可用，但测试文件清理失败。';
+			case 'strings.webdavSync.connectionTestPassedWebdavIs': return '连接测试通过，WebDAV 可用。';
+			case 'strings.webdavSync.testConnection': return '测试连接';
+			case 'strings.webdavSync.enterBothUsernameAndPassword': return '请同时填写用户名和密码，或均留空。';
+			case 'strings.webdavSync.encryptionRequired': return '需要加密';
+			case 'strings.webdavSync.fullConfigSensitiveRequiresEncrypted': return '“全部配置（敏感）”仅支持加密备份，请先切换为加密模式并设置密码。';
+			case 'strings.webdavSync.backupMode': return '备份方式';
+			case 'strings.webdavSync.vaultPasswordMissing': return 'Vault 密码未设置';
+			case 'strings.webdavSync.backupPasswordMissing': return '备份密码未设置';
+			case 'strings.webdavSync.encryptedBackupRequiresAVault': return '加密备份需要设置 Vault 密码，是否现在设置？';
+			case 'strings.webdavSync.encryptedBackupRequiresAPassword': return '加密备份需要设置密码，是否现在设置？';
+			case 'strings.webdavSync.abandon': return '放弃设置';
+			case 'strings.webdavSync.setNow': return '去设置';
+			case 'strings.webdavSync.encrypted': return '加密';
+			case 'strings.webdavSync.plaintext': return '非加密（明文）';
+			case 'strings.webdavSync.backupContent': return '备份内容';
+			case 'strings.webdavSync.backupConfig': return '备份配置';
+			case 'strings.webdavSync.configScope': return '配置内容';
+			case 'strings.webdavSync.backupMemos': return '备份笔记';
+			case 'strings.webdavSync.setVaultPassword': return '设置 Vault 密码';
+			case 'strings.webdavSync.setPassword': return '设置密码';
+			case 'strings.webdavSync.set': return '已设置';
+			case 'strings.webdavSync.importedToWorkspace': return ({required Object name}) => '已导入到本地工作区：${name}';
+			case 'strings.webdavSync.restoredFromWebdav': return ({required Object stamp}) => '从 WebDAV 恢复 ${stamp}';
+			case 'strings.memoflowMigrationSendMethod.draftSummary': return ({required Object drafts, required Object attachments}) => '草稿 ${drafts} 条，草稿附件 ${attachments} 个';
+			case 'strings.aiAnalysisPreview.public': return '公开';
+			case 'strings.aiAnalysisPreview.private': return '私密';
+			case 'strings.aiAnalysisPreview.protected': return '受保护';
+			case 'strings.aiAnalysisPreview.retrievalPreview': return '检索预览';
+			case 'strings.aiAnalysisPreview.matchingMemos': return '匹配笔记数';
+			case 'strings.aiAnalysisPreview.candidateChunks': return '候选分片数';
+			case 'strings.aiAnalysisPreview.visibilityScope': return '可见性范围';
+			case 'strings.aiAnalysisPreview.noneSelected': return '未选择';
+			case 'strings.aiAnalysisPreview.embeddingsReady': return '向量已就绪';
+			case 'strings.aiAnalysisPreview.embeddingsPending': return '向量处理中';
+			case 'strings.aiAnalysisPreview.embeddingsFailed': return '向量失败数';
+			case 'strings.aiAnalysisPreview.theCandidateSetExceededThe': return '候选集超过上限，当前预览为采样结果。';
+			case 'strings.aiAnalysisPreview.noEvidenceSnippetsAreAvailable': return '当前没有可展示的证据片段。';
+			case 'strings.aiAnalysisPreview.visibilityPrivate': return '私密';
+			case 'strings.aiAnalysisPreview.visibilityProtected': return '受保护';
+			case 'strings.aiAnalysisPreview.visibilityPublic': return '公开';
+			case 'strings.aiAnalysisPreview.embeddingReady': return '已就绪';
+			case 'strings.aiAnalysisPreview.embeddingPending': return '处理中';
+			case 'strings.aiAnalysisPreview.embeddingFailed': return '失败';
+			case 'strings.aiAnalysisPreview.embeddingStale': return '已失效';
+			case 'strings.aiInsightPromptEditor.restoreDefault': return '恢复默认';
+			case 'strings.aiInsightPromptEditor.newCustomTemplate': return '新建自定义模板';
+			case 'strings.aiInsightPromptEditor.editCustomTemplate': return '编辑自定义模板';
+			case 'strings.aiInsightPromptEditor.setTheTitleNoteIcon': return '设置标题、说明、图标和提示词，方便你区分这个模板的用途。';
+			case 'strings.aiInsightPromptEditor.title': return '标题';
+			case 'strings.aiInsightPromptEditor.forExampleMyRecentEnergy': return '比如：我最近的能量漏口';
+			case 'strings.aiInsightPromptEditor.description': return '说明';
+			case 'strings.aiInsightPromptEditor.summarizeThisTemplateSAnalysis': return '用来概括这个模板的分析角度，方便你自己识别';
+			case 'strings.aiInsightPromptEditor.prompt': return '提示词';
+			case 'strings.aiInsightPromptEditor.icon': return '图标';
+			case 'strings.aiInsightScreen.analyzeTheseNotesUsingThe': return '请根据我自定义的模板标题、说明和提示词，结合这些记录展开分析。';
+			case 'strings.aiInsightScreen.useMyCustomTitleDescription': return '请根据我自定义的标题、说明和提示词，围绕这些记录做一次有深度、有线索的分析。';
+			case 'strings.aiInsightScreen.letterBack': return '情绪地图';
+			case 'strings.aiInsightScreen.readThisStretchOfNotes': return '分析记录中的情绪流动，看看最近什么在持续影响你的状态。';
+			case 'strings.aiInsightScreen.customTemplate': return '自定义模板';
+			case 'strings.aiInsightScreen.createAnAiAnalysisPerspective': return '创建一个属于你的 AI 分析视角。';
+			case 'strings.aiInsightSettings.aiIsNotConfiguredYet': return 'AI 还没有配置';
+			case 'strings.aiInsightSettings.chatModelSetupIsMissing': return '还缺聊天模型配置';
+			case 'strings.aiInsightSettings.embeddingModelIsOptionalBut': return '未配置向量模型';
+			case 'strings.aiInsightSettings.configureAChatModelFirst': return '请先配置 chat 模型。配置好 chat 后即可开始 AI 总结，之后再补充向量模型可以提升分析准确度。';
+			case 'strings.aiInsightSettings.aChatModelIsStill': return '当前还缺 chat 模型，暂时还不能开始 AI 总结。';
+			case 'strings.aiInsightSettings.chatIsConfiguredSoAi': return '当前已配置 chat 模型，可以开始 AI 总结；但未配置向量模型󿃊I 分析准确度会降低。';
+			case 'strings.aiInsightSettings.editCustomTemplate': return '编辑自定义模板';
+			case 'strings.aiInsightSettings.updateTheTitlePromptIcon': return '修改标题、提示词、图标和说明。';
+			case 'strings.aiInsightSettings.public': return '公开';
+			case 'strings.aiInsightSettings.private': return '私密';
+			case 'strings.aiInsightSettings.protected': return '受保护';
+			case 'strings.aiInsightSettings.checkedVisibilitiesWillBeSent': return '勾选后，所选可见性的笔记会直接进入分析。';
+			case 'strings.aiInsightSettings.openAiSettings': return '去 AI 设置';
+			case 'strings.aiProviderSettings.llmModel': return 'LLM 模型';
+			case 'strings.aiProviderSettings.embeddingModel': return '向量模型';
+			case 'strings.aiProviderSettings.usedForSummariesStructuredAnalysis': return '用于总结、结构化分析与最终生成。';
+			case 'strings.aiProviderSettings.usedForRetrievalRecallSimilarity': return '用于检索、召回、相似度匹配与证据引用。';
+			case 'strings.aiProviderSettings.llmAndEmbeddingModelsCan': return 'LLM 模型和向量模型可以共用同一个接口与密钥，也可以分别配置。如果当前 LLM 服务不支持 embeddings，请在这里单独配置支持向量的服务。';
+			case 'strings.aiProviderSettings.apiUrl': return '接口地址';
+			case 'strings.aiProviderSettings.apiKey': return '接口密钥';
+			case 'strings.aiProviderSettings.usedForSummariesAndStructured': return '用于总结与结构化生成';
+			case 'strings.aiProviderSettings.usedForRetrievalRecallAnd': return '用于检索、召回和相似度匹配';
+			case 'strings.aiRouteSettings.defaultRoutes': return '默认用途';
+			case 'strings.aiRouteSettings.generationDefault': return '生成默认';
+			case 'strings.aiRouteSettings.noModelSelected': return '未绑定模型';
+			case 'strings.aiRouteSettings.addACompatibleModelFirst': return '请先添加可用模型。';
+			case 'strings.aiRouteSettings.chooseDefaultModel': return '选择默认模型';
+			case 'strings.aiRouteSettings.defaultRoutesUpdated': return '默认用途已更新。';
+			case 'strings.aiServiceDetail.serviceNotFound': return '服务不存在。';
+			case 'strings.aiServiceDetail.serviceDetails': return '服务详情';
+			case 'strings.aiServiceDetail.serviceName': return '服务名称';
+			case 'strings.aiServiceDetail.checking': return '检查中';
+			case 'strings.aiServiceDetail.check': return '检查';
+			case 'strings.aiServiceDetail.thisServiceUsuallyDoesNot': return '该服务通常不需要 API Key。';
+			case 'strings.aiServiceDetail.checkConnection': return '检查连接';
+			case 'strings.aiServiceDetail.extraHeaders': return '额外 Headers';
+			case 'strings.aiServiceDetail.oneHeaderPerLineFormatted': return '每行一个，格式 key:value，默认为空可不填写';
+			case 'strings.aiServiceDetail.enableService': return '启用服务';
+			case 'strings.aiServiceDetail.openDocumentation': return '打开官方文档';
+			case 'strings.aiServiceDetail.connectionStatus': return '连接状态';
+			case 'strings.aiServiceDetail.lastCheckedNever': return '最近校验：从未检查';
+			case 'strings.aiServiceDetail.lastChecked': return '最近校验';
+			case 'strings.aiServiceDetail.duplicateService': return '复制服务';
+			case 'strings.aiServiceDetail.copyTheServiceAndModels': return '复制配置和模型，不会改动默认用途绑定。';
+			case 'strings.aiServiceDetail.serviceDuplicated': return '服务已复制。';
+			case 'strings.aiServiceDetail.deleteService': return '删除服务';
+			case 'strings.aiServiceDetail.thisCannotBeUndone': return '此操作不可撤销。';
+			case 'strings.aiServiceDetail.save': return '保存';
+			case 'strings.aiServiceDetail.saveChanges': return '保存更改？';
+			case 'strings.aiServiceDetail.thisAiServiceHasUnsaved': return '此 AI 服务有未保存的修改。你可以保存后关闭、放弃修改，或继续编辑。';
+			case 'strings.aiServiceDetail.continueEditing': return '继续编辑';
+			case 'strings.aiServiceDetail.discard': return '放弃修改';
+			case 'strings.aiServiceDetail.saveAndClose': return '保存并关闭';
+			case 'strings.aiServiceDetail.connectionCheckSucceeded': return '连接检查成功。';
+			case 'strings.aiServiceDetail.connectionCheckFailed': return '连接检查失败。';
+			case 'strings.aiServiceDetail.unableToOpenLink': return '无法打开链接。';
+			case 'strings.aiServiceDetail.failedToSaveService': return '服务保存失败。';
+			case 'strings.aiServiceDetail.serviceSaved': return '服务已保存。';
+			case 'strings.aiServiceDetail.deleteService2': return '删除服务？';
+			case 'strings.aiServiceDetail.cancel': return '取消';
+			case 'strings.aiServiceDetail.delete': return '删除';
+			case 'strings.aiServiceDetail.aiSummary': return 'AI 总结';
+			case 'strings.aiServiceDetail.analysisReport': return '分析报告';
+			case 'strings.aiServiceDetail.quickPrompt': return '快速提示词';
+			case 'strings.aiServiceDetail.embeddingRetrieval': return 'Embedding 检索';
+			case 'strings.aiServiceDetail.ready': return '可用';
+			case 'strings.aiServiceDetail.failed': return '失败';
+			case 'strings.aiServiceDetail.notChecked': return '未检查';
+			case 'strings.aiServiceDetail.theLastConnectivityCheckPassed': return '最近一次检查通过，服务可正常访问。';
+			case 'strings.aiServiceDetail.theLastConnectivityCheckFailed': return '最近一次检查失败，请确认地址、密钥和模型。';
+			case 'strings.aiServiceDetail.connectionHasNotBeenChecked': return '还没有执行过检查。';
+			case 'strings.aiServiceDetail.impactsRoutes': return ({required Object routes}) => '会影响：${routes}';
+			case 'strings.aiServiceDetail.willAffectRoutes': return ({required Object routes}) => '会影响以下默认用途：${routes}';
+			case 'strings.aiServiceDetail.routeSeparator': return '、';
+			case 'strings.aiServiceModel.serviceNotFound': return '服务不存在。';
+			case 'strings.aiServiceModel.models': return '模型管理';
+			case 'strings.aiServiceModel.modelLibrary': return '模型列表';
+			case 'strings.aiServiceModel.searchModelNameOrKey': return '搜索模型名或 Key';
+			case 'strings.aiServiceModel.addModel': return '添加模型';
+			case 'strings.aiServiceModel.syncModels': return '同步模型';
+			case 'strings.aiServiceModel.filter': return '筛选';
+			case 'strings.aiServiceModel.sort': return '排序';
+			case 'strings.aiServiceModel.builtInModels': return '内置模型';
+			case 'strings.aiServiceModel.quickAddCommonPresetsFor': return '直接从当前服务商的常用模型预设里添加。';
+			case 'strings.aiServiceModel.myModels': return '我的模型';
+			case 'strings.aiServiceModel.noModelsYetAddOne': return '还没有模型，请先添加。';
+			case 'strings.aiServiceModel.noMatchingModels': return '没有匹配的模型。';
+			case 'strings.aiServiceModel.modelSyncCompleted': return '模型同步完成。';
+			case 'strings.aiServiceModel.modelSyncFailed': return '模型同步失败。';
+			case 'strings.aiServiceModel.allModels': return '全部模型';
+			case 'strings.aiServiceModel.manualAdded': return '手动添加';
+			case 'strings.aiServiceModel.synced': return '接口同步';
+			case 'strings.aiServiceModel.imported': return '历史迁移';
+			case 'strings.aiServiceModel.disabled': return '已关闭';
+			case 'strings.aiServiceModel.nameAZ': return '名称 A-Z';
+			case 'strings.aiServiceModel.nameZA': return '名称 Z-A';
+			case 'strings.aiServiceModel.bySource': return '按来源';
+			case 'strings.aiServiceModel.builtInModelAdded': return '已添加内置模型。';
+			case 'strings.aiServiceModel.modelSaved': return '模型已保存。';
+			case 'strings.aiServiceModel.deleteModel': return '删除模型？';
+			case 'strings.aiServiceModel.deletingThisModelAlsoRemoves': return '删除后，绑定到这个模型的默认用途会自动解绑。';
+			case 'strings.aiServiceModel.cancel': return '取消';
+			case 'strings.aiServiceModel.delete': return '删除';
+			case 'strings.aiServiceModel.manual': return '手动';
+			case 'strings.aiServiceModel.discovered': return '同步';
+			case 'strings.aiServiceModel.migrated': return '迁移';
+			case 'strings.aiServiceModel.aiSummary': return 'AI 总结';
+			case 'strings.aiServiceModel.analysisReport': return '分析报告';
+			case 'strings.aiServiceModel.quickPrompt': return '快速提示词';
+			case 'strings.aiServiceModel.embeddingRetrieval': return 'Embedding 检索';
+			case 'strings.aiServiceModel.added': return '已添加';
+			case 'strings.aiServiceModel.add': return '添加';
+			case 'strings.aiServiceModel.disabled2': return '已禁用';
+			case 'strings.aiServiceModel.edit': return '编辑';
+			case 'strings.aiServiceModel.deploymentName': return 'Deployment 名称';
+			case 'strings.aiServiceModel.modelKey': return '模型 Key';
+			case 'strings.aiServiceModel.editModel': return '编辑模型';
+			case 'strings.aiServiceModel.displayName': return '显示名称';
+			case 'strings.aiServiceModel.capabilities': return '能力';
+			case 'strings.aiServiceModel.enableModel': return '启用模型';
+			case 'strings.aiServiceModel.save': return '保存';
+			case 'strings.aiServiceWizard.addService': return '添加服务';
+			case 'strings.aiServiceWizard.createService': return '创建服务';
+			case 'strings.aiServiceWizard.next': return '下一步';
+			case 'strings.aiServiceWizard.back': return '上一步';
+			case 'strings.aiServiceWizard.chooseTemplate': return '选择模板';
+			case 'strings.aiServiceWizard.configureService': return '服务配置';
+			case 'strings.aiServiceWizard.serviceName': return '服务名称';
+			case 'strings.aiServiceWizard.extraHeaders': return '额外 Headers';
+			case 'strings.aiServiceWizard.oneHeaderPerLineFormatted': return '每行一个，格式 key:value，默认为空可不填写';
+			case 'strings.aiServiceWizard.modelRoutes': return '模型与用途';
+			case 'strings.aiServiceWizard.builtInModels': return '内置模型';
+			case 'strings.aiServiceWizard.modelDisplayName': return '模型显示名';
+			case 'strings.aiServiceWizard.deploymentName': return 'Deployment 名称';
+			case 'strings.aiServiceWizard.modelKey': return '模型 Key';
+			case 'strings.aiServiceWizard.capabilities': return '能力标签';
+			case 'strings.aiServiceWizard.useAsGenerationDefault': return '设为生成默认';
+			case 'strings.aiServiceWizard.useAsEmbeddingDefault': return '设为 Embedding 默认';
+			case 'strings.aiServiceWizard.addModel': return '增加模型';
+			case 'strings.aiServiceWizard.modelsToCreate': return '待创建模型';
+			case 'strings.aiServiceWizard.serviceCreated': return '服务已创建。';
+			case 'strings.aiServiceWizard.existingServiceModelsUpdated': return '现有服务中的模型已更新。';
+			case 'strings.aiServiceWizard.modelAddedToExistingService': return '模型已添加到现有服务。';
+			case 'strings.aiServiceWizard.modelAddedToPendingList': return '模型已加入待创建列表。';
+			case 'strings.aiServiceWizard.pleaseEnterAModelKey': return '请先填写模型 Key。';
+			case 'strings.aiServiceWizard.selectAtLeastOneModel': return '请至少选择一种模型能力。';
+			case 'strings.aiServiceWizard.pleaseAddAtLeastOne': return '请至少添加一个模型。';
+			case 'strings.aiServiceWizard.unableToOpenLink': return '无法打开链接。';
+			case 'strings.aiServiceWizard.remove': return '移除';
+			case 'strings.aiServiceWizard.generationDefault': return '生成默认';
+			case 'strings.aiServiceWizard.embeddingDefault': return 'Embedding 默认';
+			case 'strings.aiServiceWizard.searchProviders': return '搜索服务商';
+			case 'strings.aiServiceWizard.allProvidersAreShownTogether': return '所有服务商都在这里一起显示，最后一张卡用于添加自定义接入。';
+			case 'strings.aiServiceWizard.noMatchingProvidersFound': return '未找到匹配的服务商。';
+			case 'strings.aiServiceWizard.openaiCompatibleAnthropicGemini': return '可选 OpenAI / Anthropic / Gemini';
+			case 'strings.aiServiceWizard.addCustomModel': return '添加自定义模型';
+			case 'strings.aiServiceWizard.pickAProtocolFirstThen': return '先选择协议类型，再配置 URL、API Key 和模型。';
+			case 'strings.aiServiceWizard.forOpenaiCompatibleGatewaysProxies': return '适用于 OpenAI 兼容网关、代理或第三方 API。';
+			case 'strings.aiServiceWizard.forClaudeAnthropicStyleApis': return '适用于 Claude / Anthropic 协议风格 API。';
+			case 'strings.aiServiceWizard.forGeminiGoogleAiStyle': return '适用于 Gemini / Google AI 协议风格 API。';
+			case 'strings.aiServiceWizard.chooseCustomProviderType': return '选择自定义协议类型';
+			case 'strings.aiServiceWizard.pickAProtocolFirstYou': return '先确定协议类型，下一步再配置 URL、API Key、Headers 和模型。';
+			case 'strings.aiServiceWizard.cancel': return '取消';
+			case 'strings.aiServiceWizard.configureEndpointManually': return '手动配置接入地址';
+			case 'strings.aiServiceWizard.openTemplateDocs': return ({required Object name}) => '打开 ${name} 官方文档';
+			case 'strings.aiServiceWizard.serviceCreatedWithModels': return ({required Object count}) => '服务已创建，并添加了 ${count} 个模型。';
+			case 'strings.aiServiceWizard.modelsAddedToExisting': return ({required Object count}) => '已向现有服务添加 ${count} 个模型。';
+			case 'strings.aiServiceWizard.existingServiceSynced': return ({required Object added, required Object updated}) => '现有服务已同步：新增 ${added} 个，更新 ${updated} 个模型。';
+			case 'strings.aiSettings.addService': return '添加服务';
+			case 'strings.aiSettings.services': return '服务列表';
+			case 'strings.aiSettings.noAiServicesYetTap': return '还没有 AI 服务，点击「添加服务」开始配置。';
+			case 'strings.aiSettings.baseUrlNotConfigured': return '未设置 Base URL';
+			case 'strings.aiSettings.addModel': return '添加模型';
+			case 'strings.aiSettings.manageService': return '管理服务';
+			case 'strings.aiSettings.modelAdded': return '模型已添加。';
+			case 'strings.aiSummary.leaveSpaceTitle': return '不确定的部分';
+			case 'strings.aiSummary.openOriginalNote': return '打开原笔记';
+			case 'strings.aiSummary.reportBack': return '返回 AI 总结';
+			case 'strings.aiSummary.reportReferenceTitle': return '参考的笔记';
+			case 'strings.aiSummary.reportReferenceSubtitle': return '结果里提到的笔记列在这里。';
+			case 'strings.aiSummary.reportStaleWarning': return '这份结果是用较早的笔记生成的，可以重新生成。';
+			case 'strings.aiSummary.aiIsNotConfiguredYet': return 'AI 还没有配置，请先配置 chat 模型。';
+			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return '请先配置可用的 chat 模型。';
+			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return '当前未配置向量模型，仍可以生成 AI 总结，但分析准确度会降低。';
+			case 'strings.aiSummary.thisInsightDrewOnThese': return '这次洞察参考了这些片段：';
+			case 'strings.aiSummary.preparingAnalysis': return '正在准备分析环境...';
+			case 'strings.aiSummary.checkingAnalyzableContent': return '正在检查可分析内容...';
+			case 'strings.aiSummary.retrievingRelevantNotes': return '正在检索相关笔记...';
+			case 'strings.aiSummary.organizingKeyEvidence': return '正在整理关键线索...';
+			case 'strings.aiSummary.generatingInsights': return '正在生成洞察结果...';
+			case 'strings.aiSummary.finalizingResults': return '正在整理最终结果...';
+			case 'strings.aiSummary.customTemplate': return '自定义模板';
+			case 'strings.aiSummary.shapeThisTemplateAroundYour': return '可以按你自己的分析目标来组织这个模板。';
+			case 'strings.aiSummary.open': return '去设置';
+			case 'strings.aiSummary.aiIsNotConfiguredYet2': return 'AI 还没有配置';
+			case 'strings.aiSummary.chatModelSetupIsMissing': return '还缺 chat 模型配置';
+			case 'strings.aiSummary.embeddingModelIsOptionalBut': return '未配置向量模型';
+			case 'strings.aiSummary.configureAChatModelFirst': return '请先配置 chat 模型。配好 chat 后即可开始 AI 总结，补充向量模型可以提升分析准确度。';
+			case 'strings.aiSummary.aChatModelIsStill': return '当前还缺 chat 模型，暂时还不能开始 AI 总结。';
+			case 'strings.aiSummary.chatIsConfiguredSoAi': return '当前已配置 chat 模型，可以开始 AI 总结；但未配置向量模型󿃊I 分析准确度会降低。';
+			case 'strings.aiSummary.setupTitle': return '先配置 AI 服务';
+			case 'strings.aiSummary.setupDescription': return 'AI 总结需要一个聊天模型。配置好之后，下面的模板就能用。';
+			case 'strings.aiSummary.setupAction': return '配置 AI 服务';
+			case 'strings.memoClipCard.wechat': return '微信公众号';
+			case 'strings.memoClipCard.xiaohongshu': return '小红书';
+			case 'strings.memoClipCard.coolapk': return '酷安';
+			case 'strings.memoClipCard.web': return '网页';
+			case 'strings.randomWalk.thisInsightDrewOnThese': return '这次洞察参考了这些笔记片段：';
+			case 'strings.randomWalk.deckFinishedTitle': return '这一轮都翻完了';
+			case 'strings.randomWalk.drawAgain': return '再抽一轮';
+			case 'strings.randomWalk.poolFinishedTitle': return '这个范围的笔记都看完了';
+			case 'strings.randomWalk.poolFinishedDescription': return ({required Object count}) => '${count} 条笔记都翻过一遍了，再抽会重新洗牌。';
+			case 'strings.randomWalk.reshuffle': return '重新洗牌';
+			case 'strings.aiProviderTemplates.customOpenAi': return '自定义 OpenAI 兼容';
+			case 'strings.aiProviderTemplates.customAnthropic': return '自定义 Anthropic';
+			case 'strings.aiProviderTemplates.customGemini': return '自定义 Gemini';
+			case 'strings.aiAnalysis.noEvidenceChunksAreAvailable': return '当前时间范围内没有可用于分析的证据片段。';
+			case 'strings.aiAnalysis.aiIsNotConfiguredYet': return 'AI 还没有配置，请先配置可用的聊天模型。';
+			case 'strings.aiAnalysis.pleaseConfigureAGenerationModel': return '请先配置可用的聊天模型。';
+			case 'strings.aiAnalysis.generationApiReturnedEmptyContent': return '生成接口返回为空。';
+			case 'strings.aiAnalysis.pleaseConfigureAWorkingEmbedding': return '请先配置可用的向量模型后再重试。';
+			case 'strings.aiAnalysis.yourEmbeddingSettingsChangedWhile': return '检测到你刚刚修改了向量模型配置，本次分析已停止，避免继续混用旧向量。请重新开始分析。';
+			case 'strings.aiAnalysis.thePreviousDraftIsToo': return '上一版正文太薄了。请至少展开一个完整主线，不要只有开场就结束。';
+			case 'strings.aiAnalysis.theOpeningIsTooShort': return '开场太短，像刚进入状态就停住了。';
+			case 'strings.aiAnalysis.theMainThreadNamesThe': return '主线只点到名字，没有真正展开出层次。';
+			case 'strings.aiAnalysis.theSecondThreadAlsoNeeds': return '第二条主题也需要至少写成一个完整段落，而不是轻轻带过。';
+			case 'strings.aiAnalysis.thereIsEnoughMaterialMake': return '素材已经够了，请把正文写得更完整一些，至少形成一封写完的回信。';
+			case 'strings.aiAnalysis.doNotLeanTooHeavily': return '引用不要过度压在同一条笔记上。请让主线尽量落回多条原始笔记，而不是只围着一个片段打转。';
+			case 'strings.aiAnalysis.youAreAReflectiveWriting': return '你是一个只输出合法 JSON 的来信式阶段回顾助手。不要输出 Markdown，不要解释，不要输出代码块。只返回一个 JSON 对象。analysis_type 固定为 emotion_map。文字要像认真读完这些笔记后写给用户的一封回信：温和、克制、诚实、具体。不要写成分析报告，不要像心理测评，不要说教，也不要编造事实。正文里不要出现 evidence_key，也不要说“提供的证据”“无法识别”“提取失败”这类机器化表达。只能引用提供过的 evidence_key 作为溯源依据。';
+			case 'strings.aiAnalysis.reviseThePreviousDraftUsing': return '上一次输出不合法，请修正后重新输出合法 JSON。';
+			case 'strings.aiAnalysis.directReadingModeNoEmbedding': return '直接阅读模式：当前没有向量检索，这些片段是从所选时间范围中按内容与时间顺序挑选出来的。';
+			case 'strings.aiAnalysis.findPassagesShowingEmotionalHighs': return '找出情绪高点、低点、波动与反复变化的片段。';
+			case 'strings.aiAnalysis.findPassagesAboutStressorsAnxiety': return '找出压力源、焦虑来源、持续消耗你的触发因素。';
+			case 'strings.aiAnalysis.findPassagesAboutCalmingRecovery': return '找出让你缓和、恢复、安定、重建秩序的因素。';
+			case 'strings.aiAnalysis.findPassagesAboutEmotionalRelationship': return '找出与情绪有关的人际关系、反复出现的人和互动主题。';
+			case 'strings.aiAnalysis.theEmbeddingModelFailed5': return '向量模型已经连续 5 次请求失败，我先帮你停下来了。请检查 embedding 模型、Base URL 和 API Key 是否正确，然后再试一次。';
+			case 'strings.aiInsightHistory.emptyTitle': return '还没有历史思考';
+			case 'strings.aiInsightHistory.emptyDescription': return '每次完成 AI 思考，都会在这里留下记录。';
+			case 'strings.aiInsightHistory.title': return '历史思考';
+			case 'strings.aiInsightHistory.openFailed': return '这条历史暂时打不开。';
+			case 'strings.aiInsightHistory.staleLabel': return '笔记已更新';
+			case 'strings.aiInsightHistory.visibilityPublic': return '公开';
+			case 'strings.aiInsightHistory.visibilityPrivate': return '私密';
+			case 'strings.aiInsightHistory.visibilityProtected': return '受保护';
+			case 'strings.memoflowMigrationRuntime.creatingSession': return '正在创建接收会话…';
+			case 'strings.memoflowMigrationRuntime.waitingForSender': return '等待发送方连接…';
+			case 'strings.memoflowMigrationRuntime.proposalRejected': return '接收方已拒绝本次迁移。';
+			case 'strings.memoflowMigrationRuntime.proposalReceived': return '已收到迁移提案，请确认导入方式。';
+			case 'strings.memoflowMigrationRuntime.importedWorkspaceName': return ({required Object sender, required Object time}) => '来自 ${sender} 的迁移 ${time}';
 			default: return null;
 		}
 	}
@@ -32399,6 +37081,30 @@ extension on _StringsZhHans {
 extension on _StringsZhHantTw {
 	dynamic _flatMapFunction(String path) {
 		switch (path) {
+			case 'strings.writingReminder.title': return '每日寫作提醒';
+			case 'strings.writingReminder.description': return '每天在固定時間提醒你打開 MemoFlow 寫作。';
+			case 'strings.writingReminder.time': return '每日時間';
+			case 'strings.writingReminder.test': return '測試寫作提醒';
+			case 'strings.writingReminder.testScheduled': return '已安排一分鐘後的測試通知。';
+			case 'strings.writingReminder.notificationTitle': return '該寫點東西了';
+			case 'strings.writingReminder.notificationBody': return '打開 MemoFlow，記錄今天的想法吧。';
+			case 'strings.writingReminder.permissionDenied': return '通知權限已關閉，請前往系統設定允許通知以接收寫作提醒。';
+			case 'strings.writingReminder.failed': return '無法安排寫作提醒，請重試。';
+			case 'strings.componentsSettings.locationPermission': return '位置權限';
+			case 'strings.componentsSettings.manageTemplates': return '管理範本';
+			case 'strings.componentsSettings.webdavConnection': return '設定與連線（WebDAV 備份）';
+			case 'strings.componentsSettings.statusHelp': return '指示燈狀態：\n空心：未設定\n灰色：已設定但未啟用\n綠色：已啟用且狀態正常\n黃色：缺少權限\n紅色：錯誤或失敗\n閃爍綠色：正在運作';
+			case 'strings.componentsSettings.copyrightTitle': return '使用說明';
+			case 'strings.componentsSettings.copyrightBody': return '本功能為使用者提供對公開內容的個人整理與引用能力，相關內容由使用者自行取得與使用。\n\n本應用程式不參與內容的儲存與傳播，也不對內容的合法性與完整性負責。\n\n請使用者遵守相關法律法規及平台規則使用本功能。\n\n如有侵權內容，請聯絡我們。';
+			case 'strings.componentsSettings.acknowledge': return '我已知悉';
+			case 'strings.componentsSettings.acknowledgeCountdown': return ({required Object seconds}) => '我已知悉（${seconds} 秒後可勾選）';
+			case 'strings.componentsSettings.enable': return '確認開啟';
+			case 'strings.componentsSettings.status.notConfigured': return '未設定';
+			case 'strings.componentsSettings.status.disabledConfigured': return '已設定但未啟用';
+			case 'strings.componentsSettings.status.error': return '錯誤';
+			case 'strings.componentsSettings.status.permissionMissing': return '缺少權限';
+			case 'strings.componentsSettings.status.enabled': return '已啟用';
+			case 'strings.componentsSettings.status.working': return '運作中';
 			case 'strings.common.back': return '返回';
 			case 'strings.common.cancel': return '取消';
 			case 'strings.common.confirm': return '確認';
@@ -32414,7 +37120,7 @@ extension on _StringsZhHantTw {
 			case 'strings.common.selectServerVersionRange021To026': return '請先手動選擇 0.21~0.26 伺服器版本';
 			case 'strings.languages.system': return '跟隨系統';
 			case 'strings.languages.zhHans': return '簡體中文';
-			case 'strings.languages.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languages.zhHantTw': return '繁體中文';
 			case 'strings.languages.en': return '英文';
 			case 'strings.languages.ja': return '日文';
 			case 'strings.languages.de': return '德文';
@@ -32422,7 +37128,7 @@ extension on _StringsZhHantTw {
 			case 'strings.languages.ko': return '韓語';
 			case 'strings.languagesNative.system': return '系統';
 			case 'strings.languagesNative.zhHans': return '简体中文';
-			case 'strings.languagesNative.zhHantTw': return '繁體中文（中國台灣）';
+			case 'strings.languagesNative.zhHantTw': return '繁體中文';
 			case 'strings.languagesNative.en': return 'English';
 			case 'strings.languagesNative.ja': return '日本語';
 			case 'strings.languagesNative.de': return 'Deutsch';
@@ -32590,21 +37296,33 @@ extension on _StringsZhHantTw {
 			case 'strings.locationPicker.providerMissingBaiduKey': return '選擇位置前需要先設定百度地圖 AK。';
 			case 'strings.locationPicker.providerMissingGoogleKey': return '選擇位置前需要先設定 Google Maps API Key。';
 			case 'strings.locationPicker.providerUnsupportedPlatform': return '嵌入式地圖選點僅支援 Android 和 Windows。';
-			case 'strings.aiInsight.cards.actionExtraction.description': return '從記錄中提煉出值得嘗試的行動，讓反思更容易落地。';
+			case 'strings.locationPicker.systemProviderLabel': return '系統定位（免 API Key）';
+			case 'strings.locationPicker.systemProviderFooter': return '定位將使用系統權限取得經緯度，並透過系統內建的地理編碼查詢地址，不需要 API Key。能否查到地址取決於裝置，不一定每支手機都支援；查不到時也可以自己輸入地點名稱。';
+			case 'strings.locationPicker.systemPlaceName': return '地點名稱';
+			case 'strings.locationPicker.systemPlaceNameHint': return '顯示在筆記上的名稱';
+			case 'strings.locationPicker.systemRelocate': return '重新定位';
+			case 'strings.locationPicker.systemNoAddress': return '系統查不到這裡的地址，可以自己輸入名稱。';
+			case 'strings.locationPicker.baiduProviderLabel': return '百度地圖 API';
+			case 'strings.locationPicker.baiduKeyLabel': return '百度地圖 AK';
+			case 'strings.locationPicker.baiduKeyHint': return '請輸入百度地圖 AK';
+			case 'strings.locationPicker.googleProviderLabel': return 'Google Maps API';
+			case 'strings.locationPicker.googleKeyLabel': return 'Google API Key';
+			case 'strings.locationPicker.googleKeyHint': return '請輸入 Google Maps API Key';
+			case 'strings.aiInsight.cards.actionExtraction.description': return '從筆記裡整理出可以去做的事。';
 			case 'strings.aiInsight.cards.actionExtraction.title': return '行動提煉';
-			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return '找出記錄裡容易被忽視的訊號、細節或隱藏模式。';
+			case 'strings.aiInsight.cards.blindSpotDiscovery.description': return '找出容易被忽略的細節和模式。';
 			case 'strings.aiInsight.cards.blindSpotDiscovery.title': return '盲點發現';
-			case 'strings.aiInsight.cards.emotionMap.description': return '分析記錄中的情緒流動，看看最近什麼在持續影響你的狀態。';
+			case 'strings.aiInsight.cards.emotionMap.description': return '看看最近的情緒變化，以及什麼在影響你。';
 			case 'strings.aiInsight.cards.emotionMap.title': return '情緒地圖';
-			case 'strings.aiInsight.cards.longTermTrajectory.description': return '從更長的時間跨度觀察你的變化，識別階段性趨勢與迴圈。';
+			case 'strings.aiInsight.cards.longTermTrajectory.description': return '看較長一段時間的變化和趨勢。';
 			case 'strings.aiInsight.cards.longTermTrajectory.title': return '長期軌跡';
-			case 'strings.aiInsight.cards.relationshipView.description': return '從人與關係的角度重新理解這些記錄，看見互動中的變化。';
+			case 'strings.aiInsight.cards.relationshipView.description': return '從人際互動的角度看這些筆記。';
 			case 'strings.aiInsight.cards.relationshipView.title': return '關係視角';
-			case 'strings.aiInsight.cards.themeResonance.description': return '識別最近反覆出現的主題，幫你看見自己正在持續關注什麼。';
-			case 'strings.aiInsight.cards.themeResonance.title': return '主題諧鳴';
-			case 'strings.aiInsight.cards.thoughtTrace.description': return '梳理記錄中的思路、疑問與潛在假設，幫助你繼續往下想。';
-			case 'strings.aiInsight.cards.thoughtTrace.title': return '思維跡象';
-			case 'strings.aiInsight.cards.todayClues.description': return 'AI 找出最近記錄中最值得關注的事件、問題和懸而未決的線索。';
+			case 'strings.aiInsight.cards.themeResonance.description': return '找出最近筆記裡一直出現的主題。';
+			case 'strings.aiInsight.cards.themeResonance.title': return '重複主題';
+			case 'strings.aiInsight.cards.thoughtTrace.description': return '整理筆記裡的想法、疑問和假設。';
+			case 'strings.aiInsight.cards.thoughtTrace.title': return '思路整理';
+			case 'strings.aiInsight.cards.todayClues.description': return '找出最近筆記裡值得注意的事，和還沒解決的問題。';
 			case 'strings.aiInsight.cards.todayClues.title': return '今日線索';
 			case 'strings.aiInsight.common.disabled': return '未開啟';
 			case 'strings.aiInsight.common.enabled': return '已開啟';
@@ -32633,6 +37351,23 @@ extension on _StringsZhHantTw {
 			case 'strings.aiInsight.settingsTitle': return 'AI 分析設定';
 			case 'strings.aiInsight.startAnalysis': return '開始分析';
 			case 'strings.aiInsight.subtitle': return '讓 AI 幫你從不同角度理解你的記錄';
+			case 'strings.aiInsight.templates.customSubtitle': return '為不同的分析目標建立最多 10 個模板。';
+			case 'strings.aiInsight.templates.customTitle': return '自訂模板';
+			case 'strings.aiInsight.templates.defaultSubtitle': return '使用內建的分析視角快速開始。';
+			case 'strings.aiInsight.templates.defaultTitle': return '內建模板';
+			case 'strings.aiInsight.templates.deleteAction': return '刪除';
+			case 'strings.aiInsight.templates.deleteDialogDescription': return '刪除後不會影響已經產生的歷史記錄。';
+			case 'strings.aiInsight.templates.deleteDialogTitle': return '刪除自定義模板';
+			case 'strings.aiInsight.templates.editAction': return '編輯';
+			case 'strings.aiInsight.templates.emptyDescription': return ({required Object max}) => '寫自己的提示詞，最多 ${max} 個。';
+			case 'strings.aiInsight.templates.emptyTitle': return '還沒有自訂模板';
+			case 'strings.aiInsight.templates.hiddenHint': return '預設模板已隱藏。';
+			case 'strings.aiInsight.templates.hideDefault': return '隱藏預設模板';
+			case 'strings.aiInsight.templates.maxTemplatesReached': return ({required Object max}) => '最多可新增 ${max} 個模板。';
+			case 'strings.aiInsight.templates.moreActions': return '更多操作';
+			case 'strings.aiInsight.templates.newTemplate': return '新增模板';
+			case 'strings.aiInsight.templates.showDefault': return '顯示預設模板';
+			case 'strings.aiInsight.templates.needsSetup': return '設定後可用';
 			case 'strings.aiInsight.timeRange.customRange': return '自定義範圍';
 			case 'strings.aiInsight.timeRange.last30Days': return '最近 30 天';
 			case 'strings.aiInsight.timeRange.last3Days': return '最近 3 天';
@@ -32667,115 +37402,115 @@ extension on _StringsZhHantTw {
 			case 'strings.aiProxy.invalidTestUrl': return '請輸入有效的 HTTP 或 HTTPS URL。';
 			case 'strings.aiProxy.testSuccess': return ({required Object statusCode, required Object elapsedMs}) => '連線成功 · HTTP ${statusCode} · ${elapsedMs} ms';
 			case 'strings.aiProxy.testFailure': return ({required Object message}) => '連線失敗：${message}';
-			case 'strings.legacy.msg_memos_backend_docs': return 'memos后端使用文档';
-			case 'strings.legacy.msg_remember_moment_feel_warmth_life_take': return '记住这一刻，感受生活的温度。\\n每天来一次随机漫步。';
-			case 'strings.legacy.msg_sure_want_delete_shortcut': return '确定要删除该快捷筛选吗？';
-			case 'strings.legacy.msg_scan_completed': return '扫描完成';
-			case 'strings.legacy.msg_confirm': return '确认';
-			case 'strings.legacy.msg_unable_open_browser_install_browser_app': return '无法打开浏览器，请检查是否安装了浏览器';
-			case 'strings.legacy.msg_contributors': return '贡献与致谢';
-			case 'strings.legacy.msg_feature_in_progress': return '功能建置中，敬请期待';
-			case 'strings.legacy.msg_version_description_unknown': return '版本说明：未知版本';
-			case 'strings.legacy.msg_version_description_v': return ({required Object version}) => '版本说明：v${version}';
-			case 'strings.legacy.msg_version_description_v_build': return ({required Object version, required Object build}) => '版本说明：v${version} (${build})';
-			case 'strings.legacy.msg_about_website_link': return '官网连结';
-			case 'strings.legacy.msg_about_website_link_subtitle': return '前往 MemoFlow 官方网站';
-			case 'strings.legacy.msg_about_privacy_policy': return '隐私协议';
-			case 'strings.legacy.msg_about_privacy_policy_subtitle': return '查看隐私资讯与资料说明';
-			case 'strings.legacy.msg_about_user_agreement': return '用户协议';
-			case 'strings.legacy.msg_about_user_agreement_subtitle': return '查看服务条款与使用规范';
-			case 'strings.legacy.msg_about_help_center': return '帮助中心';
-			case 'strings.legacy.msg_about_help_center_subtitle': return '常见问题与使用指引';
-			case 'strings.legacy.msg_about_release_notes_subtitle': return '查看版本更新与改动明细';
-			case 'strings.legacy.msg_about_submit_feedback': return '提交回馈';
-			case 'strings.legacy.msg_about_submit_feedback_subtitle': return '提交问题回馈与改进建议';
-			case 'strings.legacy.msg_about_contributors_subtitle': return '查看贡献者与捐赠名单';
+			case 'strings.legacy.msg_memos_backend_docs': return 'memos後端使用文件';
+			case 'strings.legacy.msg_remember_moment_feel_warmth_life_take': return '記住這一刻，感受生活的溫度。\\n每天來一次隨機漫步。';
+			case 'strings.legacy.msg_sure_want_delete_shortcut': return '確定要刪除該快捷篩選嗎？';
+			case 'strings.legacy.msg_scan_completed': return '掃描完成';
+			case 'strings.legacy.msg_confirm': return '確認';
+			case 'strings.legacy.msg_unable_open_browser_install_browser_app': return '無法開啟瀏覽器，請檢查是否安裝了瀏覽器';
+			case 'strings.legacy.msg_contributors': return '貢獻與致謝';
+			case 'strings.legacy.msg_feature_in_progress': return '功能建置中，敬請期待';
+			case 'strings.legacy.msg_version_description_unknown': return '版本說明：未知版本';
+			case 'strings.legacy.msg_version_description_v': return ({required Object version}) => '版本說明：v${version}';
+			case 'strings.legacy.msg_version_description_v_build': return ({required Object version, required Object build}) => '版本說明：v${version} (${build})';
+			case 'strings.legacy.msg_about_website_link': return '官網連結';
+			case 'strings.legacy.msg_about_website_link_subtitle': return '前往 MemoFlow 官方網站';
+			case 'strings.legacy.msg_about_privacy_policy': return '隱私協議';
+			case 'strings.legacy.msg_about_privacy_policy_subtitle': return '檢視隱私資訊與資料說明';
+			case 'strings.legacy.msg_about_user_agreement': return '使用者協議';
+			case 'strings.legacy.msg_about_user_agreement_subtitle': return '檢視服務條款與使用規範';
+			case 'strings.legacy.msg_about_help_center': return '幫助中心';
+			case 'strings.legacy.msg_about_help_center_subtitle': return '常見問題與使用指引';
+			case 'strings.legacy.msg_about_release_notes_subtitle': return '檢視版本更新與改動明細';
+			case 'strings.legacy.msg_about_submit_feedback': return '提交回饋';
+			case 'strings.legacy.msg_about_submit_feedback_subtitle': return '提交問題回饋與改進建議';
+			case 'strings.legacy.msg_about_contributors_subtitle': return '檢視貢獻者與捐贈名單';
 			case 'strings.legacy.msg_status_available': return '可用';
-			case 'strings.legacy.msg_status_placeholder': return '占位';
-			case 'strings.legacy.msg_debug_tap_logo_enter_debug_tools': return 'Debug: 连续点击 Logo 5 次开启调试工具';
-			case 'strings.legacy.msg_donors_intro_thanks': return '感谢所有支持 MemoFlow 的用户。\n你们的捐赠帮助专案持续维护与更新。\n\n名单如下，谨此致谢。';
-			case 'strings.legacy.msg_enter_keywords_search_box_query_local': return '在搜索框输入关键词可检索本地内容与标签。离线可用；首次使用请等待本地索引完成。';
-			case 'strings.legacy.msg_memo_not_found_locally': return '本地暂无该笔记';
+			case 'strings.legacy.msg_status_placeholder': return '佔位';
+			case 'strings.legacy.msg_debug_tap_logo_enter_debug_tools': return 'Debug: 連續點選 Logo 5 次開啟除錯工具';
+			case 'strings.legacy.msg_donors_intro_thanks': return '感謝所有支援 MemoFlow 的使用者。\n你們的捐贈幫助專案持續維護與更新。\n\n名單如下，謹此致謝。';
+			case 'strings.legacy.msg_enter_keywords_search_box_query_local': return '在搜尋框輸入關鍵詞可檢索本地內容與標籤。離線可用；首次使用請等待本地索引完成。';
+			case 'strings.legacy.msg_memo_not_found_locally': return '本地暫無該筆記';
 			case 'strings.legacy.msg_token': return 'Token 摘要';
 			case 'strings.legacy.msg_last_7_days': return '最近一周';
-			case 'strings.legacy.msg_search_memo_content': return '搜索笔记内容';
-			case 'strings.legacy.msg_retry_started': return '已开始重试同步';
-			case 'strings.legacy.msg_last_year_memos': return ({required Object lastYearMemos}) => '最近一年记录 ${lastYearMemos} 条笔记';
-			case 'strings.legacy.msg_no_content_yet': return '暂无内容';
-			case 'strings.legacy.msg_no_summary_yet': return '暂无总结结果';
-			case 'strings.legacy.msg_sooner': return ' 上线！';
-			case 'strings.legacy.msg_token_copied': return 'Token 已复制';
+			case 'strings.legacy.msg_search_memo_content': return '搜尋筆記內容';
+			case 'strings.legacy.msg_retry_started': return '已開始重試同步';
+			case 'strings.legacy.msg_last_year_memos': return ({required Object lastYearMemos}) => '最近一年記錄 ${lastYearMemos} 條筆記';
+			case 'strings.legacy.msg_no_content_yet': return '暫無內容';
+			case 'strings.legacy.msg_no_summary_yet': return '暫無總結結果';
+			case 'strings.legacy.msg_sooner': return ' 上線！';
+			case 'strings.legacy.msg_token_copied': return 'Token 已複製';
 			case 'strings.legacy.msg_share': return '分享';
-			case 'strings.legacy.msg_gallery_permission_required': return '需要相册权限以保存二维码';
-			case 'strings.legacy.msg_basic_settings': return '基础设置';
-			case 'strings.legacy.msg_bad_ssl_certificate': return '证书校验失败';
-			case 'strings.legacy.msg_no_notifications': return '暂无通知';
-			case 'strings.legacy.msg_import_markdown': return '从 Markdown 导入';
-			case 'strings.legacy.msg_upload_zip_package_md_files': return '请上传包含 .md 文件的 .zip 压缩包';
-			case 'strings.legacy.msg_request_send_timeout_try': return '请求发送超时，请稍后重试';
-			case 'strings.legacy.msg_select_date_range': return '选择时间范围';
-			case 'strings.legacy.msg_delete_shortcut': return '删除快捷筛选';
-			case 'strings.legacy.msg_auto_lock_time': return '自动锁定时间';
-			case 'strings.legacy.msg_replacing_delete_original_attachment_continue': return '替换后将删除原图片附件，是否继续？';
-			case 'strings.legacy.msg_add_least_one_condition': return '请至少设置一个条件';
-			case 'strings.legacy.msg_upload_images_image_bed_append_links': return '开启后自动将图片上传到图床，并在文末插入图片链接。';
-			case 'strings.legacy.msg_request_cancelled': return '请求已取消';
+			case 'strings.legacy.msg_gallery_permission_required': return '需要相簿權限以儲存 QR Code';
+			case 'strings.legacy.msg_basic_settings': return '基礎設定';
+			case 'strings.legacy.msg_bad_ssl_certificate': return '證書校驗失敗';
+			case 'strings.legacy.msg_no_notifications': return '暫無通知';
+			case 'strings.legacy.msg_import_markdown': return '從 Markdown 匯入';
+			case 'strings.legacy.msg_upload_zip_package_md_files': return '請上傳包含 .md 檔案的 .zip 壓縮包';
+			case 'strings.legacy.msg_request_send_timeout_try': return '請求傳送超時，請稍後重試';
+			case 'strings.legacy.msg_select_date_range': return '選擇時間範圍';
+			case 'strings.legacy.msg_delete_shortcut': return '刪除快捷篩選';
+			case 'strings.legacy.msg_auto_lock_time': return '自動鎖定時間';
+			case 'strings.legacy.msg_replacing_delete_original_attachment_continue': return '替換後將刪除原圖片附件，是否繼續？';
+			case 'strings.legacy.msg_add_least_one_condition': return '請至少設定一個條件';
+			case 'strings.legacy.msg_upload_images_image_bed_append_links': return '開啟後自動將圖片上傳到圖床，並在文末插入圖片連結。';
+			case 'strings.legacy.msg_request_cancelled': return '請求已取消';
 			case 'strings.legacy.msg_generating': return '生成中…';
-			case 'strings.legacy.msg_permissions_denied_reminders_disabled': return '权限未授予，提醒未开启';
+			case 'strings.legacy.msg_permissions_denied_reminders_disabled': return '權限未授予，提醒未開啟';
 			case 'strings.legacy.msg_memoflow_local_reminders': return 'MemoFlow 本地提醒';
-			case 'strings.legacy.msg_use_legacy_endpoints_older_memos_servers': return '使用旧版接口（适配旧版 Memos）';
-			case 'strings.legacy.msg_no_comments_yet': return '暂无评论';
-			case 'strings.legacy.msg_open': return '打开';
-			case 'strings.legacy.msg_microphone_permission_required': return '需要麦克风权限';
-			case 'strings.legacy.msg_failed_react': return ({required Object e}) => '点赞失败：${e}';
+			case 'strings.legacy.msg_use_legacy_endpoints_older_memos_servers': return '使用舊版介面（適配舊版 Memos）';
+			case 'strings.legacy.msg_no_comments_yet': return '暫無評論';
+			case 'strings.legacy.msg_open': return '開啟';
+			case 'strings.legacy.msg_microphone_permission_required': return '需要麥克風權限';
+			case 'strings.legacy.msg_failed_react': return ({required Object e}) => '點贊失敗：${e}';
 			case 'strings.legacy.msg_likes_unavailable_server_version': return '目前的伺服器版本暫不支援按讚';
-			case 'strings.legacy.msg_restore_backup': return '恢复备份？';
-			case 'strings.legacy.msg_qr_saved_gallery': return '二维码已保存到系统相册';
-			case 'strings.legacy.msg_no_attachments': return '暂无附件';
-			case 'strings.legacy.msg_enable_reminder_permissions': return '启用提醒权限';
-			case 'strings.legacy.msg_created_time': return '创建时间 ↑';
-			case 'strings.legacy.msg_prompt_saved_quick_prompts': return '提示词将保存在快速总结中';
-			case 'strings.legacy.msg_remember_password': return '记住密码';
-			case 'strings.legacy.msg_enter_valid_url': return '请输入有效的 URL';
-			case 'strings.legacy.msg_may_take_few_seconds': return '可能需要几秒钟';
-			case 'strings.legacy.msg_local_sync_failed': return ({required Object type, required Object memoError}) => '本地同步失败（${type}）：${memoError}';
+			case 'strings.legacy.msg_restore_backup': return '恢復備份？';
+			case 'strings.legacy.msg_qr_saved_gallery': return 'QR Code 已儲存到系統相簿';
+			case 'strings.legacy.msg_no_attachments': return '暫無附件';
+			case 'strings.legacy.msg_enable_reminder_permissions': return '啟用提醒權限';
+			case 'strings.legacy.msg_created_time': return '建立時間 ↑';
+			case 'strings.legacy.msg_prompt_saved_quick_prompts': return '提示詞將儲存在快速總結中';
+			case 'strings.legacy.msg_remember_password': return '記住密碼';
+			case 'strings.legacy.msg_enter_valid_url': return '請輸入有效的 URL';
+			case 'strings.legacy.msg_may_take_few_seconds': return '可能需要幾秒鐘';
+			case 'strings.legacy.msg_local_sync_failed': return ({required Object type, required Object memoError}) => '本地同步失敗（${type}）：${memoError}';
 			case 'strings.legacy.msg_webdav_sync': return 'WebDAV 備份';
 			case 'strings.legacy.msg_clear': return '清空';
 			case 'strings.legacy.msg_clear_recycle_bin_confirm': return '確認清空回收站？回收站內所有內容將被永久刪除。';
-			case 'strings.legacy.msg_save_failed': return '保存失败';
+			case 'strings.legacy.msg_save_failed': return '儲存失敗';
 			case 'strings.legacy.msg_endpoint_not_found_version_mismatch': return '接口不存在（可能是 Memos 版本不兼容）';
 			case 'strings.legacy.msg_enable_webdav_sync': return '啟用 WebDAV 備份';
-			case 'strings.legacy.msg_local_libraries': return '本地库';
-			case 'strings.legacy.msg_apply': return '确定';
-			case 'strings.legacy.msg_restore_only_available_local_libraries': return '仅本地库可恢复备份';
-			case 'strings.legacy.msg_sign': return '退出登录？';
-			case 'strings.legacy.msg_reminders_disabled': return '提醒功能已关闭';
-			case 'strings.legacy.msg_downloading': return '正在下载';
-			case 'strings.legacy.msg_path': return '路径';
-			case 'strings.legacy.msg_match_any': return '满足任一条件';
-			case 'strings.legacy.msg_local_db_pending_queue': return '本地数据库 + 待同步队列';
-			case 'strings.legacy.msg_scan_failed': return ({required Object e}) => '扫描失败：${e}';
-			case 'strings.legacy.msg_user': return '用户';
-			case 'strings.legacy.msg_pick_future_time': return '请选择未来时间';
-			case 'strings.legacy.msg_include_pending_queue': return '包含待处理队列';
-			case 'strings.legacy.msg_enter_days': return '输入天数';
-			case 'strings.legacy.msg_times': return '提醒时间';
-			case 'strings.legacy.msg_token_returned_only_once_cannot_fetched': return 'Token 仅返回一次，无法再次获取';
+			case 'strings.legacy.msg_local_libraries': return '本地庫';
+			case 'strings.legacy.msg_apply': return '確定';
+			case 'strings.legacy.msg_restore_only_available_local_libraries': return '僅本地庫可恢復備份';
+			case 'strings.legacy.msg_sign': return '退出登入？';
+			case 'strings.legacy.msg_reminders_disabled': return '提醒功能已關閉';
+			case 'strings.legacy.msg_downloading': return '正在下載';
+			case 'strings.legacy.msg_path': return '路徑';
+			case 'strings.legacy.msg_match_any': return '滿足任一條件';
+			case 'strings.legacy.msg_local_db_pending_queue': return '本地資料庫 + 待同步佇列';
+			case 'strings.legacy.msg_scan_failed': return ({required Object e}) => '掃描失敗：${e}';
+			case 'strings.legacy.msg_user': return '使用者';
+			case 'strings.legacy.msg_pick_future_time': return '請選擇未來時間';
+			case 'strings.legacy.msg_include_pending_queue': return '包含待處理佇列';
+			case 'strings.legacy.msg_enter_days': return '輸入天數';
+			case 'strings.legacy.msg_times': return '提醒時間';
+			case 'strings.legacy.msg_token_returned_only_once_cannot_fetched': return 'Token 僅返回一次，無法再次獲取';
 			case 'strings.legacy.msg_quoted_lines': return ({required Object quoteLines}) => '引用 ${quoteLines} 行';
-			case 'strings.legacy.msg_use_remote': return '使用远端';
-			case 'strings.legacy.msg_enable_memo_location': return '启用定位';
-			case 'strings.legacy.msg_failed_get_location': return '定位失败';
-			case 'strings.legacy.msg_after_import_memos_sync_list_automatically': return '导入完成后，您的笔记将自动同步到笔记列表。对于压缩包导入，请确保文件结构完整。';
+			case 'strings.legacy.msg_use_remote': return '使用遠端';
+			case 'strings.legacy.msg_enable_memo_location': return '啟用定位';
+			case 'strings.legacy.msg_failed_get_location': return '定位失敗';
+			case 'strings.legacy.msg_after_import_memos_sync_list_automatically': return '匯入完成後，您的筆記將自動同步到筆記列表。對於壓縮包匯入，請確保檔案結構完整。';
 			case 'strings.legacy.msg_legacy_mode': return '兼容模式';
-			case 'strings.legacy.msg_signed': return '登录成功';
-			case 'strings.legacy.msg_shortcut_includes_advanced_conditions_saving_overwrite': return '该快捷筛选包含高级条件，保存将覆盖这些条件。';
-			case 'strings.legacy.msg_no_results_found': return '未找到相关内容';
-			case 'strings.legacy.msg_reply': return ({required Object replyName}) => '回复 ${replyName}...';
-			case 'strings.legacy.msg_copy': return '复制';
-			case 'strings.legacy.msg_enable_reminders_memos': return '开启后可为笔记设置提醒时间。';
-			case 'strings.legacy.msg_comment': return '评论';
-			case 'strings.legacy.msg_added_voice_attachment': return '已添加录音附件';
-			case 'strings.legacy.msg_customize_sidebar': return '自定义侧边栏';
+			case 'strings.legacy.msg_signed': return '登入成功';
+			case 'strings.legacy.msg_shortcut_includes_advanced_conditions_saving_overwrite': return '該快捷篩選包含高階條件，儲存將覆蓋這些條件。';
+			case 'strings.legacy.msg_no_results_found': return '未找到相關內容';
+			case 'strings.legacy.msg_reply': return ({required Object replyName}) => '回覆 ${replyName}...';
+			case 'strings.legacy.msg_copy': return '複製';
+			case 'strings.legacy.msg_enable_reminders_memos': return '開啟後可為筆記設定提醒時間。';
+			case 'strings.legacy.msg_comment': return '評論';
+			case 'strings.legacy.msg_added_voice_attachment': return '已新增錄音附件';
+			case 'strings.legacy.msg_customize_sidebar': return '自定義側邊欄';
 			case 'strings.legacy.msg_customize_quick_entries': return '自定義快捷入口';
 			case 'strings.legacy.msg_navigation_mode': return '導覽模式';
 			case 'strings.legacy.msg_navigation_mode_classic': return '經典模式（無底部導覽列）';
@@ -32789,52 +37524,52 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_quick_entry_slot_1': return '快捷入口 1';
 			case 'strings.legacy.msg_quick_entry_slot_2': return '快捷入口 2';
 			case 'strings.legacy.msg_quick_entry_slot_3': return '快捷入口 3';
-			case 'strings.legacy.msg_coffee_add_drumstick': return '☕ 这就是我要的咖啡/加个鸡腿';
-			case 'strings.legacy.msg_pin': return '置顶';
-			case 'strings.legacy.msg_enter_password_continue': return '请输入密码以继续';
-			case 'strings.legacy.msg_remove_local_library': return '移除本地库？';
-			case 'strings.legacy.msg_comment_2': return '新评论';
+			case 'strings.legacy.msg_coffee_add_drumstick': return '☕ 這就是我要的咖啡/加個雞腿';
+			case 'strings.legacy.msg_pin': return '置頂';
+			case 'strings.legacy.msg_enter_password_continue': return '請輸入密碼以繼續';
+			case 'strings.legacy.msg_remove_local_library': return '移除本地庫？';
+			case 'strings.legacy.msg_comment_2': return '新評論';
 			case 'strings.legacy.msg_sync_all': return '全部同步';
-			case 'strings.legacy.msg_backup_schedule': return '备份频率';
-			case 'strings.legacy.msg_server_error': return '服务器内部错误';
-			case 'strings.legacy.msg_analyzing_memos': return '正在深度分析您的笔记...';
+			case 'strings.legacy.msg_backup_schedule': return '備份頻率';
+			case 'strings.legacy.msg_server_error': return '伺服器內部錯誤';
+			case 'strings.legacy.msg_analyzing_memos': return '正在深度分析您的筆記...';
 			case 'strings.legacy.msg_notification': return '通知';
-			case 'strings.legacy.msg_policy': return '策略设置';
-			case 'strings.legacy.msg_failed_load': return ({required Object error}) => '加载失败: ${error}';
-			case 'strings.legacy.msg_default_visibility': return '默认可见性';
-			case 'strings.legacy.msg_filter': return '筛选';
-			case 'strings.legacy.msg_imported_memos': return '导入笔记';
-			case 'strings.legacy.msg_token_created': return 'Token 已创建';
-			case 'strings.legacy.msg_server_response_timeout_try': return '服务器响应超时，请稍后重试';
-			case 'strings.legacy.msg_expiring': return '即将过期';
-			case 'strings.legacy.msg_delete_task': return '删除任务';
-			case 'strings.legacy.msg_body_must_json': return 'Body 必须是 JSON';
-			case 'strings.legacy.msg_enable': return '去开启';
+			case 'strings.legacy.msg_policy': return '策略設定';
+			case 'strings.legacy.msg_failed_load': return ({required Object error}) => '載入失敗: ${error}';
+			case 'strings.legacy.msg_default_visibility': return '預設可見性';
+			case 'strings.legacy.msg_filter': return '篩選';
+			case 'strings.legacy.msg_imported_memos': return '匯入筆記';
+			case 'strings.legacy.msg_token_created': return 'Token 已建立';
+			case 'strings.legacy.msg_server_response_timeout_try': return '伺服器響應超時，請稍後重試';
+			case 'strings.legacy.msg_expiring': return '即將過期';
+			case 'strings.legacy.msg_delete_task': return '刪除任務';
+			case 'strings.legacy.msg_body_must_json': return 'Body 必須是 JSON';
+			case 'strings.legacy.msg_enable': return '去開啟';
 			case 'strings.legacy.msg_referenced': return '被引用';
-			case 'strings.legacy.msg_replace_image': return '确认替换？';
-			case 'strings.legacy.msg_debug_logs': return '调试记录';
-			case 'strings.legacy.msg_active_tasks': return '正在进行的任务';
+			case 'strings.legacy.msg_replace_image': return '確認替換？';
+			case 'strings.legacy.msg_debug_logs': return '除錯記錄';
+			case 'strings.legacy.msg_active_tasks': return '正在進行的任務';
 			case 'strings.legacy.msg_attachments': return '附件';
 			case 'strings.legacy.msg_range': return '時間範圍';
-			case 'strings.legacy.msg_no_backups_found': return '暂无备份记录';
-			case 'strings.legacy.msg_create_memo': return '创建笔记';
+			case 'strings.legacy.msg_no_backups_found': return '暫無備份記錄';
+			case 'strings.legacy.msg_create_memo': return '建立筆記';
 			case 'strings.legacy.msg_street': return '街道';
-			case 'strings.legacy.msg_display_name': return '显示名称';
+			case 'strings.legacy.msg_display_name': return '顯示名稱';
 			case 'strings.legacy.msg_full_text_search': return '全文搜索';
-			case 'strings.legacy.msg_create_edit_delete_actions_offline_stored': return '离线创建/编辑/删除会先保存在本地并加入待同步队列，联网后按顺序发送。为避免误操作，未提交的编辑可保留为草稿。';
-			case 'strings.legacy.msg_sign_2': return '退出登录';
-			case 'strings.legacy.msg_end_time': return '结束时间';
-			case 'strings.legacy.msg_sync_recent_content': return '同步最近内容';
-			case 'strings.legacy.msg_resetting_local_data': return '正在重置本地数据...';
-			case 'strings.legacy.msg_incorrect_password': return '密码错误';
-			case 'strings.legacy.msg_content_cannot_empty': return '内容不能为空';
-			case 'strings.legacy.msg_preparing': return '准备中';
-			case 'strings.legacy.msg_ai_summary_failed': return ({required Object formatSummaryError_e}) => 'AI 总结失败：${formatSummaryError_e}';
+			case 'strings.legacy.msg_create_edit_delete_actions_offline_stored': return '離線建立/編輯/刪除會先儲存在本地並加入待同步佇列，聯網後按順序傳送。為避免誤操作，未提交的編輯可保留為草稿。';
+			case 'strings.legacy.msg_sign_2': return '退出登入';
+			case 'strings.legacy.msg_end_time': return '結束時間';
+			case 'strings.legacy.msg_sync_recent_content': return '同步最近內容';
+			case 'strings.legacy.msg_resetting_local_data': return '正在重置本地資料...';
+			case 'strings.legacy.msg_incorrect_password': return '密碼錯誤';
+			case 'strings.legacy.msg_content_cannot_empty': return '內容不能為空';
+			case 'strings.legacy.msg_preparing': return '準備中';
+			case 'strings.legacy.msg_ai_summary_failed': return ({required Object formatSummaryError_e}) => 'AI 總結失敗：${formatSummaryError_e}';
 			case 'strings.legacy.msg_manage': return '管理';
 			case 'strings.legacy.msg_keep_data_consistent_across_devices': return '將資料備份到 WebDAV，用於復原。';
-			case 'strings.legacy.msg_playback_failed': return ({required Object e}) => '播放失败: ${e}';
-			case 'strings.legacy.msg_path_copied': return '路径已复制';
-			case 'strings.legacy.msg_auth_settings': return '认证设置';
+			case 'strings.legacy.msg_playback_failed': return ({required Object e}) => '播放失敗: ${e}';
+			case 'strings.legacy.msg_path_copied': return '路徑已複製';
+			case 'strings.legacy.msg_auth_settings': return '認證設定';
 			case 'strings.legacy.msg_randomly_draw_memo_cards': return '翻開舊時刻、偶遇過去的自己';
 			case 'strings.legacy.msg_random_walk_days_ago_exact': return ({required Object days}) => '${days}天前';
 			case 'strings.legacy.msg_random_walk_day_period_dawn': return '清晨';
@@ -32847,142 +37582,142 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_random_review_source_explore_notes': return '探索筆記';
 			case 'strings.legacy.msg_random_review_source_ai_history': return 'AI 歷史';
 			case 'strings.legacy.msg_random_review_ai_history_date_range': return 'AI 總結時間';
-			case 'strings.legacy.msg_copy_log_text': return '复制日志文本';
+			case 'strings.legacy.msg_copy_log_text': return '複製日誌文本';
 			case 'strings.legacy.msg_yes': return '是';
-			case 'strings.legacy.msg_save_open_alipay_scan': return '长按保存后打开支付宝扫一扫';
-			case 'strings.legacy.msg_signed_but_no_token_returned': return '登录成功，但未返回 Token';
-			case 'strings.legacy.msg_create_failed': return ({required Object formatError_e_context}) => '创建失败：${formatError_e_context}';
-			case 'strings.legacy.msg_expand': return '展开';
-			case 'strings.legacy.msg_local_library_only': return '仅本地库可用';
+			case 'strings.legacy.msg_save_open_alipay_scan': return '長按儲存後開啟支付寶掃一掃';
+			case 'strings.legacy.msg_signed_but_no_token_returned': return '登入成功，但未返回 Token';
+			case 'strings.legacy.msg_create_failed': return ({required Object formatError_e_context}) => '建立失敗：${formatError_e_context}';
+			case 'strings.legacy.msg_expand': return '展開';
+			case 'strings.legacy.msg_local_library_only': return '僅本地庫可用';
 			case 'strings.legacy.msg_reminder_channel': return '提醒通知渠道';
-			case 'strings.legacy.msg_grant': return '去授权';
-			case 'strings.legacy.msg_import_canceled': return '已取消导入';
-			case 'strings.legacy.msg_never': return '永不过期';
+			case 'strings.legacy.msg_grant': return '去授權';
+			case 'strings.legacy.msg_import_canceled': return '已取消匯入';
+			case 'strings.legacy.msg_never': return '永不過期';
 			case 'strings.legacy.msg_release_notes': return '版本公告';
-			case 'strings.legacy.msg_failed_load_references': return '加载引用失败';
-			case 'strings.legacy.msg_select_tags': return '选择标签';
-			case 'strings.legacy.msg_failed_load_try': return '加载失败，请稍后重试';
-			case 'strings.legacy.msg_logs_copied': return '记录已复制';
-			case 'strings.legacy.msg_shortcuts_not_supported_server': return '当前服务器不支持快捷筛选';
-			case 'strings.legacy.msg_reply_2': return ({required Object name}) => '回复 ${name}...';
+			case 'strings.legacy.msg_failed_load_references': return '載入引用失敗';
+			case 'strings.legacy.msg_select_tags': return '選擇標籤';
+			case 'strings.legacy.msg_failed_load_try': return '載入失敗，請稍後重試';
+			case 'strings.legacy.msg_logs_copied': return '記錄已複製';
+			case 'strings.legacy.msg_shortcuts_not_supported_server': return '當前伺服器不支援快捷篩選';
+			case 'strings.legacy.msg_reply_2': return ({required Object name}) => '回覆 ${name}...';
 			case 'strings.legacy.msg_anonymous': return '匿名';
-			case 'strings.legacy.msg_username': return '用户名';
-			case 'strings.legacy.msg_update_memo': return '更新笔记';
+			case 'strings.legacy.msg_username': return '使用者名稱';
+			case 'strings.legacy.msg_update_memo': return '更新筆記';
 			case 'strings.legacy.msg_saved': return ({required Object targetPath}) => '已保存到: ${targetPath}';
-			case 'strings.legacy.msg_chinese_simplified': return '简体中文';
-			case 'strings.legacy.msg_memo_copied': return '已复制笔记内容';
+			case 'strings.legacy.msg_chinese_simplified': return '簡體中文';
+			case 'strings.legacy.msg_memo_copied': return '已複製筆記內容';
 			case 'strings.legacy.msg_collapse': return '收起';
-			case 'strings.legacy.msg_retry_count_controls_how_many_extra': return '重试次数决定了上传失败后的最大尝试频率。设置较高的次数可以提高成功率，但可能增加等待时间。';
-			case 'strings.legacy.msg_recording_info_missing': return '录音信息缺失';
-			case 'strings.legacy.msg_sync_task': return '同步任务';
-			case 'strings.legacy.msg_clear_all_debug_logs': return '确认清空调试记录？';
+			case 'strings.legacy.msg_retry_count_controls_how_many_extra': return '重試次數決定了上傳失敗後的最大嘗試頻率。設定較高的次數可以提高成功率，但可能增加等待時間。';
+			case 'strings.legacy.msg_recording_info_missing': return '錄音資訊缺失';
+			case 'strings.legacy.msg_sync_task': return '同步任務';
+			case 'strings.legacy.msg_clear_all_debug_logs': return '確認清空除錯記錄？';
 			case 'strings.legacy.msg_clear_all_logs': return '確認清空本機所有日誌記錄？不會刪除已匯出的日誌檔案。';
-			case 'strings.legacy.msg_export_finished': return '导出完成';
-			case 'strings.legacy.msg_failed_stop_recording': return ({required Object e}) => '停止录音失败：${e}';
-			case 'strings.legacy.msg_my_profile': return '我的资料';
-			case 'strings.legacy.msg_image_bed': return '兰空图床';
-			case 'strings.legacy.msg_failed_open_notification': return ({required Object e}) => '打开通知失败：${e}';
-			case 'strings.legacy.msg_manual': return '手动';
-			case 'strings.legacy.msg_no_html_file_found_zip': return '压缩包内未找到 HTML 文件';
-			case 'strings.legacy.msg_also_clear_local_cache_account_offline': return '这会同时清除该账号的本地缓存（离线数据/草稿/待同步队列）。此操作无法撤销。';
-			case 'strings.legacy.msg_restore': return '恢复';
-			case 'strings.legacy.msg_auto_backup': return '自动备份';
-			case 'strings.legacy.msg_generate_summary': return '开始生成总结';
+			case 'strings.legacy.msg_export_finished': return '匯出完成';
+			case 'strings.legacy.msg_failed_stop_recording': return ({required Object e}) => '停止錄音失敗：${e}';
+			case 'strings.legacy.msg_my_profile': return '我的資料';
+			case 'strings.legacy.msg_image_bed': return '蘭空圖床';
+			case 'strings.legacy.msg_failed_open_notification': return ({required Object e}) => '開啟通知失敗：${e}';
+			case 'strings.legacy.msg_manual': return '手動';
+			case 'strings.legacy.msg_no_html_file_found_zip': return '壓縮包內未找到 HTML 檔案';
+			case 'strings.legacy.msg_also_clear_local_cache_account_offline': return '這會同時清除該帳號的本地快取（離線資料/草稿/待同步佇列）。此操作無法撤銷。';
+			case 'strings.legacy.msg_restore': return '恢復';
+			case 'strings.legacy.msg_auto_backup': return '自動備份';
+			case 'strings.legacy.msg_generate_summary': return '開始生成總結';
 			case 'strings.legacy.msg_days': return ({required Object stats_activeDays}) => '${stats_activeDays} 天';
 			case 'strings.legacy.msg_count': return '- 數量';
 			case 'strings.legacy.msg_weekly': return '每周';
 			case 'strings.legacy.msg_notifications': return '通知';
-			case 'strings.legacy.msg_backup_failed': return '备份失败';
-			case 'strings.legacy.msg_private': return '仅私密';
-			case 'strings.legacy.msg_filter_tags': return '标签筛选';
-			case 'strings.legacy.msg_clear_logs': return '清空记录';
+			case 'strings.legacy.msg_backup_failed': return '備份失敗';
+			case 'strings.legacy.msg_private': return '僅私密';
+			case 'strings.legacy.msg_filter_tags': return '標籤篩選';
+			case 'strings.legacy.msg_clear_logs': return '清空記錄';
 			case 'strings.legacy.msg_logs_cleared': return '日誌已清空';
-			case 'strings.legacy.msg_unable_open_browser': return '无法打开浏览器';
-			case 'strings.legacy.msg_attachment_too_large': return '附件过大，超过服务器限制';
+			case 'strings.legacy.msg_unable_open_browser': return '無法開啟瀏覽器';
+			case 'strings.legacy.msg_attachment_too_large': return '附件過大，超過伺服器限制';
 			case 'strings.legacy.msg_query': return '查詢參數';
-			case 'strings.legacy.msg_match_all': return '满足所有条件';
-			case 'strings.legacy.msg_record_request_response_logs': return '记录请求/响应日志';
-			case 'strings.legacy.msg_import_file': return '导入文件';
-			case 'strings.legacy.msg_content_tags': return '内容 + 标签';
-			case 'strings.legacy.msg_feature_not_available_local_library_mode': return '本地库模式暂不支持该功能';
-			case 'strings.legacy.msg_import_failed': return ({required Object e}) => '导入失败: ${e}';
-			case 'strings.legacy.msg_save_memo': return '保存为笔记';
-			case 'strings.legacy.msg_scan_disk_directory_merge_local_database': return '扫描磁盘目录并合并到本地数据库？缺失文件将视为删除。';
-			case 'strings.legacy.msg_passwords_not_match': return '两次密码不一致';
-			case 'strings.legacy.msg_signed_2': return ({required Object lastLoginUser}) => '当前登录用户: ${lastLoginUser}';
-			case 'strings.legacy.msg_made_love_note_taking': return '为记录而生';
-			case 'strings.legacy.msg_password_updated_local': return '密码已更新（仅本地）';
-			case 'strings.legacy.msg_retry': return '重试';
-			case 'strings.legacy.msg_memo_stats': return '记录统计';
-			case 'strings.legacy.msg_shown_only_once_copy_keep_safe': return '仅显示一次，请复制并妥善保存。';
-			case 'strings.legacy.msg_describe_issue_time_repro_steps_etc': return '描述问题、时间、复现步骤等';
-			case 'strings.legacy.msg_how_many_days_back': return '过去多少天';
-			case 'strings.legacy.msg_local_cache_cleared': return '本地缓存已清除';
-			case 'strings.legacy.msg_none': return '无';
+			case 'strings.legacy.msg_match_all': return '滿足所有條件';
+			case 'strings.legacy.msg_record_request_response_logs': return '記錄請求/響應日誌';
+			case 'strings.legacy.msg_import_file': return '匯入檔案';
+			case 'strings.legacy.msg_content_tags': return '內容 + 標籤';
+			case 'strings.legacy.msg_feature_not_available_local_library_mode': return '本地庫模式暫不支援該功能';
+			case 'strings.legacy.msg_import_failed': return ({required Object e}) => '匯入失敗: ${e}';
+			case 'strings.legacy.msg_save_memo': return '儲存為筆記';
+			case 'strings.legacy.msg_scan_disk_directory_merge_local_database': return '掃描磁碟目錄併合併到本地資料庫？缺失檔案將視為刪除。';
+			case 'strings.legacy.msg_passwords_not_match': return '兩次密碼不一致';
+			case 'strings.legacy.msg_signed_2': return ({required Object lastLoginUser}) => '當前登入使用者: ${lastLoginUser}';
+			case 'strings.legacy.msg_made_love_note_taking': return '為記錄而生';
+			case 'strings.legacy.msg_password_updated_local': return '密碼已更新（僅本地）';
+			case 'strings.legacy.msg_retry': return '重試';
+			case 'strings.legacy.msg_memo_stats': return '記錄統計';
+			case 'strings.legacy.msg_shown_only_once_copy_keep_safe': return '僅顯示一次，請複製並妥善儲存。';
+			case 'strings.legacy.msg_describe_issue_time_repro_steps_etc': return '描述問題、時間、復現步驟等';
+			case 'strings.legacy.msg_how_many_days_back': return '過去多少天';
+			case 'strings.legacy.msg_local_cache_cleared': return '本地快取已清除';
+			case 'strings.legacy.msg_none': return '無';
 			case 'strings.legacy.msg_body_json': return '請求本文（JSON）';
-			case 'strings.legacy.msg_download_failed': return ({required Object e}) => '下载失败: ${e}';
+			case 'strings.legacy.msg_download_failed': return ({required Object e}) => '下載失敗: ${e}';
 			case 'strings.legacy.msg_recycle_bin': return '回收站';
-			case 'strings.legacy.msg_unpin': return '取消置顶';
-			case 'strings.legacy.msg_advanced_security': return '高级与安全';
-			case 'strings.legacy.msg_run_issues_memoflow_e_g_sync': return '如果您在使用 MemoFlow 时遇到问题（如同步失败、崩溃等），请按照以下步骤向我们反馈，这将帮助开发者快速定位并修复问题。\\n\\n';
-			case 'strings.legacy.msg_remove_all_reminder_times_memo': return '将移除该笔记的全部提醒时间。';
-			case 'strings.legacy.msg_no_summary_save': return '暂无可保存的总结';
-			case 'strings.legacy.msg_reset_language_selection': return '重置语言选择状态';
+			case 'strings.legacy.msg_unpin': return '取消置頂';
+			case 'strings.legacy.msg_advanced_security': return '高階與安全';
+			case 'strings.legacy.msg_run_issues_memoflow_e_g_sync': return '如果您在使用 MemoFlow 時遇到問題（如同步失敗、崩潰等），請按照以下步驟向我們反饋，這將幫助開發者快速定位並修復問題。\\n\\n';
+			case 'strings.legacy.msg_remove_all_reminder_times_memo': return '將移除該筆記的全部提醒時間。';
+			case 'strings.legacy.msg_no_summary_save': return '暫無可儲存的總結';
+			case 'strings.legacy.msg_reset_language_selection': return '重置語言選擇狀態';
 			case 'strings.legacy.msg_v_30_days': return '30 天';
-			case 'strings.legacy.msg_e_g_mood_check': return '如：情绪分析';
+			case 'strings.legacy.msg_e_g_mood_check': return '如：情緒分析';
 			case 'strings.legacy.msg_note_some_tokens_returned_only_once': return '提示：部分 Token 只會顯示一次，請在首次顯示時立即安全保存。';
 			case 'strings.legacy.msg_probe_memo_can_delete': return '此筆記由 MemoFlow API 探測建立，可安全刪除。';
 			case 'strings.legacy.msg_syncing': return '同步中...';
-			case 'strings.legacy.msg_retention': return '版本保留数量';
-			case 'strings.legacy.msg_open_login_screen': return '打开登录页面';
-			case 'strings.legacy.msg_apply_all': return '应用到全部';
-			case 'strings.legacy.msg_write_something_supports_tag_tasks_x': return '写点什么... 支持 #tag 和任务 [ ] / [x]';
+			case 'strings.legacy.msg_retention': return '版本保留數量';
+			case 'strings.legacy.msg_open_login_screen': return '開啟登入頁面';
+			case 'strings.legacy.msg_apply_all': return '應用到全部';
+			case 'strings.legacy.msg_write_something_supports_tag_tasks_x': return '寫點什麼... 支援 #tag 和任務 [ ] / [x]';
 			case 'strings.legacy.msg_http': return ({required Object base, required Object status, required Object msg}) => '${base}（HTTP ${status}）：${msg}';
-			case 'strings.legacy.msg_single': return '单次';
-			case 'strings.legacy.msg_delete_memo': return '删除 Memo？';
+			case 'strings.legacy.msg_single': return '單次';
+			case 'strings.legacy.msg_delete_memo': return '刪除 Memo？';
 			case 'strings.legacy.msg_ai_provider': return 'AI 提供方';
 			case 'strings.legacy.msg_release_notes_v': return ({required Object version}) => '版本公告 v${version}';
-			case 'strings.legacy.msg_info_only_used_background_ai_summaries': return '这些信息仅用于 AI 总结/报告的背景，不会同步到后端。';
-			case 'strings.legacy.msg_not_disturb': return '免打扰模式';
-			case 'strings.legacy.msg_local_library_import_failed': return ({required Object e}) => '本地库导入失败: ${e}';
+			case 'strings.legacy.msg_info_only_used_background_ai_summaries': return '這些資訊僅用於 AI 總結/報告的背景，不會同步到後端。';
+			case 'strings.legacy.msg_not_disturb': return '免打擾模式';
+			case 'strings.legacy.msg_local_library_import_failed': return ({required Object e}) => '本地庫匯入失敗: ${e}';
 			case 'strings.legacy.msg_key_insights': return '核心洞察';
-			case 'strings.legacy.msg_additional_notes_optional': return '补充说明（可选）';
-			case 'strings.legacy.msg_server_response_error': return '服务响应异常';
+			case 'strings.legacy.msg_additional_notes_optional': return '補充說明（可選）';
+			case 'strings.legacy.msg_server_response_error': return '服務響應異常';
 			case 'strings.legacy.msg_sort': return '排序';
 			case 'strings.legacy.msg_newest_first': return '最新優先';
 			case 'strings.legacy.msg_oldest_first': return '最早優先';
 			case 'strings.legacy.msg_open_memo': return '打開筆記';
-			case 'strings.legacy.msg_api_call': return 'API 调用';
+			case 'strings.legacy.msg_api_call': return 'API 呼叫';
 			case 'strings.legacy.msg_webhooks': return '網路回呼';
-			case 'strings.legacy.msg_local_library': return '本地库';
-			case 'strings.legacy.msg_log_copied': return '日志已复制';
+			case 'strings.legacy.msg_local_library': return '本地庫';
+			case 'strings.legacy.msg_log_copied': return '日誌已複製';
 			case 'strings.legacy.msg_last_success': return '最近成功';
-			case 'strings.legacy.msg_restore_cloud': return '从云端恢复';
-			case 'strings.legacy.msg_search_public_memos': return '搜索公开内容';
+			case 'strings.legacy.msg_restore_cloud': return '從雲端恢復';
+			case 'strings.legacy.msg_search_public_memos': return '搜尋公開內容';
 			case 'strings.legacy.msg_cancel': return '取消生成';
-			case 'strings.legacy.msg_processing': return ({required Object processed, required Object total}) => '正在处理 ${processed} / ${total}';
-			case 'strings.legacy.msg_failed_items': return '失败条数';
-			case 'strings.legacy.msg_recording_file_not_found': return '录音文件不存在';
-			case 'strings.legacy.msg_local_db_outbox_queue': return '本地数据库 + 待同步队列';
+			case 'strings.legacy.msg_processing': return ({required Object processed, required Object total}) => '正在處理 ${processed} / ${total}';
+			case 'strings.legacy.msg_failed_items': return '失敗條數';
+			case 'strings.legacy.msg_recording_file_not_found': return '錄音檔案不存在';
+			case 'strings.legacy.msg_local_db_outbox_queue': return '本地資料庫 + 待同步佇列';
 			case 'strings.legacy.msg_remove': return '移除';
-			case 'strings.legacy.msg_export_format': return '导出格式';
-			case 'strings.legacy.msg_idle': return '空闲';
+			case 'strings.legacy.msg_export_format': return '匯出格式';
+			case 'strings.legacy.msg_idle': return '空閒';
 			case 'strings.legacy.msg_ago': return ({required Object months}) => '${months}個月前';
-			case 'strings.legacy.msg_no_tags_yet': return '暂无标签';
+			case 'strings.legacy.msg_no_tags_yet': return '暫無標籤';
 			case 'strings.legacy.msg_version_v': return ({required Object version}) => '版本 v${version}';
 			case 'strings.legacy.msg_sync': return '同步';
 			case 'strings.legacy.msg_done': return '完成';
-			case 'strings.legacy.msg_gallery_permission_required_2': return '需要相册权限以保存图片';
-			case 'strings.legacy.msg_insufficient_permissions': return '权限不足';
-			case 'strings.legacy.msg_no_download_url_available': return '无法获取下载链接';
-			case 'strings.legacy.msg_record_create_memos': return '录音生成 memo';
-			case 'strings.legacy.msg_signing': return '登录中…';
+			case 'strings.legacy.msg_gallery_permission_required_2': return '需要相簿權限以儲存圖片';
+			case 'strings.legacy.msg_insufficient_permissions': return '權限不足';
+			case 'strings.legacy.msg_no_download_url_available': return '無法獲取下載連結';
+			case 'strings.legacy.msg_record_create_memos': return '錄音生成 memo';
+			case 'strings.legacy.msg_signing': return '登入中…';
 			case 'strings.legacy.msg_memoflow_uses_system_location_permission_get': return '定位將使用系統權限取得經緯度，並透過你選擇的服務商（如高德、百度或 Google）進行反向地理解析，可在上方選擇顯示精度。';
-			case 'strings.legacy.msg_continue': return '继续';
-			case 'strings.legacy.msg_notification_content_unavailable': return '通知缺少内容';
+			case 'strings.legacy.msg_continue': return '繼續';
+			case 'strings.legacy.msg_notification_content_unavailable': return '通知缺少內容';
 			case 'strings.legacy.msg_notification_actions_unavailable_server_version': return '目前的伺服器版本暫不支援將通知標為已讀或刪除';
-			case 'strings.legacy.msg_unable_read_file_path': return '无法获取文件路径';
-			case 'strings.legacy.msg_all_memos': return '全部笔记';
+			case 'strings.legacy.msg_unable_read_file_path': return '無法獲取檔案路徑';
+			case 'strings.legacy.msg_all_memos': return '全部筆記';
 			case 'strings.legacy.msg_keywords': return '關鍵詞';
 			case 'strings.legacy.msg_ai_search_loading_title': return 'AI 搜尋正在尋找相關筆記';
 			case 'strings.legacy.msg_ai_search_loading_message': return '正在為本次查詢建立索引、向量化並排序本機筆記。';
@@ -33002,103 +37737,103 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_ai_search_index_confirm_local_message': return 'AI 搜尋需要先為符合條件的筆記片段建立索引。它們會由本機嵌入模型處理，並可能佔用本機資源。';
 			case 'strings.legacy.msg_ai_search_index_confirm_token_estimate': return ({required Object count}) => '預計索引 Token 數：${count}';
 			case 'strings.legacy.msg_ai_search_index_confirm_continue': return '繼續 AI 搜尋';
-			case 'strings.legacy.msg_import_result': return '导入结果';
-			case 'strings.legacy.msg_offline_sync': return '离线同步';
-			case 'strings.legacy.msg_imported_memos_local_library': return '已从本地库导入笔记';
-			case 'strings.legacy.msg_request_failed': return '请求失败';
+			case 'strings.legacy.msg_import_result': return '匯入結果';
+			case 'strings.legacy.msg_offline_sync': return '離線同步';
+			case 'strings.legacy.msg_imported_memos_local_library': return '已從本地庫匯入筆記';
+			case 'strings.legacy.msg_request_failed': return '請求失敗';
 			case 'strings.legacy.msg_log_file': return '匯出檔案';
-			case 'strings.legacy.msg_after_confirming_support_unlock_limited_gold': return '点击确认赞赏后，将解锁限定版金色标识 or 永久去广告承诺（虽然本来就没广告）';
-			case 'strings.legacy.msg_failed_open_system_settings': return '无法打开系统设置';
-			case 'strings.legacy.msg_no_mood_trend': return '暂无情绪趋势';
-			case 'strings.legacy.msg_memoflow_export': return '# MemoFlow 导出';
-			case 'strings.legacy.msg_sync_queue': return '同步队列';
-			case 'strings.legacy.msg_only_delete_sync_task_memo_kept': return '仅删除同步任务，笔记会保留。';
+			case 'strings.legacy.msg_after_confirming_support_unlock_limited_gold': return '點選確認讚賞後，將解鎖限定版金色標識 or 永久去廣告承諾（雖然本來就沒廣告）';
+			case 'strings.legacy.msg_failed_open_system_settings': return '無法開啟系統設定';
+			case 'strings.legacy.msg_no_mood_trend': return '暫無情緒趨勢';
+			case 'strings.legacy.msg_memoflow_export': return '# MemoFlow 匯出';
+			case 'strings.legacy.msg_sync_queue': return '同步佇列';
+			case 'strings.legacy.msg_only_delete_sync_task_memo_kept': return '僅刪除同步任務，筆記會保留。';
 			case 'strings.legacy.msg_add_home_screen': return '添加到桌面';
-			case 'strings.legacy.msg_past_days': return '过去天数';
-			case 'strings.legacy.msg_poster_generation_failed': return '海报生成失败';
-			case 'strings.legacy.msg_failed_load_stats': return ({required Object e}) => '加载统计失败：${e}';
-			case 'strings.legacy.msg_customize_notification': return '自定义通知';
-			case 'strings.legacy.msg_updated_time': return '修改时间 ↓';
-			case 'strings.legacy.msg_network_connection_failed_check_network': return '网络连接失败，请检查网络';
+			case 'strings.legacy.msg_past_days': return '過去天數';
+			case 'strings.legacy.msg_poster_generation_failed': return '海報生成失敗';
+			case 'strings.legacy.msg_failed_load_stats': return ({required Object e}) => '載入統計失敗：${e}';
+			case 'strings.legacy.msg_customize_notification': return '自定義通知';
+			case 'strings.legacy.msg_updated_time': return '修改時間 ↓';
+			case 'strings.legacy.msg_network_connection_failed_check_network': return '網路連線失敗，請檢查網路';
 			case 'strings.legacy.msg_special_thanks': return '本次更新特別鳴謝：';
-			case 'strings.legacy.msg_failed_comment': return ({required Object e}) => '评论失败：${e}';
-			case 'strings.legacy.msg_security_key_sig': return '安全密钥（sig）';
-			case 'strings.legacy.msg_save_gallery': return '保存到相册';
-			case 'strings.legacy.msg_request_sent_confirm_system_prompt': return '已发送请求，请在系统提示中确认';
-			case 'strings.legacy.msg_server_url': return '服务器地址';
-			case 'strings.legacy.msg_period_review': return '阶段回顾';
-			case 'strings.legacy.msg_settings_updated': return '已更新设置';
-			case 'strings.legacy.msg_backend_0_21_not_supported_import': return '检测到 0.21 版本，暂不支持导入，请升级后端后再试';
-			case 'strings.legacy.msg_failed_load_tags': return ({required Object e}) => '加载标签失败：${e}';
-			case 'strings.legacy.msg_enter_email': return '请输入邮箱';
+			case 'strings.legacy.msg_failed_comment': return ({required Object e}) => '評論失敗：${e}';
+			case 'strings.legacy.msg_security_key_sig': return '安全金鑰（sig）';
+			case 'strings.legacy.msg_save_gallery': return '儲存到相簿';
+			case 'strings.legacy.msg_request_sent_confirm_system_prompt': return '已傳送請求，請在系統提示中確認';
+			case 'strings.legacy.msg_server_url': return '伺服器地址';
+			case 'strings.legacy.msg_period_review': return '階段回顧';
+			case 'strings.legacy.msg_settings_updated': return '已更新設定';
+			case 'strings.legacy.msg_backend_0_21_not_supported_import': return '檢測到 0.21 版本，暫不支援匯入，請升級後端後再試';
+			case 'strings.legacy.msg_failed_load_tags': return ({required Object e}) => '載入標籤失敗：${e}';
+			case 'strings.legacy.msg_enter_email': return '請輸入郵箱';
 			case 'strings.legacy.msg_add_webhook': return '新增網路回呼';
-			case 'strings.legacy.msg_read': return '已读';
-			case 'strings.legacy.msg_widgets': return '小组件';
-			case 'strings.legacy.msg_default': return '默认';
-			case 'strings.legacy.msg_memo_reminders': return '笔记提醒';
-			case 'strings.legacy.msg_import_flomo': return '从 Flomo 导入';
+			case 'strings.legacy.msg_read': return '已讀';
+			case 'strings.legacy.msg_widgets': return '小元件';
+			case 'strings.legacy.msg_default': return '預設';
+			case 'strings.legacy.msg_memo_reminders': return '筆記提醒';
+			case 'strings.legacy.msg_import_flomo': return '從 Flomo 匯入';
 			case 'strings.legacy.msg_import_swashbuckler_diary': return '從俠客日記導入';
 			case 'strings.legacy.msg_supported_json_markdown_txt_zip': return 'JSON / Markdown / TXT ZIP';
-			case 'strings.legacy.msg_format_fixed_markdown_zip': return '格式固定为 Markdown + ZIP';
-			case 'strings.legacy.msg_enter_username_password': return '请输入账号和密码';
-			case 'strings.legacy.msg_loading': return '加载中...';
-			case 'strings.legacy.msg_test_scheduled': return ({required Object timeLabel, required Object suffix, required Object pendingLabel}) => '已安排测试提醒：${timeLabel}${suffix}${pendingLabel}';
-			case 'strings.legacy.msg_edit_memo': return '编辑 Memo';
+			case 'strings.legacy.msg_format_fixed_markdown_zip': return '格式固定為 Markdown + ZIP';
+			case 'strings.legacy.msg_enter_username_password': return '請輸入帳號和密碼';
+			case 'strings.legacy.msg_loading': return '載入中...';
+			case 'strings.legacy.msg_test_scheduled': return ({required Object timeLabel, required Object suffix, required Object pendingLabel}) => '已安排測試提醒：${timeLabel}${suffix}${pendingLabel}';
+			case 'strings.legacy.msg_edit_memo': return '編輯 Memo';
 			case 'strings.legacy.msg_save': return '保存';
-			case 'strings.legacy.msg_laboratory': return '实验室';
+			case 'strings.legacy.msg_laboratory': return '實驗室';
 			case 'strings.legacy.msg_use_local': return '使用本地';
-			case 'strings.legacy.msg_retry_sync': return '重试同步';
-			case 'strings.legacy.msg_e_g_my_role_topics_interest': return '例如：我的角色 / 兴趣主题 / 写作风格偏好';
-			case 'strings.legacy.msg_confirm_password': return '确认密码';
-			case 'strings.legacy.msg_not_set': return '未设置';
-			case 'strings.legacy.msg_no_memos_day': return '当天无记录';
-			case 'strings.legacy.msg_shortcut_name': return '输入名称';
-			case 'strings.legacy.msg_edit_shortcut': return '编辑快捷筛选';
-			case 'strings.legacy.msg_days_memos': return '坚持记录天数';
-			case 'strings.legacy.msg_delete': return '删除';
-			case 'strings.legacy.msg_test_reminder': return '测试提醒';
-			case 'strings.legacy.msg_enable_reminders': return '开启提醒';
-			case 'strings.legacy.msg_links': return '双链';
-			case 'strings.legacy.msg_location': return '定位设置';
-			case 'strings.legacy.msg_import_file_2': return '从文件导入';
-			case 'strings.legacy.msg_reply_3': return ({required Object creatorDisplayName_commentCreator_commentMemo_creator}) => '回复 ${creatorDisplayName_commentCreator_commentMemo_creator}...';
-			case 'strings.legacy.msg_created': return ({required Object widget_createdAtLabel}) => '创建于 ${widget_createdAtLabel}';
-			case 'strings.legacy.msg_notifications_coming_soon': return '通知功能即将上线';
-			case 'strings.legacy.msg_view_full_contributors': return '查看完整致谢名单';
-			case 'strings.legacy.msg_no_times_set': return '尚未设置提醒时间';
-			case 'strings.legacy.msg_ignore_tls_errors': return '忽略证书校验';
-			case 'strings.legacy.msg_no_content': return '无内容';
-			case 'strings.legacy.msg_about_15_seconds_left': return '预计还需 15 秒';
-			case 'strings.legacy.msg_view_imported_memos': return '查看导入笔记';
-			case 'strings.legacy.msg_load_failed': return '加载失败';
-			case 'strings.legacy.msg_disk_content_conflicts_local_pending_changes': return '磁盘与本地未同步内容冲突。选择“以磁盘为准”将覆盖本地内容。';
-			case 'strings.legacy.msg_all_history_so_far_memoflow_since': return '以上是全部历史内容\\nMEMOFLOW SINCE 2023';
+			case 'strings.legacy.msg_retry_sync': return '重試同步';
+			case 'strings.legacy.msg_e_g_my_role_topics_interest': return '例如：我的角色 / 興趣主題 / 寫作風格偏好';
+			case 'strings.legacy.msg_confirm_password': return '確認密碼';
+			case 'strings.legacy.msg_not_set': return '未設定';
+			case 'strings.legacy.msg_no_memos_day': return '當天無記錄';
+			case 'strings.legacy.msg_shortcut_name': return '輸入名稱';
+			case 'strings.legacy.msg_edit_shortcut': return '編輯快捷篩選';
+			case 'strings.legacy.msg_days_memos': return '堅持記錄天數';
+			case 'strings.legacy.msg_delete': return '刪除';
+			case 'strings.legacy.msg_test_reminder': return '測試提醒';
+			case 'strings.legacy.msg_enable_reminders': return '開啟提醒';
+			case 'strings.legacy.msg_links': return '雙鏈';
+			case 'strings.legacy.msg_location': return '定位設定';
+			case 'strings.legacy.msg_import_file_2': return '從檔案匯入';
+			case 'strings.legacy.msg_reply_3': return ({required Object creatorDisplayName_commentCreator_commentMemo_creator}) => '回覆 ${creatorDisplayName_commentCreator_commentMemo_creator}...';
+			case 'strings.legacy.msg_created': return ({required Object widget_createdAtLabel}) => '創建於 ${widget_createdAtLabel}';
+			case 'strings.legacy.msg_notifications_coming_soon': return '通知功能即將上線';
+			case 'strings.legacy.msg_view_full_contributors': return '檢視完整致謝名單';
+			case 'strings.legacy.msg_no_times_set': return '尚未設定提醒時間';
+			case 'strings.legacy.msg_ignore_tls_errors': return '忽略證書校驗';
+			case 'strings.legacy.msg_no_content': return '無內容';
+			case 'strings.legacy.msg_about_15_seconds_left': return '預計還需 15 秒';
+			case 'strings.legacy.msg_view_imported_memos': return '檢視匯入筆記';
+			case 'strings.legacy.msg_load_failed': return '載入失敗';
+			case 'strings.legacy.msg_disk_content_conflicts_local_pending_changes': return '磁碟與本地未同步內容衝突。選擇“以磁碟為準”將覆蓋本地內容。';
+			case 'strings.legacy.msg_all_history_so_far_memoflow_since': return '以上是全部歷史內容\\nMEMOFLOW SINCE 2023';
 			case 'strings.legacy.msg_cancelling': return '取消中';
-			case 'strings.legacy.msg_reading_file': return '正在读取文件...';
-			case 'strings.legacy.msg_switch_workspace': return '切换工作区';
-			case 'strings.legacy.msg_optional_leave_empty_default': return '选填，使用默认存储策略时请留空';
-			case 'strings.legacy.msg_memo_reminders_2': return '笔记提醒';
-			case 'strings.legacy.msg_save_failed_2': return ({required Object e}) => '保存失败: ${e}';
-			case 'strings.legacy.msg_record_create_memos_sync_later': return '录音生成 memo（可稍后同步）';
-			case 'strings.legacy.msg_use_https_avoid_ignoring_tls_errors': return '为了安全，建议使用 HTTPS，且避免忽略证书校验。';
-			case 'strings.legacy.msg_failed_load_announcement_config': return '未获取到公告配置';
-			case 'strings.legacy.msg_shortcuts': return '快捷筛选';
-			case 'strings.legacy.msg_memo': return '笔记';
+			case 'strings.legacy.msg_reading_file': return '正在讀取檔案...';
+			case 'strings.legacy.msg_switch_workspace': return '切換工作區';
+			case 'strings.legacy.msg_optional_leave_empty_default': return '選填，使用預設儲存策略時請留空';
+			case 'strings.legacy.msg_memo_reminders_2': return '筆記提醒';
+			case 'strings.legacy.msg_save_failed_2': return ({required Object e}) => '儲存失敗: ${e}';
+			case 'strings.legacy.msg_record_create_memos_sync_later': return '錄音生成 memo（可稍後同步）';
+			case 'strings.legacy.msg_use_https_avoid_ignoring_tls_errors': return '為了安全，建議使用 HTTPS，且避免忽略證書校驗。';
+			case 'strings.legacy.msg_failed_load_announcement_config': return '未獲取到公告配置';
+			case 'strings.legacy.msg_shortcuts': return '快捷篩選';
+			case 'strings.legacy.msg_memo': return '筆記';
 			case 'strings.legacy.msg_maybe_later': return '此版本不再提醒';
-			case 'strings.legacy.msg_server_connection': return '服务器连接';
+			case 'strings.legacy.msg_server_connection': return '伺服器連線';
 			case 'strings.legacy.msg_days_2': return '天';
-			case 'strings.legacy.msg_include_archived': return '包含归档';
-			case 'strings.legacy.msg_during_quiet_hours_reminders_silenced': return '在免打扰期间，应用将保持静默，不会弹出任何提醒。';
-			case 'strings.legacy.msg_preview_not_supported_type': return '暂不支持该类型预览';
-			case 'strings.legacy.msg_failed_load_2': return '加载失败';
-			case 'strings.legacy.msg_create_token': return '创建新 Token';
-			case 'strings.legacy.msg_enter_name': return '请输入筛选名称';
-			case 'strings.legacy.msg_api_url_incorrect': return 'API URL 不正确';
-			case 'strings.legacy.msg_user_general_settings': return '用户通用设置';
-			case 'strings.legacy.msg_saved_memo': return '已保存为笔记';
-			case 'strings.legacy.msg_restore_failed': return ({required Object e}) => '恢复失败：${e}';
-			case 'strings.legacy.msg_token_tail': return ({required Object tail}) => 'Token 尾号 ${tail}';
-			case 'strings.legacy.msg_manual_token': return '手动 Token';
+			case 'strings.legacy.msg_include_archived': return '包含歸檔';
+			case 'strings.legacy.msg_during_quiet_hours_reminders_silenced': return '在免打擾期間，應用將保持靜默，不會彈出任何提醒。';
+			case 'strings.legacy.msg_preview_not_supported_type': return '暫不支援該類型預覽';
+			case 'strings.legacy.msg_failed_load_2': return '載入失敗';
+			case 'strings.legacy.msg_create_token': return '建立新 Token';
+			case 'strings.legacy.msg_enter_name': return '請輸入篩選名稱';
+			case 'strings.legacy.msg_api_url_incorrect': return 'API URL 不正確';
+			case 'strings.legacy.msg_user_general_settings': return '使用者通用設定';
+			case 'strings.legacy.msg_saved_memo': return '已儲存為筆記';
+			case 'strings.legacy.msg_restore_failed': return ({required Object e}) => '恢復失敗：${e}';
+			case 'strings.legacy.msg_token_tail': return ({required Object tail}) => 'Token 尾號 ${tail}';
+			case 'strings.legacy.msg_manual_token': return '手動 Token';
 			case 'strings.legacy.msg_ago_2': return ({required Object years}) => '${years}年前';
 			case 'strings.legacy.msg_recent_searches': return '最近搜索';
 			case 'strings.legacy.msg_restored': return '已恢復';
@@ -33108,6 +37843,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_sync_edit_conflicts_copied': return ({required Object count}) => '有 ${count} 則筆記在你的修改等待同步時被其他裝置改過。已保留對方的內容，你的內容另存為一則新筆記。';
 			case 'strings.legacy.action_sync_confirm_remote_deleted': return '這些筆記確實已刪除';
 			case 'strings.legacy.msg_sync_mass_missing_checking': return '正在向伺服器確認…';
+			case 'strings.legacy.msg_saving_account': return '正在儲存帳號…';
 			case 'strings.legacy.msg_sync_mass_missing_confirm_title': return '移至回收站？';
 			case 'strings.legacy.msg_sync_mass_missing_confirm_body': return ({required Object count}) => '有 ${count} 則筆記在伺服器上找不到，將移至本機的回收站。它們會一直保留到你手動刪除，也可以還原。';
 			case 'strings.legacy.msg_sync_mass_missing_confirm_changed': return '自上次確認以來，伺服器上缺少的筆記已有變化。';
@@ -33119,6 +37855,10 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_sync_mass_missing_busy': return '正在同步，請稍後再試。';
 			case 'strings.legacy.msg_sync_mass_missing_failed': return '無法讀取伺服器，未做任何變更。';
 			case 'strings.legacy.msg_account_user_unconfirmed_sign_in_again': return '伺服器無法確認它指的仍是此帳號的使用者，因此暫不套用來自伺服器的變更。請重新登入此帳號。';
+			case 'strings.legacy.msg_server_upgraded_title': return '伺服器已升級';
+			case 'strings.legacy.msg_server_upgraded_sign_in_again': return ({required Object version}) => '伺服器現在執行 Memos ${version}，需要重新登入才能繼續同步。這台裝置上的筆記會保留。';
+			case 'strings.legacy.action_later': return '稍後';
+			case 'strings.legacy.action_sign_in_again': return '重新登入';
 			case 'strings.legacy.msg_recycle_bin_deleted_on_server': return '已在伺服器上刪除 · 保留至你手動刪除';
 			case 'strings.legacy.msg_recycle_bin_item_no_longer_available': return '此項目已不在回收站中。';
 			case 'strings.legacy.msg_delete_memo_also_deletes_comments': return '伺服器上這則筆記的留言也會一併刪除。';
@@ -33143,149 +37883,149 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_sync_task_attachment_too_large': return '這個檔案超過了伺服器的上傳大小上限。檔案保留在這台裝置上，尚未同步。請在伺服器管理員提高上限後重試。';
 			case 'strings.legacy.msg_sync_task_saved_text': return '已儲存的內文';
 			case 'strings.legacy.msg_sync_task_view_saved_text': return '檢視已儲存的內文';
-			case 'strings.legacy.msg_no_contributors_yet': return '暂无致谢名单';
-			case 'strings.legacy.msg_no_record_yet': return '暂无记录';
+			case 'strings.legacy.msg_no_contributors_yet': return '暫無致謝名單';
+			case 'strings.legacy.msg_no_record_yet': return '暫無記錄';
 			case 'strings.legacy.msg_reminder': return '提醒';
-			case 'strings.legacy.msg_enter_api_key_ai_settings': return '请先在 AI 设置中填写 API Key';
-			case 'strings.legacy.msg_reminder_settings': return '提醒设置';
+			case 'strings.legacy.msg_enter_api_key_ai_settings': return '請先在 AI 設定中填寫 API Key';
+			case 'strings.legacy.msg_reminder_settings': return '提醒設定';
 			case 'strings.legacy.msg_http_2': return ({required Object base, required Object status}) => '${base}（HTTP ${status}）';
 			case 'strings.legacy.msg_edit_webhook': return '編輯網路回呼';
-			case 'strings.legacy.msg_generate_share_poster': return '生成分享海报';
-			case 'strings.legacy.msg_archive_failed': return ({required Object e}) => '归档失败：${e}';
+			case 'strings.legacy.msg_generate_share_poster': return '生成分享海報';
+			case 'strings.legacy.msg_archive_failed': return ({required Object e}) => '歸檔失敗：${e}';
 			case 'strings.legacy.msg_comments': return ({required Object widget_commentCount}) => '${widget_commentCount} 則評論';
-			case 'strings.legacy.msg_remove_account': return '移除账号？';
+			case 'strings.legacy.msg_remove_account': return '移除帳號？';
 			case 'strings.legacy.msg_chinese_traditional': return '繁體中文';
 			case 'strings.legacy.msg_private_2': return '私密';
-			case 'strings.legacy.msg_current_streak': return '当前连击';
+			case 'strings.legacy.msg_current_streak': return '當前連擊';
 			case 'strings.legacy.msg_generated_ai_memoflow': return '由 AI 生成 · MemoFlow';
-			case 'strings.legacy.msg_edit_completed': return '编辑完成';
-			case 'strings.legacy.msg_local': return '本地调试';
-			case 'strings.legacy.msg_edit': return '编辑';
-			case 'strings.legacy.msg_text': return ({required Object shortUserName_item_sender}) => '来自 ${shortUserName_item_sender}';
+			case 'strings.legacy.msg_edit_completed': return '編輯完成';
+			case 'strings.legacy.msg_local': return '本地除錯';
+			case 'strings.legacy.msg_edit': return '編輯';
+			case 'strings.legacy.msg_text': return ({required Object shortUserName_item_sender}) => '來自 ${shortUserName_item_sender}';
 			case 'strings.legacy.msg_got': return '知道了';
 			case 'strings.legacy.msg_web_api_key': return 'Web API 金鑰';
-			case 'strings.legacy.msg_preview': return '预览';
-			case 'strings.legacy.msg_enter_password': return '请输入密码';
+			case 'strings.legacy.msg_preview': return '預覽';
+			case 'strings.legacy.msg_enter_password': return '請輸入密碼';
 			case 'strings.legacy.msg_api': return '接口';
-			case 'strings.legacy.msg_ok': return '确定';
-			case 'strings.legacy.msg_failed_load_shortcuts': return '快捷筛选加载失败';
-			case 'strings.legacy.msg_after_recording_audio_added_current_draft': return '录音完成后会将音频作为附件加入当前草稿，便于继续编辑后再发送。最长 60 分钟；可后续通过第三方服务转写。';
+			case 'strings.legacy.msg_ok': return '確定';
+			case 'strings.legacy.msg_failed_load_shortcuts': return '快捷篩選載入失敗';
+			case 'strings.legacy.msg_after_recording_audio_added_current_draft': return '錄音完成後會將音訊作為附件加入當前草稿，便於繼續編輯後再發送。最長 60 分鐘；可後續通過第三方服務轉寫。';
 			case 'strings.legacy.msg_pull_refresh': return '下拉刷新';
-			case 'strings.legacy.msg_unable_open_photo': return '无法打开照片';
+			case 'strings.legacy.msg_unable_open_photo': return '無法開啟照片';
 			case 'strings.legacy.msg_existing_tokens': return '已有 Token';
-			case 'strings.legacy.msg_ai_settings': return 'AI 设置';
-			case 'strings.legacy.msg_app_lock': return '应用锁';
-			case 'strings.legacy.msg_total_notes': return '总记录';
-			case 'strings.legacy.msg_stats_loading': return '统计数据加载中...';
-			case 'strings.legacy.msg_enter_token_description': return '请输入 Token 描述';
-			case 'strings.legacy.msg_enter_token': return '请输入 Token';
-			case 'strings.legacy.msg_api_plugins': return 'API 与插件';
+			case 'strings.legacy.msg_ai_settings': return 'AI 設定';
+			case 'strings.legacy.msg_app_lock': return '應用鎖';
+			case 'strings.legacy.msg_total_notes': return '總記錄';
+			case 'strings.legacy.msg_stats_loading': return '統計資料載入中...';
+			case 'strings.legacy.msg_enter_token_description': return '請輸入 Token 描述';
+			case 'strings.legacy.msg_enter_token': return '請輸入 Token';
+			case 'strings.legacy.msg_api_plugins': return 'API 與外掛';
 			case 'strings.legacy.msg_parsing_file': return '正在解析文件...';
-			case 'strings.legacy.msg_english': return '英语';
-			case 'strings.legacy.msg_activity_heatmap': return '记录热力图';
-			case 'strings.legacy.msg_mark_read': return '标记已读';
-			case 'strings.legacy.msg_request': return '申请';
-			case 'strings.legacy.msg_sync_failed': return ({required Object type, required Object memoError}) => '同步失败（${type}）：${memoError}';
-			case 'strings.legacy.msg_error_copied': return '已复制错误信息';
-			case 'strings.legacy.msg_only_local_index_removed_disk_files': return '仅移除本地索引，磁盘文件保留。此操作无法撤销。';
-			case 'strings.legacy.msg_switch_account': return '切换账号';
-			case 'strings.legacy.msg_invalid_download_link': return '无效的更新链接';
-			case 'strings.legacy.msg_about': return '关于';
-			case 'strings.legacy.msg_icon': return '图标选择';
-			case 'strings.legacy.msg_reset_done_syncing': return '已重置，开始重新同步';
-			case 'strings.legacy.msg_enter_amap_web_api_key': return '请输入高德 Web API Key';
-			case 'strings.legacy.msg_recycle_bin_coming_soon': return '回收站功能暂未开放';
+			case 'strings.legacy.msg_english': return '英語';
+			case 'strings.legacy.msg_activity_heatmap': return '記錄熱力圖';
+			case 'strings.legacy.msg_mark_read': return '標記已讀';
+			case 'strings.legacy.msg_request': return '申請';
+			case 'strings.legacy.msg_sync_failed': return ({required Object type, required Object memoError}) => '同步失敗（${type}）：${memoError}';
+			case 'strings.legacy.msg_error_copied': return '已複製錯誤資訊';
+			case 'strings.legacy.msg_only_local_index_removed_disk_files': return '僅移除本地索引，磁碟檔案保留。此操作無法撤銷。';
+			case 'strings.legacy.msg_switch_account': return '切換帳號';
+			case 'strings.legacy.msg_invalid_download_link': return '無效的更新連結';
+			case 'strings.legacy.msg_about': return '關於';
+			case 'strings.legacy.msg_icon': return '圖示選擇';
+			case 'strings.legacy.msg_reset_done_syncing': return '已重置，開始重新同步';
+			case 'strings.legacy.msg_enter_amap_web_api_key': return '請輸入高德 Web API Key';
+			case 'strings.legacy.msg_recycle_bin_coming_soon': return '回收站功能暫未開放';
 			case 'strings.legacy.msg_empty_content': return '內容為空';
-			case 'strings.legacy.msg_note_most_features_offline_stats_ai': return '提示：大部分功能（离线/统计/AI 总结/导出）无需后端改动，但 Token 只返回一次，请妥善保存。';
-			case 'strings.legacy.msg_fixed': return '修复：';
-			case 'strings.legacy.msg_allow_sharing_links_images_other_apps': return '允许从其他应用分享链接或图片到 MemoFlow。';
-			case 'strings.legacy.msg_invalid_request_parameters': return '请求参数错误';
-			case 'strings.legacy.msg_enter_api_url': return '请输入 API URL';
-			case 'strings.legacy.msg_pending': return ({required Object result_pendingCount}) => '（待发送 ${result_pendingCount}）';
+			case 'strings.legacy.msg_note_most_features_offline_stats_ai': return '提示：大部分功能（離線/統計/AI 總結/匯出）無需後端改動，但 Token 只返回一次，請妥善儲存。';
+			case 'strings.legacy.msg_fixed': return '修復：';
+			case 'strings.legacy.msg_allow_sharing_links_images_other_apps': return '允許從其他應用分享連結或圖片到 MemoFlow。';
+			case 'strings.legacy.msg_invalid_request_parameters': return '請求引數錯誤';
+			case 'strings.legacy.msg_enter_api_url': return '請輸入 API URL';
+			case 'strings.legacy.msg_pending': return ({required Object result_pendingCount}) => '（待發送 ${result_pendingCount}）';
 			case 'strings.legacy.msg_days_3': return ({required Object currentStreak}) => '${currentStreak} 天';
-			case 'strings.legacy.msg_poster_not_ready_yet': return '暂时无法生成海报';
+			case 'strings.legacy.msg_poster_not_ready_yet': return '暫時無法生成海報';
 			case 'strings.legacy.msg_generated_memoflow': return '由 MemoFlow 生成';
-			case 'strings.legacy.msg_enter_name_2': return '请输入名称';
+			case 'strings.legacy.msg_enter_name_2': return '請輸入名稱';
 			case 'strings.legacy.msg_version': return '版本';
-			case 'strings.legacy.msg_memo_missing_disk_but_has_local': return '磁盘缺失该笔记，但本地还有未同步改动。选择“以磁盘为准”将删除本地记录。';
-			case 'strings.legacy.msg_legacy_api_compatibility': return '旧版 API 兼容';
-			case 'strings.legacy.msg_sync_parameters': return '同步参数';
-			case 'strings.legacy.msg_quick_prompts': return '快速提示词';
-			case 'strings.legacy.msg_share_failed': return ({required Object e}) => '分享失败：${e}';
-			case 'strings.legacy.msg_no_memos_summarize_range': return '该时间范围内没有可总结的笔记';
-			case 'strings.legacy.msg_characters': return '字数';
-			case 'strings.legacy.msg_capture_every_moment_record': return '记录每一个瞬间';
-			case 'strings.legacy.msg_vibration': return '震动';
+			case 'strings.legacy.msg_memo_missing_disk_but_has_local': return '磁碟缺失該筆記，但本地還有未同步改動。選擇“以磁碟為準”將刪除本地記錄。';
+			case 'strings.legacy.msg_legacy_api_compatibility': return '舊版 API 相容';
+			case 'strings.legacy.msg_sync_parameters': return '同步引數';
+			case 'strings.legacy.msg_quick_prompts': return '快速提示詞';
+			case 'strings.legacy.msg_share_failed': return ({required Object e}) => '分享失敗：${e}';
+			case 'strings.legacy.msg_no_memos_summarize_range': return '該時間範圍內沒有可總結的筆記';
+			case 'strings.legacy.msg_characters': return '字數';
+			case 'strings.legacy.msg_capture_every_moment_record': return '記錄每一個瞬間';
+			case 'strings.legacy.msg_vibration': return '震動';
 			case 'strings.legacy.msg_days_4': return '天';
-			case 'strings.legacy.msg_prompt_title': return '提示词标题';
-			case 'strings.legacy.msg_show_all': return '展开';
-			case 'strings.legacy.msg_no_memos_available': return '暂无可关联的笔记';
-			case 'strings.legacy.msg_comment_unavailable': return '评论内容不可用';
+			case 'strings.legacy.msg_prompt_title': return '提示詞標題';
+			case 'strings.legacy.msg_show_all': return '展開';
+			case 'strings.legacy.msg_no_memos_available': return '暫無可關聯的筆記';
+			case 'strings.legacy.msg_comment_unavailable': return '評論內容不可用';
 			case 'strings.legacy.msg_refresh': return '刷新';
 			case 'strings.legacy.msg_syncing_2': return '同步中';
 			case 'strings.legacy.msg_body': return '通知正文';
 			case 'strings.legacy.msg_clear_2': return '清除';
 			case 'strings.legacy.msg_third_party_share': return '第三方分享';
-			case 'strings.legacy.msg_charging_station': return '充电站';
-			case 'strings.legacy.msg_attachments_2': return '附件资源';
-			case 'strings.legacy.msg_when_enabled_must_verify_each_app': return '开启后每次进入应用需要验证。自动锁定时间决定应用进入后台后多久需要再次验证。';
-			case 'strings.legacy.msg_add_prompt': return '添加提示词';
+			case 'strings.legacy.msg_charging_station': return '充電站';
+			case 'strings.legacy.msg_attachments_2': return '附件資源';
+			case 'strings.legacy.msg_when_enabled_must_verify_each_app': return '開啟後每次進入應用需要驗證。自動鎖定時間決定應用進入後台後多久需要再次驗證。';
+			case 'strings.legacy.msg_add_prompt': return '新增提示詞';
 			case 'strings.legacy.msg_include': return '包含';
-			case 'strings.legacy.msg_created_time_2': return '创建时间 ↓';
-			case 'strings.legacy.msg_choose_data_source_start_importing_memos': return '选择一个数据来源开始导入您的笔记';
-			case 'strings.legacy.msg_describe_how_want_summary': return '请分析我本周笔记中体现的情绪波动曲线…';
-			case 'strings.legacy.msg_keep_token_safe_not_share_api': return '请妥善保存 Token，不要泄露。\\nAPI 访问频率限制为每分钟 60 次。';
-			case 'strings.legacy.msg_open_2': return '去开启';
+			case 'strings.legacy.msg_created_time_2': return '建立時間 ↓';
+			case 'strings.legacy.msg_choose_data_source_start_importing_memos': return '選擇一個數據來源開始匯入您的筆記';
+			case 'strings.legacy.msg_describe_how_want_summary': return '請分析我本週筆記中體現的情緒波動曲線…';
+			case 'strings.legacy.msg_keep_token_safe_not_share_api': return '請妥善儲存 Token，不要洩露。\\nAPI 訪問頻率限制為每分鐘 60 次。';
+			case 'strings.legacy.msg_open_2': return '去開啟';
 			case 'strings.legacy.msg_e_g_claude_3_5_sonnet': return '例如 claude-3-5-sonnet-20241022';
-			case 'strings.legacy.msg_failed_request_whitelist': return '无法申请电池白名单';
-			case 'strings.legacy.msg_notification_deleted': return '通知已删除';
-			case 'strings.legacy.msg_accounts': return '账号';
-			case 'strings.legacy.msg_add_local_library': return '添加本地库';
-			case 'strings.legacy.msg_sign_first': return '请先登录';
-			case 'strings.legacy.msg_failed_parse_query': return 'Query 解析失败';
-			case 'strings.legacy.msg_note_logs_sanitized_automatically_sensitive_data': return '提示：日志已自动去除敏感信息，如仍包含敏感数据，请提交前自行处理。';
+			case 'strings.legacy.msg_failed_request_whitelist': return '無法申請電池白名單';
+			case 'strings.legacy.msg_notification_deleted': return '通知已刪除';
+			case 'strings.legacy.msg_accounts': return '帳號';
+			case 'strings.legacy.msg_add_local_library': return '新增本地庫';
+			case 'strings.legacy.msg_sign_first': return '請先登入';
+			case 'strings.legacy.msg_failed_parse_query': return 'Query 解析失敗';
+			case 'strings.legacy.msg_note_logs_sanitized_automatically_sensitive_data': return '提示：日誌已自動去除敏感資訊，如仍包含敏感資料，請提交前自行處理。';
 			case 'strings.legacy.msg_add': return '新增';
-			case 'strings.legacy.msg_failed_load_3': return ({required Object memosError}) => '加载失败：${memosError}';
-			case 'strings.legacy.msg_max_chars_day': return '单日最多字数';
-			case 'strings.legacy.msg_choose_what_edited_image': return '请选择要执行的操作';
-			case 'strings.legacy.msg_select': return '请选择';
+			case 'strings.legacy.msg_failed_load_3': return ({required Object memosError}) => '載入失敗：${memosError}';
+			case 'strings.legacy.msg_max_chars_day': return '單日最多字數';
+			case 'strings.legacy.msg_choose_what_edited_image': return '請選擇要執行的操作';
+			case 'strings.legacy.msg_select': return '請選擇';
 			case 'strings.legacy.msg_unnamed_token': return '(未命名 Token)';
-			case 'strings.legacy.msg_name': return '筛选名称';
+			case 'strings.legacy.msg_name': return '篩選名稱';
 			case 'strings.legacy.msg_sure_want_delete_webhook': return '確定要刪除此網路回呼嗎？';
 			case 'strings.legacy.msg_back': return '返回';
 			case 'strings.legacy.msg_no': return '否';
 			case 'strings.legacy.msg_untitled': return '未命名';
-			case 'strings.legacy.msg_open_language_onboarding': return '打开语言首次设置';
-			case 'strings.legacy.msg_voice_memos': return '语音备忘';
-			case 'strings.legacy.msg_unable_open_browser_try': return '无法打开浏览器，请稍后重试';
-			case 'strings.legacy.msg_date_range': return '时间范围';
-			case 'strings.legacy.msg_not_authenticated': return '未登录';
+			case 'strings.legacy.msg_open_language_onboarding': return '開啟語言首次設定';
+			case 'strings.legacy.msg_voice_memos': return '語音備忘';
+			case 'strings.legacy.msg_unable_open_browser_try': return '無法開啟瀏覽器，請稍後重試';
+			case 'strings.legacy.msg_date_range': return '時間範圍';
+			case 'strings.legacy.msg_not_authenticated': return '未登入';
 			case 'strings.legacy.msg_back_2': return '返回';
-			case 'strings.legacy.msg_local_library_removed': return '本地库已移除';
-			case 'strings.legacy.msg_exact_alarm_permission_required': return '需要闹钟与提醒权限';
-			case 'strings.legacy.msg_visibility': return '可见性';
-			case 'strings.legacy.msg_failed_start_recording': return ({required Object e}) => '启动录音失败：${e}';
+			case 'strings.legacy.msg_local_library_removed': return '本地庫已移除';
+			case 'strings.legacy.msg_exact_alarm_permission_required': return '需要鬧鐘與提醒權限';
+			case 'strings.legacy.msg_visibility': return '可見性';
+			case 'strings.legacy.msg_failed_start_recording': return ({required Object e}) => '啟動錄音失敗：${e}';
 			case 'strings.legacy.msg_mood_trend': return '情緒趨勢';
-			case 'strings.legacy.msg_local_library_name': return '本地库名称';
-			case 'strings.legacy.msg_no_tokens_yet': return '暂无 Token';
-			case 'strings.legacy.msg_loading_2': return '加载中…';
-			case 'strings.legacy.msg_location_permission_denied_permanently': return '定位权限被永久拒绝';
-			case 'strings.legacy.msg_download': return '下载';
+			case 'strings.legacy.msg_local_library_name': return '本地庫名稱';
+			case 'strings.legacy.msg_no_tokens_yet': return '暫無 Token';
+			case 'strings.legacy.msg_loading_2': return '載入中…';
+			case 'strings.legacy.msg_location_permission_denied_permanently': return '定位權限被永久拒絕';
+			case 'strings.legacy.msg_download': return '下載';
 			case 'strings.legacy.msg_export_time': return '- 匯出時間';
-			case 'strings.legacy.msg_enter_password_2': return '请输入密码';
-			case 'strings.legacy.msg_no_image_available': return '没有可显示的图片';
+			case 'strings.legacy.msg_enter_password_2': return '請輸入密碼';
+			case 'strings.legacy.msg_no_image_available': return '沒有可顯示的圖片';
 			case 'strings.legacy.msg_daily': return '每天';
-			case 'strings.legacy.msg_no_likes_yet': return '暂无点赞';
-			case 'strings.legacy.msg_basics': return '基础配置';
-			case 'strings.legacy.msg_shortcut': return '新建快捷筛选';
-			case 'strings.legacy.msg_debug_tools': return '调试工具';
-			case 'strings.legacy.msg_save_settings': return '保存设置';
-			case 'strings.legacy.msg_date_range_2': return '日期范围';
-			case 'strings.legacy.msg_feedback': return '反馈';
+			case 'strings.legacy.msg_no_likes_yet': return '暫無點贊';
+			case 'strings.legacy.msg_basics': return '基礎配置';
+			case 'strings.legacy.msg_shortcut': return '新建快捷篩選';
+			case 'strings.legacy.msg_debug_tools': return '除錯工具';
+			case 'strings.legacy.msg_save_settings': return '儲存設定';
+			case 'strings.legacy.msg_date_range_2': return '日期範圍';
+			case 'strings.legacy.msg_feedback': return '反饋';
 			case 'strings.legacy.msg_help_diagnostics': return '幫助與診斷';
 			case 'strings.legacy.msg_storage_space': return '儲存空間';
 			case 'strings.legacy.msg_storage_space_subtitle': return '查看 MemoFlow 已知佔用並清理快取。';
-			case 'strings.legacy.msg_image_bed_2': return '图床';
+			case 'strings.legacy.msg_image_bed_2': return '圖床';
 			case 'strings.legacy.msg_image_compression': return '圖片壓縮';
 			case 'strings.legacy.msg_enable_image_compression': return '啟用圖片壓縮';
 			case 'strings.legacy.msg_image_compression_desc': return '在上傳前壓縮新加入的圖片附件。';
@@ -33348,87 +38088,87 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_gb': return 'GB';
 			case 'strings.legacy.msg_percentage': return '百分比';
 			case 'strings.legacy.msg_lossless_warning': return '即使啟用無損，格式轉換或縮放仍可能帶來畫質變化。';
-			case 'strings.legacy.msg_restoring': return '恢复中…';
-			case 'strings.legacy.msg_export': return '导出';
-			case 'strings.legacy.msg_enter_token_name': return '请输入 Token 名称';
-			case 'strings.legacy.msg_start_time': return '开始时间';
-			case 'strings.legacy.msg_preparing_file_structure': return '正在准备文件结构';
-			case 'strings.legacy.msg_sign_3': return '登录';
-			case 'strings.legacy.msg_scan_local_library': return '扫描本地库';
-			case 'strings.legacy.msg_lsky_pro': return '兰空图床 (Lsky Pro)';
-			case 'strings.legacy.msg_exact_alarm_permission_off_reminders_may': return '未开启闹钟与提醒权限，定时提醒可能无法触发。是否前往开启？';
+			case 'strings.legacy.msg_restoring': return '恢復中…';
+			case 'strings.legacy.msg_export': return '匯出';
+			case 'strings.legacy.msg_enter_token_name': return '請輸入 Token 名稱';
+			case 'strings.legacy.msg_start_time': return '開始時間';
+			case 'strings.legacy.msg_preparing_file_structure': return '正在準備檔案結構';
+			case 'strings.legacy.msg_sign_3': return '登入';
+			case 'strings.legacy.msg_scan_local_library': return '掃描本地庫';
+			case 'strings.legacy.msg_lsky_pro': return '蘭空圖床 (Lsky Pro)';
+			case 'strings.legacy.msg_exact_alarm_permission_off_reminders_may': return '未開啟鬧鐘與提醒權限，定時提醒可能無法觸發。是否前往開啟？';
 			case 'strings.legacy.msg_last_30_days': return '最近一月';
 			case 'strings.legacy.msg_match': return '匹配方式';
-			case 'strings.legacy.msg_auth_mode': return '认证方式';
+			case 'strings.legacy.msg_auth_mode': return '認證方式';
 			case 'strings.legacy.msg_unsupported_file_type': return '不支持的文件格式';
-			case 'strings.legacy.msg_only_delete_sync_task': return '仅删除同步任务。';
-			case 'strings.legacy.msg_change_password': return '修改密码';
+			case 'strings.legacy.msg_only_delete_sync_task': return '僅刪除同步任務。';
+			case 'strings.legacy.msg_change_password': return '修改密碼';
 			case 'strings.legacy.msg_saved_2': return '已保存';
-			case 'strings.legacy.msg_import_export': return '导入 / 导出';
-			case 'strings.legacy.msg_created_2': return '创建时间';
-			case 'strings.legacy.msg_ai_summary': return 'AI 总结';
+			case 'strings.legacy.msg_import_export': return '匯入 / 匯出';
+			case 'strings.legacy.msg_created_2': return '建立時間';
+			case 'strings.legacy.msg_ai_summary': return 'AI 總結';
 			case 'strings.legacy.msg_progress': return '完成進度';
-			case 'strings.legacy.msg_replace_memo_image': return '替换笔记图片';
-			case 'strings.legacy.msg_app_settings': return '应用设置';
-			case 'strings.legacy.msg_copy_path': return '复制路径';
-			case 'strings.legacy.msg_components': return '功能组件';
-			case 'strings.legacy.msg_no_shortcuts': return '暂无快捷筛选';
-			case 'strings.legacy.msg_location_timed_try': return '定位超时，请重试';
-			case 'strings.legacy.msg_attach_location_info_memos_show_subtle': return '为笔记记录定位信息，并展示简洁地名。';
-			case 'strings.legacy.msg_send_failed': return ({required Object e}) => '发送失败：${e}';
-			case 'strings.legacy.msg_repeat': return '重复';
-			case 'strings.legacy.msg_not_signed': return '未登录';
+			case 'strings.legacy.msg_replace_memo_image': return '替換筆記圖片';
+			case 'strings.legacy.msg_app_settings': return '應用設定';
+			case 'strings.legacy.msg_copy_path': return '複製路徑';
+			case 'strings.legacy.msg_components': return '功能元件';
+			case 'strings.legacy.msg_no_shortcuts': return '暫無快捷篩選';
+			case 'strings.legacy.msg_location_timed_try': return '定位超時，請重試';
+			case 'strings.legacy.msg_attach_location_info_memos_show_subtle': return '為筆記記錄定位資訊，並展示簡潔地名。';
+			case 'strings.legacy.msg_send_failed': return ({required Object e}) => '傳送失敗：${e}';
+			case 'strings.legacy.msg_repeat': return '重複';
+			case 'strings.legacy.msg_not_signed': return '未登入';
 			case 'strings.legacy.msg_no_webhooks_configured': return '尚未設定網路回呼';
-			case 'strings.legacy.msg_apply_token': return '应用 Token';
-			case 'strings.legacy.msg_enable_reminder_permissions_2': return '开启提醒权限';
-			case 'strings.legacy.msg_enter_backup_password': return '请输入备份密码';
-			case 'strings.legacy.msg_start_backup': return '开始备份';
+			case 'strings.legacy.msg_apply_token': return '應用 Token';
+			case 'strings.legacy.msg_enable_reminder_permissions_2': return '開啟提醒權限';
+			case 'strings.legacy.msg_enter_backup_password': return '請輸入備份密碼';
+			case 'strings.legacy.msg_start_backup': return '開始備份';
 			case 'strings.legacy.msg_last_sync': return '上次同步';
-			case 'strings.legacy.msg_note_export_includes_content_already_synced': return '提示：导出包含已同步到本地数据库的内容（含离线数据）。';
-			case 'strings.legacy.msg_enter_username': return '请输入用户名';
-			case 'strings.legacy.msg_settings_saved': return '设置已保存';
-			case 'strings.legacy.msg_no_keywords': return '暂无关键词';
-			case 'strings.legacy.msg_these_settings_apply_newly_created_memos': return '此设置将应用于新建的 Memo。';
-			case 'strings.legacy.msg_back_home': return '返回主页';
-			case 'strings.legacy.msg_quiet_hours': return '休息时间';
-			case 'strings.legacy.msg_add_account': return '添加账号';
+			case 'strings.legacy.msg_note_export_includes_content_already_synced': return '提示：匯出包含已同步到本地資料庫的內容（含離線資料）。';
+			case 'strings.legacy.msg_enter_username': return '請輸入使用者名稱';
+			case 'strings.legacy.msg_settings_saved': return '設定已儲存';
+			case 'strings.legacy.msg_no_keywords': return '暫無關鍵詞';
+			case 'strings.legacy.msg_these_settings_apply_newly_created_memos': return '此設定將應用於新建的 Memo。';
+			case 'strings.legacy.msg_back_home': return '返回主頁';
+			case 'strings.legacy.msg_quiet_hours': return '休息時間';
+			case 'strings.legacy.msg_add_account': return '新增帳號';
 			case 'strings.legacy.msg_reset_complete': return '已重置';
-			case 'strings.legacy.msg_no_shortcuts_configured': return '暂无快捷筛选';
-			case 'strings.legacy.msg_password': return '密码';
-			case 'strings.legacy.msg_importing': return '导入中';
-			case 'strings.legacy.msg_visibility_2': return ({required Object visibilityLabel}) => '可见性：${visibilityLabel}';
-			case 'strings.legacy.msg_no_logs_yet': return '暂无记录';
-			case 'strings.legacy.msg_v_9_times_allowed': return '最多设置 9 个提醒时间';
+			case 'strings.legacy.msg_no_shortcuts_configured': return '暫無快捷篩選';
+			case 'strings.legacy.msg_password': return '密碼';
+			case 'strings.legacy.msg_importing': return '匯入中';
+			case 'strings.legacy.msg_visibility_2': return ({required Object visibilityLabel}) => '可見性：${visibilityLabel}';
+			case 'strings.legacy.msg_no_logs_yet': return '暫無記錄';
+			case 'strings.legacy.msg_v_9_times_allowed': return '最多設定 9 個提醒時間';
 			case 'strings.legacy.msg_last_14_days': return '最近 14 天';
-			case 'strings.legacy.msg_location_disabled_enable_settings_first': return '定位未启用，请先在设置中开启。';
+			case 'strings.legacy.msg_location_disabled_enable_settings_first': return '定位未啟用，請先在設定中開啟。';
 			case 'strings.legacy.msg_add_2': return '添加';
 			case 'strings.legacy.msg_logs': return '日志';
 			case 'strings.legacy.msg_references': return '引用了';
-			case 'strings.legacy.msg_importing_memos': return '正在导入笔记...';
-			case 'strings.legacy.msg_account_security': return '账号与安全';
-			case 'strings.legacy.msg_reminder_2': return '提醒设置';
-			case 'strings.legacy.msg_enable_scheduled_reminder_notifications': return '开启后将按计划发送笔记提醒通知。';
-			case 'strings.legacy.msg_no_links': return '暂无双链';
-			case 'strings.legacy.msg_delete_memo_2': return '删除笔记';
-			case 'strings.legacy.msg_one_tap_add_not_supported_add': return '不支持一键添加，请从小组件列表添加';
-			case 'strings.legacy.msg_password_2': return '新密码';
-			case 'strings.legacy.msg_processing_content': return '正在处理内容...';
-			case 'strings.legacy.msg_status': return '状态';
-			case 'strings.legacy.msg_local_library_added': return '本地库已添加';
-			case 'strings.legacy.msg_failed_open_try': return '打开失败，请稍后重试';
-			case 'strings.legacy.msg_removed_locally_now_deleted_server_when': return '本地会立即移除，联网后将同步删除服务器内容。';
-			case 'strings.legacy.msg_server_url_unavailable': return '未找到服务器地址';
-			case 'strings.legacy.msg_no_release_notes_yet': return '暂无更新日志';
+			case 'strings.legacy.msg_importing_memos': return '正在匯入筆記...';
+			case 'strings.legacy.msg_account_security': return '帳號與安全';
+			case 'strings.legacy.msg_reminder_2': return '提醒設定';
+			case 'strings.legacy.msg_enable_scheduled_reminder_notifications': return '開啟後將按計劃傳送筆記提醒通知。';
+			case 'strings.legacy.msg_no_links': return '暫無雙鏈';
+			case 'strings.legacy.msg_delete_memo_2': return '刪除筆記';
+			case 'strings.legacy.msg_one_tap_add_not_supported_add': return '不支援一鍵新增，請從小元件列表新增';
+			case 'strings.legacy.msg_password_2': return '新密碼';
+			case 'strings.legacy.msg_processing_content': return '正在處理內容...';
+			case 'strings.legacy.msg_status': return '狀態';
+			case 'strings.legacy.msg_local_library_added': return '本地庫已新增';
+			case 'strings.legacy.msg_failed_open_try': return '開啟失敗，請稍後重試';
+			case 'strings.legacy.msg_removed_locally_now_deleted_server_when': return '本地會立即移除，聯網後將同步刪除伺服器內容。';
+			case 'strings.legacy.msg_server_url_unavailable': return '未找到伺服器地址';
+			case 'strings.legacy.msg_no_release_notes_yet': return '暫無更新日誌';
 			case 'strings.legacy.msg_cancelling_2': return '正在取消...';
-			case 'strings.legacy.msg_summaries_selected_range': return '支持按时间范围总结';
-			case 'strings.legacy.msg_expand_2': return '展开更多';
-			case 'strings.legacy.msg_close': return '关闭';
-			case 'strings.legacy.msg_more_comments': return ({required Object remainingComments}) => '还有 ${remainingComments} 条评论';
+			case 'strings.legacy.msg_summaries_selected_range': return '支援按時間範圍總結';
+			case 'strings.legacy.msg_expand_2': return '展開更多';
+			case 'strings.legacy.msg_close': return '關閉';
+			case 'strings.legacy.msg_more_comments': return ({required Object remainingComments}) => '還有 ${remainingComments} 條評論';
 			case 'strings.legacy.msg_view_all_comments': return '查看全部評論';
-			case 'strings.legacy.msg_backing': return '备份中…';
-			case 'strings.legacy.msg_view_debug_logs': return '查看调试记录';
-			case 'strings.legacy.msg_location_permission_denied': return '定位权限被拒绝';
-			case 'strings.legacy.msg_self_repair_reset_heatmap': return '自助修复：重置热力图';
+			case 'strings.legacy.msg_backing': return '備份中…';
+			case 'strings.legacy.msg_view_debug_logs': return '檢視除錯記錄';
+			case 'strings.legacy.msg_location_permission_denied': return '定位權限被拒絕';
+			case 'strings.legacy.msg_self_repair_reset_heatmap': return '自助修復：重置熱力圖';
 			case 'strings.legacy.msg_self_repair': return '自助修復';
 			case 'strings.legacy.msg_self_repair_subtitle': return '修復本地標籤、搜尋和統計';
 			case 'strings.legacy.msg_repair_abnormal_tags': return '修復異常標籤';
@@ -33475,114 +38215,114 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_storage_cache_description': return '臨時派生媒體資料。清理不會刪除筆記或附件來源檔案。';
 			case 'strings.legacy.msg_storage_note_content_description': return '本地筆記文字內容的估算大小。';
 			case 'strings.legacy.msg_storage_attachment_read_only_description': return '僅顯示佔用。如需移除，請刪除相關筆記或附件來源檔案。';
-			case 'strings.legacy.msg_these_settings_changed_locally_remotely_choose': return '以下设置在本地和远端都有修改，请选择保留哪个版本。';
-			case 'strings.legacy.msg_not_authenticated_2': return '未登录账号';
-			case 'strings.legacy.msg_action_failed': return ({required Object e}) => '操作失败：${e}';
-			case 'strings.legacy.msg_shortcut_2': return '新建快捷筛选';
+			case 'strings.legacy.msg_these_settings_changed_locally_remotely_choose': return '以下設定在本地和遠端都有修改，請選擇保留哪個版本。';
+			case 'strings.legacy.msg_not_authenticated_2': return '未登入帳號';
+			case 'strings.legacy.msg_action_failed': return ({required Object e}) => '操作失敗：${e}';
+			case 'strings.legacy.msg_shortcut_2': return '新建快捷篩選';
 			case 'strings.legacy.msg_url': return 'URL';
-			case 'strings.legacy.msg_no_memos_found_html': return 'HTML 内未找到可导入的内容';
-			case 'strings.legacy.msg_enter_what_want_summarize': return '输入你想总结的内容或指令...';
-			case 'strings.legacy.msg_unable_load_audio_source': return '无法读取音频资源';
+			case 'strings.legacy.msg_no_memos_found_html': return 'HTML 內未找到可匯入的內容';
+			case 'strings.legacy.msg_enter_what_want_summarize': return '輸入你想總結的內容或指令...';
+			case 'strings.legacy.msg_unable_load_audio_source': return '無法讀取音訊資源';
 			case 'strings.legacy.msg_strategy_id': return '策略 ID';
-			case 'strings.legacy.msg_copy_failed': return ({required Object e}) => '复制失败：${e}';
-			case 'strings.legacy.msg_enable_image_bed': return '启用图床';
+			case 'strings.legacy.msg_copy_failed': return ({required Object e}) => '複製失敗：${e}';
+			case 'strings.legacy.msg_enable_image_bed': return '啟用圖床';
 			case 'strings.legacy.msg_active': return '有效';
-			case 'strings.legacy.msg_account': return '账号';
-			case 'strings.legacy.msg_invalid_webdav_server_url': return 'WebDAV 服务器地址无效';
-			case 'strings.legacy.msg_keep_local': return '以本地为准';
-			case 'strings.legacy.msg_within_range': return '在时间范围内';
+			case 'strings.legacy.msg_account': return '帳號';
+			case 'strings.legacy.msg_invalid_webdav_server_url': return 'WebDAV 伺服器地址無效';
+			case 'strings.legacy.msg_keep_local': return '以本地為準';
+			case 'strings.legacy.msg_within_range': return '在時間範圍內';
 			case 'strings.legacy.msg_generate_log_file': return '匯出日誌包';
-			case 'strings.legacy.msg_ai_reports': return 'AI 总结';
-			case 'strings.legacy.msg_battery_optimization': return '电池优化';
-			case 'strings.legacy.msg_sync_overview': return '同步概览';
-			case 'strings.legacy.msg_legacy_servers_not_support_search_filters': return '旧版本服务器不支持搜索过滤，结果可能不完整。';
-			case 'strings.legacy.msg_conflicts_detected_run_manual_sync': return '存在冲突，需要手动同步';
-			case 'strings.legacy.msg_authentication_failed_check_token': return '认证失败，请检查 Token';
-			case 'strings.legacy.msg_date_range_3': return '时间范围';
-			case 'strings.legacy.msg_help_ai_understand_better': return '帮助 AI 更了解你';
-			case 'strings.legacy.msg_no_search_history': return '暂无搜索记录';
-			case 'strings.legacy.msg_enter_api_path': return '请输入接口路径';
-			case 'strings.legacy.msg_stats': return '统计';
+			case 'strings.legacy.msg_ai_reports': return 'AI 總結';
+			case 'strings.legacy.msg_battery_optimization': return '電池最佳化';
+			case 'strings.legacy.msg_sync_overview': return '同步概覽';
+			case 'strings.legacy.msg_legacy_servers_not_support_search_filters': return '舊版本伺服器不支援搜尋過濾，結果可能不完整。';
+			case 'strings.legacy.msg_conflicts_detected_run_manual_sync': return '存在衝突，需要手動同步';
+			case 'strings.legacy.msg_authentication_failed_check_token': return '認證失敗，請檢查 Token';
+			case 'strings.legacy.msg_date_range_3': return '時間範圍';
+			case 'strings.legacy.msg_help_ai_understand_better': return '幫助 AI 更瞭解你';
+			case 'strings.legacy.msg_no_search_history': return '暫無搜尋記錄';
+			case 'strings.legacy.msg_enter_api_path': return '請輸入介面路徑';
+			case 'strings.legacy.msg_stats': return '統計';
 			case 'strings.legacy.msg_text_2': return '新增：';
-			case 'strings.legacy.msg_removing_signing_clear_local_cache_account': return '移除/退出将清除该账号的本地缓存（离线数据/草稿/待同步队列）。';
-			case 'strings.legacy.msg_updated_time_2': return '修改时间 ↑';
+			case 'strings.legacy.msg_removing_signing_clear_local_cache_account': return '移除/退出將清除該帳號的本地快取（離線資料/草稿/待同步佇列）。';
+			case 'strings.legacy.msg_updated_time_2': return '修改時間 ↑';
 			case 'strings.legacy.msg_province': return '省';
-			case 'strings.legacy.msg_submitting_sync_queue': return '正在提交同步队列';
-			case 'strings.legacy.msg_failed': return '失败';
-			case 'strings.legacy.msg_set_time': return '设置时间';
-			case 'strings.legacy.msg_enable_local_library_backup': return '启用本地库备份';
+			case 'strings.legacy.msg_submitting_sync_queue': return '正在提交同步佇列';
+			case 'strings.legacy.msg_failed': return '失敗';
+			case 'strings.legacy.msg_set_time': return '設定時間';
+			case 'strings.legacy.msg_enable_local_library_backup': return '啟用本地庫備份';
 			case 'strings.legacy.msg_cancel_2': return '取消';
-			case 'strings.legacy.msg_week': return '本周回顾';
-			case 'strings.legacy.msg_like': return '赞';
-			case 'strings.legacy.msg_location_services_disabled': return '定位服务未开启';
-			case 'strings.legacy.msg_clears_local_cache_offline_memos_pending': return '这会清空本地缓存（离线笔记/待同步队列）并重新全量同步。未同步内容会丢失，可能需要一些时间。是否继续？';
-			case 'strings.legacy.msg_load_more': return '加载更多';
+			case 'strings.legacy.msg_week': return '本週回顧';
+			case 'strings.legacy.msg_like': return '贊';
+			case 'strings.legacy.msg_location_services_disabled': return '定位服務未開啟';
+			case 'strings.legacy.msg_clears_local_cache_offline_memos_pending': return '這會清空本地快取（離線筆記/待同步佇列）並重新全量同步。未同步內容會丟失，可能需要一些時間。是否繼續？';
+			case 'strings.legacy.msg_load_more': return '載入更多';
 			case 'strings.legacy.msg_pull_up_to_load_more': return '繼續上拉可載入更多';
 			case 'strings.legacy.msg_release_to_load_more': return '鬆開載入更多';
 			case 'strings.legacy.msg_scroll_down_to_load_more': return '繼續下滾可載入更多';
 			case 'strings.legacy.msg_loaded_all_content': return '已載入全部內容';
-			case 'strings.legacy.msg_pull_memo_list_refresh_sync_sync': return '在笔记列表下拉即可刷新并同步。同步会优先拉取最新内容；建议定期全量同步以保持统计/热力图完整。';
-			case 'strings.legacy.msg_server_returned_error': return ({required Object code}) => '服务返回错误（${code}）';
-			case 'strings.legacy.msg_sound_feedback': return '声音与反馈';
-			case 'strings.legacy.msg_memos_skipped_attachments_skipped': return ({required Object exportedMemoCount, required Object skippedMemoCount, required Object exportedAttachmentCount, required Object skippedAttachmentCount}) => '笔记 ${exportedMemoCount} 条（跳过 ${skippedMemoCount} 条），附件 ${exportedAttachmentCount} 个（跳过 ${skippedAttachmentCount} 个）';
-			case 'strings.legacy.msg_import_complete': return '导入完成';
+			case 'strings.legacy.msg_pull_memo_list_refresh_sync_sync': return '在筆記列表下拉即可重新整理並同步。同步會優先拉取最新內容；建議定期全量同步以保持統計/熱力圖完整。';
+			case 'strings.legacy.msg_server_returned_error': return ({required Object code}) => '服務返回錯誤（${code}）';
+			case 'strings.legacy.msg_sound_feedback': return '聲音與反饋';
+			case 'strings.legacy.msg_memos_skipped_attachments_skipped': return ({required Object exportedMemoCount, required Object skippedMemoCount, required Object exportedAttachmentCount, required Object skippedAttachmentCount}) => '筆記 ${exportedMemoCount} 條（跳過 ${skippedMemoCount} 條），附件 ${exportedAttachmentCount} 個（跳過 ${skippedAttachmentCount} 個）';
+			case 'strings.legacy.msg_import_complete': return '匯入完成';
 			case 'strings.legacy.msg_text_3': return '新增';
 			case 'strings.legacy.msg_max_per_day': return '單日最高';
-			case 'strings.legacy.msg_permissions_denied': return '权限未授予';
+			case 'strings.legacy.msg_permissions_denied': return '權限未授予';
 			case 'strings.legacy.msg_memo_2': return '新建 Memo';
-			case 'strings.legacy.msg_delete_reminder': return '删除提醒';
-			case 'strings.legacy.msg_select_month': return '选择月份';
-			case 'strings.legacy.msg_select_backup': return '选择备份';
-			case 'strings.legacy.msg_no_keywords_2': return '#暂无关键词';
-			case 'strings.legacy.msg_preparing_memo_content': return '正在准备笔记内容';
-			case 'strings.legacy.msg_prompt_content': return '具体指令内容';
-			case 'strings.legacy.msg_default_prompt_ai_summaries_reports': return '用于 AI 总结/报告的默认提示词';
+			case 'strings.legacy.msg_delete_reminder': return '刪除提醒';
+			case 'strings.legacy.msg_select_month': return '選擇月份';
+			case 'strings.legacy.msg_select_backup': return '選擇備份';
+			case 'strings.legacy.msg_no_keywords_2': return '#暫無關鍵詞';
+			case 'strings.legacy.msg_preparing_memo_content': return '正在準備筆記內容';
+			case 'strings.legacy.msg_prompt_content': return '具體指令內容';
+			case 'strings.legacy.msg_default_prompt_ai_summaries_reports': return '用於 AI 總結/報告的預設提示詞';
 			case 'strings.legacy.msg_intro': return '引言';
-			case 'strings.legacy.msg_monthly_stats': return '每月统计';
+			case 'strings.legacy.msg_monthly_stats': return '每月統計';
 			case 'strings.legacy.msg_times_2': return '次';
-			case 'strings.legacy.msg_file_has_already_been_imported_skipped': return '该文件已导入过，已跳过';
-			case 'strings.legacy.msg_token_tail_unknown': return 'Token 尾号未知';
+			case 'strings.legacy.msg_file_has_already_been_imported_skipped': return '該檔案已匯入過，已跳過';
+			case 'strings.legacy.msg_token_tail_unknown': return 'Token 尾號未知';
 			case 'strings.legacy.msg_press_back_exit': return '再按一次返回退出';
-			case 'strings.legacy.msg_enter_password_3': return '输入密码';
-			case 'strings.legacy.msg_sync_conflicts': return '同步冲突';
-			case 'strings.legacy.msg_locale': return '语言';
+			case 'strings.legacy.msg_enter_password_3': return '輸入密碼';
+			case 'strings.legacy.msg_sync_conflicts': return '同步衝突';
+			case 'strings.legacy.msg_locale': return '語言';
 			case 'strings.legacy.msg_any': return '包含任一';
-			case 'strings.legacy.msg_provider': return '服务商';
-			case 'strings.legacy.msg_preview_2': return '预览效果';
-			case 'strings.legacy.msg_automatically_upload_images_append_links_memo': return '开启后自动上传图片并在正文末尾插入链接。';
-			case 'strings.legacy.msg_import_file_not_found': return '找不到导入文件';
+			case 'strings.legacy.msg_provider': return '服務商';
+			case 'strings.legacy.msg_preview_2': return '預覽效果';
+			case 'strings.legacy.msg_automatically_upload_images_append_links_memo': return '開啟後自動上傳圖片並在正文末尾插入連結。';
+			case 'strings.legacy.msg_import_file_not_found': return '找不到匯入檔案';
 			case 'strings.legacy.msg_today': return '今天';
-			case 'strings.legacy.msg_link_card': return '关联卡片';
+			case 'strings.legacy.msg_link_card': return '關聯卡片';
 			case 'strings.legacy.msg_expiration': return '有效期';
-			case 'strings.legacy.msg_summary_prompt_optional': return '总结指令 (可选)';
-			case 'strings.legacy.msg_memos': return '笔记';
-			case 'strings.legacy.msg_recording_file_not_found_2': return '录音文件不存在';
-			case 'strings.legacy.msg_backup_settings': return '备份设置';
+			case 'strings.legacy.msg_summary_prompt_optional': return '總結指令 (可選)';
+			case 'strings.legacy.msg_memos': return '筆記';
+			case 'strings.legacy.msg_recording_file_not_found_2': return '錄音檔案不存在';
+			case 'strings.legacy.msg_backup_settings': return '備份設定';
 			case 'strings.legacy.msg_mode': return '提醒模式';
-			case 'strings.legacy.msg_no_markdown_memos_found_zip': return '压缩包内未找到 Markdown 笔记';
-			case 'strings.legacy.msg_archived': return '已归档';
-			case 'strings.legacy.msg_update_failed': return ({required Object e}) => '更新失败：${e}';
-			case 'strings.legacy.msg_enable_app_lock': return '启用应用锁';
+			case 'strings.legacy.msg_no_markdown_memos_found_zip': return '壓縮包內未找到 Markdown 筆記';
+			case 'strings.legacy.msg_archived': return '已歸檔';
+			case 'strings.legacy.msg_update_failed': return ({required Object e}) => '更新失敗：${e}';
+			case 'strings.legacy.msg_enable_app_lock': return '啟用應用鎖';
 			case 'strings.legacy.msg_html_zip': return 'HTML / ZIP';
 			case 'strings.legacy.msg_all': return '包含全部';
 			case 'strings.legacy.msg_model': return '模型';
-			case 'strings.legacy.msg_title': return '通知标题';
+			case 'strings.legacy.msg_title': return '通知標題';
 			case 'strings.legacy.msg_amap_web_api': return '高德 Web API';
-			case 'strings.legacy.msg_saved_gallery': return '已保存到相册';
-			case 'strings.legacy.msg_unread': return '未读';
-			case 'strings.legacy.msg_exporting': return '正在导出...';
-			case 'strings.legacy.msg_network_timeout_try': return '网络超时，请稍后重试';
-			case 'strings.legacy.msg_unlock': return '解锁';
+			case 'strings.legacy.msg_saved_gallery': return '已儲存到相簿';
+			case 'strings.legacy.msg_unread': return '未讀';
+			case 'strings.legacy.msg_exporting': return '正在匯出...';
+			case 'strings.legacy.msg_network_timeout_try': return '網路超時，請稍後重試';
+			case 'strings.legacy.msg_unlock': return '解鎖';
 			case 'strings.legacy.msg_ago_3': return ({required Object diff_inDays}) => '${diff_inDays}天前';
-			case 'strings.legacy.msg_deserve_coffee_i_m_pulling_all': return '为了对得起这杯咖啡，今晚我决定不睡了，写它个一百行代码！';
-			case 'strings.legacy.msg_token_name': return 'Token 名称';
-			case 'strings.legacy.msg_restore_completed': return '恢复完成';
-			case 'strings.legacy.msg_restore_completed_to_path': return ({required Object path}) => '恢复完成，檔案已保存到 ${path}';
+			case 'strings.legacy.msg_deserve_coffee_i_m_pulling_all': return '為了對得起這杯咖啡，今晚我決定不睡了，寫它個一百行程式碼！';
+			case 'strings.legacy.msg_token_name': return 'Token 名稱';
+			case 'strings.legacy.msg_restore_completed': return '恢復完成';
+			case 'strings.legacy.msg_restore_completed_to_path': return ({required Object path}) => '恢復完成，檔案已儲存到 ${path}';
 			case 'strings.legacy.msg_restore_missing_attachments': return ({required Object count}) => '有 ${count} 個附件下載失敗';
-			case 'strings.legacy.msg_restore_to_directory': return '恢复到匯出目錄';
-			case 'strings.legacy.msg_restore_export_only_notice': return '伺服器模式恢复不會寫回伺服器，只會下載備份到所選目錄。';
-			case 'strings.legacy.msg_restore_config_confirm_title': return '恢复敏感設定？';
-			case 'strings.legacy.msg_restore_config_confirm_hint': return '請選擇要恢复的敏感設定，其他安全設定將自動恢复。';
+			case 'strings.legacy.msg_restore_to_directory': return '恢復到匯出目錄';
+			case 'strings.legacy.msg_restore_export_only_notice': return '伺服器模式恢復不會寫回伺服器，只會下載備份到所選目錄。';
+			case 'strings.legacy.msg_restore_config_confirm_title': return '恢復敏感設定？';
+			case 'strings.legacy.msg_restore_config_confirm_hint': return '請選擇要恢復的敏感設定，其他安全設定將自動恢復。';
 			case 'strings.legacy.msg_restore_config_item_webdav': return 'WebDAV 設定';
 			case 'strings.legacy.msg_restore_config_item_image_bed': return '圖床設定';
 			case 'strings.legacy.msg_restore_config_item_image_compression': return '圖片壓縮設定';
@@ -33599,19 +38339,19 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_backup_config_full_desc': return '包含 WebDAV、AI、應用鎖、圖床與草稿。';
 			case 'strings.legacy.msg_backup_config_full_requires_encryption': return '全部設定需要加密備份。';
 			case 'strings.legacy.msg_skip': return '跳過';
-			case 'strings.legacy.msg_copied_clipboard': return '已复制到剪贴板';
+			case 'strings.legacy.msg_copied_clipboard': return '已複製到剪貼簿';
 			case 'strings.legacy.msg_failed_2': return ({required Object attempts}) => '失敗 ${attempts}次';
-			case 'strings.legacy.msg_too_many_requests_try_later': return '请求过于频繁，请稍后重试';
+			case 'strings.legacy.msg_too_many_requests_try_later': return '請求過於頻繁，請稍後重試';
 			case 'strings.legacy.msg_more': return '更多';
-			case 'strings.legacy.msg_already_whitelisted': return '已在电池白名单';
-			case 'strings.legacy.msg_local_library_backup': return '本地库备份';
+			case 'strings.legacy.msg_already_whitelisted': return '已在電池白名單';
+			case 'strings.legacy.msg_local_library_backup': return '本地庫備份';
 			case 'strings.legacy.msg_awesome': return '太棒啦！ ❤️';
-			case 'strings.legacy.msg_now': return '现在';
-			case 'strings.legacy.msg_select_reminder_time': return '请设置提醒时间';
-			case 'strings.legacy.msg_protected': return '受保护';
-			case 'strings.legacy.msg_failed_load_4': return ({required Object e}) => '加载失败：${e}';
-			case 'strings.legacy.msg_operation_failed': return ({required Object e}) => '操作失败：${e}';
-			case 'strings.legacy.msg_no_tags': return '暂无标签';
+			case 'strings.legacy.msg_now': return '現在';
+			case 'strings.legacy.msg_select_reminder_time': return '請設定提醒時間';
+			case 'strings.legacy.msg_protected': return '受保護';
+			case 'strings.legacy.msg_failed_load_4': return ({required Object e}) => '載入失敗：${e}';
+			case 'strings.legacy.msg_operation_failed': return ({required Object e}) => '操作失敗：${e}';
+			case 'strings.legacy.msg_no_tags': return '暫無標籤';
 			case 'strings.legacy.msg_create_tag': return '建立標籤';
 			case 'strings.legacy.msg_edit_tag': return '編輯標籤';
 			case 'strings.legacy.msg_tag_name': return '標籤名稱';
@@ -33626,142 +38366,142 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_delete_tag': return '刪除標籤';
 			case 'strings.legacy.msg_delete_tag_confirm': return '確定刪除此標籤？';
 			case 'strings.legacy.msg_delete_tag_warning': return '子標籤將提升到父層，且此標籤將從 memo 中移除。';
-			case 'strings.legacy.msg_server': return '服务器';
-			case 'strings.legacy.msg_improved': return '优化';
-			case 'strings.legacy.msg_request_2': return '请求';
-			case 'strings.legacy.msg_export_failed': return ({required Object e}) => '导出失败：${e}';
-			case 'strings.legacy.msg_notification_settings': return '通知设置';
-			case 'strings.legacy.msg_related_memo_was_deleted': return '通知对应的内容已被删除';
-			case 'strings.legacy.msg_email': return '邮箱';
-			case 'strings.legacy.msg_enter_password_4': return '请输入密码';
-			case 'strings.legacy.msg_retry_count': return '失败重试次数';
-			case 'strings.legacy.msg_import_exported_html_zip_package': return '导入导出的 HTML 或压缩包';
-			case 'strings.legacy.msg_archive': return '归档';
-			case 'strings.legacy.msg_reset_heatmap': return '重置热力图？';
-			case 'strings.legacy.msg_token_applied': return 'Token 已应用';
+			case 'strings.legacy.msg_server': return '伺服器';
+			case 'strings.legacy.msg_improved': return '最佳化';
+			case 'strings.legacy.msg_request_2': return '請求';
+			case 'strings.legacy.msg_export_failed': return ({required Object e}) => '匯出失敗：${e}';
+			case 'strings.legacy.msg_notification_settings': return '通知設定';
+			case 'strings.legacy.msg_related_memo_was_deleted': return '通知對應的內容已被刪除';
+			case 'strings.legacy.msg_email': return '郵箱';
+			case 'strings.legacy.msg_enter_password_4': return '請輸入密碼';
+			case 'strings.legacy.msg_retry_count': return '失敗重試次數';
+			case 'strings.legacy.msg_import_exported_html_zip_package': return '匯入匯出的 HTML 或壓縮包';
+			case 'strings.legacy.msg_archive': return '歸檔';
+			case 'strings.legacy.msg_reset_heatmap': return '重置熱力圖？';
+			case 'strings.legacy.msg_token_applied': return 'Token 已應用';
 			case 'strings.legacy.msg_log_file_created': return '日誌包已匯出';
-			case 'strings.legacy.msg_delete_sync_task': return '删除同步任务';
+			case 'strings.legacy.msg_delete_sync_task': return '刪除同步任務';
 			case 'strings.legacy.msg_include_archived_2': return '- 包含歸檔';
-			case 'strings.legacy.msg_memoflow_side_project_i_build_my': return 'MemoFlow 是我用业余时间肝出来的孩子。目前开发者已连续熬夜修 Bug，急需一杯冰美式“续命”。你的投喂不仅能恢复我的电量，还能让新功能提早 ';
-			case 'strings.legacy.msg_failed_generate': return ({required Object e}) => '生成失败：${e}';
-			case 'strings.legacy.msg_search_logs': return '搜索内容';
-			case 'strings.legacy.msg_active_days': return '累计天数';
-			case 'strings.legacy.msg_back_top': return '回到顶部';
-			case 'strings.legacy.msg_month': return '本月回顾';
-			case 'strings.legacy.msg_loading_references': return '正在加载引用';
-			case 'strings.legacy.msg_silent': return '静音';
-			case 'strings.legacy.msg_settings': return '设置';
+			case 'strings.legacy.msg_memoflow_side_project_i_build_my': return 'MemoFlow 是我用業餘時間肝出來的孩子。目前開發者已連續熬夜修 Bug，急需一杯冰美式“續命”。你的投餵不僅能恢復我的電量，還能讓新功能提早 ';
+			case 'strings.legacy.msg_failed_generate': return ({required Object e}) => '生成失敗：${e}';
+			case 'strings.legacy.msg_search_logs': return '搜尋內容';
+			case 'strings.legacy.msg_active_days': return '累計天數';
+			case 'strings.legacy.msg_back_top': return '回到頂部';
+			case 'strings.legacy.msg_month': return '本月回顧';
+			case 'strings.legacy.msg_loading_references': return '正在載入引用';
+			case 'strings.legacy.msg_silent': return '靜音';
+			case 'strings.legacy.msg_settings': return '設定';
 			case 'strings.legacy.msg_locating': return '正在定位…';
-			case 'strings.legacy.msg_scan': return '扫描';
-			case 'strings.legacy.msg_recording_path_missing': return '录音路径缺失';
+			case 'strings.legacy.msg_scan': return '掃描';
+			case 'strings.legacy.msg_recording_path_missing': return '錄音路徑缺失';
 			case 'strings.legacy.msg_date_range_4': return '- 時間範圍';
-			case 'strings.legacy.msg_suggested_tags': return '推荐标签';
+			case 'strings.legacy.msg_suggested_tags': return '推薦標籤';
 			case 'strings.legacy.msg_energy_restored': return '⚡ 能量已恢復';
-			case 'strings.legacy.msg_username_2': return '账号';
-			case 'strings.legacy.msg_ai_summary_report': return 'AI 总结报告';
-			case 'strings.legacy.msg_all_tags': return '全部标签';
-			case 'strings.legacy.msg_preferences': return '偏好设置';
-			case 'strings.legacy.msg_image_bed_3': return '图床设置';
-			case 'strings.legacy.msg_quick_input': return '快速输入';
-			case 'strings.legacy.msg_tags': return '标签';
+			case 'strings.legacy.msg_username_2': return '帳號';
+			case 'strings.legacy.msg_ai_summary_report': return 'AI 總結報告';
+			case 'strings.legacy.msg_all_tags': return '全部標籤';
+			case 'strings.legacy.msg_preferences': return '偏好設定';
+			case 'strings.legacy.msg_image_bed_3': return '圖床設定';
+			case 'strings.legacy.msg_quick_input': return '快速輸入';
+			case 'strings.legacy.msg_tags': return '標籤';
 			case 'strings.legacy.msg_energy_critically_low': return '能量值告急！';
-			case 'strings.legacy.msg_delete_failed': return ({required Object e}) => '删除失败：${e}';
-			case 'strings.legacy.msg_server_login': return '服务端登录';
-			case 'strings.legacy.msg_like_2': return '点赞';
-			case 'strings.legacy.msg_save_2': return '确定';
-			case 'strings.legacy.msg_unknown': return '未知用户';
+			case 'strings.legacy.msg_delete_failed': return ({required Object e}) => '刪除失敗：${e}';
+			case 'strings.legacy.msg_server_login': return '服務端登入';
+			case 'strings.legacy.msg_like_2': return '點贊';
+			case 'strings.legacy.msg_save_2': return '確定';
+			case 'strings.legacy.msg_unknown': return '未知使用者';
 			case 'strings.legacy.msg_release_notes_2': return '更新日志';
-			case 'strings.legacy.msg_include_error_details': return '包含错误详情';
-			case 'strings.legacy.msg_write_comment': return '写下评论...';
-			case 'strings.legacy.msg_write_thoughts': return '写下你的想法...';
+			case 'strings.legacy.msg_include_error_details': return '包含錯誤詳情';
+			case 'strings.legacy.msg_write_comment': return '寫下評論...';
+			case 'strings.legacy.msg_write_thoughts': return '寫下你的想法...';
 			case 'strings.legacy.msg_draft_box_title': return '草稿箱';
 			case 'strings.legacy.msg_draft_box_empty_desc': return '當前還沒有可恢復的草稿。';
-			case 'strings.legacy.msg_draft_box_pending_hint': return ({required Object count}) => '草稿箱中有未完成草稿（${count}），点击草稿箱查看';
+			case 'strings.legacy.msg_draft_box_pending_hint': return ({required Object count}) => '草稿箱中有未完成草稿（${count}），點選草稿箱檢視';
 			case 'strings.legacy.msg_empty_draft': return '空白草稿';
 			case 'strings.legacy.msg_editing': return '編輯中';
 			case 'strings.legacy.msg_delete_draft': return '刪除草稿';
 			case 'strings.legacy.msg_delete_draft_confirm': return '確定刪除這條草稿嗎？';
 			case 'strings.legacy.msg_draft_deleted': return '草稿已刪除';
 			case 'strings.legacy.msg_local_2': return '本地';
-			case 'strings.legacy.msg_expired': return '已过期';
-			case 'strings.legacy.msg_fixed_2': return '修复';
-			case 'strings.legacy.msg_upload_attachment': return '上传附件';
-			case 'strings.legacy.msg_battery_whitelist': return '电池白名单';
-			case 'strings.legacy.msg_district': return '区';
-			case 'strings.legacy.msg_voice_memo': return '🎙️ 语音记录\\n';
-			case 'strings.legacy.msg_system_default': return '系统默认';
-			case 'strings.legacy.msg_all_memos_2': return '全部笔记';
-			case 'strings.legacy.msg_network_request_failed': return '网络请求失败';
-			case 'strings.legacy.msg_memo_not_found': return '笔记不存在';
-			case 'strings.legacy.msg_playback_failed_2': return ({required Object e}) => '播放失败：${e}';
+			case 'strings.legacy.msg_expired': return '已過期';
+			case 'strings.legacy.msg_fixed_2': return '修復';
+			case 'strings.legacy.msg_upload_attachment': return '上傳附件';
+			case 'strings.legacy.msg_battery_whitelist': return '電池白名單';
+			case 'strings.legacy.msg_district': return '區';
+			case 'strings.legacy.msg_voice_memo': return '🎙️ 語音記錄\\n';
+			case 'strings.legacy.msg_system_default': return '系統預設';
+			case 'strings.legacy.msg_all_memos_2': return '全部筆記';
+			case 'strings.legacy.msg_network_request_failed': return '網路請求失敗';
+			case 'strings.legacy.msg_memo_not_found': return '筆記不存在';
+			case 'strings.legacy.msg_playback_failed_2': return ({required Object e}) => '播放失敗：${e}';
 			case 'strings.legacy.msg_sync_settings_webdav_across_devices': return '將設定備份到 WebDAV，用於復原。';
-			case 'strings.legacy.msg_offline_first_client_memos_backend': return '一个基于 Memos 后端的离线优先客户端。';
+			case 'strings.legacy.msg_offline_first_client_memos_backend': return '一個基於 Memos 後端的離線優先客戶端。';
 			case 'strings.legacy.msg_user_guide': return '使用指南';
 			case 'strings.legacy.msg_notice': return '通知';
-			case 'strings.legacy.msg_exact_alarms': return '闹钟与提醒';
-			case 'strings.legacy.msg_restoring_overwrite_local_library_files_rebuild': return '恢复会覆盖本地库文件，并重新导入数据库。此操作无法撤销。';
-			case 'strings.legacy.msg_enter_api_url_ai_settings': return '请先在 AI 设置中填写 API URL';
-			case 'strings.legacy.msg_create_failed_2': return ({required Object e}) => '创建失败：${e}';
-			case 'strings.legacy.msg_close_search': return '关闭搜索';
-			case 'strings.legacy.msg_imported_memos_2': return '查看导入笔记';
+			case 'strings.legacy.msg_exact_alarms': return '鬧鐘與提醒';
+			case 'strings.legacy.msg_restoring_overwrite_local_library_files_rebuild': return '恢復會覆蓋本地庫檔案，並重新匯入資料庫。此操作無法撤銷。';
+			case 'strings.legacy.msg_enter_api_url_ai_settings': return '請先在 AI 設定中填寫 API URL';
+			case 'strings.legacy.msg_create_failed_2': return ({required Object e}) => '建立失敗：${e}';
+			case 'strings.legacy.msg_close_search': return '關閉搜尋';
+			case 'strings.legacy.msg_imported_memos_2': return '檢視匯入筆記';
 			case 'strings.legacy.msg_explore': return '探索';
-			case 'strings.legacy.msg_network_connection_failed': return '网络连接失败，请检查网络';
-			case 'strings.legacy.msg_save_failed_3': return ({required Object e}) => '保存失败：${e}';
-			case 'strings.legacy.msg_no_summary_share': return '暂无可分享的总结';
-			case 'strings.legacy.msg_custom_model': return '自定义模型';
-			case 'strings.legacy.msg_sign_failed': return ({required Object message}) => '登录失败: ${message}';
-			case 'strings.legacy.msg_notification_exact_alarm_permissions_required_send': return '需要通知权限与精确闹钟权限，才能在指定时间发送提醒。';
-			case 'strings.legacy.msg_random_review': return '随机漫步';
-			case 'strings.legacy.msg_public': return '公开';
+			case 'strings.legacy.msg_network_connection_failed': return '網路連線失敗，請檢查網路';
+			case 'strings.legacy.msg_save_failed_3': return ({required Object e}) => '儲存失敗：${e}';
+			case 'strings.legacy.msg_no_summary_share': return '暫無可分享的總結';
+			case 'strings.legacy.msg_custom_model': return '自定義模型';
+			case 'strings.legacy.msg_sign_failed': return ({required Object message}) => '登入失敗: ${message}';
+			case 'strings.legacy.msg_notification_exact_alarm_permissions_required_send': return '需要通知權限與精確鬧鐘權限，才能在指定時間傳送提醒。';
+			case 'strings.legacy.msg_random_review': return '隨機漫步';
+			case 'strings.legacy.msg_public': return '公開';
 			case 'strings.legacy.msg_all_2': return '全部';
-			case 'strings.legacy.msg_add_custom_model': return '添加自定义模型';
-			case 'strings.legacy.msg_backup_password': return '备份密码';
-			case 'strings.legacy.msg_optional_used_sign_requests': return '选填，用于签名请求';
+			case 'strings.legacy.msg_add_custom_model': return '新增自定義模型';
+			case 'strings.legacy.msg_backup_password': return '備份密碼';
+			case 'strings.legacy.msg_optional_used_sign_requests': return '選填，用於簽名請求';
 			case 'strings.legacy.msg_search': return '搜索';
-			case 'strings.legacy.msg_set_password': return '设置密码';
+			case 'strings.legacy.msg_set_password': return '設定密碼';
 			case 'strings.legacy.msg_submit_logs': return '匯出日誌';
 			case 'strings.legacy.msg_logs_export_local_only': return '匯出只會將日誌儲存在本機。App 不會自動上傳，也不會自動建立 memo。';
 			case 'strings.legacy.msg_enable_network_logging_before_exporting': return '若要排查登入 / 同步 / 備份問題，請先開啟網路日誌再匯出。';
-			case 'strings.legacy.msg_activity_heatmap_2': return '记录热力图';
-			case 'strings.legacy.msg_invalid_api_key_insufficient_permissions': return 'API Key 无效或无权限';
-			case 'strings.legacy.msg_data_has_been_migrated_app_successfully': return '您的数据已成功迁移至本应用。';
-			case 'strings.legacy.msg_get_version': return '立即获取新版本';
-			case 'strings.legacy.msg_token_source': return 'Token 来源';
-			case 'strings.legacy.msg_send': return '发送';
-			case 'strings.legacy.msg_no_pending_sync_tasks': return '暂无待同步任务';
-			case 'strings.legacy.msg_locating_memo_content': return '正在定位笔记内容';
-			case 'strings.legacy.msg_offline_ready': return '离线可用';
-			case 'strings.legacy.msg_use_relative_path': return '请使用相对路径';
-			case 'strings.legacy.msg_total': return '总记录';
+			case 'strings.legacy.msg_activity_heatmap_2': return '記錄熱力圖';
+			case 'strings.legacy.msg_invalid_api_key_insufficient_permissions': return 'API Key 無效或無權限';
+			case 'strings.legacy.msg_data_has_been_migrated_app_successfully': return '您的資料已成功遷移至本應用。';
+			case 'strings.legacy.msg_get_version': return '立即獲取新版本';
+			case 'strings.legacy.msg_token_source': return 'Token 來源';
+			case 'strings.legacy.msg_send': return '傳送';
+			case 'strings.legacy.msg_no_pending_sync_tasks': return '暫無待同步任務';
+			case 'strings.legacy.msg_locating_memo_content': return '正在定位筆記內容';
+			case 'strings.legacy.msg_offline_ready': return '離線可用';
+			case 'strings.legacy.msg_use_relative_path': return '請使用相對路徑';
+			case 'strings.legacy.msg_total': return '總記錄';
 			case 'strings.legacy.msg_location_2': return '定位';
-			case 'strings.legacy.msg_show_location_metadata_memos_not_configured': return '在笔记中显示定位信息，未配置密钥时将仅显示经纬度。';
+			case 'strings.legacy.msg_show_location_metadata_memos_not_configured': return '在筆記中顯示定位資訊，未配置金鑰時將僅顯示經緯度。';
 			case 'strings.legacy.msg_api_url': return 'API 地址';
-			case 'strings.legacy.msg_parsing_progress': return '解析进度';
+			case 'strings.legacy.msg_parsing_progress': return '解析進度';
 			case 'strings.legacy.msg_parsing': return '解析中';
-			case 'strings.legacy.msg_custom': return '自定义';
-			case 'strings.legacy.msg_tags_created': return '新生成的标签';
-			case 'strings.legacy.msg_third_party_share_disabled': return '第三方分享未开启';
-			case 'strings.legacy.msg_loading_links': return '双链加载中';
-			case 'strings.legacy.msg_how_report': return '如何反馈？';
-			case 'strings.legacy.msg_confirm_password_2': return '再次输入确认';
-			case 'strings.legacy.msg_search_title_content_tags': return '您可以搜索标题、内容或标签';
-			case 'strings.legacy.msg_reset_failed': return ({required Object e}) => '重置失败：${e}';
-			case 'strings.legacy.msg_debug_preview_update_dialog': return '调试：预览更新公告';
-			case 'strings.legacy.msg_what_s': return '写点什么…';
-			case 'strings.legacy.msg_ringtone': return '提醒铃声';
-			case 'strings.legacy.msg_unable_detect_backend_version_check_server': return '无法识别后端版本，请检查地址或网络';
+			case 'strings.legacy.msg_custom': return '自定義';
+			case 'strings.legacy.msg_tags_created': return '新生成的標籤';
+			case 'strings.legacy.msg_third_party_share_disabled': return '第三方分享未開啟';
+			case 'strings.legacy.msg_loading_links': return '雙鏈載入中';
+			case 'strings.legacy.msg_how_report': return '如何反饋？';
+			case 'strings.legacy.msg_confirm_password_2': return '再次輸入確認';
+			case 'strings.legacy.msg_search_title_content_tags': return '您可以搜尋標題、內容或標籤';
+			case 'strings.legacy.msg_reset_failed': return ({required Object e}) => '重置失敗：${e}';
+			case 'strings.legacy.msg_debug_preview_update_dialog': return '除錯：預覽更新公告';
+			case 'strings.legacy.msg_what_s': return '寫點什麼…';
+			case 'strings.legacy.msg_ringtone': return '提醒鈴聲';
+			case 'strings.legacy.msg_unable_detect_backend_version_check_server': return '無法識別後端版本，請檢查地址或網路';
 			case 'strings.legacy.msg_pending_2': return '待同步';
 			case 'strings.legacy.msg_parsing_html': return '正在解析 HTML...';
 			case 'strings.legacy.msg_actions': return '操作';
-			case 'strings.legacy.msg_import_complete_2': return '导入完成';
-			case 'strings.legacy.msg_use_disk': return '以磁盘为准';
-			case 'strings.legacy.msg_root_path': return '根路径';
-			case 'strings.legacy.msg_disabled': return '未启用';
-			case 'strings.legacy.msg_improved_2': return '优化：';
+			case 'strings.legacy.msg_import_complete_2': return '匯入完成';
+			case 'strings.legacy.msg_use_disk': return '以磁碟為準';
+			case 'strings.legacy.msg_root_path': return '根路徑';
+			case 'strings.legacy.msg_disabled': return '未啟用';
+			case 'strings.legacy.msg_improved_2': return '最佳化：';
 			case 'strings.legacy.msg_city': return '市';
-			case 'strings.legacy.msg_decoding_zip': return '正在解压 ZIP...';
-			case 'strings.legacy.msg_notification_content': return '通知内容';
-			case 'strings.legacy.msg_resolve_conflict': return '冲突处理';
+			case 'strings.legacy.msg_decoding_zip': return '正在解壓 ZIP...';
+			case 'strings.legacy.msg_notification_content': return '通知內容';
+			case 'strings.legacy.msg_resolve_conflict': return '衝突處理';
 			case 'strings.legacy.msg_webhooks_not_supported_server': return '目前伺服器不支援網路回呼';
 			case 'strings.legacy.msg_webhooks_read_only_server_version': return '目前的伺服器版本暫不支援新增、編輯或刪除網路回呼';
 			case 'strings.legacy.msg_change_not_available_server_version': return '目前的伺服器版本暫不支援這項變更';
@@ -33776,30 +38516,30 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_failed_delete_comment': return ({required Object e}) => '刪除留言失敗：${e}';
 			case 'strings.legacy.msg_reorder_shortcuts': return '調整快捷篩選順序';
 			case 'strings.legacy.msg_reorder_shortcuts_hint': return '拖曳以調整順序。只存在這台裝置上的快捷篩選不包含在內。';
-			case 'strings.legacy.msg_may_delayed': return '（可能延迟）';
-			case 'strings.legacy.msg_permissions_system_settings': return '权限与系统设置';
-			case 'strings.legacy.msg_waiting_tasks_stop': return '正在等待任务停止';
-			case 'strings.legacy.msg_done_2': return '确定';
-			case 'strings.legacy.msg_parsing_memoflow_export': return '正在解析 MemoFlow 导出...';
+			case 'strings.legacy.msg_may_delayed': return '（可能延遲）';
+			case 'strings.legacy.msg_permissions_system_settings': return '權限與系統設定';
+			case 'strings.legacy.msg_waiting_tasks_stop': return '正在等待任務停止';
+			case 'strings.legacy.msg_done_2': return '確定';
+			case 'strings.legacy.msg_parsing_memoflow_export': return '正在解析 MemoFlow 匯出...';
 			case 'strings.legacy.msg_location_updated': return ({required Object next_displayText_fractionDigits_6}) => '定位成功：${next_displayText_fractionDigits_6}';
-			case 'strings.legacy.msg_checking_server_version': return '正在检查后端版本...';
+			case 'strings.legacy.msg_checking_server_version': return '正在檢查後端版本...';
 			case 'strings.legacy.msg_next_time_back_fixing_bugs': return '👀 下次一定，先去修 Bug';
 			case 'strings.legacy.msg_ago_4': return ({required Object weeks}) => '${weeks}週前';
-			case 'strings.legacy.msg_import': return '导入';
-			case 'strings.legacy.msg_create_token_2': return '创建 Token';
-			case 'strings.legacy.msg_marked_read': return '已标记为已读';
-			case 'strings.legacy.msg_pinned': return '置顶';
+			case 'strings.legacy.msg_import': return '匯入';
+			case 'strings.legacy.msg_create_token_2': return '建立 Token';
+			case 'strings.legacy.msg_marked_read': return '已標記為已讀';
+			case 'strings.legacy.msg_pinned': return '置頂';
 			case 'strings.legacy.msg_version_update': return '版本更新';
-			case 'strings.legacy.msg_allow_private_memos': return '允许发送私有权限笔记';
-			case 'strings.legacy.msg_token_copied_clipboard': return 'Token 已复制到剪贴板';
-			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return '增加保留数量会占用更多存储空间，建议定期清理旧版本。';
+			case 'strings.legacy.msg_allow_private_memos': return '允許傳送私有權限筆記';
+			case 'strings.legacy.msg_token_copied_clipboard': return 'Token 已複製到剪貼簿';
+			case 'strings.legacy.msg_keeping_more_versions_uses_more_storage': return '增加保留數量會佔用更多儲存空間，建議定期清理舊版本。';
 			case 'strings.legacy.msg_delete_webhook': return '刪除網路回呼';
-			case 'strings.legacy.msg_prompt': return '提示词 (Prompt)';
-			case 'strings.legacy.msg_location_precision': return '定位精度';
-			case 'strings.legacy.msg_password_required': return '需要密码';
-			case 'strings.legacy.msg_exit_app': return '退出应用';
-			case 'strings.legacy.msg_thanks_energy_fully_restored': return '收到心意！能量已充满 ⚡';
-			case 'strings.legacy.msg_connection_timeout_check_network_api_url': return '连接超时，请检查网络或 API URL';
+			case 'strings.legacy.msg_prompt': return '提示詞 (Prompt)';
+			case 'strings.legacy.msg_location_precision': return '地址詳細程度';
+			case 'strings.legacy.msg_password_required': return '需要密碼';
+			case 'strings.legacy.msg_exit_app': return '退出應用';
+			case 'strings.legacy.msg_thanks_energy_fully_restored': return '收到心意！能量已充滿 ⚡';
+			case 'strings.legacy.msg_connection_timeout_check_network_api_url': return '連線超時，請檢查網路或 API URL';
 			case 'strings.legacy.msg_local_network_migration': return '局域網遷移';
 			case 'strings.legacy.msg_local_network_migration_desc': return '透過局域網遷移連接 MemoFlow 裝置與第三方筆記工具。目前已支援 MemoFlow 遷移與 Obsidian。';
 			case 'strings.legacy.msg_connect_obsidian': return '連接 Obsidian';
@@ -33855,7 +38595,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_bridge_component_title': return 'MemoFlow 同步橋';
 			case 'strings.legacy.msg_bridge_component_desc': return '與 Obsidian 外掛配對以進行本地同步。';
 			case 'strings.legacy.msg_bridge_title': return '連接 Obsidian';
-			case 'strings.legacy.msg_bridge_local_mode_only': return '透過局域網與 Obsidian 配對連接，後續會支援更多目標。';
+			case 'strings.legacy.msg_bridge_local_mode_only': return '透過區域網路與 Obsidian 配對連接，後續會支援更多目標。';
 			case 'strings.legacy.msg_bridge_paired_target': return ({required Object target}) => '已配對：${target}';
 			case 'strings.legacy.msg_bridge_unpaired': return '未配對';
 			case 'strings.legacy.msg_bridge_server': return ({required Object server}) => '伺服器：${server}';
@@ -33894,7 +38634,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_bridge_status_health_failed': return ({required Object e}) => '健康檢查失敗：${e}';
 			case 'strings.legacy.app_language.system': return '跟隨系統';
 			case 'strings.legacy.app_language.zh_hans': return '簡體中文';
-			case 'strings.legacy.app_language.zh_hant_tw': return '繁體中文（中國台灣）';
+			case 'strings.legacy.app_language.zh_hant_tw': return '繁體中文';
 			case 'strings.legacy.app_language.en': return '英語';
 			case 'strings.legacy.app_language.ja': return '日語';
 			case 'strings.legacy.app_language.de': return '德語';
@@ -34010,10 +38750,10 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_open_camera_settings': return '打開相機設定';
 			case 'strings.legacy.msg_unable_open_windows_camera_settings': return '無法打開 Windows 相機設定。';
 			case 'strings.legacy.msg_qr_scan_not_supported_use_manual_pairing': return '目前平台不支援掃碼。\n請改用手動配對。';
-			case 'strings.legacy.msg_qr_scan_not_supported_pair_manually': return '目前平台不支援掃碼。請使用主機、連接埠與配對碼手動配對。';
+			case 'strings.legacy.msg_qr_scan_not_supported_pair_manually': return '目前平台不支援掃碼。請使用主機、連線埠與配對碼手動配對。';
 			case 'strings.legacy.msg_loading_memos': return '正在載入記錄...';
-			case 'strings.legacy.msg_encryption_feature_placeholder': return '加密功能目前仍為占位實作，尚未真正生效。';
-			case 'strings.legacy.msg_password_feature_placeholder': return '密碼支援目前仍為占位實作，尚未真正生效。';
+			case 'strings.legacy.msg_encryption_feature_placeholder': return '加密功能目前仍為佔位實作，尚未真正生效。';
+			case 'strings.legacy.msg_password_feature_placeholder': return '密碼支援目前仍為佔位實作，尚未真正生效。';
 			case 'strings.legacy.msg_template_feature_manage_desc': return '啟用模板後可管理模板名稱、內容和變數。';
 			case 'strings.legacy.msg_shortcuts_overview': return '快捷鍵總覽';
 			case 'strings.legacy.msg_restore_defaults': return '恢復預設';
@@ -34026,9 +38766,9 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_select_file_save_location': return '請選擇檔案儲存位置。';
 			case 'strings.legacy.msg_enter_repository_name_prompt': return '請輸入儲存庫名稱。';
 			case 'strings.legacy.msg_enter_and_confirm_password': return '請輸入並確認密碼。';
-			case 'strings.legacy.msg_encrypt_save_placeholder': return '加密儲存（占位）';
+			case 'strings.legacy.msg_encrypt_save_placeholder': return '加密儲存（佔位）';
 			case 'strings.legacy.msg_desktop_settings': return '桌面設定';
-			case 'strings.legacy.msg_only_windows_desktop_supports_this_setting': return '仅 Windows 桌面端支援此設定。';
+			case 'strings.legacy.msg_only_windows_desktop_supports_this_setting': return '僅 Windows 桌面端支援此設定。';
 			case 'strings.legacy.msg_shortcut_settings': return '快捷鍵設定';
 			case 'strings.legacy.msg_configure_desktop_shortcuts': return '設定桌面快捷鍵';
 			case 'strings.legacy.msg_close_window_minimize_to_tray': return '關閉視窗時最小化到系統匣';
@@ -34136,7 +38876,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_example_beijing': return '北京';
 			case 'strings.legacy.msg_example_beijing_city': return '北京市';
 			case 'strings.legacy.msg_example_sunny': return '晴';
-			case 'strings.legacy.msg_example_northeast': return '东北';
+			case 'strings.legacy.msg_example_northeast': return '東北';
 			case 'strings.legacy.msg_total_count_times': return ({required Object count}) => '累計 ${count} 次';
 			case 'strings.legacy.msg_current_streak_days': return '目前連續天數';
 			case 'strings.legacy.msg_total_days': return '總天數';
@@ -34172,7 +38912,7 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_saved_to_memoflow': return '已儲存到 MemoFlow';
 			case 'strings.legacy.msg_quick_input_failed_with_error': return ({required Object error}) => '快速輸入失敗：${error}';
 			case 'strings.legacy.msg_feature': return '功能';
-			case 'strings.legacy.msg_feature_not_implemented_placeholder_with_label': return ({required Object label}) => '「${label}」功能尚未實作（占位）。';
+			case 'strings.legacy.msg_feature_not_implemented_placeholder_with_label': return ({required Object label}) => '「${label}」功能尚未實作（佔位）。';
 			case 'strings.legacy.msg_quick_input_save_failed_with_error': return ({required Object error}) => '快速輸入儲存失敗：${error}';
 			case 'strings.legacy.msg_toggle_memoflow_failed_with_error': return ({required Object error}) => '顯示 / 隱藏 MemoFlow 失敗：${error}';
 			case 'strings.legacy.msg_shortcuts_overview_opened': return '已開啟快捷鍵總覽。';
@@ -34182,10 +38922,13 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_storage_read_failed_some_features_limited': return '儲存讀取失敗，部分功能受限。';
 			case 'strings.legacy.msg_monthly_overview': return ({required Object month}) => '${month} 月度概覽';
 			case 'strings.legacy.msg_daily_memo_trend': return '每日記錄趨勢';
+			case 'strings.legacy.msg_stats_overview': return '概覽';
+			case 'strings.legacy.msg_stats_all_time': return '全部時間';
+			case 'strings.legacy.msg_stats_no_tags_in_month': return '這個月沒有使用標籤';
 			case 'strings.legacy.msg_date_memo_count_tooltip': return ({required Object date, required Object count}) => '${date}\n${count} 條記錄';
 			case 'strings.legacy.msg_average_value': return ({required Object value}) => '均值 ${value}';
 			case 'strings.legacy.msg_need_at_least_five_tags': return '標籤數量少於 5 個，請增加標籤後再試。';
-			case 'strings.legacy.msg_tag_cloud_tooltip': return ({required Object count, required Object percent, required Object latest}) => '${count} 條記錄\n占比 ${percent}%\n最近一次：${latest}';
+			case 'strings.legacy.msg_tag_cloud_tooltip': return ({required Object count, required Object percent, required Object latest}) => '${count} 條記錄\n佔比 ${percent}%\n最近一次：${latest}';
 			case 'strings.legacy.msg_unnamed_tag': return '未命名標籤';
 			case 'strings.legacy.msg_yearly_character_trend': return '年度字數趨勢';
 			case 'strings.legacy.msg_no_data': return '暫無資料';
@@ -34217,7 +38960,46 @@ extension on _StringsZhHantTw {
 			case 'strings.legacy.msg_attachment_type': return '附件類型';
 			case 'strings.legacy.msg_linked_memos': return '雙鏈';
 			case 'strings.legacy.msg_clear_all_filters': return '清除所有篩選';
-			case 'strings.shareClip.localSavedPendingSync': return '已保存到本機，後續同步會在可用時繼續。';
+			case 'strings.shareClip.quickClipSheetTitle': return '偵測到剪貼簿連結，可直接剪藏';
+			case 'strings.shareClip.quickClipTagHint': return '#標籤1 #標籤2';
+			case 'strings.shareClip.quickClipTextOnly': return '僅儲存文字';
+			case 'strings.shareClip.quickClipTitleAndLinkOnly': return '僅儲存標題和連結';
+			case 'strings.shareClip.quickClipConfirm': return '立即剪藏';
+			case 'strings.shareClip.quickClipPlaceholderTitle': return '剪藏中…';
+			case 'strings.shareClip.quickClipProcessing': return '正在擷取連結內容，請稍候。';
+			case 'strings.shareClip.quickClipFailureTitle': return '已儲存連結';
+			case 'strings.shareClip.quickClipFailureBody': return '內容解析失敗，目前已先儲存原始連結。';
+			case 'strings.shareClip.videoDetected': return '已辨識為影片內容';
+			case 'strings.shareClip.linkOnlyLabel': return '僅儲存連結';
+			case 'strings.shareClip.originalLinkLabel': return '原始連結';
+			case 'strings.shareClip.videoCandidatesTitle': return '影片候選';
+			case 'strings.shareClip.downloadAndAttach': return '下載並附加';
+			case 'strings.shareClip.notSupportedLabel': return '暫不支援';
+			case 'strings.shareClip.directLinkLabel': return '直接連結';
+			case 'strings.shareClip.xiaohongshuLabel': return '小紅書';
+			case 'strings.shareClip.unsupportedDash': return 'DASH 音影片分離資源暫不支援';
+			case 'strings.shareClip.unsupportedStream': return '僅串流媒體資源暫不支援';
+			case 'strings.shareClip.fileTooLargeTitle': return ({required Object limit}) => '影片大小超過 ${limit}';
+			case 'strings.shareClip.fileTooLargeBody': return ({required Object size, required Object limit}) => '目前影片大小為 ${size}，已超過伺服器附件限制 ${limit}。';
+			case 'strings.shareClip.compressAndSave': return '壓縮後儲存';
+			case 'strings.shareClip.fallbackParseFailed': return '影片解析失敗，已改為僅儲存連結。';
+			case 'strings.shareClip.fallbackDownloadFailed': return '影片下載失敗，已改為僅儲存連結。';
+			case 'strings.shareClip.fallbackCompressionFailed': return '影片壓縮失敗，已改為僅儲存連結。';
+			case 'strings.shareClip.fallbackCompressionStillTooLarge': return ({required Object limit}) => '壓縮後影片仍超過 ${limit}，已改為僅儲存連結。';
+			case 'strings.shareClip.failureUnsupportedUrl': return '不支援的 URL 類型。';
+			case 'strings.shareClip.failureLoadTimeout': return '載入頁面逾時。';
+			case 'strings.shareClip.failureWebView': return 'WebView 載入頁面失敗。';
+			case 'strings.shareClip.failureDom': return '無法讀取頁面內容。';
+			case 'strings.shareClip.failureParserEmpty': return '未能擷取到可閱讀的內容。';
+			case 'strings.shareClip.failureUnknown': return '準備分享預覽時發生異常。';
+			case 'strings.shareClip.stageLoadingPage': return '正在載入頁面';
+			case 'strings.shareClip.stageWaitingContent': return '等待動態內容';
+			case 'strings.shareClip.stageDetectingMedia': return '正在辨識影片資源';
+			case 'strings.shareClip.stageParsingArticle': return '正在解析圖文內容';
+			case 'strings.shareClip.stageBuildingPreview': return '正在產生預覽';
+			case 'strings.shareClip.stageDownloadingVideo': return '正在下載影片';
+			case 'strings.shareClip.stageCompressingVideo': return '正在壓縮影片';
+			case 'strings.shareClip.localSavedPendingSync': return '已儲存到本機，後續同步會在可用時繼續。';
 			case 'strings.memoTimeAdjustment.action': return '修改建立時間';
 			case 'strings.memoTimeAdjustment.saved': return '建立時間已修改';
 			case 'strings.memoTimeAdjustment.description': return '儲存後，這則筆記會依新的建立時間顯示與排序。';
@@ -34229,7 +39011,7 @@ extension on _StringsZhHantTw {
 			case 'strings.collections.title': return '合集';
 			case 'strings.collections.collection': return '合集';
 			case 'strings.collections.pinned': return '置頂';
-			case 'strings.collections.archived': return '已归檔';
+			case 'strings.collections.archived': return '已歸檔';
 			case 'strings.collections.addToCollection': return '加入合集';
 			case 'strings.collections.newManual': return '新建手動';
 			case 'strings.collections.create': return '新建';
@@ -34576,13 +39358,583 @@ extension on _StringsZhHantTw {
 			case 'strings.collections.updatedTimeDesc': return '更新時間 ↓';
 			case 'strings.collections.updatedTimeAsc': return '更新時間 ↑';
 			case 'strings.collections.showDetailStats': return '顯示詳情統計';
-			case 'strings.collections.showDetailStatsDescription': return '在詳情標頭顯示 memo 數、圖片數和最近活跃情況。';
+			case 'strings.collections.showDetailStatsDescription': return '在詳情標頭顯示 memo 數、圖片數和最近活躍情況。';
 			case 'strings.collections.hideWhenEmpty': return '空合集時從書架隱藏';
 			case 'strings.collections.hideWhenEmptyDescription': return '當合集暫時沒有命中 memo 時，不在主書架中顯示。';
 			case 'strings.collections.previewMemos': return 'Memo';
 			case 'strings.collections.previewImages': return '圖片';
 			case 'strings.collections.noPreviewSmart': return '還沒有 memo 命中。';
 			case 'strings.collections.noPreviewManual': return '這個手動合集還沒有內容。';
+			case 'strings.syncQueue.needsAttention': return '需處理';
+			case 'strings.syncQueue.attentionMetricLabel': return '需處理';
+			case 'strings.syncQueue.review': return '需處理';
+			case 'strings.syncQueue.reviewWithAttempts': return ({required Object attempts}) => '需處理(${attempts})';
+			case 'strings.syncQueue.retry': return '重試';
+			case 'strings.syncQueue.openMemo': return '開啟筆記';
+			case 'strings.syncQueue.deleteAttachment': return '刪除附件';
+			case 'strings.syncQueue.memoMissingLocally': return '本機筆記不存在，無法開啟';
+			case 'strings.syncQueue.failureContentTooLongWithLimit': return ({required Object maxChars}) => '目前伺服器限制為 ${maxChars} 個字元，請先調整伺服端長度上限後再重試；如果你無法修改伺服端，再考慮縮短內容。';
+			case 'strings.syncQueue.failureContentTooLong': return '目前伺服器限制了單則筆記長度，請先調整伺服端長度上限後再重試；如果你無法修改伺服端，再考慮縮短內容。';
+			case 'strings.syncQueue.failureRemoteMissingMemo': return '伺服器上已找不到這則筆記，請檢查後重試或刪除該任務';
+			case 'strings.syncQueue.failureBlockedByQuarantinedMemoRoot': return '該任務依賴一則待處理的筆記同步任務';
+			case 'strings.syncQueue.failureInvalidPayload': return '同步任務資料已損毀，請刪除後重新產生';
+			case 'strings.syncQueue.failureLegacyErrorMigrated': return '舊版本失敗任務已遷移到待處理區，請手動檢查';
+			case 'strings.syncQueue.failureHttpClientFatal': return '請求被伺服器拒絕，請檢查內容或狀態後重試';
+			case 'strings.syncQueue.failureUnknownNonRetryable': return '該任務已多次失敗，需手動處理';
+			case 'strings.accountSecurity.serverSettings': return '伺服器設定';
+			case 'strings.addToCollection.addedToCollection': return '已加入合集';
+			case 'strings.app.linkDetected': return '檢測到連結';
+			case 'strings.app.aUrlWasDetectedIn': return '剪貼簿中檢測到 URL，是否現在剪藏？';
+			case 'strings.app.clipNow': return '立即剪藏';
+			case 'strings.collectionEditor.addMemosHereFirstThen': return '從這裡直接新增 memo，建立後不用再跳去別處維護。';
+			case 'strings.collectionEditor.autoMatch': return '自動收錄';
+			case 'strings.collectionEditor.pickManually': return '手動挑選';
+			case 'strings.collectionEditor.giveItAName': return '給它起個名字';
+			case 'strings.collectionEditor.optionalAddAShortNote': return '可選：寫一句這個合集要收什麼';
+			case 'strings.collectionEditor.contentSource': return '內容來源';
+			case 'strings.collectionEditor.contentType': return '內容類型';
+			case 'strings.collectionEditor.moreFilters': return '更多條件';
+			case 'strings.collectionEditor.matchModeVisibilityDescendantsPinned': return '匹配方式、公開範圍、子標籤、置頂';
+			case 'strings.collectionEditor.noMemosYetPickA': return '還沒有新增 memo，先挑幾條內容吧。';
+			case 'strings.collectionEditor.livePreview': return '即時預覽';
+			case 'strings.collectionEditor.personalizeDisplay': return '個性化與展示設定';
+			case 'strings.collectionEditor.noRulesYet': return '尚未設定條件';
+			case 'strings.collectionEditor.optional': return '可選，不影響建立';
+			case 'strings.collectionEditor.saveChanges': return '儲存修改';
+			case 'strings.collectionEditor.selectedMemos': return '已選內容';
+			case 'strings.collectionEditor.emptyManualCollection': return '空手動合集';
+			case 'strings.collectionEditor.thisManualCollectionHasNo': return '當前還沒有新增 memo，仍然儲存這個合集嗎？';
+			case 'strings.collectionEditor.discardUnsavedChanges': return '放棄未儲存的修改？';
+			case 'strings.collectionEditor.ifYouLeaveNowThe': return '返回後，本頁剛才的修改不會保留。';
+			case 'strings.collectionEditor.discard': return '放棄';
+			case 'strings.collectionEditor.selectMemos': return '選擇 memo';
+			case 'strings.collectionEditor.noMemosFound': return '沒有可新增的 memo';
+			case 'strings.collectionEditor.tryAnotherKeywordOrRelax': return '試試換個關鍵詞或放寬篩選條件。';
+			case 'strings.collectionEditor.noMemosSelectedYet': return '還沒有選擇內容';
+			case 'strings.collectionEditor.selectedCount': return ({required Object count}) => '已選 ${count} 則';
+			case 'strings.collectionEditor.setCount': return ({required Object count}) => '已設定 ${count} 項';
+			case 'strings.collectionEditor.createAndAddMemoOne': return '建立並加入 1 則 memo';
+			case 'strings.collectionEditor.createAndAddMemos': return ({required Object count}) => '建立並加入 ${count} 則 memo';
+			case 'strings.collectionEditor.matchedCount': return ({required Object count}) => '已命中 ${count} 則';
+			case 'strings.collectionEditor.selectedPreview': return ({required Object items, required Object suffix}) => '已選：${items}${suffix}';
+			case 'strings.collectionEditor.listSeparator': return '、';
+			case 'strings.composeToolbarShared.draftBox': return '草稿箱';
+			case 'strings.desktopSettingsWindow.mainWindowUnavailablePleaseReopen': return '主視窗不可用，請從主視窗重新開啟設定視窗。';
+			case 'strings.desktopSettingsWindow.retry': return '重試';
+			case 'strings.desktopSettingsWindow.close': return '關閉';
+			case 'strings.desktopSettingsWindow.supportMemoflow': return '支援 MemoFlow';
+			case 'strings.draftBoxMemoCard.editDraft': return '編輯草稿';
+			case 'strings.draftBoxNavigation.theOriginalMemoCannotBe': return '原筆記暫時無法開啟，編輯草稿仍保留在草稿箱';
+			case 'strings.home.thisServerLimitsMemoLength': return '伺服器限制了單條筆記長度，請先調整服務端長度上限後再重試';
+			case 'strings.home.serverLimitChars': return ({required Object maxChars}) => '伺服器目前限制為 ${maxChars} 個字元，請先調整伺服端長度上限後再重試';
+			case 'strings.localModeSetup.localModeDataIsStored': return '本地模式資料將預設儲存在應用內部資料夾。';
+			case 'strings.memoEditor.saveEditDraft': return '儲存編輯草稿？';
+			case 'strings.memoEditor.thisMemoHasUnsavedChanges': return '這條筆記有未儲存的修改。你可以繼續編輯、放棄修改，或加入草稿箱稍後繼續。';
+			case 'strings.memoEditor.continueEditing': return '繼續編輯';
+			case 'strings.memoEditor.discardChanges': return '放棄修改';
+			case 'strings.memoEditor.addToDraftBox': return '加入草稿箱';
+			case 'strings.memoflowMigrationReceiver.drafts': return '草稿';
+			case 'strings.memoflowMigrationReceiver.draftAttachments': return '草稿附件';
+			case 'strings.memoflowMigrationReceiver.draftBox': return '草稿箱';
+			case 'strings.memoflowMigrationResult.drafts': return '草稿';
+			case 'strings.memoflowMigrationResult.draftAttachments': return '草稿附件';
+			case 'strings.memoflowMigrationResult.draftBox': return '草稿箱';
+			case 'strings.memoflowMigrationSender.draftBox': return '草稿箱';
+			case 'strings.memosList.openEditDraftsFromThe': return '請從草稿箱頁面開啟編輯草稿';
+			case 'strings.memosList.theOriginalMemoCannotBe': return '原筆記暫時無法開啟，編輯草稿仍保留在草稿箱';
+			case 'strings.memosList.dayFilterLabel': return ({required Object date}) => '日期: ${date}';
+			case 'strings.navigationMode.thisChangesTheHomeScreen': return '此設定會影響首頁導航樣式；返回首頁後可看到實際效果。';
+			case 'strings.navigationMode.useTheClassicHomeNavigation': return '使用經典首頁導航佈局。';
+			case 'strings.navigationMode.useTheBottomNavigationBar': return '使用底部導航欄，並可自定義左右入口。';
+			case 'strings.navigationMode.selectBottomBarModeBefore': return '選中底部導航欄後可自定義入口。';
+			case 'strings.noteInput.waitForAttachmentsToFinish': return '請等待附件準備完成，或先移除未完成的附件';
+			case 'strings.noteInput.openEditDraftsFromThe': return '請從草稿箱頁面開啟編輯草稿';
+			case 'strings.resources.unknown': return '未知';
+			case 'strings.resources.preview': return '預覽';
+			case 'strings.resources.name': return '名稱';
+			case 'strings.resources.type': return '類型';
+			case 'strings.resources.size': return '大小';
+			case 'strings.resources.date': return '日期';
+			case 'strings.resources.noMatchingAttachments': return '沒有匹配的附件';
+			case 'strings.resources.attachmentCount': return ({required Object count}) => '${count} 個附件';
+			case 'strings.serverSettings.memoMaximumBytes': return '筆記最大位元組';
+			case 'strings.serverSettings.bytes': return '位元組';
+			case 'strings.serverSettings.attachmentMaximumCapacity': return '附件最大容量';
+			case 'strings.serverSettings.refresh': return '重新整理';
+			case 'strings.serverSettings.enterAnIntegerGreaterThan': return '請輸入大於 0 的整數。';
+			case 'strings.serverSettings.allowedRange12147483647Bytes': return '可設定範圍󿆡-2147483647 位元組';
+			case 'strings.serverSettings.save': return '儲存';
+			case 'strings.serverSettings.theCurrentAccountCanRead': return '當前帳號可以檢視，但不能儲存此設定。';
+			case 'strings.serverSettings.serverSettingsAreUnavailableIn': return '本地文庫模式沒有可用的伺服器設定。';
+			case 'strings.serverSettings.thisSettingIsNotSupported': return '當前 Memos 版本不支援此設定。';
+			case 'strings.serverSettings.theCurrentAccountDoesNot': return '當前帳號沒有權限檢視或修改此設定。';
+			case 'strings.serverSettings.thisServerDoesNotExpose': return '當前伺服器未提供此設定介面。';
+			case 'strings.serverSettings.theServerReturnedAnInvalid': return '伺服器返回的設定格式無效。';
+			case 'strings.serverSettings.theServerReturnedANon': return '伺服器返回的限制值不是正整數。';
+			case 'strings.serverSettings.thisSettingCouldNotBe': return '暫時無法讀取此設定。';
+			case 'strings.serverSettings.saved': return '已儲存。';
+			case 'strings.serverSettings.thisMemosVersionCannotSave': return '當前 Memos 版本不支援儲存此設定。';
+			case 'strings.serverSettings.theCurrentAccountDoesNot2': return '當前帳號沒有權限儲存此設定。';
+			case 'strings.serverSettings.theServerCouldNotSave': return '伺服器暫時無法儲存此設定。';
+			case 'strings.serverSettings.saveFailed': return '儲存失敗。';
+			case 'strings.serverSettings.serverSettingsFailedToLoad': return '伺服器設定載入失敗。';
+			case 'strings.serverSettings.retry': return '重試';
+			case 'strings.serverSettings.serverSettings': return '伺服器設定';
+			case 'strings.serverSettings.currentServerLimit': return ({required Object value, required Object unit}) => '目前伺服器限制：${value} ${unit}';
+			case 'strings.settingsScreen.supportMemoflow': return '支援 MemoFlow';
+			case 'strings.stats.data': return '資料';
+			case 'strings.stats.calendar': return '日曆';
+			case 'strings.stats.noMemosOnThisDay': return '這一天還沒有筆記，可以點其他日期看看。';
+			case 'strings.stats.loading': return '載入中';
+			case 'strings.stats.memoCountLabel': return ({required Object count}) => '共 ${count} 則筆記';
+			case 'strings.stats.dateMemoCount': return ({required Object date, required Object count}) => '${date}  ·  ${count} 則筆記';
+			case 'strings.supportMemoflow.ifYouWantYouCan': return '如果你願意，可以請開發者喝一杯咖啡';
+			case 'strings.supportMemoflow.memoflowWillKeepItsCore': return 'MemoFlow 會盡量保持核心體驗的完整。你的讚賞會用於專案維護、版本更新，以及未來體驗的持續打磨。';
+			case 'strings.supportMemoflow.whySupport': return '為什麼讚賞';
+			case 'strings.supportMemoflow.supportIndependentDevelopmentAndMaintenance': return '支援獨立開發與後續維護';
+			case 'strings.supportMemoflow.helpTheProjectKeepImproving': return '幫助專案持續更新';
+			case 'strings.supportMemoflow.excessSupportWillHelpPublic': return '多餘支援將按計劃用於公益';
+			case 'strings.supportMemoflow.publicGoodNote': return '公益說明';
+			case 'strings.supportMemoflow.afterSupportIncomeCoversThe': return '當支援收入覆蓋當年的必要維護成本後，超出部分的 50% 將用於公益捐贈。';
+			case 'strings.supportMemoflow.viewPublicGoodRecords': return '檢視公益記錄';
+			case 'strings.supportMemoflow.supportTheDeveloper': return '讚賞開發者';
+			case 'strings.supportMemoflow.scanWithAlipayOnYour': return '使用手機支付寶掃碼完成讚賞。';
+			case 'strings.supportMemoflow.openSupportLink': return '開啟讚賞連結';
+			case 'strings.supportMemoflow.theQrCodeIsOnly': return 'QR Code僅用於自願讚賞，不影響基礎功能使用。';
+			case 'strings.supportMemoflow.whetherOrNotYouBecome': return '無論是否成為支持者，MemoFlow 的基礎記錄、整理和資料管理能力都會繼續保持可用。';
+			case 'strings.supportMemoflow.thankYouForSupportingMemoflow': return '感謝你願意支援 MemoFlow。';
+			case 'strings.supportMemoflow.supportIsFullyVoluntaryAnd': return '讚賞完全自願，不會影響 MemoFlow 基礎功能的正常使用。';
+			case 'strings.supportMemoflow.supportMemoflow': return '支援 MemoFlow';
+			case 'strings.vaultSecurityStatus.webdavRequestFailed': return 'WebDAV 請求失敗';
+			case 'strings.vaultSecurityStatus.retry': return '重試';
+			case 'strings.vaultSecurityStatus.cleanRemotePlaintext': return '清理遠端明文';
+			case 'strings.vaultSecurityStatus.legacyPlaintextFilesWereDetected': return '檢測到舊明文檔案，是否清理？';
+			case 'strings.vaultSecurityStatus.cancel': return '取消';
+			case 'strings.vaultSecurityStatus.confirm': return '確認';
+			case 'strings.vaultSecurityStatus.cleanExportPlaintext': return '清理匯出明文';
+			case 'strings.vaultSecurityStatus.legacyPlaintextExportWasDetected': return '檢測到舊明文匯出，是否清理？';
+			case 'strings.vaultSecurityStatus.noPlaintextFilesDetected': return '未檢測到明文檔案';
+			case 'strings.vaultSecurityStatus.remotePlaintextCleaned': return '遠端明文已清理';
+			case 'strings.vaultSecurityStatus.completeAnEncryptedExportUpload': return '請先完成加密匯出/上傳';
+			case 'strings.vaultSecurityStatus.noPlaintextExportDetected': return '未檢測到匯出明文';
+			case 'strings.vaultSecurityStatus.plaintextExportCleaned': return '匯出明文已清理';
+			case 'strings.vaultSecurityStatus.enterVaultPassword': return '請輸入 Vault 密碼';
+			case 'strings.vaultSecurityStatus.verifyVaultPassword': return '驗證 Vault 密碼';
+			case 'strings.vaultSecurityStatus.recoveryCodeIsNotStored': return '本機未儲存恢復碼';
+			case 'strings.vaultSecurityStatus.vaultRecoveryCode': return 'Vault 恢復碼';
+			case 'strings.vaultSecurityStatus.recoveryCodeCopied': return '恢復碼已複製';
+			case 'strings.vaultSecurityStatus.copy': return '複製';
+			case 'strings.vaultSecurityStatus.ok': return '確定';
+			case 'strings.vaultSecurityStatus.backupRestoreTest': return '備份恢復測試';
+			case 'strings.vaultSecurityStatus.quickVerify': return '快速驗證';
+			case 'strings.vaultSecurityStatus.decryptIndexAndSnapshotWithout': return '解密索引與快照，不落盤';
+			case 'strings.vaultSecurityStatus.fullRestoreAdvanced': return '完整恢復（高階）';
+			case 'strings.vaultSecurityStatus.decryptAllObjectsWithTemporary': return '解密全部物件並執行臨時寫入';
+			case 'strings.vaultSecurityStatus.backupVerifiedSuccessfully': return '備份驗證成功';
+			case 'strings.vaultSecurityStatus.localPlaintextCacheCleared': return '本地明文快取已清理';
+			case 'strings.vaultSecurityStatus.notRecorded': return '未記錄';
+			case 'strings.vaultSecurityStatus.vaultEnabled': return 'Vault 已啟用';
+			case 'strings.vaultSecurityStatus.yes': return '是';
+			case 'strings.vaultSecurityStatus.no': return '否';
+			case 'strings.vaultSecurityStatus.recoveryCode': return '恢復碼';
+			case 'strings.vaultSecurityStatus.verified': return '已驗證';
+			case 'strings.vaultSecurityStatus.notVerified': return '未驗證';
+			case 'strings.vaultSecurityStatus.remotePlaintext': return '遠端明文';
+			case 'strings.vaultSecurityStatus.notDetected': return '未檢測到';
+			case 'strings.vaultSecurityStatus.localPlaintextCache': return '本地明文快取';
+			case 'strings.vaultSecurityStatus.possible': return '可能存在';
+			case 'strings.vaultSecurityStatus.exportPlaintext': return '匯出路徑明文';
+			case 'strings.vaultSecurityStatus.detectedLegacy': return '檢測到（殘留）';
+			case 'strings.vaultSecurityStatus.detected': return '檢測到';
+			case 'strings.vaultSecurityStatus.lastExport': return '最近一次匯出';
+			case 'strings.vaultSecurityStatus.lastUpload': return '最近一次上傳';
+			case 'strings.vaultSecurityStatus.vaultSecurityStatus': return '安全狀態檢查';
+			case 'strings.vaultSecurityStatus.checking': return '正在檢測…';
+			case 'strings.vaultSecurityStatus.keepLocalPlaintextTemporarily': return '過渡期保留本地明文';
+			case 'strings.vaultSecurityStatus.forTransitionOnlyTurnOff': return '用於相容過渡期，建議確認後關閉';
+			case 'strings.vaultSecurityStatus.viewRecoveryCode': return '檢視恢復碼';
+			case 'strings.vaultSecurityStatus.cleanLocalPlaintext': return '清理本地明文';
+			case 'strings.vaultSecurityStatus.deprecatedDetected': return ({required Object count}) => '偵測到 ${count} 個';
+			case 'strings.voiceRecord.paused': return '已暫停';
+			case 'strings.voiceRecord.releaseToDiscardRecording': return '鬆開放棄錄音';
+			case 'strings.voiceRecord.releaseToLockRecording': return '鬆開鎖定自動錄音';
+			case 'strings.voiceRecord.recording': return '錄音中';
+			case 'strings.voiceRecord.locked': return '已鎖定';
+			case 'strings.voiceRecord.releaseToDiscard': return '鬆手放棄';
+			case 'strings.voiceRecord.releaseToDraft': return '鬆手轉草稿';
+			case 'strings.voiceRecord.readyToSave': return '錄音完成';
+			case 'strings.voiceRecord.lockedTapMicToFinish': return '已鎖定，點選麥克風結束';
+			case 'strings.voiceRecord.slideRightToLock': return '右滑鎖定';
+			case 'strings.voiceRecord.slideUpToLock': return '上滑鎖定';
+			case 'strings.voiceRecord.slideLeftToDiscard': return '左滑放棄';
+			case 'strings.voiceRecord.releaseToFinish': return '鬆手完成';
+			case 'strings.voiceRecord.slideRightToDraft': return '右滑轉草稿';
+			case 'strings.voiceRecord.pauseFailed': return ({required Object error}) => '暫停錄音失敗：${error}';
+			case 'strings.voiceRecord.resumeFailed': return ({required Object error}) => '繼續錄音失敗：${error}';
+			case 'strings.voiceRecord.maxDurationLabel': return ({required Object duration}) => '最長 ${duration}';
+			case 'strings.webdavSync.monthly': return '每月';
+			case 'strings.webdavSync.onAppOpen': return '每次開啟';
+			case 'strings.webdavSync.vaultPassword': return 'Vault 密碼';
+			case 'strings.webdavSync.enterVaultPassword': return '請輸入 Vault 密碼';
+			case 'strings.webdavSync.legacyBackupPassword': return '舊備份密碼';
+			case 'strings.webdavSync.enterLegacyBackupPassword': return '請輸入舊備份密碼';
+			case 'strings.webdavSync.existingVaultDetected': return '檢測到已有 Vault';
+			case 'strings.webdavSync.verifyVaultPassword': return '驗證 Vault 密碼';
+			case 'strings.webdavSync.useExistingPasswordToUnlock': return '使用已有密碼解鎖';
+			case 'strings.webdavSync.useRecoveryCode': return '使用恢復碼';
+			case 'strings.webdavSync.resetPasswordUsingRecoveryCode': return '通過恢復碼重置密碼';
+			case 'strings.webdavSync.cancel': return '取消';
+			case 'strings.webdavSync.vaultRecoveryCode': return 'Vault 恢復碼';
+			case 'strings.webdavSync.copyAndSaveTheRecovery': return '請複製並儲存恢復碼。丟失密碼時只能用恢復碼找回。';
+			case 'strings.webdavSync.iHaveSavedTheRecovery': return '我已儲存恢復碼';
+			case 'strings.webdavSync.recoveryCodeCopied': return '恢復碼已複製';
+			case 'strings.webdavSync.recoverVaultPassword': return '找回 Vault 密碼';
+			case 'strings.webdavSync.vaultPasswordReset': return 'Vault 密碼已重置';
+			case 'strings.webdavSync.applyToSubsequentSimilarFailures': return '對後續類似失敗應用此操作';
+			case 'strings.webdavSync.vaultSecurityStatusIsAvailable': return '安全狀態檢查僅適用於加密備份。';
+			case 'strings.webdavSync.enableAndSetAVault': return '請先在備份策略設定中啟用並設定 Vault 密碼。';
+			case 'strings.webdavSync.preparing': return '準備';
+			case 'strings.webdavSync.exportingLocal': return '匯出本地';
+			case 'strings.webdavSync.uploading': return '上傳';
+			case 'strings.webdavSync.writingManifest': return '寫入清單';
+			case 'strings.webdavSync.downloading': return '下載';
+			case 'strings.webdavSync.writing': return '寫入';
+			case 'strings.webdavSync.rebuildScan': return '重建/掃描';
+			case 'strings.webdavSync.completed': return '完成';
+			case 'strings.webdavSync.preparing2': return '正在準備';
+			case 'strings.webdavSync.exportingLocalData': return '正在匯出本地';
+			case 'strings.webdavSync.uploading2': return '正在上傳';
+			case 'strings.webdavSync.writingManifest2': return '正在寫入清單';
+			case 'strings.webdavSync.downloading2': return '正在下載';
+			case 'strings.webdavSync.writing2': return '正在寫入';
+			case 'strings.webdavSync.rebuildingScanningLocalLibrary': return '正在重建/掃描本地庫';
+			case 'strings.webdavSync.completed2': return '已完成';
+			case 'strings.webdavSync.config': return '配置';
+			case 'strings.webdavSync.manifest': return '清單';
+			case 'strings.webdavSync.files': return '檔案';
+			case 'strings.webdavSync.availableForEncryptedBackupOnly': return '僅適用於加密備份';
+			case 'strings.webdavSync.enabled': return '已啟用';
+			case 'strings.webdavSync.notEnabled': return '未啟用';
+			case 'strings.webdavSync.settingChangesSyncWebdavConfiguration': return '設定更改會同步 WebDAV 配置；筆記與附件需要單獨備份。';
+			case 'strings.webdavSync.backupStrategySettings': return '備份策略設定';
+			case 'strings.webdavSync.vaultSecurityStatus': return '安全狀態檢查';
+			case 'strings.webdavSync.stage': return '階段';
+			case 'strings.webdavSync.progress': return '進度';
+			case 'strings.webdavSync.detail': return '說明';
+			case 'strings.webdavSync.keepTheAppInForeground': return '備份/恢復需要保持前台，進入後台將自動暫停。';
+			case 'strings.webdavSync.pausedReturnToForegroundTo': return '已暫停：回到前台可繼續';
+			case 'strings.webdavSync.resume': return '繼續';
+			case 'strings.webdavSync.settingsBackupConflicts': return '設定備份衝突';
+			case 'strings.webdavSync.connectionWorksButCleanupOf': return '連線可用，但測試檔案清理失敗。';
+			case 'strings.webdavSync.connectionTestPassedWebdavIs': return '連線測試通過，WebDAV 可用。';
+			case 'strings.webdavSync.testConnection': return '測試連線';
+			case 'strings.webdavSync.enterBothUsernameAndPassword': return '請同時填寫使用者名稱和密碼，或均留空。';
+			case 'strings.webdavSync.encryptionRequired': return '需要加密';
+			case 'strings.webdavSync.fullConfigSensitiveRequiresEncrypted': return '“全部配置（敏感）”僅支援加密備份，請先切換為加密模式並設定密碼。';
+			case 'strings.webdavSync.backupMode': return '備份方式';
+			case 'strings.webdavSync.vaultPasswordMissing': return 'Vault 密碼未設定';
+			case 'strings.webdavSync.backupPasswordMissing': return '備份密碼未設定';
+			case 'strings.webdavSync.encryptedBackupRequiresAVault': return '加密備份需要設定 Vault 密碼，是否現在設定？';
+			case 'strings.webdavSync.encryptedBackupRequiresAPassword': return '加密備份需要設定密碼，是否現在設定？';
+			case 'strings.webdavSync.abandon': return '放棄設定';
+			case 'strings.webdavSync.setNow': return '去設定';
+			case 'strings.webdavSync.encrypted': return '加密';
+			case 'strings.webdavSync.plaintext': return '非加密（明文）';
+			case 'strings.webdavSync.backupContent': return '備份內容';
+			case 'strings.webdavSync.backupConfig': return '備份配置';
+			case 'strings.webdavSync.configScope': return '配置內容';
+			case 'strings.webdavSync.backupMemos': return '備份筆記';
+			case 'strings.webdavSync.setVaultPassword': return '設定 Vault 密碼';
+			case 'strings.webdavSync.setPassword': return '設定密碼';
+			case 'strings.webdavSync.set': return '已設定';
+			case 'strings.webdavSync.importedToWorkspace': return ({required Object name}) => '已匯入到本機工作區：${name}';
+			case 'strings.webdavSync.restoredFromWebdav': return ({required Object stamp}) => '從 WebDAV 還原 ${stamp}';
+			case 'strings.memoflowMigrationSendMethod.draftSummary': return ({required Object drafts, required Object attachments}) => '草稿 ${drafts} 則，草稿附件 ${attachments} 個';
+			case 'strings.aiAnalysisPreview.public': return '公開';
+			case 'strings.aiAnalysisPreview.private': return '私密';
+			case 'strings.aiAnalysisPreview.protected': return '受保護';
+			case 'strings.aiAnalysisPreview.retrievalPreview': return '檢索預覽';
+			case 'strings.aiAnalysisPreview.matchingMemos': return '匹配筆記數';
+			case 'strings.aiAnalysisPreview.candidateChunks': return '候選分片數';
+			case 'strings.aiAnalysisPreview.visibilityScope': return '可見性範圍';
+			case 'strings.aiAnalysisPreview.noneSelected': return '未選擇';
+			case 'strings.aiAnalysisPreview.embeddingsReady': return '向量已就緒';
+			case 'strings.aiAnalysisPreview.embeddingsPending': return '向量處理中';
+			case 'strings.aiAnalysisPreview.embeddingsFailed': return '向量失敗數';
+			case 'strings.aiAnalysisPreview.theCandidateSetExceededThe': return '候選集超過上限，當前預覽為取樣結果。';
+			case 'strings.aiAnalysisPreview.noEvidenceSnippetsAreAvailable': return '當前沒有可展示的證據片段。';
+			case 'strings.aiAnalysisPreview.visibilityPrivate': return '私密';
+			case 'strings.aiAnalysisPreview.visibilityProtected': return '受保護';
+			case 'strings.aiAnalysisPreview.visibilityPublic': return '公開';
+			case 'strings.aiAnalysisPreview.embeddingReady': return '已就緒';
+			case 'strings.aiAnalysisPreview.embeddingPending': return '處理中';
+			case 'strings.aiAnalysisPreview.embeddingFailed': return '失敗';
+			case 'strings.aiAnalysisPreview.embeddingStale': return '已失效';
+			case 'strings.aiInsightPromptEditor.restoreDefault': return '恢復預設';
+			case 'strings.aiInsightPromptEditor.newCustomTemplate': return '新建自定義模板';
+			case 'strings.aiInsightPromptEditor.editCustomTemplate': return '編輯自定義模板';
+			case 'strings.aiInsightPromptEditor.setTheTitleNoteIcon': return '設定標題、說明、圖示和提示詞，方便你區分這個模板的用途。';
+			case 'strings.aiInsightPromptEditor.title': return '標題';
+			case 'strings.aiInsightPromptEditor.forExampleMyRecentEnergy': return '比如：我最近的能量漏口';
+			case 'strings.aiInsightPromptEditor.description': return '說明';
+			case 'strings.aiInsightPromptEditor.summarizeThisTemplateSAnalysis': return '用來概括這個模板的分析角度，方便你自己識別';
+			case 'strings.aiInsightPromptEditor.prompt': return '提示詞';
+			case 'strings.aiInsightPromptEditor.icon': return '圖示';
+			case 'strings.aiInsightScreen.analyzeTheseNotesUsingThe': return '請根據我自定義的模板標題、說明和提示詞，結合這些記錄展開分析。';
+			case 'strings.aiInsightScreen.useMyCustomTitleDescription': return '請根據我自定義的標題、說明和提示詞，圍繞這些記錄做一次有深度、有線索的分析。';
+			case 'strings.aiInsightScreen.letterBack': return '情緒地圖';
+			case 'strings.aiInsightScreen.readThisStretchOfNotes': return '分析記錄中的情緒流動，看看最近什麼在持續影響你的狀態。';
+			case 'strings.aiInsightScreen.customTemplate': return '自定義模板';
+			case 'strings.aiInsightScreen.createAnAiAnalysisPerspective': return '建立一個屬於你的 AI 分析視角。';
+			case 'strings.aiInsightSettings.aiIsNotConfiguredYet': return '還沒設定 AI 服務';
+			case 'strings.aiInsightSettings.chatModelSetupIsMissing': return '還沒設定聊天模型';
+			case 'strings.aiInsightSettings.embeddingModelIsOptionalBut': return '還沒設定向量模型';
+			case 'strings.aiInsightSettings.configureAChatModelFirst': return '請先設定聊天模型，設定好就能開始 AI 總結。之後再加上向量模型，分析會更準確。';
+			case 'strings.aiInsightSettings.aChatModelIsStill': return '還沒設定聊天模型，暫時不能開始 AI 總結。';
+			case 'strings.aiInsightSettings.chatIsConfiguredSoAi': return '已設定聊天模型，可以開始 AI 總結。沒有向量模型時，分析準確度會降低。';
+			case 'strings.aiInsightSettings.editCustomTemplate': return '編輯自定義模板';
+			case 'strings.aiInsightSettings.updateTheTitlePromptIcon': return '修改標題、提示詞、圖示和說明。';
+			case 'strings.aiInsightSettings.public': return '公開';
+			case 'strings.aiInsightSettings.private': return '私密';
+			case 'strings.aiInsightSettings.protected': return '受保護';
+			case 'strings.aiInsightSettings.checkedVisibilitiesWillBeSent': return '勾選後，所選可見性的筆記會直接進入分析。';
+			case 'strings.aiInsightSettings.openAiSettings': return '去 AI 設定';
+			case 'strings.aiProviderSettings.llmModel': return 'LLM 模型';
+			case 'strings.aiProviderSettings.embeddingModel': return '向量模型';
+			case 'strings.aiProviderSettings.usedForSummariesStructuredAnalysis': return '用於總結、結構化分析與最終生成。';
+			case 'strings.aiProviderSettings.usedForRetrievalRecallSimilarity': return '用於檢索、召回、相似度匹配與證據引用。';
+			case 'strings.aiProviderSettings.llmAndEmbeddingModelsCan': return 'LLM 模型和向量模型可以共用同一個介面與金鑰，也可以分別配置。如果當前 LLM 服務不支援 embeddings，請在這裡單獨配置支援向量的服務。';
+			case 'strings.aiProviderSettings.apiUrl': return '介面地址';
+			case 'strings.aiProviderSettings.apiKey': return '介面金鑰';
+			case 'strings.aiProviderSettings.usedForSummariesAndStructured': return '用於總結與結構化生成';
+			case 'strings.aiProviderSettings.usedForRetrievalRecallAnd': return '用於檢索、召回和相似度匹配';
+			case 'strings.aiRouteSettings.defaultRoutes': return '預設用途';
+			case 'strings.aiRouteSettings.generationDefault': return '生成預設';
+			case 'strings.aiRouteSettings.noModelSelected': return '未繫結模型';
+			case 'strings.aiRouteSettings.addACompatibleModelFirst': return '請先新增可用模型。';
+			case 'strings.aiRouteSettings.chooseDefaultModel': return '選擇預設模型';
+			case 'strings.aiRouteSettings.defaultRoutesUpdated': return '預設用途已更新。';
+			case 'strings.aiServiceDetail.serviceNotFound': return '服務不存在。';
+			case 'strings.aiServiceDetail.serviceDetails': return '服務詳情';
+			case 'strings.aiServiceDetail.serviceName': return '服務名稱';
+			case 'strings.aiServiceDetail.checking': return '檢查中';
+			case 'strings.aiServiceDetail.check': return '檢查';
+			case 'strings.aiServiceDetail.thisServiceUsuallyDoesNot': return '該服務通常不需要 API Key。';
+			case 'strings.aiServiceDetail.checkConnection': return '檢查連線';
+			case 'strings.aiServiceDetail.extraHeaders': return '額外 Headers';
+			case 'strings.aiServiceDetail.oneHeaderPerLineFormatted': return '每行一個，格式 key:value，預設為空可不填寫';
+			case 'strings.aiServiceDetail.enableService': return '啟用服務';
+			case 'strings.aiServiceDetail.openDocumentation': return '開啟官方文件';
+			case 'strings.aiServiceDetail.connectionStatus': return '連線狀態';
+			case 'strings.aiServiceDetail.lastCheckedNever': return '最近校驗：從未檢查';
+			case 'strings.aiServiceDetail.lastChecked': return '最近校驗';
+			case 'strings.aiServiceDetail.duplicateService': return '複製服務';
+			case 'strings.aiServiceDetail.copyTheServiceAndModels': return '複製配置和模型，不會改動預設用途繫結。';
+			case 'strings.aiServiceDetail.serviceDuplicated': return '服務已複製。';
+			case 'strings.aiServiceDetail.deleteService': return '刪除服務';
+			case 'strings.aiServiceDetail.thisCannotBeUndone': return '此操作不可撤銷。';
+			case 'strings.aiServiceDetail.save': return '儲存';
+			case 'strings.aiServiceDetail.saveChanges': return '儲存更改？';
+			case 'strings.aiServiceDetail.thisAiServiceHasUnsaved': return '此 AI 服務有未儲存的修改。你可以儲存後關閉、放棄修改，或繼續編輯。';
+			case 'strings.aiServiceDetail.continueEditing': return '繼續編輯';
+			case 'strings.aiServiceDetail.discard': return '放棄修改';
+			case 'strings.aiServiceDetail.saveAndClose': return '儲存並關閉';
+			case 'strings.aiServiceDetail.connectionCheckSucceeded': return '連線檢查成功。';
+			case 'strings.aiServiceDetail.connectionCheckFailed': return '連線檢查失敗。';
+			case 'strings.aiServiceDetail.unableToOpenLink': return '無法開啟連結。';
+			case 'strings.aiServiceDetail.failedToSaveService': return '服務儲存失敗。';
+			case 'strings.aiServiceDetail.serviceSaved': return '服務已儲存。';
+			case 'strings.aiServiceDetail.deleteService2': return '刪除服務？';
+			case 'strings.aiServiceDetail.cancel': return '取消';
+			case 'strings.aiServiceDetail.delete': return '刪除';
+			case 'strings.aiServiceDetail.aiSummary': return 'AI 總結';
+			case 'strings.aiServiceDetail.analysisReport': return '分析報告';
+			case 'strings.aiServiceDetail.quickPrompt': return '快速提示詞';
+			case 'strings.aiServiceDetail.embeddingRetrieval': return 'Embedding 檢索';
+			case 'strings.aiServiceDetail.ready': return '可用';
+			case 'strings.aiServiceDetail.failed': return '失敗';
+			case 'strings.aiServiceDetail.notChecked': return '未檢查';
+			case 'strings.aiServiceDetail.theLastConnectivityCheckPassed': return '最近一次檢查通過，服務可正常訪問。';
+			case 'strings.aiServiceDetail.theLastConnectivityCheckFailed': return '最近一次檢查失敗，請確認地址、金鑰和模型。';
+			case 'strings.aiServiceDetail.connectionHasNotBeenChecked': return '還沒有執行過檢查。';
+			case 'strings.aiServiceDetail.impactsRoutes': return ({required Object routes}) => '會影響：${routes}';
+			case 'strings.aiServiceDetail.willAffectRoutes': return ({required Object routes}) => '會影響以下預設用途：${routes}';
+			case 'strings.aiServiceDetail.routeSeparator': return '、';
+			case 'strings.aiServiceModel.serviceNotFound': return '服務不存在。';
+			case 'strings.aiServiceModel.models': return '模型管理';
+			case 'strings.aiServiceModel.modelLibrary': return '模型列表';
+			case 'strings.aiServiceModel.searchModelNameOrKey': return '搜尋模型名或 Key';
+			case 'strings.aiServiceModel.addModel': return '新增模型';
+			case 'strings.aiServiceModel.syncModels': return '同步模型';
+			case 'strings.aiServiceModel.filter': return '篩選';
+			case 'strings.aiServiceModel.sort': return '排序';
+			case 'strings.aiServiceModel.builtInModels': return '內建模型';
+			case 'strings.aiServiceModel.quickAddCommonPresetsFor': return '直接從當前服務商的常用模型預設裡新增。';
+			case 'strings.aiServiceModel.myModels': return '我的模型';
+			case 'strings.aiServiceModel.noModelsYetAddOne': return '還沒有模型，請先新增。';
+			case 'strings.aiServiceModel.noMatchingModels': return '沒有匹配的模型。';
+			case 'strings.aiServiceModel.modelSyncCompleted': return '模型同步完成。';
+			case 'strings.aiServiceModel.modelSyncFailed': return '模型同步失敗。';
+			case 'strings.aiServiceModel.allModels': return '全部模型';
+			case 'strings.aiServiceModel.manualAdded': return '手動新增';
+			case 'strings.aiServiceModel.synced': return '介面同步';
+			case 'strings.aiServiceModel.imported': return '歷史遷移';
+			case 'strings.aiServiceModel.disabled': return '已關閉';
+			case 'strings.aiServiceModel.nameAZ': return '名稱 A-Z';
+			case 'strings.aiServiceModel.nameZA': return '名稱 Z-A';
+			case 'strings.aiServiceModel.bySource': return '按來源';
+			case 'strings.aiServiceModel.builtInModelAdded': return '已新增內建模型。';
+			case 'strings.aiServiceModel.modelSaved': return '模型已儲存。';
+			case 'strings.aiServiceModel.deleteModel': return '刪除模型？';
+			case 'strings.aiServiceModel.deletingThisModelAlsoRemoves': return '刪除後，繫結到這個模型的預設用途會自動解綁。';
+			case 'strings.aiServiceModel.cancel': return '取消';
+			case 'strings.aiServiceModel.delete': return '刪除';
+			case 'strings.aiServiceModel.manual': return '手動';
+			case 'strings.aiServiceModel.discovered': return '同步';
+			case 'strings.aiServiceModel.migrated': return '遷移';
+			case 'strings.aiServiceModel.aiSummary': return 'AI 總結';
+			case 'strings.aiServiceModel.analysisReport': return '分析報告';
+			case 'strings.aiServiceModel.quickPrompt': return '快速提示詞';
+			case 'strings.aiServiceModel.embeddingRetrieval': return 'Embedding 檢索';
+			case 'strings.aiServiceModel.added': return '已新增';
+			case 'strings.aiServiceModel.add': return '新增';
+			case 'strings.aiServiceModel.disabled2': return '已停用';
+			case 'strings.aiServiceModel.edit': return '編輯';
+			case 'strings.aiServiceModel.deploymentName': return 'Deployment 名稱';
+			case 'strings.aiServiceModel.modelKey': return '模型 Key';
+			case 'strings.aiServiceModel.editModel': return '編輯模型';
+			case 'strings.aiServiceModel.displayName': return '顯示名稱';
+			case 'strings.aiServiceModel.capabilities': return '能力';
+			case 'strings.aiServiceModel.enableModel': return '啟用模型';
+			case 'strings.aiServiceModel.save': return '儲存';
+			case 'strings.aiServiceWizard.addService': return '新增服務';
+			case 'strings.aiServiceWizard.createService': return '建立服務';
+			case 'strings.aiServiceWizard.next': return '下一步';
+			case 'strings.aiServiceWizard.back': return '上一步';
+			case 'strings.aiServiceWizard.chooseTemplate': return '選擇模板';
+			case 'strings.aiServiceWizard.configureService': return '服務配置';
+			case 'strings.aiServiceWizard.serviceName': return '服務名稱';
+			case 'strings.aiServiceWizard.extraHeaders': return '額外 Headers';
+			case 'strings.aiServiceWizard.oneHeaderPerLineFormatted': return '每行一個，格式 key:value，預設為空可不填寫';
+			case 'strings.aiServiceWizard.modelRoutes': return '模型與用途';
+			case 'strings.aiServiceWizard.builtInModels': return '內建模型';
+			case 'strings.aiServiceWizard.modelDisplayName': return '模型顯示名';
+			case 'strings.aiServiceWizard.deploymentName': return 'Deployment 名稱';
+			case 'strings.aiServiceWizard.modelKey': return '模型 Key';
+			case 'strings.aiServiceWizard.capabilities': return '能力標籤';
+			case 'strings.aiServiceWizard.useAsGenerationDefault': return '設為生成預設';
+			case 'strings.aiServiceWizard.useAsEmbeddingDefault': return '設為 Embedding 預設';
+			case 'strings.aiServiceWizard.addModel': return '增加模型';
+			case 'strings.aiServiceWizard.modelsToCreate': return '待建立模型';
+			case 'strings.aiServiceWizard.serviceCreated': return '服務已建立。';
+			case 'strings.aiServiceWizard.existingServiceModelsUpdated': return '現有服務中的模型已更新。';
+			case 'strings.aiServiceWizard.modelAddedToExistingService': return '模型已新增到現有服務。';
+			case 'strings.aiServiceWizard.modelAddedToPendingList': return '模型已加入待建立列表。';
+			case 'strings.aiServiceWizard.pleaseEnterAModelKey': return '請先填寫模型 Key。';
+			case 'strings.aiServiceWizard.selectAtLeastOneModel': return '請至少選擇一種模型能力。';
+			case 'strings.aiServiceWizard.pleaseAddAtLeastOne': return '請至少新增一個模型。';
+			case 'strings.aiServiceWizard.unableToOpenLink': return '無法開啟連結。';
+			case 'strings.aiServiceWizard.remove': return '移除';
+			case 'strings.aiServiceWizard.generationDefault': return '生成預設';
+			case 'strings.aiServiceWizard.embeddingDefault': return 'Embedding 預設';
+			case 'strings.aiServiceWizard.searchProviders': return '搜尋服務商';
+			case 'strings.aiServiceWizard.allProvidersAreShownTogether': return '所有服務商都在這裡一起顯示，最後一張卡用於新增自定義接入。';
+			case 'strings.aiServiceWizard.noMatchingProvidersFound': return '未找到匹配的服務商。';
+			case 'strings.aiServiceWizard.openaiCompatibleAnthropicGemini': return '可選 OpenAI / Anthropic / Gemini';
+			case 'strings.aiServiceWizard.addCustomModel': return '新增自定義模型';
+			case 'strings.aiServiceWizard.pickAProtocolFirstThen': return '先選擇協議類型，再配置 URL、API Key 和模型。';
+			case 'strings.aiServiceWizard.forOpenaiCompatibleGatewaysProxies': return '適用於 OpenAI 相容閘道器、代理或第三方 API。';
+			case 'strings.aiServiceWizard.forClaudeAnthropicStyleApis': return '適用於 Claude / Anthropic 協議風格 API。';
+			case 'strings.aiServiceWizard.forGeminiGoogleAiStyle': return '適用於 Gemini / Google AI 協議風格 API。';
+			case 'strings.aiServiceWizard.chooseCustomProviderType': return '選擇自定義協議類型';
+			case 'strings.aiServiceWizard.pickAProtocolFirstYou': return '先確定協議類型，下一步再配置 URL、API Key、Headers 和模型。';
+			case 'strings.aiServiceWizard.cancel': return '取消';
+			case 'strings.aiServiceWizard.configureEndpointManually': return '手動配置接入地址';
+			case 'strings.aiServiceWizard.openTemplateDocs': return ({required Object name}) => '開啟 ${name} 官方文件';
+			case 'strings.aiServiceWizard.serviceCreatedWithModels': return ({required Object count}) => '服務已建立，並加入了 ${count} 個模型。';
+			case 'strings.aiServiceWizard.modelsAddedToExisting': return ({required Object count}) => '已向現有服務加入 ${count} 個模型。';
+			case 'strings.aiServiceWizard.existingServiceSynced': return ({required Object added, required Object updated}) => '現有服務已同步：新增 ${added} 個，更新 ${updated} 個模型。';
+			case 'strings.aiSettings.addService': return '新增服務';
+			case 'strings.aiSettings.services': return '服務列表';
+			case 'strings.aiSettings.noAiServicesYetTap': return '還沒有 AI 服務，點選「新增服務」開始配置。';
+			case 'strings.aiSettings.baseUrlNotConfigured': return '未設定 Base URL';
+			case 'strings.aiSettings.addModel': return '新增模型';
+			case 'strings.aiSettings.manageService': return '管理服務';
+			case 'strings.aiSettings.modelAdded': return '模型已新增。';
+			case 'strings.aiSummary.leaveSpaceTitle': return '不確定的部分';
+			case 'strings.aiSummary.openOriginalNote': return '打開原筆記';
+			case 'strings.aiSummary.reportBack': return '返回 AI 總結';
+			case 'strings.aiSummary.reportReferenceTitle': return '參考的筆記';
+			case 'strings.aiSummary.reportReferenceSubtitle': return '結果裡提到的筆記列在這裡。';
+			case 'strings.aiSummary.reportStaleWarning': return '這份結果是用較早的筆記產生的，可以重新產生。';
+			case 'strings.aiSummary.aiIsNotConfiguredYet': return '還沒設定 AI 服務，請先設定聊天模型。';
+			case 'strings.aiSummary.pleaseConfigureAWorkingChat': return '請先設定可用的聊天模型。';
+			case 'strings.aiSummary.noEmbeddingModelIsConfigured': return '目前沒有設定向量模型，仍然可以產生 AI 總結，但分析準確度會降低。';
+			case 'strings.aiSummary.thisInsightDrewOnThese': return '這次洞察參考了這些片段：';
+			case 'strings.aiSummary.preparingAnalysis': return '正在準備分析環境...';
+			case 'strings.aiSummary.checkingAnalyzableContent': return '正在檢查可分析內容...';
+			case 'strings.aiSummary.retrievingRelevantNotes': return '正在檢索相關筆記...';
+			case 'strings.aiSummary.organizingKeyEvidence': return '正在整理關鍵線索...';
+			case 'strings.aiSummary.generatingInsights': return '正在生成洞察結果...';
+			case 'strings.aiSummary.finalizingResults': return '正在整理最終結果...';
+			case 'strings.aiSummary.customTemplate': return '自定義模板';
+			case 'strings.aiSummary.shapeThisTemplateAroundYour': return '可以按你自己的分析目標來組織這個模板。';
+			case 'strings.aiSummary.open': return '去設定';
+			case 'strings.aiSummary.aiIsNotConfiguredYet2': return '還沒設定 AI 服務';
+			case 'strings.aiSummary.chatModelSetupIsMissing': return '還沒設定聊天模型';
+			case 'strings.aiSummary.embeddingModelIsOptionalBut': return '還沒設定向量模型';
+			case 'strings.aiSummary.configureAChatModelFirst': return '請先設定聊天模型，設定好就能開始 AI 總結。之後再加上向量模型，分析會更準確。';
+			case 'strings.aiSummary.aChatModelIsStill': return '還沒設定聊天模型，暫時不能開始 AI 總結。';
+			case 'strings.aiSummary.chatIsConfiguredSoAi': return '已設定聊天模型，可以開始 AI 總結。沒有向量模型時，分析準確度會降低。';
+			case 'strings.aiSummary.setupTitle': return '先設定 AI 服務';
+			case 'strings.aiSummary.setupDescription': return 'AI 總結需要一個聊天模型。設定好之後，下面的模板就能用。';
+			case 'strings.aiSummary.setupAction': return '設定 AI 服務';
+			case 'strings.memoClipCard.wechat': return '微信公眾號';
+			case 'strings.memoClipCard.xiaohongshu': return '小紅書';
+			case 'strings.memoClipCard.coolapk': return '酷安';
+			case 'strings.memoClipCard.web': return '網頁';
+			case 'strings.randomWalk.thisInsightDrewOnThese': return '這次洞察參考了這些筆記片段：';
+			case 'strings.randomWalk.deckFinishedTitle': return '這一輪都翻完了';
+			case 'strings.randomWalk.drawAgain': return '再抽一輪';
+			case 'strings.randomWalk.poolFinishedTitle': return '這個範圍的筆記都看完了';
+			case 'strings.randomWalk.poolFinishedDescription': return ({required Object count}) => '${count} 則筆記都翻過一遍了，再抽會重新洗牌。';
+			case 'strings.randomWalk.reshuffle': return '重新洗牌';
+			case 'strings.aiProviderTemplates.customOpenAi': return '自訂 OpenAI 相容';
+			case 'strings.aiProviderTemplates.customAnthropic': return '自訂 Anthropic';
+			case 'strings.aiProviderTemplates.customGemini': return '自訂 Gemini';
+			case 'strings.aiAnalysis.noEvidenceChunksAreAvailable': return '當前時間範圍內沒有可用於分析的證據片段。';
+			case 'strings.aiAnalysis.aiIsNotConfiguredYet': return 'AI 還沒有配置，請先配置可用的聊天模型。';
+			case 'strings.aiAnalysis.pleaseConfigureAGenerationModel': return '請先配置可用的聊天模型。';
+			case 'strings.aiAnalysis.generationApiReturnedEmptyContent': return '生成介面返回為空。';
+			case 'strings.aiAnalysis.pleaseConfigureAWorkingEmbedding': return '請先配置可用的向量模型後再重試。';
+			case 'strings.aiAnalysis.yourEmbeddingSettingsChangedWhile': return '檢測到你剛剛修改了向量模型配置，本次分析已停止，避免繼續混用舊向量。請重新開始分析。';
+			case 'strings.aiAnalysis.thePreviousDraftIsToo': return '上一版正文太薄了。請至少展開一個完整主線，不要只有開場就結束。';
+			case 'strings.aiAnalysis.theOpeningIsTooShort': return '開場太短，像剛進入狀態就停住了。';
+			case 'strings.aiAnalysis.theMainThreadNamesThe': return '主線只點到名字，沒有真正展開出層次。';
+			case 'strings.aiAnalysis.theSecondThreadAlsoNeeds': return '第二條主題也需要至少寫成一個完整段落，而不是輕輕帶過。';
+			case 'strings.aiAnalysis.thereIsEnoughMaterialMake': return '素材已經夠了，請把正文寫得更完整一些，至少形成一封寫完的回信。';
+			case 'strings.aiAnalysis.doNotLeanTooHeavily': return '引用不要過度壓在同一條筆記上。請讓主線儘量落回多條原始筆記，而不是隻圍著一個片段打轉。';
+			case 'strings.aiAnalysis.youAreAReflectiveWriting': return '你是一個只輸出合法 JSON 的來信式階段回顧助手。不要輸出 Markdown，不要解釋，不要輸出程式碼塊。只返回一個 JSON 物件。analysis_type 固定為 emotion_map。文字要像認真讀完這些筆記後寫給使用者的一封回信：溫和、剋制、誠實、具體。不要寫成分析報告，不要像心理測評，不要說教，也不要編造事實。正文裡不要出現 evidence_key，也不要說“提供的證據”“無法識別”“提取失敗”這類機器化表達。只能引用提供過的 evidence_key 作為溯源依據。';
+			case 'strings.aiAnalysis.reviseThePreviousDraftUsing': return '上一次輸出不合法，請修正後重新輸出合法 JSON。';
+			case 'strings.aiAnalysis.directReadingModeNoEmbedding': return '直接閱讀模式：當前沒有向量檢索，這些片段是從所選時間範圍中按內容與時間順序挑選出來的。';
+			case 'strings.aiAnalysis.findPassagesShowingEmotionalHighs': return '找出情緒高點、低點、波動與反覆變化的片段。';
+			case 'strings.aiAnalysis.findPassagesAboutStressorsAnxiety': return '找出壓力源、焦慮來源、持續消耗你的觸發因素。';
+			case 'strings.aiAnalysis.findPassagesAboutCalmingRecovery': return '找出讓你緩和、恢復、安定、重建秩序的因素。';
+			case 'strings.aiAnalysis.findPassagesAboutEmotionalRelationship': return '找出與情緒有關的人際關係、反覆出現的人和互動主題。';
+			case 'strings.aiAnalysis.theEmbeddingModelFailed5': return '向量模型已經連續 5 次請求失敗，我先幫你停下來了。請檢查 embedding 模型、Base URL 和 API Key 是否正確，然後再試一次。';
+			case 'strings.aiInsightHistory.emptyTitle': return '還沒有歷史思考';
+			case 'strings.aiInsightHistory.emptyDescription': return '每次完成 AI 思考，都會在這裡留下記錄。';
+			case 'strings.aiInsightHistory.title': return '歷史思考';
+			case 'strings.aiInsightHistory.openFailed': return '這則歷史暫時打不開。';
+			case 'strings.aiInsightHistory.staleLabel': return '筆記已更新';
+			case 'strings.aiInsightHistory.visibilityPublic': return '公開';
+			case 'strings.aiInsightHistory.visibilityPrivate': return '私密';
+			case 'strings.aiInsightHistory.visibilityProtected': return '受保護';
+			case 'strings.memoflowMigrationRuntime.creatingSession': return '正在建立接收工作階段…';
+			case 'strings.memoflowMigrationRuntime.waitingForSender': return '等待傳送方連線…';
+			case 'strings.memoflowMigrationRuntime.proposalRejected': return '接收方已拒絕本次遷移。';
+			case 'strings.memoflowMigrationRuntime.proposalReceived': return '已收到遷移提案，請確認匯入方式。';
+			case 'strings.memoflowMigrationRuntime.importedWorkspaceName': return ({required Object sender, required Object time}) => '來自 ${sender} 的遷移 ${time}';
 			default: return null;
 		}
 	}

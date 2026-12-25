@@ -24,10 +24,10 @@ class AppBootstrapController {
   ProviderSubscription<DevicePreferences>? _devicePreferencesSubscription;
   ProviderSubscription<ResolvedAppSettings>? _resolvedSettingsSubscription;
   ProviderSubscription<ReminderSettings>? _reminderSettingsSubscription;
+  ProviderSubscription<bool>? _reminderSettingsLoadedSubscription;
   ProviderSubscription<bool>? _debugScreenshotModeSubscription;
   bool _bound = false;
 
-  DateTime? _lastReminderRescheduleAt;
   bool _firstFrameRendered = false;
   bool _reminderRescheduleQueued = false;
   bool _reminderRescheduleForce = false;
@@ -69,6 +69,13 @@ class AppBootstrapController {
         ensureFontLoaded: ensureFontLoaded,
         registerDesktopQuickInputHotKey: registerDesktopQuickInputHotKey,
       );
+      if (prev?.language != next.language) {
+        _queueReminderReschedule(
+          reminderScheduler: _adapter.readReminderScheduler(ref),
+          force: true,
+          reason: 'language_changed',
+        );
+      }
     });
 
     _resolvedSettingsSubscription = _adapter.listenResolvedAppSettings(ref, (
@@ -91,6 +98,18 @@ class AppBootstrapController {
         : null;
 
     reminderScheduler.setTapHandler(reminderTapHandler);
+    _reminderSettingsLoadedSubscription = _adapter.listenReminderSettingsLoaded(
+      ref,
+      (_, loaded) {
+        if (loaded) {
+          _queueReminderReschedule(
+            reminderScheduler: reminderScheduler,
+            force: true,
+            reason: 'settings_loaded',
+          );
+        }
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _firstFrameRendered = true;
       _flushQueuedReminderReschedule(reminderScheduler);
@@ -135,17 +154,12 @@ class AppBootstrapController {
     _devicePreferencesSubscription?.close();
     _resolvedSettingsSubscription?.close();
     _reminderSettingsSubscription?.close();
+    _reminderSettingsLoadedSubscription?.close();
     _debugScreenshotModeSubscription?.close();
     _bound = false;
   }
 
   void rescheduleRemindersIfNeeded({required WidgetRef ref}) {
-    final now = DateTime.now();
-    final last = _lastReminderRescheduleAt;
-    if (last != null && now.difference(last) < const Duration(minutes: 1)) {
-      return;
-    }
-    _lastReminderRescheduleAt = now;
     _queueReminderReschedule(
       reminderScheduler: _adapter.readReminderScheduler(ref),
       reason: 'lifecycle_resume',
@@ -205,6 +219,13 @@ class AppBootstrapController {
         reminderScheduler: _adapter.readReminderScheduler(ref),
         force: true,
         reason: 'session_changed',
+      );
+    }
+    if (prevKey != nextKey && !shouldTriggerPostLoginSync) {
+      _queueReminderReschedule(
+        reminderScheduler: _adapter.readReminderScheduler(ref),
+        force: true,
+        reason: 'session_removed',
       );
     }
     if (nextAccount != null) {
@@ -278,6 +299,7 @@ class AppBootstrapController {
     _queueReminderReschedule(
       reminderScheduler: reminderScheduler,
       reason: 'reminder_settings_changed',
+      force: true,
     );
   }
 
@@ -287,7 +309,9 @@ class AppBootstrapController {
     String? reason,
   }) {
     if (_firstFrameRendered) {
-      unawaited(reminderScheduler.rescheduleAll(force: force, caller: reason));
+      unawaited(
+        _rescheduleSafely(reminderScheduler, force: force, reason: reason),
+      );
       return;
     }
     _reminderRescheduleQueued = true;
@@ -302,8 +326,28 @@ class AppBootstrapController {
     _reminderRescheduleQueued = false;
     _reminderRescheduleForce = false;
     unawaited(
-      reminderScheduler.rescheduleAll(force: force, caller: 'post_first_frame'),
+      _rescheduleSafely(
+        reminderScheduler,
+        force: force,
+        reason: 'post_first_frame',
+      ),
     );
+  }
+
+  Future<void> _rescheduleSafely(
+    ReminderScheduler scheduler, {
+    required bool force,
+    String? reason,
+  }) async {
+    try {
+      await scheduler.rescheduleAll(force: force, caller: reason);
+    } catch (error, stack) {
+      LogManager.instance.warn(
+        'Reminder: bootstrap_reschedule_failed',
+        error: error,
+        stackTrace: stack,
+      );
+    }
   }
 
   bool _didSessionAuthContextChange({

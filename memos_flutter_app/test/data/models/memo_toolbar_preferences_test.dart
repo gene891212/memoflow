@@ -1,7 +1,78 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/data/models/memo_toolbar_preferences.dart';
 
+const _previousDefaultsJson = {
+  'topRow': [
+    'bold',
+    'italic',
+    'strikethrough',
+    'inlineCode',
+    'list',
+    'orderedList',
+    'taskList',
+    'quote',
+    'underline',
+    'highlight',
+    'undo',
+    'redo',
+  ],
+  'bottomRow': [
+    'divider',
+    'table',
+    'cutParagraph',
+    'todo',
+    'heading1',
+    'heading2',
+    'heading3',
+    'codeBlock',
+    'inlineMath',
+    'blockMath',
+    'tag',
+    'template',
+    'attachment',
+    'gallery',
+    'link',
+    'camera',
+    'draftBox',
+    'location',
+  ],
+  'hiddenActions': ['divider', 'table', 'cutParagraph', 'todo'],
+};
+
 void main() {
+  test('upgrades the previous default and round-trips the new default', () {
+    final migrated = MemoToolbarPreferences.fromJson(_previousDefaultsJson);
+    expect(migrated, MemoToolbarPreferences.defaults);
+    expect(MemoToolbarPreferences.fromJson(migrated.toJson()), migrated);
+  });
+
+  test('preserves customized visibility instead of migrating defaults', () {
+    final parsed = MemoToolbarPreferences.fromJson({
+      ..._previousDefaultsJson,
+      'hiddenActions': ['divider', 'table', 'cutParagraph', 'todo', 'bold'],
+    });
+    expect(parsed.topRow.first, MemoToolbarActionId.bold);
+    expect(parsed.hiddenActions, contains(MemoToolbarActionId.bold));
+    expect(parsed.hiddenActions, isNot(contains(MemoToolbarActionId.quote)));
+    expect(parsed.rowOf(MemoToolbarActionId.heading1), MemoToolbarRow.bottom);
+  });
+
+  test('preserves previous default rows with custom buttons', () {
+    final button = MemoToolbarCustomButton(
+      id: 'custom-format',
+      label: 'Format',
+      iconKey: 'hammer',
+      insertContent: '# ',
+    );
+    final parsed = MemoToolbarPreferences.fromJson({
+      ..._previousDefaultsJson,
+      'customButtons': [button.toJson()],
+    });
+    expect(parsed.customButtons, [button]);
+    expect(parsed.topRow.first, MemoToolbarActionId.bold);
+    expect(parsed.hiddenActions, isNot(contains(MemoToolbarActionId.quote)));
+  });
+
   test('falls back to defaults when json is missing', () {
     final parsed = MemoToolbarPreferences.fromJson(null);
 
@@ -38,25 +109,25 @@ void main() {
     final parsed = MemoToolbarPreferences.fromJson(null);
 
     expect(
-      parsed.visibleActionsForRow(MemoToolbarRow.top).take(6),
+      parsed.visibleActionsForRow(MemoToolbarRow.top),
       <MemoToolbarActionId>[
+        MemoToolbarActionId.heading1,
+        MemoToolbarActionId.heading2,
+        MemoToolbarActionId.heading3,
         MemoToolbarActionId.bold,
         MemoToolbarActionId.italic,
         MemoToolbarActionId.strikethrough,
-        MemoToolbarActionId.inlineCode,
         MemoToolbarActionId.list,
         MemoToolbarActionId.orderedList,
+        MemoToolbarActionId.taskList,
+        MemoToolbarActionId.codeBlock,
       ],
     );
     expect(
       parsed.visibleActionsForRow(MemoToolbarRow.bottom),
       containsAll(<MemoToolbarActionId>[
-        MemoToolbarActionId.heading1,
-        MemoToolbarActionId.heading2,
-        MemoToolbarActionId.heading3,
-        MemoToolbarActionId.codeBlock,
-        MemoToolbarActionId.inlineMath,
-        MemoToolbarActionId.blockMath,
+        MemoToolbarActionId.attachment,
+        MemoToolbarActionId.gallery,
         MemoToolbarActionId.draftBox,
       ]),
     );
@@ -132,7 +203,10 @@ void main() {
       ),
       1,
     );
-    expect(prefs.hiddenActionsInOrder().first, MemoToolbarActionId.list);
+    expect(prefs.hiddenActionsInOrder().take(2), [
+      MemoToolbarActionId.inlineCode,
+      MemoToolbarActionId.list,
+    ]);
   });
 
   test('round-trips custom buttons and keeps hidden custom order', () {

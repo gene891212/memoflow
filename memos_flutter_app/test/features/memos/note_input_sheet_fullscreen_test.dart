@@ -31,6 +31,7 @@ import 'package:memos_flutter_app/data/models/webdav_sync_meta.dart';
 import 'package:memos_flutter_app/data/models/workspace_preferences.dart';
 import 'package:memos_flutter_app/data/repositories/memo_template_settings_repository.dart';
 import 'package:memos_flutter_app/features/memos/note_input_sheet.dart';
+import 'package:memos_flutter_app/features/desktop/quick_input/desktop_quick_input_dialog.dart';
 import 'package:memos_flutter_app/features/share/share_clip_models.dart';
 import 'package:memos_flutter_app/i18n/strings.g.dart';
 import 'package:memos_flutter_app/platform/platform_target.dart';
@@ -51,6 +52,126 @@ void main() {
   tearDown(() {
     debugPlatformTargetOverride = null;
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('heading selection applies and toggles across compose surfaces', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _buildHarness(
+        child: const NoteInputSheet(
+          initialText: 'Draft heading',
+          ignoreDraft: true,
+          autoFocus: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final compactField = tester.widget<TextField>(find.byType(TextField).first);
+    compactField.controller!.selection = const TextSelection.collapsed(
+      offset: 0,
+    );
+    expect(find.text('H1'), findsOneWidget);
+    expect(find.text('H2'), findsOneWidget);
+    expect(find.text('H3'), findsOneWidget);
+    await tester.tap(find.text('H2'));
+    await tester.pumpAndSettle();
+    expect(compactField.controller!.text, '## Draft heading');
+
+    await tester.tap(_expandButton);
+    await tester.pumpAndSettle();
+    expect(find.text('H1'), findsOneWidget);
+    expect(find.text('H2'), findsOneWidget);
+    expect(find.text('H3'), findsOneWidget);
+    await tester.tap(find.text('H2'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(_fullscreenTextField).controller!.text,
+      'Draft heading',
+    );
+    await _disposeHarness(tester);
+  });
+
+  testWidgets('desktop quick input uses basic formatting and heading buttons', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _buildHarness(
+        child: const DesktopQuickInputDialog(initialText: 'Quick heading'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Quote'), findsNothing);
+    expect(find.text('H1'), findsOneWidget);
+    expect(find.text('H2'), findsOneWidget);
+    expect(find.text('H3'), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    field.controller!.selection = const TextSelection.collapsed(offset: 0);
+    await tester.tap(find.text('H3'));
+    await tester.pumpAndSettle();
+    expect(field.controller!.text, '### Quick heading');
+    await _disposeHarness(tester);
+  });
+
+  testWidgets('Android compact and fullscreen compose avoid background blur', (
+    tester,
+  ) async {
+    debugPlatformTargetOverride = TargetPlatform.android;
+    await tester.pumpWidget(
+      _buildHarness(
+        child: const NoteInputSheet(
+          initialText: 'Android draft',
+          ignoreDraft: true,
+          autoFocus: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BackdropFilter), findsNothing);
+    await tester.tap(_expandButton);
+    await tester.pumpAndSettle();
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.text('Android draft'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(_fullscreenTextField).focusNode!.hasFocus,
+      isTrue,
+    );
+    await _disposeHarness(tester);
+  });
+
+  testWidgets('Android compose opens and closes without route animations', (
+    tester,
+  ) async {
+    debugPlatformTargetOverride = TargetPlatform.android;
+    await tester.pumpWidget(
+      _buildHarness(
+        child: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => unawaited(
+              NoteInputSheet.show(
+                context,
+                initialText: 'Immediate draft',
+                ignoreDraft: true,
+                autoFocus: false,
+              ),
+            ),
+            child: const Text('Open compose'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open compose'));
+    await tester.pump();
+    final route = ModalRoute.of(tester.element(find.byType(NoteInputSheet)))!;
+    expect(route.transitionDuration, Duration.zero);
+    expect(route.reverseTransitionDuration, Duration.zero);
+    expect(route.animation!.value, 1);
+    expect(find.text('Immediate draft'), findsOneWidget);
+    Navigator.of(tester.element(find.byType(NoteInputSheet))).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(NoteInputSheet), findsNothing);
+    await _disposeHarness(tester);
   });
 
   testWidgets('expands from embedded compact control and preserves text', (

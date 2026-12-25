@@ -157,7 +157,7 @@ class SyncQueueScreen extends ConsumerWidget {
     if (row == null) {
       showTopToast(
         context,
-        context.tr(zh: '本地笔记不存在，无法打开', en: 'The local memo no longer exists.'),
+        context.t.strings.syncQueue.memoMissingLocally,
       );
       return;
     }
@@ -397,7 +397,7 @@ class SyncQueueScreen extends ConsumerWidget {
               if (attentionItems.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  context.tr(zh: '需处理', en: 'Needs attention'),
+                  context.t.strings.syncQueue.needsAttention,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -420,7 +420,7 @@ class SyncQueueScreen extends ConsumerWidget {
                       textMuted: textMuted,
                       activeOutboxId: null,
                       activeProgress: null,
-                      actionLabel: context.tr(zh: '重试', en: 'Retry'),
+                      actionLabel: context.t.strings.syncQueue.retry,
                       onDelete: () => _confirmDelete(context, ref, item),
                       onOpenMemo: item.memoUid?.trim().isNotEmpty == true
                           ? () => _openMemo(context, ref, item)
@@ -572,15 +572,11 @@ String? _resolveItemSubtitle(SyncQueueItem item) {
 String _contentTooLongFailureText(BuildContext context, SyncQueueItem item) {
   final maxChars = tryParseRemoteMemoLengthLimit(item.lastError ?? '');
   if (maxChars != null) {
-    return context.tr(
-      zh: '\u5f53\u524d\u670d\u52a1\u5668\u9650\u5236\u4e3a $maxChars \u4e2a\u5b57\u7b26\uff0c\u8bf7\u5148\u8c03\u6574\u670d\u52a1\u7aef\u957f\u5ea6\u4e0a\u9650\u540e\u518d\u91cd\u8bd5\uff1b\u5982\u679c\u4f60\u65e0\u6cd5\u4fee\u6539\u670d\u52a1\u7aef\uff0c\u518d\u8003\u8651\u7f29\u77ed\u5185\u5bb9\u3002',
-      en: 'The current server limit is $maxChars characters. Increase the server memo length limit and retry. If you cannot change the server, shorten this memo and retry.',
+    return context.t.strings.syncQueue.failureContentTooLongWithLimit(
+      maxChars: maxChars,
     );
   }
-  return context.tr(
-    zh: '\u5f53\u524d\u670d\u52a1\u5668\u9650\u5236\u4e86\u5355\u6761\u7b14\u8bb0\u957f\u5ea6\uff0c\u8bf7\u5148\u8c03\u6574\u670d\u52a1\u7aef\u957f\u5ea6\u4e0a\u9650\u540e\u518d\u91cd\u8bd5\uff1b\u5982\u679c\u4f60\u65e0\u6cd5\u4fee\u6539\u670d\u52a1\u7aef\uff0c\u518d\u8003\u8651\u7f29\u77ed\u5185\u5bb9\u3002',
-    en: 'This server limits memo length. Increase the server memo length limit and retry. If you cannot change the server, shorten this memo and retry.',
-  );
+  return context.t.strings.syncQueue.failureContentTooLong;
 }
 
 String? _friendlyFailureText(BuildContext context, SyncQueueItem item) {
@@ -609,35 +605,17 @@ String? _friendlyFailureText(BuildContext context, SyncQueueItem item) {
       case 'content_too_long':
         return _contentTooLongFailureText(context, item);
       case 'remote_missing_memo':
-        return context.tr(
-          zh: '服务器上已找不到这条笔记，请检查后重试或删除该任务',
-          en: 'This memo no longer exists on the server. Check it, then retry or delete the task.',
-        );
+        return context.t.strings.syncQueue.failureRemoteMissingMemo;
       case 'blocked_by_quarantined_memo_root':
-        return context.tr(
-          zh: '该任务依赖一条待处理的笔记同步任务',
-          en: 'This task depends on a memo sync task that needs attention.',
-        );
+        return context.t.strings.syncQueue.failureBlockedByQuarantinedMemoRoot;
       case 'invalid_payload':
-        return context.tr(
-          zh: '同步任务数据已损坏，请删除后重新生成',
-          en: 'This sync task payload is invalid. Delete it and recreate it.',
-        );
+        return context.t.strings.syncQueue.failureInvalidPayload;
       case 'legacy_error_migrated':
-        return context.tr(
-          zh: '旧版本失败任务已迁移到待处理区，请手动检查',
-          en: 'This legacy failed task was migrated and needs manual review.',
-        );
+        return context.t.strings.syncQueue.failureLegacyErrorMigrated;
       case 'http_client_fatal':
-        return context.tr(
-          zh: '请求被服务器拒绝，请检查内容或状态后重试',
-          en: 'The server rejected this request. Review the memo and retry.',
-        );
+        return context.t.strings.syncQueue.failureHttpClientFatal;
       case 'unknown_non_retryable':
-        return context.tr(
-          zh: '该任务已多次失败，需手动处理',
-          en: 'This task failed repeatedly and needs manual review.',
-        );
+        return context.t.strings.syncQueue.failureUnknownNonRetryable;
     }
   }
   final raw = item.lastError?.trim();
@@ -651,10 +629,7 @@ String _actionLabel(BuildContext context, String type) {
     'update_memo' => context.t.strings.legacy.msg_update_memo,
     'delete_memo' => context.t.strings.legacy.msg_delete_memo_2,
     'upload_attachment' => context.t.strings.legacy.msg_upload_attachment,
-    'delete_attachment' => context.tr(
-      zh: '\u5220\u9664\u9644\u4ef6',
-      en: 'Delete attachment',
-    ),
+    'delete_attachment' => context.t.strings.syncQueue.deleteAttachment,
     _ => context.t.strings.legacy.msg_sync_task,
   };
 }
@@ -745,7 +720,7 @@ class _SyncSummaryCard extends StatelessWidget {
               Expanded(
                 child: _SummaryMetric(
                   value: '$attentionCount',
-                  label: context.tr(zh: '需处理', en: 'Attention'),
+                  label: context.t.strings.syncQueue.attentionMetricLabel,
                   textMain: textMain,
                   textMuted: textMuted,
                 ),
@@ -981,7 +956,7 @@ class _SyncQueueItemCard extends StatelessWidget {
               const Spacer(),
               if (onOpenMemo != null)
                 IconButton(
-                  tooltip: context.tr(zh: '打开笔记', en: 'Open memo'),
+                  tooltip: context.t.strings.syncQueue.openMemo,
                   onPressed: onOpenMemo,
                   icon: Icon(Icons.open_in_new, color: textMuted),
                 ),
@@ -1046,8 +1021,8 @@ class _StatusChip extends StatelessWidget {
     final retrying = state == SyncQueueOutboxState.retry;
     if (failed || quarantined) {
       final failedLabel = attempts > 0
-          ? context.tr(zh: '需处理($attempts)', en: 'Review ($attempts)')
-          : context.tr(zh: '需处理', en: 'Review');
+          ? context.t.strings.syncQueue.reviewWithAttempts(attempts: attempts)
+          : context.t.strings.syncQueue.review;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(

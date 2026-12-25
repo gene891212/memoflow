@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/memoflow_palette.dart';
 import '../../data/ai/ai_analysis_models.dart';
+import '../../i18n/strings.g.dart';
 import '../../platform/platform_icons.dart';
 import '../../platform/widgets/platform_page.dart';
 import '../../state/review/ai_analysis_provider.dart';
@@ -64,15 +65,11 @@ class _AiInsightHistoryScreenState
   }
 
   String _emptyTitle() {
-    return _isZhLocale()
-        ? '\u8fd8\u6ca1\u6709\u5386\u53f2\u601d\u8003'
-        : 'No past insights yet';
+    return context.t.strings.aiInsightHistory.emptyTitle;
   }
 
   String _emptySubtitle() {
-    return _isZhLocale()
-        ? '\u6bcf\u6b21\u5b8c\u6210 AI \u601d\u8003\uff0c\u90fd\u4f1a\u5728\u8fd9\u91cc\u7559\u4e0b\u8bb0\u5f55\u3002'
-        : 'Every completed AI insight will show up here.';
+    return context.t.strings.aiInsightHistory.emptyDescription;
   }
 
   String _loadFailedText() {
@@ -111,10 +108,6 @@ class _AiInsightHistoryScreenState
     return formatAiInsightReportRangeLabel(context, selection.range);
   }
 
-  bool _isZhLocale() {
-    return Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -135,10 +128,7 @@ class _AiInsightHistoryScreenState
         onPressed: () => Navigator.of(context).maybePop(),
         icon: Icon(PlatformIcons.back),
       ),
-      title: Text(
-        _historyTitle(),
-        style: TextStyle(fontWeight: FontWeight.w700, color: textMain),
-      ),
+      title: Text(_historyTitle()),
       body: FutureBuilder<List<AiSavedAnalysisHistoryEntry>>(
         future: _historyFuture,
         builder: (context, snapshot) {

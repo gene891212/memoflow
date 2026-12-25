@@ -44,6 +44,11 @@ Future<void> openMemoLocation(
   };
 
   final candidates = switch (provider) {
+    LocationServiceProvider.system => debugBuildSystemCandidates(
+      lat: lat,
+      lng: lng,
+      label: label,
+    ),
     LocationServiceProvider.amap => _amapCandidates(
       lat: lat,
       lng: lng,
@@ -221,5 +226,19 @@ List<Uri> debugBuildGoogleCandidates({
   return [
     Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng'),
     appUri,
+  ];
+}
+
+/// The `geo:` URI first, so Android hands it to the user's default map app;
+/// the web map is the fallback where nothing handles `geo:`.
+@visibleForTesting
+List<Uri> debugBuildSystemCandidates({
+  required String lat,
+  required String lng,
+  required String label,
+}) {
+  return [
+    Uri.parse('geo:$lat,$lng?q=$lat,$lng(${Uri.encodeComponent(label)})'),
+    Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng'),
   ];
 }

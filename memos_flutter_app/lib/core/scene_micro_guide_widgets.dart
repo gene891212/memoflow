@@ -29,6 +29,29 @@ class SceneMicroGuideBanner extends StatelessWidget {
         : MemoFlowPalette.textLight;
     final textMuted = textMain.withValues(alpha: isDark ? 0.8 : 0.84);
     final accent = MemoFlowPalette.primary;
+    final messageStyle = TextStyle(
+      fontSize: 14,
+      height: 1.4,
+      fontWeight: FontWeight.w500,
+      color: textMuted,
+    );
+    final dismissButton = TextButton(
+      onPressed: onDismiss,
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        minimumSize: const Size(0, 32),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Text(
+        context.t.strings.legacy.msg_got_it,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: accent,
+        ),
+      ),
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -61,75 +84,24 @@ class SceneMicroGuideBanner extends StatelessWidget {
                           child: Icon(icon, size: 18, color: accent),
                         ),
                         const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            message,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.35,
-                              fontWeight: FontWeight.w600,
-                              color: textMuted,
-                            ),
-                          ),
-                        ),
+                        Expanded(child: Text(message, style: messageStyle)),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Align(
                       alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: onDismiss,
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          minimumSize: const Size(0, 32),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: Text(
-                          context.t.strings.legacy.msg_got_it,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: accent,
-                          ),
-                        ),
-                      ),
+                      child: dismissButton,
                     ),
                   ],
                 )
               : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 1),
-                      child: Icon(icon, size: 18, color: accent),
-                    ),
+                    Icon(icon, size: 20, color: accent),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        message,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.35,
-                          fontWeight: FontWeight.w600,
-                          color: textMuted,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    TextButton(
-                      onPressed: onDismiss,
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        minimumSize: const Size(0, 32),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(
-                        context.t.strings.legacy.msg_got_it,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: accent,
-                        ),
-                      ),
-                    ),
+                    Expanded(child: Text(message, style: messageStyle)),
+                    const SizedBox(width: 4),
+                    dismissButton,
                   ],
                 ),
         );

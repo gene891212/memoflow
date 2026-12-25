@@ -144,6 +144,15 @@ class AppBootstrapAdapter {
     );
   }
 
+  ProviderSubscription<bool> listenReminderSettingsLoaded(
+    WidgetRef ref,
+    void Function(bool? prev, bool next) listener,
+  ) => ref.listenManual<bool>(
+    reminderSettingsLoadedProvider,
+    listener,
+    fireImmediately: true,
+  );
+
   ProviderSubscription<bool> listenDebugScreenshotMode(
     WidgetRef ref,
     void Function(bool? prev, bool next) listener,

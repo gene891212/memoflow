@@ -297,8 +297,7 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
 
   bool _isKeyboardVisibleForResume() {
     if (!mounted) return false;
-    final mediaQuery = MediaQuery.maybeOf(context);
-    return (mediaQuery?.viewInsets.bottom ?? 0) > 0;
+    return View.of(context).viewInsets.bottom > 0;
   }
 
   void _requestEditorFocusAfterLayout({
@@ -1006,24 +1005,21 @@ class _MemoEditorScreenState extends ConsumerState<MemoEditorScreen> {
   Future<_EditorCloseDecision?> _showUnsavedEditCloseDialog() {
     return showPlatformAlertDialog<_EditorCloseDecision>(
       context: context,
-      title: context.tr(zh: '保存编辑草稿？', en: 'Save edit draft?'),
-      message: context.tr(
-        zh: '这条笔记有未保存的修改。你可以继续编辑、放弃修改，或加入草稿箱稍后继续。',
-        en: 'This memo has unsaved changes. Continue editing, discard them, or add the edit to Draft Box.',
-      ),
+      title: context.t.strings.memoEditor.saveEditDraft,
+      message: context.t.strings.memoEditor.thisMemoHasUnsavedChanges,
       actions: [
         PlatformDialogAction<_EditorCloseDecision>(
           value: _EditorCloseDecision.continueEditing,
-          label: context.tr(zh: '继续编辑', en: 'Continue editing'),
+          label: context.t.strings.memoEditor.continueEditing,
         ),
         PlatformDialogAction<_EditorCloseDecision>(
           value: _EditorCloseDecision.discard,
-          label: context.tr(zh: '放弃修改', en: 'Discard changes'),
+          label: context.t.strings.memoEditor.discardChanges,
           isDestructive: true,
         ),
         PlatformDialogAction<_EditorCloseDecision>(
           value: _EditorCloseDecision.addToDraftBox,
-          label: context.tr(zh: '加入草稿箱', en: 'Add to Draft Box'),
+          label: context.t.strings.memoEditor.addToDraftBox,
           isDefault: true,
         ),
       ],

@@ -7,6 +7,7 @@ import 'package:appinio_swiper/appinio_swiper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -14,6 +15,7 @@ import '../../core/app_localization.dart';
 import '../../core/attachment_toast.dart';
 import '../../core/drawer_navigation.dart';
 import '../../core/memoflow_palette.dart';
+import '../../core/memoflow_surfaces.dart';
 import '../../core/platform_layout.dart';
 import '../../core/tag_colors.dart';
 import '../../core/tags.dart';
@@ -32,11 +34,13 @@ import '../../state/review/ai_analysis_provider.dart';
 import '../../state/sync/sync_coordinator_provider.dart';
 import '../../state/system/local_library_provider.dart';
 import '../../state/tags/tag_color_lookup.dart';
+import '../../platform/platform_icons.dart';
 import '../../platform/platform_route.dart';
 import '../home/app_drawer.dart';
 import '../home/app_drawer_destination_builder.dart';
 import '../home/app_drawer_menu_button.dart';
 import '../home/desktop/desktop_destination_shell.dart';
+import '../home/home_destination_activity.dart';
 import '../home/home_navigation_host.dart';
 import '../memos/memo_detail_screen.dart';
 import '../memos/memo_image_grid.dart';
@@ -49,6 +53,7 @@ import 'ai_insight_history_shared.dart';
 import 'random_walk_display.dart';
 import 'ai_summary_screen.dart';
 import 'random_walk_models.dart';
+import 'random_walk_pool.dart';
 import 'random_walk_providers.dart';
 import '../../i18n/strings.g.dart';
 
@@ -80,6 +85,10 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
   final _creatorFetching = <String>{};
   int _deckVersion = 0;
   int _cursor = 0;
+
+  /// True once the last card of the draw has been swiped away. The deck does
+  /// not loop, so it stops here until the user draws again.
+  bool _deckFinished = false;
   String? _activeQueryKey;
   String? _resolvedQueryKey;
   final _audioPlayer = AudioPlayer();
@@ -100,11 +109,20 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
   DateTimeRange? _selectedDateRange;
   late int _sampleSeed;
 
+  /// What this visit draws from. It is built from the first load after
+  /// entering the page or changing the filters, and stays put until the
+  /// user leaves the page, so a sync or an edit never reshuffles it.
+  late RandomWalkPool<RandomWalkDeckEntry> _pool;
+
+  /// Whether this page's home tab was showing at the last check; null before
+  /// the first one.
+  bool? _destinationActive;
+
   @override
   void initState() {
     super.initState();
     _sampleSeed = _nextSampleSeed();
-    _subscribeDeck();
+    _pool = _newPool();
     _audioStateSub = _audioPlayer.playerStateStream.listen((state) {
       if (!mounted) return;
       if (state.playing) {
@@ -142,6 +160,22 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
       if (!mounted || _playingMemoUid == null) return;
       _audioDurationNotifier.value = duration;
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = HomeDestinationActivity.isActiveOf(context);
+    final wasActive = _destinationActive;
+    _destinationActive = active;
+    if (!active || wasActive == true) return;
+    if (wasActive == null) {
+      // A home tab that starts out hidden waits until the user opens it.
+      _subscribeDeck();
+    } else {
+      // Back on this tab after leaving it: start a new visit.
+      _startNewPool();
+    }
   }
 
   @override
@@ -248,7 +282,8 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
       selectedTagKeys: sortedTags,
       dateStartSec: startSec,
       dateEndSecExclusive: endSec,
-      sampleLimit: randomWalkSampleLimit,
+      // Load every match: the pool picks each draw from them.
+      sampleLimit: null,
       sampleSeed: _sampleSeed,
     );
   }
@@ -272,19 +307,29 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
       next,
     ) {
       next.whenData((entries) {
+        // A new emission for the query already on screen is a change to the
+        // memos (a sync, an edit), not a new draw.
+        final sameQuery = _resolvedQueryKey == _activeQueryKey;
         _resolvedQueryKey = _activeQueryKey;
-        unawaited(
-          _prefetchCreatorsByName(
-            entries
-                .map((entry) => entry.creatorRef?.trim() ?? '')
-                .where((name) => name.isNotEmpty),
-          ),
-        );
-        final changed = _syncDeck(entries);
+        final poolExisted = _pool.isInitialized;
+        _pool.update(entries);
+        final batch = _pool.currentBatch;
+        _prefetchCreatorsFor(batch);
+        final changed = _syncDeck(batch, keepOrder: sameQuery && poolExisted);
         if (!changed || !mounted) return;
         setState(() {});
       });
     }, fireImmediately: true);
+  }
+
+  void _prefetchCreatorsFor(List<RandomWalkDeckEntry> entries) {
+    unawaited(
+      _prefetchCreatorsByName(
+        entries
+            .map((entry) => entry.creatorRef?.trim() ?? '')
+            .where((name) => name.isNotEmpty),
+      ),
+    );
   }
 
   Future<void> _prefetchCreatorsByName(Iterable<String> names) async {
@@ -323,8 +368,20 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
     setState(() => _creatorCache.addAll(updates));
   }
 
-  String _formatDateYmd(DateTime dt) {
-    return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+  /// "N days ago, afternoon": the heading a Random Review card leads with.
+  String _formatCardHeaderPrimary(DateTime dt) {
+    final daysAgo = formatExactDaysAgo(
+      exactDaysAgo(dt, DateTime.now()),
+      context.appLanguage,
+    );
+    return '$daysAgo · ${resolveDayPeriod(dt, context)}';
+  }
+
+  /// "yyyy-MM-dd HH:mm": the home list's date format, under the heading.
+  String _formatCardHeaderSecondary(DateTime dt) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${dt.year}-${two(dt.month)}-${two(dt.day)} '
+        '${two(dt.hour)}:${two(dt.minute)}';
   }
 
   String _resolveAvatarUrl(String rawUrl, Uri? baseUrl) {
@@ -363,7 +420,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
     required Color borderColor,
     required Color textColor,
     required bool isDark,
-    double size = 80,
+    double size = 40,
   }) {
     final resolvedUrl = _resolveAvatarUrl(rawAvatarUrl, baseUrl);
     final bg = isDark
@@ -439,7 +496,14 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
     return true;
   }
 
-  bool _syncDeck(List<RandomWalkDeckEntry> entries) {
+  /// Takes [entries] as the deck. With [keepOrder], the deck on screen keeps
+  /// its order and its front card: entries still present are updated in
+  /// place, removed ones drop out and new ones go to the end. Otherwise (a new
+  /// query or draw) the deck starts over from its first card.
+  bool _syncDeck(List<RandomWalkDeckEntry> entries, {required bool keepOrder}) {
+    if (keepOrder && _deck.isNotEmpty) {
+      entries = _mergeIntoCurrentDeck(entries);
+    }
     final keys = entries.map((entry) => entry.key).toList(growable: false);
     final revisions = entries
         .map((entry) => entry.revisionKey)
@@ -453,12 +517,37 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
       return true;
     }
 
+    final frontKey = keepOrder && _deck.isNotEmpty
+        ? _deck[_cursor % _deck.length].key
+        : null;
     _deckKeys = keys;
     _deckRevisionKeys = revisions;
     _deck = entries;
     _deckVersion += 1;
-    _cursor = 0;
+    if (frontKey == null || entries.isEmpty) {
+      _cursor = 0;
+      _deckFinished = false;
+    } else {
+      final frontIndex = keys.indexOf(frontKey);
+      _cursor = frontIndex >= 0
+          ? frontIndex
+          : _cursor.clamp(0, entries.length - 1);
+    }
     return true;
+  }
+
+  List<RandomWalkDeckEntry> _mergeIntoCurrentDeck(
+    List<RandomWalkDeckEntry> entries,
+  ) {
+    final byKey = <String, RandomWalkDeckEntry>{
+      for (final entry in entries) entry.key: entry,
+    };
+    final merged = <RandomWalkDeckEntry>[
+      for (final entry in _deck)
+        if (byKey.containsKey(entry.key)) byKey.remove(entry.key)!,
+    ];
+    merged.addAll(entries.where((entry) => byKey.containsKey(entry.key)));
+    return merged;
   }
 
   void _startAudioProgressTimer() {
@@ -819,8 +908,37 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
     _selectedSource = source;
     _selectedTags = normalizedTags;
     _selectedDateRange = normalizedRange;
+    _startNewPool();
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  RandomWalkPool<RandomWalkDeckEntry> _newPool() {
+    return RandomWalkPool<RandomWalkDeckEntry>(
+      keyOf: (entry) => entry.key,
+      random: math.Random(_sampleSeed),
+    );
+  }
+
+  /// Throws the current pool away and loads a new one for the current
+  /// filters. The deck starts over once it arrives.
+  void _startNewPool() {
     _sampleSeed = _nextSampleSeed();
+    _pool = _newPool();
+    _cursor = 0;
+    _deckFinished = false;
     _subscribeDeck();
+    unawaited(_stopAudioPlayback());
+  }
+
+  /// Draws the next batch from the same pool, back to the first card.
+  void _redraw() {
+    _prefetchCreatorsFor(_pool.drawNextBatch());
+    _cursor = 0;
+    _deckFinished = false;
+    // Forget the current keys so even a draw of the same cards starts over.
+    _deckKeys = const [];
+    _syncDeck(_pool.currentBatch, keepOrder: false);
     unawaited(_stopAudioPlayback());
     if (!mounted) return;
     setState(() {});
@@ -1438,18 +1556,15 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
 
       Widget buildDeckBody(List<RandomWalkDeckEntry> entries) {
         if (entries.isEmpty) {
-          return Center(
-            child: Text(
-              context.t.strings.legacy.msg_no_content_yet,
-              style: TextStyle(color: textMuted),
-            ),
+          return MemoFlowStatusView(
+            icon: Icons.explore_outlined,
+            title: context.t.strings.legacy.msg_no_content_yet,
           );
         }
 
         final deck = entries;
         final total = deck.length;
         final displayIndex = total == 0 ? 0 : (_cursor + 1).clamp(1, total);
-        final canLoopCards = deck.length > 1;
         final backgroundCardCount = deck.length <= 2
             ? 0
             : math.min(3, deck.length - 2);
@@ -1542,196 +1657,248 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                 ),
               ),
             const SizedBox(height: 10),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 60, 24, 140),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final maxCardWidth = useDesktopSidePane
-                        ? math.min(
-                            kMemoFlowDesktopMemoCardMaxWidth,
-                            constraints.maxWidth,
-                          )
-                        : constraints.maxWidth;
-                    return Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: maxCardWidth),
-                        child: _HomeSwipeExclusionReporter(
-                          key: _deckSwipeExclusionKey,
-                          destination: HomeRootDestination.dailyReview,
-                          navigationHost: widget.embeddedNavigationHost,
-                          child: AppinioSwiper(
-                            key: ValueKey(_deckVersion),
-                            cardCount: deck.length,
-                            backgroundCardCount: backgroundCardCount,
-                            backgroundCardScale: 0.92,
-                            backgroundCardOffset: const Offset(0, 24),
-                            initialIndex: 0,
-                            loop: canLoopCards,
-                            isDisabled: !canLoopCards,
-                            swipeOptions: const SwipeOptions.symmetric(
-                              horizontal: true,
-                            ),
-                            maxAngle: 14,
-                            onSwipeEnd: (previousIndex, targetIndex, activity) {
-                              if (!mounted) return;
-                              unawaited(_stopAudioPlayback());
-                              setState(() {
-                                _cursor = deck.isEmpty
-                                    ? 0
-                                    : targetIndex % deck.length;
-                              });
-                            },
-                            cardBuilder: (context, index) {
-                              final entry = deck[index];
-                              if (entry.isAiHistory) {
-                                final history = entry.historyEntry!;
-                                final createdAt =
-                                    DateTime.fromMillisecondsSinceEpoch(
-                                      history.createdTime,
-                                      isUtc: true,
-                                    ).toLocal();
-                                final headerPrimaryText =
-                                    '${formatExactDaysAgo(exactDaysAgo(createdAt, DateTime.now()), context.appLanguage)} \u00B7 ${resolveDayPeriod(createdAt, context)}';
-                                final headerSecondaryText = _formatDateYmd(
-                                  createdAt,
-                                );
+            if (_deckFinished)
+              Expanded(
+                child: _pool.hasUnseen
+                    ? MemoFlowStatusView(
+                        icon: Icons.explore_outlined,
+                        title: context.t.strings.randomWalk.deckFinishedTitle,
+                        action: FilledButton.icon(
+                          onPressed: _redraw,
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          label: Text(context.t.strings.randomWalk.drawAgain),
+                        ),
+                      )
+                    // Every note in the pool has come up: say so, since the
+                    // next draw starts repeating them.
+                    : MemoFlowStatusView(
+                        icon: Icons.task_alt_rounded,
+                        title: context.t.strings.randomWalk.poolFinishedTitle,
+                        description: context.t.strings.randomWalk
+                            .poolFinishedDescription(count: _pool.size),
+                        action: FilledButton.icon(
+                          onPressed: _redraw,
+                          icon: const Icon(Icons.shuffle_rounded, size: 18),
+                          label: Text(context.t.strings.randomWalk.reshuffle),
+                        ),
+                      ),
+              )
+            else
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 60, 24, 140),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final maxCardWidth = useDesktopSidePane
+                          ? math.min(
+                              kMemoFlowDesktopMemoCardMaxWidth,
+                              constraints.maxWidth,
+                            )
+                          : constraints.maxWidth;
+                      return Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: maxCardWidth),
+                          child: _HomeSwipeExclusionReporter(
+                            key: _deckSwipeExclusionKey,
+                            destination: HomeRootDestination.dailyReview,
+                            navigationHost: widget.embeddedNavigationHost,
+                            child: AppinioSwiper(
+                              key: ValueKey(_deckVersion),
+                              duration: const Duration(milliseconds: 60),
+                              // The swiper only looks at how far the card was
+                              // dragged, and the first touch slop does not
+                              // count, so a short quick swipe needs a low bar.
+                              threshold: 30,
+                              cardCount: deck.length,
+                              backgroundCardCount: backgroundCardCount,
+                              backgroundCardScale: 0.92,
+                              backgroundCardOffset: const Offset(0, 24),
+                              initialIndex: deck.isEmpty
+                                  ? 0
+                                  : _cursor % deck.length,
+                              // A draw is a finite stack: it runs out at the last
+                              // card instead of looping back to the first.
+                              loop: false,
+                              swipeOptions: const SwipeOptions.symmetric(
+                                horizontal: true,
+                              ),
+                              maxAngle: 14,
+                              onSwipeEnd: (previousIndex, targetIndex, activity) {
+                                if (!mounted) return;
+                                unawaited(_stopAudioPlayback());
+                                setState(() {
+                                  if (deck.isEmpty) {
+                                    _cursor = 0;
+                                    return;
+                                  }
+                                  if (targetIndex >= deck.length) {
+                                    // The last card is gone. Keep the cursor on
+                                    // it so the counter reads "N / N".
+                                    _cursor = deck.length - 1;
+                                    _deckFinished = true;
+                                    return;
+                                  }
+                                  _cursor = targetIndex;
+                                });
+                              },
+                              cardBuilder: (context, index) {
+                                final entry = deck[index];
+                                // Only the front card takes taps and hero
+                                // flights; the ones behind it draw the same.
+                                final isFront =
+                                    deck.isEmpty ||
+                                    index == _cursor % deck.length;
+                                if (entry.isAiHistory) {
+                                  final history = entry.historyEntry!;
+                                  final createdAt =
+                                      DateTime.fromMillisecondsSinceEpoch(
+                                        history.createdTime,
+                                        isUtc: true,
+                                      ).toLocal();
+                                  return KeyedSubtree(
+                                    key: ValueKey(entry.key),
+                                    child: RepaintBoundary(
+                                      child: _RandomWalkAiHistoryCard(
+                                        entry: history,
+                                        bodyText:
+                                            entry.fullBodyText
+                                                    ?.trim()
+                                                    .isNotEmpty ==
+                                                true
+                                            ? entry.fullBodyText!.trim()
+                                            : history.summary.trim(),
+                                        headerPrimaryText:
+                                            _formatCardHeaderPrimary(createdAt),
+                                        headerSecondaryText:
+                                            _formatCardHeaderSecondary(
+                                              createdAt,
+                                            ),
+                                        headerAvatar: _buildHeaderAvatar(
+                                          rawAvatarUrl:
+                                              currentUser?.avatarUrl ?? '',
+                                          baseUrl: baseUrl,
+                                          fallback: _currentUserFallbackLabel(
+                                            currentUser,
+                                            localLibrary,
+                                          ),
+                                          borderColor: avatarBorderColor,
+                                          textColor: textMain,
+                                          isDark: isDark,
+                                        ),
+                                        isFront: isFront,
+                                        card: card,
+                                        textMain: textMain,
+                                        textMuted: textMuted,
+                                        isDark: isDark,
+                                        onTap: () => unawaited(
+                                          _openAiHistoryEntry(history),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
+                                final memo = entry.memo!;
+                                final createdAt = memo.createTime;
+                                final creator =
+                                    _creatorCache[entry.creatorRef?.trim() ??
+                                        ''];
+                                final avatarFallback =
+                                    entry.memoOrigin ==
+                                        RandomWalkMemoOrigin.explore
+                                    ? (creator?.displayName.trim().isNotEmpty ==
+                                              true
+                                          ? creator!.displayName.trim()
+                                          : creator?.username
+                                                    .trim()
+                                                    .isNotEmpty ==
+                                                true
+                                          ? creator!.username.trim()
+                                          : entry.creatorFallback)
+                                    : _currentUserFallbackLabel(
+                                        currentUser,
+                                        localLibrary,
+                                      );
+                                final avatarUrl =
+                                    entry.memoOrigin ==
+                                        RandomWalkMemoOrigin.explore
+                                    ? creator?.avatarUrl ?? ''
+                                    : currentUser?.avatarUrl ?? '';
                                 final headerAvatar = _buildHeaderAvatar(
-                                  rawAvatarUrl: currentUser?.avatarUrl ?? '',
+                                  rawAvatarUrl: avatarUrl,
                                   baseUrl: baseUrl,
-                                  fallback: _currentUserFallbackLabel(
-                                    currentUser,
-                                    localLibrary,
-                                  ),
+                                  fallback: avatarFallback,
                                   borderColor: avatarBorderColor,
                                   textColor: textMain,
                                   isDark: isDark,
                                 );
+                                final isAudioActive =
+                                    _playingMemoUid == memo.uid;
+                                final canToggleTasks =
+                                    entry.memoOrigin ==
+                                    RandomWalkMemoOrigin.localAll;
                                 return KeyedSubtree(
                                   key: ValueKey(entry.key),
                                   child: RepaintBoundary(
-                                    child: _RandomWalkAiHistoryCard(
-                                      entry: history,
-                                      bodyText:
-                                          entry.fullBodyText
-                                                  ?.trim()
-                                                  .isNotEmpty ==
-                                              true
-                                          ? entry.fullBodyText!.trim()
-                                          : history.summary.trim(),
-                                      headerPrimaryText: headerPrimaryText,
-                                      headerSecondaryText: headerSecondaryText,
+                                    child: _RandomWalkCard(
+                                      memo: memo,
+                                      heroTag:
+                                          'daily-review:${entry.key}:$index',
+                                      headerPrimaryText:
+                                          _formatCardHeaderPrimary(createdAt),
+                                      headerSecondaryText:
+                                          _formatCardHeaderSecondary(createdAt),
                                       headerAvatar: headerAvatar,
+                                      isFront: isFront,
                                       card: card,
                                       textMain: textMain,
                                       textMuted: textMuted,
                                       isDark: isDark,
-                                      onTap: () => unawaited(
-                                        _openAiHistoryEntry(history),
-                                      ),
+                                      baseUrl: baseUrl,
+                                      authHeader: authHeader,
+                                      rebaseAbsoluteFileUrlForV024:
+                                          rebaseAbsoluteFileUrlForV024,
+                                      attachAuthForSameOriginAbsolute:
+                                          attachAuthForSameOriginAbsolute,
+                                      audioPlaying:
+                                          isAudioActive && _audioPlayer.playing,
+                                      audioLoading:
+                                          isAudioActive && _audioLoading,
+                                      audioPositionListenable: isAudioActive
+                                          ? _audioPositionNotifier
+                                          : null,
+                                      audioDurationListenable: isAudioActive
+                                          ? _audioDurationNotifier
+                                          : null,
+                                      onAudioTap: () =>
+                                          unawaited(_toggleAudioPlayback(memo)),
+                                      onToggleTask: canToggleTasks
+                                          ? (request) => unawaited(
+                                              _toggleMemoCheckbox(
+                                                memo,
+                                                request.taskIndex,
+                                              ),
+                                            )
+                                          : null,
                                     ),
                                   ),
                                 );
-                              }
-                              final memo = entry.memo!;
-                              final createdAt = memo.createTime;
-                              final headerPrimaryText =
-                                  '${formatExactDaysAgo(exactDaysAgo(createdAt, DateTime.now()), context.appLanguage)} \u00B7 ${resolveDayPeriod(createdAt, context)}';
-                              final headerSecondaryText = _formatDateYmd(
-                                createdAt,
-                              );
-                              final creator =
-                                  _creatorCache[entry.creatorRef?.trim() ?? ''];
-                              final avatarFallback =
-                                  entry.memoOrigin ==
-                                      RandomWalkMemoOrigin.explore
-                                  ? (creator?.displayName.trim().isNotEmpty ==
-                                            true
-                                        ? creator!.displayName.trim()
-                                        : creator?.username.trim().isNotEmpty ==
-                                              true
-                                        ? creator!.username.trim()
-                                        : entry.creatorFallback)
-                                  : _currentUserFallbackLabel(
-                                      currentUser,
-                                      localLibrary,
-                                    );
-                              final avatarUrl =
-                                  entry.memoOrigin ==
-                                      RandomWalkMemoOrigin.explore
-                                  ? creator?.avatarUrl ?? ''
-                                  : currentUser?.avatarUrl ?? '';
-                              final headerAvatar = _buildHeaderAvatar(
-                                rawAvatarUrl: avatarUrl,
-                                baseUrl: baseUrl,
-                                fallback: avatarFallback,
-                                borderColor: avatarBorderColor,
-                                textColor: textMain,
-                                isDark: isDark,
-                              );
-                              final isAudioActive = _playingMemoUid == memo.uid;
-                              final canToggleTasks =
-                                  entry.memoOrigin ==
-                                  RandomWalkMemoOrigin.localAll;
-                              return KeyedSubtree(
-                                key: ValueKey(entry.key),
-                                child: RepaintBoundary(
-                                  child: _RandomWalkCard(
-                                    memo: memo,
-                                    heroTag: 'daily-review:${entry.key}:$index',
-                                    headerPrimaryText: headerPrimaryText,
-                                    headerSecondaryText: headerSecondaryText,
-                                    headerAvatar: headerAvatar,
-                                    card: card,
-                                    textMain: textMain,
-                                    textMuted: textMuted,
-                                    isDark: isDark,
-                                    baseUrl: baseUrl,
-                                    authHeader: authHeader,
-                                    rebaseAbsoluteFileUrlForV024:
-                                        rebaseAbsoluteFileUrlForV024,
-                                    attachAuthForSameOriginAbsolute:
-                                        attachAuthForSameOriginAbsolute,
-                                    audioPlaying:
-                                        isAudioActive && _audioPlayer.playing,
-                                    audioLoading:
-                                        isAudioActive && _audioLoading,
-                                    audioPositionListenable: isAudioActive
-                                        ? _audioPositionNotifier
-                                        : null,
-                                    audioDurationListenable: isAudioActive
-                                        ? _audioDurationNotifier
-                                        : null,
-                                    onAudioTap: () =>
-                                        unawaited(_toggleAudioPlayback(memo)),
-                                    onToggleTask: canToggleTasks
-                                        ? (request) => unawaited(
-                                            _toggleMemoCheckbox(
-                                              memo,
-                                              request.taskIndex,
-                                            ),
-                                          )
-                                        : null,
-                                  ),
-                                ),
-                              );
-                            },
+                              },
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
             const SizedBox(height: 22),
           ],
         );
       }
 
       final pageBody = deckAsync.when(
-        data: buildDeckBody,
+        data: (_) => buildDeckBody(_deck),
         loading: () => canUseCachedDeck
             ? buildDeckBody(_deck)
             : const Center(child: CircularProgressIndicator()),
@@ -1764,10 +1931,6 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
         title: Text(
           context.t.strings.legacy.msg_random_review,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
         ),
         actions: [
           IconButton(
@@ -1787,6 +1950,11 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
               widget.presentation != HomeScreenPresentation.embeddedBottomNav,
           appBar: AppBar(
             backgroundColor: useDesktopSidePane ? bg : Colors.transparent,
+            // A transparent background makes AppBar guess a dark bar and
+            // switch the status bar to light icons; follow the page instead.
+            systemOverlayStyle: isDark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
             elevation: 0,
             scrolledUnderElevation: 0,
             surfaceTintColor: Colors.transparent,
@@ -1798,7 +1966,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                   navigationMode: desktopNavigationMode,
                   navigationContext: desktopNavigationContext,
                 ) ??
-                46,
+                kToolbarHeight,
             iconTheme: IconThemeData(color: textMain),
             leading: resolveDesktopTopLevelLeading(
               platform: desktopPlatform,
@@ -1815,7 +1983,7 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
                     )
                   : IconButton(
                       tooltip: context.t.strings.legacy.msg_back,
-                      icon: const Icon(Icons.arrow_back),
+                      icon: Icon(PlatformIcons.back),
                       onPressed: _back,
                     ),
             ),
@@ -1823,12 +1991,9 @@ class _DailyReviewScreenState extends ConsumerState<DailyReviewScreen> {
               platform: desktopPlatform,
               navigationMode: desktopNavigationMode,
               navigationContext: desktopNavigationContext,
-              title: Text(
-                context.t.strings.legacy.msg_random_review,
-                style: TextStyle(fontWeight: FontWeight.w700, color: textMain),
-              ),
+              title: Text(context.t.strings.legacy.msg_random_review),
             ),
-            centerTitle: !useDesktopSidePane,
+            centerTitle: false,
             actions: [
               IconButton(
                 tooltip: context.t.strings.legacy.msg_filter,
@@ -1979,13 +2144,15 @@ class _RandomWalkAiHistoryCard extends StatelessWidget {
     required this.textMuted,
     required this.isDark,
     required this.onTap,
+    this.isFront = true,
   });
 
   final AiSavedAnalysisHistoryEntry entry;
   final String bodyText;
   final String headerPrimaryText;
   final String headerSecondaryText;
-  final Widget headerAvatar;
+  final Widget? headerAvatar;
+  final bool isFront;
   final Color card;
   final Color textMain;
   final Color textMuted;
@@ -1994,120 +2161,194 @@ class _RandomWalkAiHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = bodyText.trim();
-    final contentStyle = TextStyle(
-      fontSize: 16,
-      height: 1.6,
-      fontWeight: FontWeight.w600,
-      color: textMain,
-    );
-    final borderColor = isDark
-        ? MemoFlowPalette.borderDark
-        : MemoFlowPalette.borderLight;
-
-    return GestureDetector(
+    return _RandomWalkCardShell(
+      heroTag: 'ai-history-${entry.taskId}',
       onTap: onTap,
-      child: Hero(
-        tag: 'ai-history-${entry.taskId}',
-        child: RepaintBoundary(
-          child: Container(
-            decoration: BoxDecoration(
-              color: card,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: borderColor),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.08),
-                  blurRadius: 28,
-                  offset: const Offset(0, 18),
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      card: card,
+      textMain: textMain,
+      textMuted: textMuted,
+      isDark: isDark,
+      headerPrimaryText: headerPrimaryText,
+      headerSecondaryText: headerSecondaryText,
+      headerAvatar: headerAvatar,
+      isFront: isFront,
+      body: MemoMarkdown(
+        data: bodyText.trim(),
+        textStyle: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(color: textMain),
+        blockSpacing: 4,
+        normalizeHeadings: true,
+        renderImages: false,
+      ),
+    );
+  }
+}
+
+/// Card frame shared by Random Review cards: the "N days ago" heading with the
+/// date under it on top, body below. Every card has the same size, so the deck
+/// does not resize as cards turn; long bodies fade out at the bottom.
+class _RandomWalkCardShell extends StatelessWidget {
+  const _RandomWalkCardShell({
+    required this.heroTag,
+    required this.onTap,
+    required this.card,
+    required this.textMain,
+    required this.textMuted,
+    required this.isDark,
+    required this.headerPrimaryText,
+    required this.headerSecondaryText,
+    required this.body,
+    this.headerAvatar,
+    this.location,
+    this.createRectTween,
+    this.isFront = true,
+  });
+
+  final Object heroTag;
+  final VoidCallback onTap;
+  final Color card;
+  final Color textMain;
+  final Color textMuted;
+  final bool isDark;
+  final String headerPrimaryText;
+  final String headerSecondaryText;
+  final Widget body;
+  final Widget? headerAvatar;
+  final Widget? location;
+  final CreateRectTween? createRectTween;
+
+  /// False for cards behind the front one. They draw their content too, so
+  /// the card coming up during a swipe is already filled in, but take no taps
+  /// and no part in hero flights.
+  final bool isFront;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = _randomWalkCardHeight(constraints);
+        // The widget tree is the same whether or not the card is in front, so
+        // a card keeps its built content when it comes to the front.
+        final cardWidget = GestureDetector(
+          onTap: isFront ? onTap : null,
+          child: HeroMode(
+            enabled: isFront,
+            child: Hero(
+              tag: heroTag,
+              createRectTween: createRectTween,
+              child: RepaintBoundary(
+                child: Container(
+                  width: double.infinity,
+                  height: height,
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                  decoration: memoFlowCardDecoration(context, color: card),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              headerPrimaryText,
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: textMain,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              headerSecondaryText,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: textMuted.withValues(alpha: 0.72),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      headerAvatar,
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final bodyHeight = constraints.maxHeight;
-                        final fadeHeight = bodyHeight * 0.2;
-                        return Stack(
-                          children: [
-                            SizedBox(
-                              height: bodyHeight,
-                              width: double.infinity,
-                              child: SingleChildScrollView(
-                                physics: const NeverScrollableScrollPhysics(),
-                                child: MemoMarkdown(
-                                  data: content,
-                                  textStyle: contentStyle,
-                                  normalizeHeadings: true,
-                                  renderImages: false,
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              height: fadeHeight,
-                              child: IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [card.withAlpha(0), card],
-                                    ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  headerPrimaryText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.25,
+                                    color: textMain,
                                   ),
                                 ),
-                              ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  headerSecondaryText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: textMuted.withValues(alpha: 0.72),
+                                  ),
+                                ),
+                                if (location != null) ...[
+                                  const SizedBox(height: 6),
+                                  location!,
+                                ],
+                              ],
                             ),
+                          ),
+                          if (headerAvatar != null) ...[
+                            const SizedBox(width: 12),
+                            headerAvatar!,
                           ],
-                        );
-                      },
-                    ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Expanded(
+                        child: _BottomFade(color: card, child: body),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+              ),
+            ),
+          ),
+        );
+        return Align(alignment: Alignment.topCenter, child: cardWidget);
+      },
+    );
+  }
+}
+
+/// Height of every Random Review card: a portrait card, at most the height the
+/// swiper gives it.
+double _randomWalkCardHeight(BoxConstraints constraints) {
+  return math.min(constraints.maxHeight, constraints.maxWidth * 1.35);
+}
+
+/// Shows [child] clipped to the available height with its bottom edge faded
+/// into the card. Cards have a fixed size, so short bodies end above the fade,
+/// where it is the card colour on the card colour and cannot be seen; drawing
+/// it always avoids a frame where a long body is cut without it.
+class _BottomFade extends StatelessWidget {
+  const _BottomFade({required this.color, required this.child});
+
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: child,
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 48,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [color.withAlpha(0), color],
+                ),
               ),
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -2133,13 +2374,14 @@ class _RandomWalkCard extends StatelessWidget {
     this.audioDurationListenable,
     this.onAudioTap,
     this.onToggleTask,
+    this.isFront = true,
   });
 
   final LocalMemo memo;
   final Object heroTag;
   final String headerPrimaryText;
   final String headerSecondaryText;
-  final Widget headerAvatar;
+  final Widget? headerAvatar;
   final Color card;
   final Color textMain;
   final Color textMuted;
@@ -2154,18 +2396,16 @@ class _RandomWalkCard extends StatelessWidget {
   final ValueListenable<Duration?>? audioDurationListenable;
   final VoidCallback? onAudioTap;
   final TaskToggleHandler? onToggleTask;
+  final bool isFront;
 
   @override
   Widget build(BuildContext context) {
     final content = memo.content.trim().isEmpty
         ? context.t.strings.legacy.msg_empty_content
         : memo.content.trim();
-    final contentStyle = TextStyle(
-      fontSize: 16,
-      height: 1.6,
-      fontWeight: FontWeight.w600,
-      color: textMain,
-    );
+    final contentStyle = Theme.of(
+      context,
+    ).textTheme.bodyMedium?.copyWith(color: textMain);
     final imageEntries = collectMemoImageEntries(
       content: memo.content,
       attachments: memo.attachments,
@@ -2255,7 +2495,10 @@ class _RandomWalkCard extends StatelessWidget {
       );
     }
 
-    return GestureDetector(
+    return _RandomWalkCardShell(
+      heroTag: heroTag,
+      createRectTween: (begin, end) =>
+          MaterialRectArcTween(begin: begin, end: end),
       onTap: () {
         Navigator.of(context).push(
           PageRouteBuilder<void>(
@@ -2275,189 +2518,87 @@ class _RandomWalkCard extends StatelessWidget {
           ),
         );
       },
-      child: Hero(
-        tag: heroTag,
-        createRectTween: (begin, end) =>
-            MaterialRectArcTween(begin: begin, end: end),
-        child: RepaintBoundary(
-          child: Container(
-            decoration: BoxDecoration(
-              color: card,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: borderColor),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 20,
-                  spreadRadius: 0,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+      card: card,
+      textMain: textMain,
+      textMuted: textMuted,
+      isDark: isDark,
+      headerPrimaryText: headerPrimaryText,
+      headerSecondaryText: headerSecondaryText,
+      headerAvatar: headerAvatar,
+      isFront: isFront,
+      location: hasLocation
+          ? MemoLocationLine(
+              location: location,
+              textColor: textMuted.withValues(alpha: 0.82),
+              fontSize: 12,
+            )
+          : null,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          MemoMarkdown(
+            data: content,
+            textStyle: contentStyle,
+            blockSpacing: 4,
+            normalizeHeadings: true,
+            renderImages: false,
+            onToggleTask: onToggleTask,
+          ),
+          if (imageEntries.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            MemoImageGrid(
+              images: imageEntries,
+              columns: 3,
+              maxCount: 9,
+              maxHeight: maxGridHeight,
+              radius: 10,
+              spacing: 8,
+              borderColor: borderColor.withValues(alpha: 0.65),
+              backgroundColor: imageBg,
+              textColor: textMain,
+              enableDownload: true,
             ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          ],
+          if (videoEntries.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            MemoVideoGrid(
+              videos: videoEntries,
+              columns: 3,
+              maxCount: 9,
+              maxHeight: maxGridHeight,
+              radius: 10,
+              spacing: 8,
+            ),
+          ],
+          if (hasAudio) ...[const SizedBox(height: 10), audioRow],
+          if (attachmentCount > 0) ...[
+            const SizedBox(height: 10),
+            Builder(
+              builder: (context) {
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () =>
+                      showAttachmentNamesToast(context, attachmentLines),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              headerPrimaryText,
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: textMain,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              headerSecondaryText,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: textMuted.withValues(alpha: 0.72),
-                              ),
-                            ),
-                            if (hasLocation) ...[
-                              const SizedBox(height: 6),
-                              MemoLocationLine(
-                                location: location,
-                                textColor: textMuted.withValues(alpha: 0.82),
-                                fontSize: 12,
-                              ),
-                            ],
-                          ],
+                      Icon(Icons.attach_file, size: 14, color: textMuted),
+                      const SizedBox(width: 4),
+                      Text(
+                        attachmentCount.toString(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: textMuted,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      headerAvatar,
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final bodyHeight = constraints.maxHeight;
-                        final fadeHeight = bodyHeight * 0.2;
-                        return Stack(
-                          children: [
-                            SizedBox(
-                              height: bodyHeight,
-                              width: double.infinity,
-                              child: SingleChildScrollView(
-                                physics: const NeverScrollableScrollPhysics(),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    MemoMarkdown(
-                                      data: content,
-                                      textStyle: contentStyle,
-                                      normalizeHeadings: true,
-                                      renderImages: false,
-                                      onToggleTask: onToggleTask,
-                                    ),
-                                    if (imageEntries.isNotEmpty) ...[
-                                      const SizedBox(height: 12),
-                                      MemoImageGrid(
-                                        images: imageEntries,
-                                        columns: 3,
-                                        maxCount: 9,
-                                        maxHeight: maxGridHeight,
-                                        radius: 10,
-                                        spacing: 8,
-                                        borderColor: borderColor.withValues(
-                                          alpha: 0.65,
-                                        ),
-                                        backgroundColor: imageBg,
-                                        textColor: textMain,
-                                        enableDownload: true,
-                                      ),
-                                    ],
-                                    if (videoEntries.isNotEmpty) ...[
-                                      const SizedBox(height: 12),
-                                      MemoVideoGrid(
-                                        videos: videoEntries,
-                                        columns: 3,
-                                        maxCount: 9,
-                                        maxHeight: maxGridHeight,
-                                        radius: 10,
-                                        spacing: 8,
-                                      ),
-                                    ],
-                                    if (hasAudio) ...[
-                                      const SizedBox(height: 10),
-                                      audioRow,
-                                    ],
-                                    if (attachmentCount > 0) ...[
-                                      const SizedBox(height: 10),
-                                      Builder(
-                                        builder: (context) {
-                                          return GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: () =>
-                                                showAttachmentNamesToast(
-                                                  context,
-                                                  attachmentLines,
-                                                ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  Icons.attach_file,
-                                                  size: 14,
-                                                  color: textMuted,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  attachmentCount.toString(),
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: textMuted,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              height: fadeHeight,
-                              child: IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [card.withAlpha(0), card],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-          ),
-        ),
+          ],
+        ],
       ),
     );
   }

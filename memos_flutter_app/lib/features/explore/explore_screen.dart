@@ -1734,10 +1734,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         onSelectDay: onSelectDay,
         onOpenNotifications: () => _openNotifications(context),
         backgroundColor: bg,
-        title: Text(
-          context.t.strings.legacy.msg_explore,
-          style: TextStyle(fontWeight: FontWeight.w700, color: textMain),
-        ),
+        title: Text(context.t.strings.legacy.msg_explore),
         actions: [
           IconButton(
             tooltip: showSearchBar
@@ -1795,13 +1792,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               navigationContext: desktopNavigationContext,
               title: IgnorePointer(
                 ignoring: enableWindowsDragToMove,
-                child: Text(
-                  context.t.strings.legacy.msg_explore,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: textMain,
-                  ),
-                ),
+                child: Text(context.t.strings.legacy.msg_explore),
               ),
             ),
             actions: [

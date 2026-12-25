@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:memos_flutter_app/features/settings/settings_ui.dart';
 import 'package:memos_flutter_app/platform/platform_target.dart';
@@ -54,14 +55,22 @@ void main() {
     expect(rows.every((row) => row.tileColor == tokens.rowBackground), isTrue);
     expect(rows.every((row) => row.hoverColor == tokens.rowHover), isTrue);
     expect(rows.every((row) => row.splashColor == tokens.rowPressed), isTrue);
-    expect(tester.widget<Divider>(find.byType(Divider)).color, tokens.divider);
+    final home = tokens.homeHierarchy;
+    expect(tester.widget<Divider>(find.byType(Divider)).color, home.divider);
     expect(_hasDecoratedBoxColor(tester, tokens.sectionBackground), isTrue);
 
+    // Sub-pages share the settings home card treatment so the two levels read
+    // as one hierarchy instead of flat boxes.
     final section = tester.widget<PlatformListSection>(
       find.byType(PlatformListSection),
     );
-    expect(section.style?.borderRadius, isNull);
-    expect(section.style?.boxShadow, isNull);
+    expect(section.style?.borderColor, home.border);
+    expect(section.style?.dividerColor, home.divider);
+    expect(
+      section.style?.borderRadius,
+      BorderRadius.circular(home.sectionRadius),
+    );
+    expect(section.style?.boxShadow, home.sectionShadow);
   });
 
   testWidgets('settings section rows resolve dark mode surface tokens', (
@@ -77,15 +86,66 @@ void main() {
     expect(rows.every((row) => row.tileColor == tokens.rowBackground), isTrue);
     expect(rows.every((row) => row.hoverColor == tokens.rowHover), isTrue);
     expect(rows.every((row) => row.splashColor == tokens.rowPressed), isTrue);
-    expect(tester.widget<Divider>(find.byType(Divider)).color, tokens.divider);
+    final home = tokens.homeHierarchy;
+    expect(tester.widget<Divider>(find.byType(Divider)).color, home.divider);
     expect(_hasDecoratedBoxColor(tester, tokens.sectionBackground), isTrue);
 
+    // Sub-pages share the settings home card treatment so the two levels read
+    // as one hierarchy instead of flat boxes.
     final section = tester.widget<PlatformListSection>(
       find.byType(PlatformListSection),
     );
-    expect(section.style?.borderRadius, isNull);
-    expect(section.style?.boxShadow, isNull);
+    expect(section.style?.borderColor, home.border);
+    expect(section.style?.dividerColor, home.divider);
+    expect(
+      section.style?.borderRadius,
+      BorderRadius.circular(home.sectionRadius),
+    );
+    expect(section.style?.boxShadow, home.sectionShadow);
   });
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
+    testWidgets(
+      'settings row values use the shared value size on ${platform.name}',
+      (tester) async {
+        setTargetPlatform(platform);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(useMaterial3: true),
+            home: Scaffold(
+              body: SettingsSection(
+                children: [
+                  SettingsValueRow(
+                    label: 'Language',
+                    value: 'System',
+                    onTap: () {},
+                  ),
+                  SettingsMenuRow<String>(
+                    label: 'Mode',
+                    value: 'Auto',
+                    values: const ['Auto', 'Manual'],
+                    labelFor: (v) => v,
+                    onChanged: (_) {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        double fontSizeOf(String text) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(text),
+          );
+          return paragraph.text.style!.fontSize!;
+        }
+
+        expect(fontSizeOf('System'), kPlatformListRowValueFontSize);
+        expect(fontSizeOf('Auto'), kPlatformListRowValueFontSize);
+      },
+    );
+  }
 
   Future<void> pumpSettingsHomeHierarchyForBrightness(
     WidgetTester tester,

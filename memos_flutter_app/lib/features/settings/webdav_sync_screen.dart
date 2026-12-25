@@ -193,7 +193,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                   Navigator.of(dialogContext).pop(WebDavBackupSchedule.weekly),
             ),
             ListTile(
-              title: Text(dialogContext.tr(zh: '每月', en: 'Monthly')),
+              title: Text(dialogContext.t.strings.webdavSync.monthly),
               trailing: _backupSchedule == WebDavBackupSchedule.monthly
                   ? const Icon(Icons.check)
                   : null,
@@ -201,7 +201,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                   Navigator.of(dialogContext).pop(WebDavBackupSchedule.monthly),
             ),
             ListTile(
-              title: Text(dialogContext.tr(zh: '每次打开', en: 'On app open')),
+              title: Text(dialogContext.t.strings.webdavSync.onAppOpen),
               trailing: _backupSchedule == WebDavBackupSchedule.onOpen
                   ? const Icon(Icons.check)
                   : null,
@@ -360,12 +360,12 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
     final resolvedTitle =
         title ??
         (_vaultEnabled
-            ? context.tr(zh: 'Vault 密码', en: 'Vault password')
+            ? context.t.strings.webdavSync.vaultPassword
             : context.t.strings.legacy.msg_backup_password);
     final resolvedHint =
         hint ??
         (_vaultEnabled
-            ? context.tr(zh: '请输入 Vault 密码', en: 'Enter Vault password')
+            ? context.t.strings.webdavSync.enterVaultPassword
             : context.t.strings.legacy.msg_enter_backup_password);
     final confirmed =
         await showDialog<bool>(
@@ -486,8 +486,8 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
         }
         final vaultPassword = await _promptBackupPassword(
           confirm: false,
-          title: context.tr(zh: 'Vault 密码', en: 'Vault password'),
-          hint: context.tr(zh: '请输入 Vault 密码', en: 'Enter Vault password'),
+          title: context.t.strings.webdavSync.vaultPassword,
+          hint: context.t.strings.webdavSync.enterVaultPassword,
         );
         if (!mounted || vaultPassword == null || vaultPassword.trim().isEmpty) {
           return false;
@@ -526,8 +526,8 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
       if (legacyConfig != null) {
         final legacyPassword = await _promptBackupPassword(
           confirm: false,
-          title: context.tr(zh: '旧备份密码', en: 'Legacy backup password'),
-          hint: context.tr(zh: '请输入旧备份密码', en: 'Enter legacy backup password'),
+          title: context.t.strings.webdavSync.legacyBackupPassword,
+          hint: context.t.strings.webdavSync.enterLegacyBackupPassword,
         );
         if (!mounted || legacyPassword == null) return false;
         final masterKey = await vaultService.resolveLegacyMasterKey(
@@ -539,8 +539,8 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
       } else {
         vaultPassword = await _promptBackupPassword(
           confirm: true,
-          title: context.tr(zh: 'Vault 密码', en: 'Vault password'),
-          hint: context.tr(zh: '请输入 Vault 密码', en: 'Enter Vault password'),
+          title: context.t.strings.webdavSync.vaultPassword,
+          hint: context.t.strings.webdavSync.enterVaultPassword,
         );
       }
     } catch (e) {
@@ -595,30 +595,24 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(
-          context.tr(zh: '检测到已有 Vault', en: 'Existing Vault detected'),
+          context.t.strings.webdavSync.existingVaultDetected,
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
               title: Text(
-                context.tr(zh: '验证 Vault 密码', en: 'Verify Vault password'),
+                context.t.strings.webdavSync.verifyVaultPassword,
               ),
               subtitle: Text(
-                context.tr(
-                  zh: '使用已有密码解锁',
-                  en: 'Use existing password to unlock',
-                ),
+                context.t.strings.webdavSync.useExistingPasswordToUnlock,
               ),
               onTap: () => dialogContext.safePop(_VaultExistingAction.verify),
             ),
             ListTile(
-              title: Text(context.tr(zh: '使用恢复码', en: 'Use recovery code')),
+              title: Text(context.t.strings.webdavSync.useRecoveryCode),
               subtitle: Text(
-                context.tr(
-                  zh: '通过恢复码重置密码',
-                  en: 'Reset password using recovery code',
-                ),
+                context.t.strings.webdavSync.resetPasswordUsingRecoveryCode,
               ),
               onTap: () => dialogContext.safePop(_VaultExistingAction.recover),
             ),
@@ -627,7 +621,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
         actions: [
           TextButton(
             onPressed: () => dialogContext.safePop(),
-            child: Text(context.tr(zh: '取消', en: 'Cancel')),
+            child: Text(context.t.strings.webdavSync.cancel),
           ),
         ],
       ),
@@ -647,17 +641,14 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                 final canContinue = copied && saved;
                 return AlertDialog(
                   title: Text(
-                    context.tr(zh: 'Vault 恢复码', en: 'Vault recovery code'),
+                    context.t.strings.webdavSync.vaultRecoveryCode,
                   ),
                   content: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        context.tr(
-                          zh: '请复制并保存恢复码。丢失密码时只能用恢复码找回。',
-                          en: 'Copy and save the recovery code. It is required if you lose the password.',
-                        ),
+                        context.t.strings.webdavSync.copyAndSaveTheRecovery,
                       ),
                       const SizedBox(height: 12),
                       SelectableText(
@@ -675,10 +666,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: Text(
-                          context.tr(
-                            zh: '我已保存恢复码',
-                            en: 'I have saved the recovery code',
-                          ),
+                          context.t.strings.webdavSync.iHaveSavedTheRecovery,
                         ),
                         onChanged: (value) {
                           setState(() => saved = value ?? false);
@@ -695,10 +683,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                         ScaffoldMessenger.of(dialogContext).showSnackBar(
                           SnackBar(
                             content: Text(
-                              context.tr(
-                                zh: '恢复码已复制',
-                                en: 'Recovery code copied',
-                              ),
+                              context.t.strings.webdavSync.recoveryCodeCopied,
                             ),
                           ),
                         );
@@ -986,7 +971,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
 
   Future<bool> _recoverVaultPassword() async {
     final payload = await _promptRecoveryReset(
-      title: context.tr(zh: '找回 Vault 密码', en: 'Recover Vault password'),
+      title: context.t.strings.webdavSync.recoverVaultPassword,
     );
     if (!mounted || payload == null) return false;
     final newPassword = payload.password;
@@ -1023,7 +1008,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
       if (!mounted) return false;
       showTopToast(
         context,
-        context.tr(zh: 'Vault 密码已重置', en: 'Vault password reset'),
+        context.t.strings.webdavSync.vaultPasswordReset,
       );
       return true;
     } catch (e) {
@@ -1096,10 +1081,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         title: Text(
-                          context.tr(
-                            zh: '对后续类似失败应用此操作',
-                            en: 'Apply to subsequent similar failures',
-                          ),
+                          context.t.strings.webdavSync.applyToSubsequentSimilarFailures,
                         ),
                         onChanged: (value) {
                           setState(() => applyToRemaining = value ?? false);
@@ -1186,10 +1168,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                 .switchWorkspace(exportLibrary.key);
           }
           final completedMessage = createdManagedRestoreWorkspace
-              ? context.tr(
-                  zh: '\u5df2\u5bfc\u5165\u5230\u672c\u5730\u5de5\u4f5c\u533a\uff1a${exportLibrary?.name ?? ''}',
-                  en: 'Imported to local workspace: ${exportLibrary?.name ?? ''}',
-                )
+              ? context.t.strings.webdavSync.importedToWorkspace(name: exportLibrary?.name ?? '')
               : exportPath == null || exportPath.trim().isEmpty
               ? context.t.strings.legacy.msg_restore_completed
               : context.t.strings.legacy.msg_restore_completed_to_path(
@@ -1622,10 +1601,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
       final stamp = DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now());
       final library = LocalLibrary(
         key: key,
-        name: context.tr(
-          zh: '\u4ece WebDAV \u6062\u590d $stamp',
-          en: 'Restored from WebDAV $stamp',
-        ),
+        name: context.t.strings.webdavSync.restoredFromWebdav(stamp: stamp),
         storageKind: LocalLibraryStorageKind.managedPrivate,
         rootPath: rootPath,
       );
@@ -1654,10 +1630,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            context.tr(
-              zh: '\u5b89\u5168\u72b6\u6001\u68c0\u67e5\u4ec5\u9002\u7528\u4e8e\u52a0\u5bc6\u5907\u4efd\u3002',
-              en: 'Vault security status is available for encrypted backup only.',
-            ),
+            context.t.strings.webdavSync.vaultSecurityStatusIsAvailable,
           ),
         ),
       );
@@ -1668,10 +1641,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            context.tr(
-              zh: '\u8bf7\u5148\u5728\u5907\u4efd\u7b56\u7565\u8bbe\u7f6e\u4e2d\u542f\u7528\u5e76\u8bbe\u7f6e Vault \u5bc6\u7801\u3002',
-              en: 'Enable and set a Vault password in Backup strategy settings first.',
-            ),
+            context.t.strings.webdavSync.enableAndSetAVault,
           ),
         ),
       );
@@ -1776,81 +1746,36 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
       WebDavBackupSchedule.manual => context.t.strings.legacy.msg_manual,
       WebDavBackupSchedule.daily => context.t.strings.legacy.msg_daily,
       WebDavBackupSchedule.weekly => context.t.strings.legacy.msg_weekly,
-      WebDavBackupSchedule.monthly => context.tr(zh: '每月', en: 'Monthly'),
-      WebDavBackupSchedule.onOpen => context.tr(zh: '每次打开', en: 'On app open'),
+      WebDavBackupSchedule.monthly => context.t.strings.webdavSync.monthly,
+      WebDavBackupSchedule.onOpen => context.t.strings.webdavSync.onAppOpen,
     };
   }
 
   String _progressStageLabel(WebDavBackupProgressStage? stage) {
     return switch (stage) {
-      WebDavBackupProgressStage.preparing => context.tr(
-        zh: '准备',
-        en: 'Preparing',
-      ),
-      WebDavBackupProgressStage.exporting => context.tr(
-        zh: '导出本地',
-        en: 'Exporting local',
-      ),
-      WebDavBackupProgressStage.uploading => context.tr(
-        zh: '上传',
-        en: 'Uploading',
-      ),
-      WebDavBackupProgressStage.writingManifest => context.tr(
-        zh: '写入清单',
-        en: 'Writing manifest',
-      ),
-      WebDavBackupProgressStage.downloading => context.tr(
-        zh: '下载',
-        en: 'Downloading',
-      ),
-      WebDavBackupProgressStage.writing => context.tr(zh: '写入', en: 'Writing'),
-      WebDavBackupProgressStage.scanning => context.tr(
-        zh: '重建/扫描',
-        en: 'Rebuild/Scan',
-      ),
-      WebDavBackupProgressStage.completed => context.tr(
-        zh: '完成',
-        en: 'Completed',
-      ),
-      _ => context.tr(zh: '准备', en: 'Preparing'),
+      WebDavBackupProgressStage.preparing => context.t.strings.webdavSync.preparing,
+      WebDavBackupProgressStage.exporting => context.t.strings.webdavSync.exportingLocal,
+      WebDavBackupProgressStage.uploading => context.t.strings.webdavSync.uploading,
+      WebDavBackupProgressStage.writingManifest => context.t.strings.webdavSync.writingManifest,
+      WebDavBackupProgressStage.downloading => context.t.strings.webdavSync.downloading,
+      WebDavBackupProgressStage.writing => context.t.strings.webdavSync.writing,
+      WebDavBackupProgressStage.scanning => context.t.strings.webdavSync.rebuildScan,
+      WebDavBackupProgressStage.completed => context.t.strings.webdavSync.completed,
+      _ => context.t.strings.webdavSync.preparing,
     };
   }
 
   String _progressActionLabel(WebDavBackupProgressStage? stage) {
     return switch (stage) {
-      WebDavBackupProgressStage.preparing => context.tr(
-        zh: '正在准备',
-        en: 'Preparing',
-      ),
-      WebDavBackupProgressStage.exporting => context.tr(
-        zh: '正在导出本地',
-        en: 'Exporting local data',
-      ),
-      WebDavBackupProgressStage.uploading => context.tr(
-        zh: '正在上传',
-        en: 'Uploading',
-      ),
-      WebDavBackupProgressStage.writingManifest => context.tr(
-        zh: '正在写入清单',
-        en: 'Writing manifest',
-      ),
-      WebDavBackupProgressStage.downloading => context.tr(
-        zh: '正在下载',
-        en: 'Downloading',
-      ),
-      WebDavBackupProgressStage.writing => context.tr(
-        zh: '正在写入',
-        en: 'Writing',
-      ),
-      WebDavBackupProgressStage.scanning => context.tr(
-        zh: '正在重建/扫描本地库',
-        en: 'Rebuilding/Scanning local library',
-      ),
-      WebDavBackupProgressStage.completed => context.tr(
-        zh: '已完成',
-        en: 'Completed',
-      ),
-      _ => context.tr(zh: '正在准备', en: 'Preparing'),
+      WebDavBackupProgressStage.preparing => context.t.strings.webdavSync.preparing2,
+      WebDavBackupProgressStage.exporting => context.t.strings.webdavSync.exportingLocalData,
+      WebDavBackupProgressStage.uploading => context.t.strings.webdavSync.uploading2,
+      WebDavBackupProgressStage.writingManifest => context.t.strings.webdavSync.writingManifest2,
+      WebDavBackupProgressStage.downloading => context.t.strings.webdavSync.downloading2,
+      WebDavBackupProgressStage.writing => context.t.strings.webdavSync.writing2,
+      WebDavBackupProgressStage.scanning => context.t.strings.webdavSync.rebuildingScanningLocalLibrary,
+      WebDavBackupProgressStage.completed => context.t.strings.webdavSync.completed2,
+      _ => context.t.strings.webdavSync.preparing2,
     };
   }
 
@@ -1859,15 +1784,9 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
       WebDavBackupProgressItemGroup.memo => context.t.strings.legacy.msg_memo,
       WebDavBackupProgressItemGroup.attachment =>
         context.t.strings.legacy.msg_attachments,
-      WebDavBackupProgressItemGroup.config => context.tr(
-        zh: '配置',
-        en: 'Config',
-      ),
-      WebDavBackupProgressItemGroup.manifest => context.tr(
-        zh: '清单',
-        en: 'Manifest',
-      ),
-      WebDavBackupProgressItemGroup.other => context.tr(zh: '文件', en: 'Files'),
+      WebDavBackupProgressItemGroup.config => context.t.strings.webdavSync.config,
+      WebDavBackupProgressItemGroup.manifest => context.t.strings.webdavSync.manifest,
+      WebDavBackupProgressItemGroup.other => context.t.strings.webdavSync.files,
     };
   }
 
@@ -1922,13 +1841,10 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
     final vaultSecurityDisabled =
         _backupEncryptionMode == WebDavBackupEncryptionMode.plain;
     final vaultSecuritySubtitle = vaultSecurityDisabled
-        ? context.tr(
-            zh: '\u4ec5\u9002\u7528\u4e8e\u52a0\u5bc6\u5907\u4efd',
-            en: 'Available for encrypted backup only',
-          )
+        ? context.t.strings.webdavSync.availableForEncryptedBackupOnly
         : _vaultEnabled
-        ? context.tr(zh: '\u5df2\u542f\u7528', en: 'Enabled')
-        : context.tr(zh: '\u672a\u542f\u7528', en: 'Not enabled');
+        ? context.t.strings.webdavSync.enabled
+        : context.t.strings.webdavSync.notEnabled;
 
     return SettingsPage(
       title: Text(context.t.strings.legacy.msg_webdav_sync),
@@ -1949,10 +1865,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
           children: [
             SettingsToggleRow(
               label: context.t.strings.legacy.msg_enable_webdav_sync,
-              description: context.tr(
-                zh: '\u8bbe\u7f6e\u66f4\u6539\u4f1a\u540c\u6b65 WebDAV \u914d\u7f6e\uff1b\u7b14\u8bb0\u4e0e\u9644\u4ef6\u9700\u8981\u5355\u72ec\u5907\u4efd\u3002',
-                en: 'Setting changes sync WebDAV configuration. Memos and attachments are backed up separately.',
-              ),
+              description: context.t.strings.webdavSync.settingChangesSyncWebdavConfiguration,
               value: _enabled,
               onChanged: _setEnabled,
             ),
@@ -1977,7 +1890,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                 size: 20,
                 color: tokens.textMuted,
               ),
-              label: context.tr(zh: '备份策略设置', en: 'Backup strategy settings'),
+              label: context.t.strings.webdavSync.backupStrategySettings,
               description: backupSubtitle,
               onTap: _openBackupSettings,
             ),
@@ -1987,7 +1900,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                 size: 20,
                 color: tokens.textMuted,
               ),
-              label: context.tr(zh: '安全状态检查', en: 'Vault security status'),
+              label: context.t.strings.webdavSync.vaultSecurityStatus,
               description: vaultSecuritySubtitle,
               enabled: !vaultSecurityDisabled,
               onTap: vaultSecurityDisabled ? null : _openVaultSecurityStatus,
@@ -2061,7 +1974,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${context.tr(zh: '阶段', en: 'Stage')}: $stageLabel',
+                      '${context.t.strings.webdavSync.stage}: $stageLabel',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -2072,7 +1985,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                     Row(
                       children: [
                         Text(
-                          '${context.tr(zh: '进度', en: 'Progress')}:',
+                          '${context.t.strings.webdavSync.progress}:',
                           style: TextStyle(
                             fontSize: 12,
                             color: tokens.textMuted,
@@ -2101,17 +2014,14 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '${context.tr(zh: '说明', en: 'Detail')}: $detail',
+                      '${context.t.strings.webdavSync.detail}: $detail',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: tokens.textMuted),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      context.tr(
-                        zh: '备份/恢复需要保持前台，进入后台将自动暂停。',
-                        en: 'Keep the app in foreground during backup/restore; it will pause in background.',
-                      ),
+                      context.t.strings.webdavSync.keepTheAppInForeground,
                       style: TextStyle(
                         fontSize: 11,
                         color: tokens.isDark
@@ -2140,10 +2050,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                context.tr(
-                                  zh: '已暂停：回到前台可继续',
-                                  en: 'Paused: return to foreground to continue',
-                                ),
+                                context.t.strings.webdavSync.pausedReturnToForegroundTo,
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: tokens.textMain,
@@ -2155,7 +2062,7 @@ class _WebDavSyncScreenState extends ConsumerState<WebDavSyncScreen> {
                               onPressed: () => ref
                                   .read(webDavBackupProgressTrackerProvider)
                                   .resume(),
-                              child: Text(context.tr(zh: '继续', en: 'Resume')),
+                              child: Text(context.t.strings.webdavSync.resume),
                             ),
                           ],
                         ),
@@ -2216,7 +2123,7 @@ class _WebDavConflictDialogState extends State<_WebDavConflictDialog> {
   Widget build(BuildContext context) {
     final language = context.appLanguage;
     return AlertDialog(
-      title: Text(context.tr(zh: '设置备份冲突', en: 'Settings backup conflicts')),
+      title: Text(context.t.strings.webdavSync.settingsBackupConflicts),
       content: SizedBox(
         width: double.maxFinite,
         child: SingleChildScrollView(
@@ -2876,14 +2783,8 @@ class _WebDavConnectionScreenState
   ) {
     if (result.success) {
       return result.cleanupFailed
-          ? context.tr(
-              zh: '\u8fde\u63a5\u53ef\u7528\uff0c\u4f46\u6d4b\u8bd5\u6587\u4ef6\u6e05\u7406\u5931\u8d25\u3002',
-              en: 'Connection works, but cleanup of the probe file failed.',
-            )
-          : context.tr(
-              zh: '\u8fde\u63a5\u6d4b\u8bd5\u901a\u8fc7\uff0cWebDAV \u53ef\u7528\u3002',
-              en: 'Connection test passed. WebDAV is reachable and writable.',
-            );
+          ? context.t.strings.webdavSync.connectionWorksButCleanupOf
+          : context.t.strings.webdavSync.connectionTestPassedWebdavIs;
     }
     final error = result.error;
     if (error == null) return null;
@@ -2938,10 +2839,7 @@ class _WebDavConnectionScreenState
               onChanged: widget.onServerUrlChanged,
               onEditingComplete: widget.onServerUrlEditingComplete,
               suffixIcon: IconButton(
-                tooltip: context.tr(
-                  zh: '\u6d4b\u8bd5\u8fde\u63a5',
-                  en: 'Test connection',
-                ),
+                tooltip: context.t.strings.webdavSync.testConnection,
                 onPressed: (!canTestConnection || _testingConnection)
                     ? null
                     : _testConnection,
@@ -2957,10 +2855,7 @@ class _WebDavConnectionScreenState
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                 child: Text(
-                  context.tr(
-                    zh: '\u8bf7\u540c\u65f6\u586b\u5199\u7528\u6237\u540d\u548c\u5bc6\u7801\uff0c\u6216\u5747\u7559\u7a7a\u3002',
-                    en: 'Enter both username and password, or leave both empty.',
-                  ),
+                  context.t.strings.webdavSync.enterBothUsernameAndPassword,
                   style: TextStyle(fontSize: 12, color: tokens.textMuted),
                 ),
               ),
@@ -3181,12 +3076,9 @@ class _WebDavBackupSettingsScreenState
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr(zh: '需要加密', en: 'Encryption required')),
+        title: Text(context.t.strings.webdavSync.encryptionRequired),
         content: Text(
-          context.tr(
-            zh: '“全部配置（敏感）”仅支持加密备份，请先切换为加密模式并设置密码。',
-            en: '"Full config (sensitive)" requires encrypted backup. Switch to encrypted mode and set a password first.',
-          ),
+          context.t.strings.webdavSync.fullConfigSensitiveRequiresEncrypted,
         ),
         actions: [
           TextButton(
@@ -3202,7 +3094,7 @@ class _WebDavBackupSettingsScreenState
     final selected = await showDialog<WebDavBackupEncryptionMode>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr(zh: '备份方式', en: 'Backup mode')),
+        title: Text(context.t.strings.webdavSync.backupMode),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -3267,30 +3159,24 @@ class _WebDavBackupSettingsScreenState
       builder: (context) => AlertDialog(
         title: Text(
           widget.vaultEnabled
-              ? context.tr(zh: 'Vault 密码未设置', en: 'Vault password missing')
-              : context.tr(zh: '备份密码未设置', en: 'Backup password missing'),
+              ? context.t.strings.webdavSync.vaultPasswordMissing
+              : context.t.strings.webdavSync.backupPasswordMissing,
         ),
         content: Text(
           widget.vaultEnabled
-              ? context.tr(
-                  zh: '加密备份需要设置 Vault 密码，是否现在设置？',
-                  en: 'Encrypted backup requires a Vault password. Set it now?',
-                )
-              : context.tr(
-                  zh: '加密备份需要设置密码，是否现在设置？',
-                  en: 'Encrypted backup requires a password. Set it now?',
-                ),
+              ? context.t.strings.webdavSync.encryptedBackupRequiresAVault
+              : context.t.strings.webdavSync.encryptedBackupRequiresAPassword,
         ),
         actions: [
           TextButton(
             onPressed: () =>
                 Navigator.of(context).pop(_BackupPasswordExitAction.abandon),
-            child: Text(context.tr(zh: '放弃设置', en: 'Abandon')),
+            child: Text(context.t.strings.webdavSync.abandon),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(context).pop(_BackupPasswordExitAction.setup),
-            child: Text(context.tr(zh: '去设置', en: 'Set now')),
+            child: Text(context.t.strings.webdavSync.setNow),
           ),
         ],
       ),
@@ -3378,7 +3264,7 @@ class _WebDavBackupSettingsScreenState
                   Navigator.of(dialogContext).pop(WebDavBackupSchedule.weekly),
             ),
             ListTile(
-              title: Text(dialogContext.tr(zh: '每月', en: 'Monthly')),
+              title: Text(dialogContext.t.strings.webdavSync.monthly),
               trailing: _schedule == WebDavBackupSchedule.monthly
                   ? const Icon(Icons.check)
                   : null,
@@ -3386,7 +3272,7 @@ class _WebDavBackupSettingsScreenState
                   Navigator.of(dialogContext).pop(WebDavBackupSchedule.monthly),
             ),
             ListTile(
-              title: Text(dialogContext.tr(zh: '每次打开', en: 'On app open')),
+              title: Text(dialogContext.t.strings.webdavSync.onAppOpen),
               trailing: _schedule == WebDavBackupSchedule.onOpen
                   ? const Icon(Icons.check)
                   : null,
@@ -3407,8 +3293,8 @@ class _WebDavBackupSettingsScreenState
       WebDavBackupSchedule.manual => context.t.strings.legacy.msg_manual,
       WebDavBackupSchedule.daily => context.t.strings.legacy.msg_daily,
       WebDavBackupSchedule.weekly => context.t.strings.legacy.msg_weekly,
-      WebDavBackupSchedule.monthly => context.tr(zh: '每月', en: 'Monthly'),
-      WebDavBackupSchedule.onOpen => context.tr(zh: '每次打开', en: 'On app open'),
+      WebDavBackupSchedule.monthly => context.t.strings.webdavSync.monthly,
+      WebDavBackupSchedule.onOpen => context.t.strings.webdavSync.onAppOpen,
     };
   }
 
@@ -3417,14 +3303,8 @@ class _WebDavBackupSettingsScreenState
     BuildContext context,
   ) {
     return switch (mode) {
-      WebDavBackupEncryptionMode.encrypted => context.tr(
-        zh: '加密',
-        en: 'Encrypted',
-      ),
-      WebDavBackupEncryptionMode.plain => context.tr(
-        zh: '非加密（明文）',
-        en: 'Plaintext',
-      ),
+      WebDavBackupEncryptionMode.encrypted => context.t.strings.webdavSync.encrypted,
+      WebDavBackupEncryptionMode.plain => context.t.strings.webdavSync.plaintext,
     };
   }
 
@@ -3478,7 +3358,7 @@ class _WebDavBackupSettingsScreenState
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
             Text(
-              context.tr(zh: '备份内容', en: 'Backup content'),
+              context.t.strings.webdavSync.backupContent,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -3492,7 +3372,7 @@ class _WebDavBackupSettingsScreenState
               showDividers: false,
               children: [
                 _ToggleRow(
-                  label: context.tr(zh: '备份配置', en: 'Backup config'),
+                  label: context.t.strings.webdavSync.backupConfig,
                   value: _configScope != WebDavBackupConfigScope.none,
                   textMain: tokens.textMain,
                   onChanged: busy ? null : _handleBackupConfigToggle,
@@ -3502,7 +3382,7 @@ class _WebDavBackupSettingsScreenState
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     title: Text(
-                      context.tr(zh: '配置内容', en: 'Config scope'),
+                      context.t.strings.webdavSync.configScope,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: tokens.textMain,
@@ -3582,7 +3462,7 @@ class _WebDavBackupSettingsScreenState
                   ),
                 const Divider(height: 1),
                 _ToggleRow(
-                  label: context.tr(zh: '备份笔记', en: 'Backup memos'),
+                  label: context.t.strings.webdavSync.backupMemos,
                   value: _backupContentMemos,
                   textMain: tokens.textMain,
                   onChanged: busy ? null : _handleBackupContentMemos,
@@ -3612,7 +3492,7 @@ class _WebDavBackupSettingsScreenState
               showDividers: false,
               children: [
                 _SelectRow(
-                  label: context.tr(zh: '备份方式', en: 'Backup mode'),
+                  label: context.t.strings.webdavSync.backupMode,
                   value: _encryptionModeLabel(_encryptionMode, context),
                   textMain: tokens.textMain,
                   textMuted: tokens.textMuted,
@@ -3621,13 +3501,10 @@ class _WebDavBackupSettingsScreenState
                 if (_encryptionMode == WebDavBackupEncryptionMode.encrypted)
                   _SelectRow(
                     label: widget.vaultEnabled
-                        ? context.tr(
-                            zh: '设置 Vault 密码',
-                            en: 'Set Vault password',
-                          )
-                        : context.tr(zh: '设置密码', en: 'Set password'),
+                        ? context.t.strings.webdavSync.setVaultPassword
+                        : context.t.strings.webdavSync.setPassword,
                     value: _backupPasswordSet
-                        ? context.tr(zh: '已设置', en: 'Set')
+                        ? context.t.strings.webdavSync.set
                         : context.t.strings.legacy.msg_not_set,
                     textMain: tokens.textMain,
                     textMuted: tokens.textMuted,

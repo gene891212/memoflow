@@ -36,6 +36,7 @@ class LocationProviderRequirementsValidator {
     }
 
     final hasKey = switch (settings.provider) {
+      LocationServiceProvider.system => true,
       LocationServiceProvider.amap =>
         settings.amapWebKey.trim().isNotEmpty &&
             settings.amapSecurityKey.trim().isNotEmpty,
@@ -47,6 +48,8 @@ class LocationProviderRequirementsValidator {
       return LocationProviderRequirementsResult(
         isReady: false,
         failure: switch (settings.provider) {
+          // Unreachable: the system provider needs no key.
+          LocationServiceProvider.system => null,
           LocationServiceProvider.amap =>
             LocationProviderRequirementsFailure.missingAmapKeys,
           LocationServiceProvider.baidu =>
@@ -59,7 +62,15 @@ class LocationProviderRequirementsValidator {
 
     final isSupportedPlatform =
         _isSupportedPlatform?.call() ??
-        (Platform.isAndroid || Platform.isWindows);
+        switch (settings.provider) {
+          // No embedded map: anywhere geolocator can read the position.
+          LocationServiceProvider.system =>
+            Platform.isAndroid ||
+                Platform.isIOS ||
+                Platform.isWindows ||
+                Platform.isMacOS,
+          _ => Platform.isAndroid || Platform.isWindows,
+        };
     if (!isSupportedPlatform) {
       return const LocationProviderRequirementsResult(
         isReady: false,

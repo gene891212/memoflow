@@ -89,6 +89,11 @@ android {
             applicationIdSuffix = ".debug"
         }
 
+        getByName("profile") {
+            // Let performance builds update the debug app without losing test data.
+            applicationIdSuffix = ".debug"
+        }
+
         release {
             signingConfig = if (releaseSigningReady) {
                 signingConfigs.getByName("release")

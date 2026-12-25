@@ -71,6 +71,7 @@ void main() {
       'lib/features/settings/webdav_sync_screen.dart',
       'lib/features/settings/webhooks_settings_screen.dart',
       'lib/features/settings/widgets_screen.dart',
+      'lib/features/settings/writing_reminder_settings_screen.dart',
     };
 
     final files = await Directory('lib/features/settings')

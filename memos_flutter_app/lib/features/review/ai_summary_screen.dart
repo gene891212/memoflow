@@ -6,19 +6,19 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:window_manager/window_manager.dart';
 
-import '../../access_boundary/app_capability.dart';
-import '../../access_boundary/app_capability_provider.dart';
 import '../../application/desktop/desktop_settings_window.dart';
 import '../../core/app_localization.dart';
 import '../../core/desktop_window_controls.dart';
 import '../../core/drawer_navigation.dart';
 import '../../core/log_sanitizer.dart';
 import '../../core/memoflow_palette.dart';
+import '../../core/memoflow_surfaces.dart';
 import '../../core/platform_layout.dart';
 import '../../core/top_toast.dart';
 import '../../core/tags.dart';
@@ -51,6 +51,7 @@ import 'ai_insight_settings_sheet.dart';
 import 'ai_insight_prompt_editor_screen.dart';
 import 'quick_prompt_editor_screen.dart';
 import '../../i18n/strings.g.dart';
+import '../../platform/platform_icons.dart';
 
 class AiSummaryScreen extends ConsumerStatefulWidget {
   const AiSummaryScreen({
@@ -254,11 +255,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
   }
 
   AiCustomTemplateAccess _customTemplateAccess() {
-    return AiCustomTemplateAccess(
-      canUseMultipleTemplates: ref.read(
-        appCapabilityEnabledProvider(AppCapability.aiCustomSummaryTemplates),
-      ),
-    );
+    return const AiCustomTemplateAccess();
   }
 
   Future<void> _openCustomTemplateEditor({
@@ -429,7 +426,6 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
   }) async {
     if (_isLoading) return;
     final settings = ref.read(aiSettingsProvider);
-    final isZh = _isZhLocale();
     final hasGenerationConfig = hasConfiguredChatRoute(
       settings,
       routeId: AiTaskRouteId.analysisReport,
@@ -439,7 +435,6 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       showTopToast(
         context,
         _aiConfigPrimaryMessage(
-          isZh: isZh,
           hasGenerationConfig: hasGenerationConfig,
           hasEmbeddingConfig: hasEmbeddingConfig,
         ),
@@ -447,7 +442,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       return;
     }
     if (!hasEmbeddingConfig) {
-      showTopToast(context, _embeddingDegradedMessage(isZh: isZh));
+      showTopToast(context, _embeddingDegradedMessage());
     }
 
     final requestId = ++_requestId;
@@ -563,31 +558,23 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
   }
 
   String _aiConfigPrimaryMessage({
-    required bool isZh,
     required bool hasGenerationConfig,
     required bool hasEmbeddingConfig,
   }) {
     if (!hasGenerationConfig && !hasEmbeddingConfig) {
-      return isZh
-          ? 'AI \u8fd8\u6ca1\u6709\u914d\u7f6e\uff0c\u8bf7\u5148\u914d\u7f6e chat \u6a21\u578b\u3002'
-          : 'AI is not configured yet. Please configure a chat model first.';
+      return context.t.strings.aiSummary.aiIsNotConfiguredYet;
     }
-    return isZh
-        ? '\u8bf7\u5148\u914d\u7f6e\u53ef\u7528\u7684 chat \u6a21\u578b\u3002'
-        : 'Please configure a working chat model first.';
+    return context.t.strings.aiSummary.pleaseConfigureAWorkingChat;
   }
 
-  String _embeddingDegradedMessage({required bool isZh}) {
-    return isZh
-        ? '\u5f53\u524d\u672a\u914d\u7f6e\u5411\u91cf\u6a21\u578b\uff0c\u4ecd\u53ef\u4ee5\u751f\u6210 AI \u603b\u7ed3\uff0c\u4f46\u5206\u6790\u51c6\u786e\u5ea6\u4f1a\u964d\u4f4e\u3002'
-        : 'No embedding model is configured. AI summaries can still run, but analysis accuracy may be lower.';
+  String _embeddingDegradedMessage() {
+    return context.t.strings.aiSummary.noEmbeddingModelIsConfigured;
   }
 
   String _buildStructuredReportText({
     required AiSavedAnalysisReport report,
     required bool forMemo,
   }) {
-    final isZh = _isZhLocale();
     final title = _selectedInsightDisplayTitle();
     final header = forMemo ? '# $title' : title;
     final buffer = StringBuffer();
@@ -616,11 +603,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
     final references = _referenceEvidences(report);
     if (references.isNotEmpty) {
       buffer.writeln('');
-      buffer.writeln(
-        isZh
-            ? '\u8fd9\u6b21\u6d1e\u5bdf\u53c2\u8003\u4e86\u8fd9\u4e9b\u7247\u6bb5\uff1a'
-            : 'This insight drew on these note fragments:',
-      );
+      buffer.writeln(context.t.strings.aiSummary.thisInsightDrewOnThese);
       for (final evidence in references) {
         buffer.writeln('- "${evidence.quoteText.trim()}"');
       }
@@ -776,11 +759,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
     final customTemplates = settings.customInsightTemplates;
     final defaultTemplatesCollapsed = settings.defaultInsightTemplatesCollapsed;
     final templateStrings = context.t.strings.aiInsight.templates;
-    final customTemplateAccess = AiCustomTemplateAccess(
-      canUseMultipleTemplates: ref.watch(
-        appCapabilityEnabledProvider(AppCapability.aiCustomSummaryTemplates),
-      ),
-    );
+    final customTemplateAccess = const AiCustomTemplateAccess();
     final canAddCustomTemplate = customTemplateAccess.canCreateTemplate(
       customTemplates.length,
     );
@@ -807,14 +786,16 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
         navigationContext: desktopNavigationContext,
         title: IgnorePointer(
           ignoring: enableWindowsDragToMove,
-          child: Text(
-            titleText,
-            style: TextStyle(fontWeight: FontWeight.w700, color: textMain),
-          ),
+          child: Text(titleText),
         ),
       ),
-      centerTitle: !useDesktopSidePane,
+      centerTitle: false,
       backgroundColor: useDesktopSidePane ? bg : Colors.transparent,
+      // A transparent background makes AppBar guess a dark bar and switch
+      // the status bar to light icons; follow the page brightness instead.
+      systemOverlayStyle: Theme.of(context).brightness == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
@@ -825,7 +806,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
             navigationMode: desktopNavigationMode,
             navigationContext: desktopNavigationContext,
           ) ??
-          46,
+          kToolbarHeight,
       leading: resolveDesktopTopLevelLeading(
         platform: desktopPlatform,
         navigationMode: desktopNavigationMode,
@@ -839,7 +820,8 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
                 badgeBorderColor: bg,
               )
             : IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new),
+                tooltip: context.t.strings.legacy.msg_back,
+                icon: Icon(PlatformIcons.back),
                 color: textMain,
                 onPressed: () => _backToAllMemos(context),
               ),
@@ -847,12 +829,13 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       actions: [
         if (isReport)
           IconButton(
-            icon: const Icon(Icons.share),
-            color: MemoFlowPalette.primary,
+            tooltip: context.t.strings.legacy.msg_share,
+            icon: Icon(PlatformIcons.share),
+            color: textMain,
             onPressed: _shareReport,
           ),
         if (!isReport) ...[
-          IconButton.outlined(
+          IconButton(
             key: const Key('aiSummaryToggleDefaultTemplatesButton'),
             tooltip: defaultTemplatesCollapsed
                 ? templateStrings.showDefault
@@ -864,28 +847,21 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
                     !defaultTemplatesCollapsed,
                   );
             },
-            style: IconButton.styleFrom(foregroundColor: textMain),
+            color: textMain,
             icon: Icon(
               defaultTemplatesCollapsed
                   ? Icons.visibility_off_outlined
-                  : Icons.visibility_rounded,
+                  : Icons.visibility_outlined,
             ),
           ),
-          IconButton.filled(
+          IconButton(
             key: const Key('aiSummaryAddCustomTemplateButton'),
             tooltip: templateStrings.newTemplate,
             onPressed: canAddCustomTemplate
                 ? _openCreateCustomTemplateEditor
                 : null,
-            style: IconButton.styleFrom(
-              backgroundColor: MemoFlowPalette.primary,
-              disabledBackgroundColor: MemoFlowPalette.primary.withValues(
-                alpha: 0.35,
-              ),
-              foregroundColor: Colors.white,
-              disabledForegroundColor: Colors.white.withValues(alpha: 0.72),
-            ),
-            icon: const Icon(Icons.add_rounded),
+            color: textMain,
+            icon: Icon(PlatformIcons.add),
           ),
         ],
         IconButton(
@@ -905,8 +881,11 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
                       child: Container(color: bg.withValues(alpha: 0.9)),
                     ),
                   )),
+      // The divider belongs to the desktop title bar; on a phone no other
+      // top-level page draws a line under its app bar.
       bottom:
           isReport ||
+              !useDesktopSidePane ||
               !shouldRenderDesktopTopLevelToolbarDivider(
                 platform: desktopPlatform,
                 navigationMode: desktopNavigationMode,
@@ -928,11 +907,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
     final customTemplates = settings.customInsightTemplates;
     final defaultTemplatesCollapsed = settings.defaultInsightTemplatesCollapsed;
     final templateStrings = context.t.strings.aiInsight.templates;
-    final customTemplateAccess = AiCustomTemplateAccess(
-      canUseMultipleTemplates: ref.watch(
-        appCapabilityEnabledProvider(AppCapability.aiCustomSummaryTemplates),
-      ),
-    );
+    final customTemplateAccess = const AiCustomTemplateAccess();
     final canAddCustomTemplate = customTemplateAccess.canCreateTemplate(
       customTemplates.length,
     );
@@ -1055,6 +1030,16 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
             border: border,
             textMain: textMain,
             textMuted: textMuted,
+            // The app bar already names the page, except on macOS with the
+            // expanded sidebar where the top-level title is omitted.
+            showPageTitle: shouldOmitDesktopTopLevelChrome(
+              platform: Theme.of(context).platform,
+              navigationMode: useDesktopSidePane
+                  ? DesktopTitlebarNavigationMode.expandedSidebar
+                  : DesktopTitlebarNavigationMode.hidden,
+              navigationContext:
+                  DesktopTitlebarNavigationContext.topLevelDestination,
+            ),
           ),
         if (isReport)
           _buildBottomBar(
@@ -1135,20 +1120,18 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
     required Color border,
     required Color textMain,
     required Color textMuted,
+    required bool showPageTitle,
   }) {
     final settings = ref.watch(aiSettingsProvider);
     final customTemplates = settings.customInsightTemplates;
     final defaultTemplatesCollapsed = settings.defaultInsightTemplatesCollapsed;
     final templateStrings = context.t.strings.aiInsight.templates;
-    final customTemplateAccess = AiCustomTemplateAccess(
-      canUseMultipleTemplates: ref.watch(
-        appCapabilityEnabledProvider(AppCapability.aiCustomSummaryTemplates),
-      ),
-    );
+    final customTemplateAccess = const AiCustomTemplateAccess();
     final isNarrow = MediaQuery.sizeOf(context).width < 640;
     final crossAxisCount = isNarrow ? 2 : 3;
     final width = MediaQuery.sizeOf(context).width;
     final horizontalPadding = isNarrow ? 20.0 : 28.0;
+    final templateCardExtent = _aiTemplateCardExtent(context);
 
     final hasGenerationConfig = hasConfiguredChatRoute(
       settings,
@@ -1165,7 +1148,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
           crossAxisCount: crossAxisCount,
           crossAxisSpacing: 14,
           mainAxisSpacing: 14,
-          childAspectRatio: isNarrow ? 0.92 : 1.08,
+          mainAxisExtent: templateCardExtent,
         ),
         itemBuilder: (context, index) {
           final definition = visibleAiInsightDefinitions[index];
@@ -1175,6 +1158,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
             borderColor: border,
             textMain: textMain,
             textMuted: textMuted,
+            enabled: hasGenerationConfig,
             onTap: () => _openInsightSettings(definition),
           );
         },
@@ -1190,7 +1174,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
           crossAxisCount: crossAxisCount,
           crossAxisSpacing: 14,
           mainAxisSpacing: 14,
-          childAspectRatio: isNarrow ? 0.92 : 1.08,
+          mainAxisExtent: templateCardExtent,
         ),
         itemBuilder: (context, index) {
           final template = customTemplates[index];
@@ -1217,7 +1201,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       );
     }
 
-    Widget buildCustomTemplateCountBadge() {
+    Widget buildHeaderBadge(String text) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
@@ -1226,7 +1210,7 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
           border: Border.all(color: border),
         ),
         child: Text(
-          '${customTemplates.length}/${customTemplateAccess.activeTemplateLimit}',
+          text,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
@@ -1236,10 +1220,17 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       );
     }
 
+    Widget buildCustomTemplateCountBadge() => buildHeaderBadge(
+      '${customTemplates.length}/${customTemplateAccess.activeTemplateLimit}',
+    );
+
     final defaultSectionHeader = AiSummarySectionHeader(
       title: templateStrings.defaultTitle,
       textMain: textMain,
       textMuted: textMuted,
+      titleSuffix: hasGenerationConfig
+          ? null
+          : buildHeaderBadge(templateStrings.needsSetup),
     );
 
     final customSectionHeader = AiSummarySectionHeader(
@@ -1255,7 +1246,9 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
       textMain: textMain,
       textMuted: textMuted,
       title: templateStrings.emptyTitle,
-      description: templateStrings.emptyDescription,
+      description: templateStrings.emptyDescription(
+        max: customTemplateAccess.activeTemplateLimit,
+      ),
     );
 
     return ListView(
@@ -1274,17 +1267,25 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    context.t.strings.aiInsight.title,
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: textMain,
+                  if (showPageTitle) ...[
+                    Text(
+                      context.t.strings.aiInsight.title,
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: textMain,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (!hasGenerationConfig || !hasEmbeddingConfig) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 26),
+                  ],
+                  if (!hasGenerationConfig)
+                    _AiSetupCard(
+                      cardColor: card,
+                      textMain: textMain,
+                      textMuted: textMuted,
+                      onSetUp: _openAiSettings,
+                    )
+                  else if (!hasEmbeddingConfig) ...[
                     _AiSettingsBanner(
                       hasGenerationConfig: hasGenerationConfig,
                       hasEmbeddingConfig: hasEmbeddingConfig,
@@ -1413,23 +1414,22 @@ class _AiSummaryScreenState extends ConsumerState<AiSummaryScreen> {
   }
 
   String _analysisProgressLabel(double progress) {
-    final isZh = _isZhLocale();
     if (progress < 0.12) {
-      return isZh ? '正在准备分析环境...' : 'Preparing analysis...';
+      return context.t.strings.aiSummary.preparingAnalysis;
     }
     if (progress < 0.34) {
-      return isZh ? '正在检查可分析内容...' : 'Checking analyzable content...';
+      return context.t.strings.aiSummary.checkingAnalyzableContent;
     }
     if (progress < 0.68) {
-      return isZh ? '正在检索相关笔记...' : 'Retrieving relevant notes...';
+      return context.t.strings.aiSummary.retrievingRelevantNotes;
     }
     if (progress < 0.78) {
-      return isZh ? '正在整理关键线索...' : 'Organizing key evidence...';
+      return context.t.strings.aiSummary.organizingKeyEvidence;
     }
     if (progress < 0.92) {
-      return isZh ? '正在生成洞察结果...' : 'Generating insights...';
+      return context.t.strings.aiSummary.generatingInsights;
     }
-    return isZh ? '正在整理最终结果...' : 'Finalizing results...';
+    return context.t.strings.aiSummary.finalizingResults;
   }
 
   Widget _buildLoadingOverlay({
@@ -1800,6 +1800,11 @@ extension on _AiSummaryScreenState {
       '先不',
       '暂时',
       '也许',
+      // Traditional Chinese forms, so zh-Hant replies are detected too.
+      '還看不清',
+      '不夠',
+      '暫時',
+      '也許',
       'not yet',
       'not clear',
       'not enough',
@@ -1866,9 +1871,7 @@ extension on _AiSummaryScreenState {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _isZhLocale()
-                ? '\u8fd9\u6b21\u6211\u5148\u66ff\u4f60\u7559\u4e00\u70b9\u7a7a\u767d'
-                : 'A little space, for now',
+            context.t.strings.aiSummary.leaveSpaceTitle,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -1976,9 +1979,7 @@ extension on _AiSummaryScreenState {
                       textColor: textColor,
                       borderColor: borderColor,
                       onTap: () => _openEvidenceMemo(evidences[index]),
-                      openLabel: _isZhLocale()
-                          ? '\u6253\u5f00\u539f\u7b14\u8bb0'
-                          : 'Open note',
+                      openLabel: context.t.strings.aiSummary.openOriginalNote,
                     ),
                     if (index != evidences.length - 1)
                       const SizedBox(height: 10),
@@ -2044,10 +2045,6 @@ extension on _AiSummaryScreenState {
     return evidences.length >= 2;
   }
 
-  bool _isZhLocale() {
-    return Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-  }
-
   String _reportBadgeTitle() {
     return context.t.strings.aiInsight.title;
   }
@@ -2063,27 +2060,19 @@ extension on _AiSummaryScreenState {
   }
 
   String _reportBackLabel() {
-    return _isZhLocale()
-        ? '\u56de\u5230 AI \u601d\u8003\u5ba4'
-        : 'Back to studio';
+    return context.t.strings.aiSummary.reportBack;
   }
 
   String _reportReferenceTitle() {
-    return _isZhLocale()
-        ? '\u8fd9\u6b21\u6d1e\u5bdf\u53c2\u8003\u4e86\u8fd9\u4e9b\u7247\u6bb5'
-        : 'Fragments behind this insight';
+    return context.t.strings.aiSummary.reportReferenceTitle;
   }
 
   String _reportReferenceSubtitle() {
-    return _isZhLocale()
-        ? '\u4e0d\u60f3\u6253\u65ad\u6b63\u6587\uff0c\u6240\u4ee5\u6211\u628a\u5b83\u4eec\u653e\u5728\u4e86\u8fd9\u91cc\u3002'
-        : 'Open any note fragment here without interrupting the insight.';
+    return context.t.strings.aiSummary.reportReferenceSubtitle;
   }
 
   String _reportStaleWarning() {
-    return _isZhLocale()
-        ? '\u8fd9\u4efd\u6d1e\u5bdf\u57fa\u4e8e\u8f83\u65e9\u7684\u4e00\u6279\u7b14\u8bb0\u7ebf\u7d22\u751f\u6210\u3002\u5982\u679c\u4f60\u60f3\u8ba9\u5b83\u66f4\u8d34\u8fd1\u6b64\u523b\uff0c\u53ef\u4ee5\u91cd\u65b0\u751f\u6210\u4e00\u6b21\u3002'
-        : 'This insight was generated from an older set of note clues. Regenerate it if you want it to feel closer to now.';
+    return context.t.strings.aiSummary.reportStaleWarning;
   }
 
   Future<void> _openEvidenceMemo(AiAnalysisEvidenceData evidence) async {
@@ -2154,6 +2143,7 @@ class _AiInsightCard extends StatelessWidget {
     required this.textMain,
     required this.textMuted,
     required this.onTap,
+    this.enabled = true,
   });
 
   final AiInsightDefinition definition;
@@ -2163,27 +2153,20 @@ class _AiInsightCard extends StatelessWidget {
   final Color textMuted;
   final VoidCallback onTap;
 
+  /// False until a chat model is configured. The card is dimmed but still
+  /// opens its settings sheet, where Start Analysis stays disabled.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final card = Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: borderColor),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
+          decoration: memoFlowCardDecoration(context, color: cardColor),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2213,30 +2196,70 @@ class _AiInsightCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: Text(
-                  definition.description(context),
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.45,
-                    color: textMuted,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Icon(
-                  Icons.chevron_right_rounded,
+                child: _AiCardDescription(
+                  text: definition.description(context),
                   color: textMuted,
-                  size: 22,
                 ),
               ),
             ],
           ),
         ),
       ),
+    );
+    if (enabled) return card;
+    return Opacity(opacity: 0.45, child: card);
+  }
+}
+
+/// Height of an AI template card: the fixed parts (padding, icon, gaps,
+/// border), the title line and three description lines, scaled with the
+/// system text size. On a phone that is about as tall as the two-column cell
+/// is wide. A fixed aspect ratio left narrow phones with no room for the
+/// description at all.
+double _aiTemplateCardExtent(BuildContext context) {
+  final scaler = MediaQuery.textScalerOf(context);
+  const fixedParts = 16 + 42 + 12 + 8 + 16 + 2;
+  final titleLine = scaler.scale(16) * 1.5;
+  final descriptionLines =
+      scaler.scale(_AiCardDescription._fontSize) *
+      _AiCardDescription._lineHeight *
+      3;
+  return fixedParts + titleLine + descriptionLines;
+}
+
+/// Card description that shows only whole lines in the space the grid cell
+/// leaves, so the text ends in an ellipsis instead of being cut mid-line.
+class _AiCardDescription extends StatelessWidget {
+  const _AiCardDescription({required this.text, required this.color});
+
+  static const double _fontSize = 13;
+  static const double _lineHeight = 1.45;
+  static const int _maxLines = 4;
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final linePixels =
+            MediaQuery.textScalerOf(context).scale(_fontSize) * _lineHeight;
+        final fittingLines = constraints.maxHeight.isFinite
+            ? (constraints.maxHeight / linePixels).floor()
+            : _maxLines;
+        if (fittingLines < 1) return const SizedBox.shrink();
+        return Text(
+          text,
+          maxLines: fittingLines.clamp(1, _maxLines),
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: _fontSize,
+            height: _lineHeight,
+            color: color,
+          ),
+        );
+      },
     );
   }
 }
@@ -2266,16 +2289,12 @@ class _AiCustomInsightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final templateStrings = context.t.strings.aiInsight.templates;
     final title = template.title.trim().isEmpty
-        ? (isZh ? '\u81ea\u5b9a\u4e49\u6a21\u677f' : 'Custom Template')
+        ? (context.t.strings.aiSummary.customTemplate)
         : template.title.trim();
     final description = template.description.trim().isEmpty
-        ? (isZh
-              ? '\u53ef\u4ee5\u6309\u4f60\u81ea\u5df1\u7684\u5206\u6790\u76ee\u6807\u6765\u7ec4\u7ec7\u8fd9\u4e2a\u6a21\u677f\u3002'
-              : 'Shape this template around your own analysis goal.')
+        ? (context.t.strings.aiSummary.shapeThisTemplateAroundYour)
         : template.description.trim();
     final accent = MemoFlowPalette.primary;
     final icon = QuickPromptIconCatalog.resolve(template.iconKey);
@@ -2288,18 +2307,7 @@ class _AiCustomInsightCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: borderColor),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
+          decoration: memoFlowCardDecoration(context, color: cardColor),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2355,39 +2363,33 @@ class _AiCustomInsightCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: textMain,
-                ),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: textMain,
+                      ),
+                    ),
+                  ),
+                  if (locked) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.lock_outline_rounded,
+                      color: textMuted,
+                      size: 16,
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: Text(
-                  description,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.45,
-                    color: textMuted,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Icon(
-                  locked
-                      ? Icons.lock_outline_rounded
-                      : Icons.chevron_right_rounded,
-                  color: textMuted,
-                  size: 22,
-                ),
+                child: _AiCardDescription(text: description, color: textMuted),
               ),
             ],
           ),
@@ -2419,11 +2421,7 @@ class _AiCustomTemplateEmptyState extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: borderColor),
-      ),
+      decoration: memoFlowCardDecoration(context, color: cardColor),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2511,6 +2509,76 @@ class AiSummarySectionHeader extends StatelessWidget {
   }
 }
 
+/// Leads the page when no chat model is configured: nothing else on the page
+/// works until one is.
+class _AiSetupCard extends StatelessWidget {
+  const _AiSetupCard({
+    required this.cardColor,
+    required this.textMain,
+    required this.textMuted,
+    required this.onSetUp,
+  });
+
+  final Color cardColor;
+  final Color textMain;
+  final Color textMuted;
+  final VoidCallback onSetUp;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.t.strings.aiSummary;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: memoFlowCardDecoration(context, color: cardColor),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: MemoFlowPalette.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              color: MemoFlowPalette.primary,
+              size: 22,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            strings.setupTitle,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: textMain,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            strings.setupDescription,
+            style: TextStyle(fontSize: 14, height: 1.5, color: textMuted),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: onSetUp,
+            style: FilledButton.styleFrom(
+              backgroundColor: MemoFlowPalette.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(strings.setupAction),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _AiSettingsBanner extends StatelessWidget {
   const _AiSettingsBanner({
     required this.hasGenerationConfig,
@@ -2532,18 +2600,12 @@ class _AiSettingsBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    final title = _title(isZh);
-    final description = _description(isZh);
+    final title = _title(context);
+    final description = _description(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor),
-      ),
+      decoration: memoFlowCardDecoration(context, color: cardColor),
       child: Row(
         children: [
           Container(
@@ -2588,42 +2650,30 @@ class _AiSettingsBanner extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            child: Text(isZh ? '\u53bb\u8bbe\u7f6e' : 'Open'),
+            child: Text(context.t.strings.aiSummary.open),
           ),
         ],
       ),
     );
   }
 
-  String _title(bool isZh) {
+  String _title(BuildContext context) {
     if (!hasGenerationConfig && !hasEmbeddingConfig) {
-      return isZh
-          ? 'AI \u8fd8\u6ca1\u6709\u914d\u7f6e'
-          : 'AI is not configured yet';
+      return context.t.strings.aiSummary.aiIsNotConfiguredYet2;
     }
     if (!hasGenerationConfig) {
-      return isZh
-          ? '\u8fd8\u7f3a chat \u6a21\u578b\u914d\u7f6e'
-          : 'Chat model setup is missing';
+      return context.t.strings.aiSummary.chatModelSetupIsMissing;
     }
-    return isZh
-        ? '\u672a\u914d\u7f6e\u5411\u91cf\u6a21\u578b'
-        : 'Embedding model is optional but recommended';
+    return context.t.strings.aiSummary.embeddingModelIsOptionalBut;
   }
 
-  String _description(bool isZh) {
+  String _description(BuildContext context) {
     if (!hasGenerationConfig && !hasEmbeddingConfig) {
-      return isZh
-          ? '\u8bf7\u5148\u914d\u7f6e chat \u6a21\u578b\u3002\u914d\u597d chat \u540e\u5373\u53ef\u5f00\u59cb AI \u603b\u7ed3\uff0c\u8865\u5145\u5411\u91cf\u6a21\u578b\u53ef\u4ee5\u63d0\u5347\u5206\u6790\u51c6\u786e\u5ea6\u3002'
-          : 'Configure a chat model first. You can start AI summaries once chat is ready, and add an embedding model later for better analysis accuracy.';
+      return context.t.strings.aiSummary.configureAChatModelFirst;
     }
     if (!hasGenerationConfig) {
-      return isZh
-          ? '\u5f53\u524d\u8fd8\u7f3a chat \u6a21\u578b\uff0c\u6682\u65f6\u8fd8\u4e0d\u80fd\u5f00\u59cb AI \u603b\u7ed3\u3002'
-          : 'A chat model is still missing, so AI summaries cannot start yet.';
+      return context.t.strings.aiSummary.aChatModelIsStill;
     }
-    return isZh
-        ? '\u5f53\u524d\u5df2\u914d\u7f6e chat \u6a21\u578b\uff0c\u53ef\u4ee5\u5f00\u59cb AI \u603b\u7ed3\uff1b\u4f46\u672a\u914d\u7f6e\u5411\u91cf\u6a21\u578b\uff0cAI \u5206\u6790\u51c6\u786e\u5ea6\u4f1a\u964d\u4f4e\u3002'
-        : 'Chat is configured, so AI summaries can start now. Without an embedding model, analysis accuracy may be lower.';
+    return context.t.strings.aiSummary.chatIsConfiguredSoAi;
   }
 }

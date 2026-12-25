@@ -27,10 +27,6 @@ const Key memoCardActionDangerSectionKey = ValueKey<String>(
 Key memoCardActionItemKey(MemoCardAction action) =>
     ValueKey<String>('memo-card-action-${action.name}');
 
-const double _memoCardActionMenuScale = 0.56;
-
-double _scaled(num value) => value * _memoCardActionMenuScale;
-
 enum MemoCardActionMenuSection { primary, secondary, danger }
 
 class MemoCardActionDescriptor {
@@ -369,26 +365,21 @@ class MemoCardActionPopover extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: surfaceColor,
-          borderRadius: BorderRadius.circular(_scaled(24)),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: borderColor),
           boxShadow: [
             BoxShadow(
-              blurRadius: _scaled(28),
-              offset: Offset(0, _scaled(14)),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
               color: Colors.black.withValues(alpha: isDark ? 0.38 : 0.14),
             ),
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(_scaled(24)),
+          borderRadius: BorderRadius.circular(18),
           child: SingleChildScrollView(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                _scaled(20),
-                0,
-                _scaled(20),
-                _scaled(18),
-              ),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -400,10 +391,7 @@ class MemoCardActionPopover extends StatelessWidget {
                       onSelected: onSelected,
                     ),
                   if (secondary.isNotEmpty) ...[
-                    Padding(
-                      padding: EdgeInsets.zero,
-                      child: Divider(height: 1, color: dividerColor),
-                    ),
+                    Divider(height: 1, color: dividerColor),
                     _MemoCardActionSecondaryList(
                       actions: secondary,
                       textColor: textColor,
@@ -412,7 +400,7 @@ class MemoCardActionPopover extends StatelessWidget {
                   ],
                   if (danger.isNotEmpty) ...[
                     Padding(
-                      padding: EdgeInsets.symmetric(vertical: _scaled(16)),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Divider(height: 1, color: dividerColor),
                     ),
                     _MemoCardActionDangerList(
@@ -446,10 +434,12 @@ class _MemoCardActionPrimaryGrid extends StatelessWidget {
     return GridView.count(
       key: memoCardActionPrimarySectionKey,
       crossAxisCount: 3,
-      padding: const EdgeInsets.fromLTRB(0, 7, 0, 2),
-      mainAxisSpacing: _scaled(8),
-      crossAxisSpacing: _scaled(8),
-      childAspectRatio: 1,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      mainAxisSpacing: 4,
+      crossAxisSpacing: 8,
+      mainAxisExtent:
+          56 +
+          (MediaQuery.textScalerOf(context).scale(14) * 1.4).ceilToDouble(),
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       children: [
@@ -484,36 +474,33 @@ class _MemoCardPrimaryActionTile extends StatelessWidget {
       label: descriptor.label,
       child: InkWell(
         key: memoCardActionItemKey(descriptor.action),
-        borderRadius: BorderRadius.circular(_scaled(18)),
+        borderRadius: BorderRadius.circular(12),
         onTap: () => onSelected(descriptor.action),
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: _scaled(4)),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: _scaled(54),
-                height: _scaled(54),
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
                 ),
-                child: Icon(
-                  descriptor.icon,
-                  size: _scaled(26),
-                  color: textColor,
-                ),
+                child: Icon(descriptor.icon, size: 20, color: textColor),
               ),
-              SizedBox(height: _scaled(8)),
+              const SizedBox(height: 6),
               Text(
                 descriptor.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: _scaled(15),
-                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  height: 1.4,
+                  fontWeight: FontWeight.w500,
                   color: textColor,
                 ),
               ),
@@ -542,15 +529,17 @@ class _MemoCardActionSecondaryList extends StatelessWidget {
       key: memoCardActionSecondarySectionKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.t.strings.collections.reader.moreSettingsTitle,
-          style: TextStyle(
-            fontSize: _scaled(13),
-            fontWeight: FontWeight.w600,
-            color: textColor.withValues(alpha: 0.46),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+          child: Text(
+            context.t.strings.collections.reader.moreSettingsTitle,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: textColor.withValues(alpha: 0.46),
+            ),
           ),
         ),
-        SizedBox(height: _scaled(10)),
         for (final action in actions)
           _MemoCardListActionTile(
             descriptor: action,
@@ -610,29 +599,33 @@ class _MemoCardListActionTile extends StatelessWidget {
       label: descriptor.label,
       child: InkWell(
         key: memoCardActionItemKey(descriptor.action),
-        borderRadius: BorderRadius.circular(_scaled(12)),
+        borderRadius: BorderRadius.circular(12),
         onTap: () => onSelected(descriptor.action),
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: _scaled(10)),
-          child: Row(
-            children: [
-              Icon(descriptor.icon, size: _scaled(25), color: textColor),
-              SizedBox(width: _scaled(16)),
-              Expanded(
-                child: Text(
-                  descriptor.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: _scaled(15),
-                    fontWeight: FontWeight.w600,
-                    color: textColor,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            child: Row(
+              children: [
+                Icon(descriptor.icon, size: 20, color: textColor),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    descriptor.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.4,
+                      fontWeight: FontWeight.w500,
+                      color: textColor,
+                    ),
                   ),
                 ),
-              ),
-              if (descriptor.showChevron)
-                Icon(Icons.chevron_right, size: _scaled(24), color: textColor),
-            ],
+                if (descriptor.showChevron)
+                  Icon(Icons.chevron_right, size: 18, color: textColor),
+              ],
+            ),
           ),
         ),
       ),
@@ -649,9 +642,9 @@ class _MemoCardActionPopoverLayoutDelegate extends SingleChildLayoutDelegate {
   final Rect anchorRect;
   final EdgeInsets padding;
 
-  static final double _edgePadding = _scaled(12);
-  static final double _gap = _scaled(8);
-  static final double _maxWidth = _scaled(344);
+  static const double _edgePadding = 12;
+  static const double _gap = 8;
+  static const double _maxWidth = 288;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
@@ -667,7 +660,7 @@ class _MemoCardActionPopoverLayoutDelegate extends SingleChildLayoutDelegate {
       constraints.maxHeight - padding.vertical - (_edgePadding * 2),
     );
     return BoxConstraints(
-      minWidth: math.min(_scaled(280), maxWidth),
+      minWidth: math.min(280, maxWidth),
       maxWidth: maxWidth,
       maxHeight: maxHeight,
     );

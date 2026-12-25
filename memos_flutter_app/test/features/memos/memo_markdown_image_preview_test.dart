@@ -8,6 +8,40 @@ import 'package:memos_flutter_app/features/image_preview/image_preview_open_requ
 import 'package:memos_flutter_app/features/memos/memo_markdown.dart';
 
 void main() {
+  testWidgets(
+    'full-width tall inline image keeps aspect ratio without height cap',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 300,
+              child: SingleChildScrollView(
+                child: MemoMarkdown(
+                  data:
+                      '<img src="https://example.com/tall.png" width="100" height="400">',
+                  fullWidthImages: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final image = tester.widget<CachedNetworkImage>(
+        find.byType(CachedNetworkImage),
+      );
+      expect(image.width, 300);
+      expect(image.height, 1200);
+      expect(image.fit, BoxFit.contain);
+      expect(image.memCacheHeight, isNull);
+      expect(image.maxHeightDiskCache, isNull);
+      final box = tester.getRect(find.byType(CachedNetworkImage));
+      expect(box.width, 300);
+      expect(box.height, 1200);
+    },
+  );
+
   test('markdown preview index matches local file item', () {
     final local = ImagePreviewItem(
       id: 'local',
@@ -99,70 +133,75 @@ void main() {
     expect(capturedRequest!.items.first.id, 'remote');
   });
 
-  testWidgets('tapping unmatched markdown image falls back to single preview item', (
-    tester,
-  ) async {
-    ImagePreviewOpenRequest? capturedRequest;
-    const previewItem = ImagePreviewItem(
-      id: 'remote',
-      title: 'Remote',
-      mimeType: 'image/png',
-      fullUrl: 'https://example.com/full.png',
-    );
+  testWidgets(
+    'tapping unmatched markdown image falls back to single preview item',
+    (tester) async {
+      ImagePreviewOpenRequest? capturedRequest;
+      const previewItem = ImagePreviewItem(
+        id: 'remote',
+        title: 'Remote',
+        mimeType: 'image/png',
+        fullUrl: 'https://example.com/full.png',
+      );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: MemoMarkdown(
-            data: '![demo](https://example.com/other.png)',
-            imagePreviewItems: const <ImagePreviewItem>[previewItem],
-            onOpenImagePreview: (request) async {
-              capturedRequest = request;
-            },
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MemoMarkdown(
+              data: '![demo](https://example.com/other.png)',
+              imagePreviewItems: const <ImagePreviewItem>[previewItem],
+              onOpenImagePreview: (request) async {
+                capturedRequest = request;
+              },
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.byType(CachedNetworkImage), findsOneWidget);
-    await tester.tap(find.byType(CachedNetworkImage).first);
-    await tester.pump();
+      expect(find.byType(CachedNetworkImage), findsOneWidget);
+      await tester.tap(find.byType(CachedNetworkImage).first);
+      await tester.pump();
 
-    expect(capturedRequest, isNotNull);
-    expect(capturedRequest!.initialIndex, 0);
-    expect(capturedRequest!.items.length, 1);
-    expect(capturedRequest!.items.first.fullUrl, 'https://example.com/other.png');
-  });
+      expect(capturedRequest, isNotNull);
+      expect(capturedRequest!.initialIndex, 0);
+      expect(capturedRequest!.items.length, 1);
+      expect(
+        capturedRequest!.items.first.fullUrl,
+        'https://example.com/other.png',
+      );
+    },
+  );
 
-  testWidgets('markdown image tap keeps default behavior when callback is absent', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: MemoMarkdown(
-            data: '![demo](https://example.com/full.png)',
-            imagePreviewItems: const <ImagePreviewItem>[
-              ImagePreviewItem(
-                id: 'remote',
-                title: 'Remote',
-                mimeType: 'image/png',
-                fullUrl: 'https://example.com/full.png',
-              ),
-            ],
+  testWidgets(
+    'markdown image tap keeps default behavior when callback is absent',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MemoMarkdown(
+              data: '![demo](https://example.com/full.png)',
+              imagePreviewItems: const <ImagePreviewItem>[
+                ImagePreviewItem(
+                  id: 'remote',
+                  title: 'Remote',
+                  mimeType: 'image/png',
+                  fullUrl: 'https://example.com/full.png',
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.byType(CachedNetworkImage), findsOneWidget);
-    await tester.tap(find.byType(CachedNetworkImage).first);
-    await tester.pump();
+      expect(find.byType(CachedNetworkImage), findsOneWidget);
+      await tester.tap(find.byType(CachedNetworkImage).first);
+      await tester.pump();
 
-    expect(tester.takeException(), isNull);
-  });
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

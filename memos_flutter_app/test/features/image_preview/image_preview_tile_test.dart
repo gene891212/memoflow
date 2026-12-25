@@ -193,11 +193,7 @@ class _SvgHttpHeaders implements HttpHeaders {
   }
 
   @override
-  void set(
-    String name,
-    Object value, {
-    bool preserveHeaderCase = false,
-  }) {
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {
     _values[name] = <String>[value.toString()];
   }
 
@@ -300,6 +296,38 @@ void main() {
     expect(image.maxHeightDiskCache, 72);
   });
 
+  testWidgets('full image prefers original source and allows natural height', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        const ImagePreviewTile(
+          item: ImagePreviewItem(
+            id: 'full',
+            title: 'Full',
+            mimeType: 'image/png',
+            thumbnailUrl: 'https://example.com/thumb.png',
+            fullUrl: 'https://example.com/full.png',
+          ),
+          width: 320,
+          height: null,
+          fit: BoxFit.contain,
+          preferFullSource: true,
+          borderRadius: 0,
+          backgroundColor: Colors.black,
+          borderColor: Colors.transparent,
+          placeholderColor: Colors.transparent,
+        ),
+      ),
+    );
+    final image = tester.widget<CachedNetworkImage>(
+      find.byType(CachedNetworkImage),
+    );
+    expect(image.imageUrl, 'https://example.com/full.png');
+    expect(image.fit, BoxFit.contain);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('renders remote svg via SvgPicture', (tester) async {
     await HttpOverrides.runZoned(() async {
       await tester.pumpWidget(
@@ -328,7 +356,9 @@ void main() {
     }, createHttpClient: (_) => _SvgHttpClient());
   });
 
-  testWidgets('falls back to placeholder when no source is available', (tester) async {
+  testWidgets('falls back to placeholder when no source is available', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _wrap(
         const ImagePreviewTile(

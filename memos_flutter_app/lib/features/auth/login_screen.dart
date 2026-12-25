@@ -43,13 +43,23 @@ class _LoginCommitPopEntry extends PopEntry<Object?> {
 }
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.initialError}) : _embeddedInHome = false;
+  const LoginScreen({super.key, this.initialError})
+    : _embeddedInHome = false,
+      signInAgainServerUrl = null;
 
   const LoginScreen.embeddedInHome({super.key, this.initialError})
-    : _embeddedInHome = true;
+    : _embeddedInHome = true,
+      signInAgainServerUrl = null;
+
+  /// For an account whose server was upgraded: starts from [serverUrl].
+  const LoginScreen.signInAgain({super.key, required Uri serverUrl})
+    : _embeddedInHome = false,
+      initialError = null,
+      signInAgainServerUrl = serverUrl;
 
   final String? initialError;
   final bool _embeddedInHome;
+  final Uri? signInAgainServerUrl;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -91,6 +101,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
   var _loginMode = _LoginMode.password;
   var _useHttps = true;
+
+  /// Always starts on automatic: the version saved with the current account
+  /// may be older than what the server runs now.
   var _selectedServerVersion = _automaticVersion;
   var _probing = false;
   var _versionMenuExpanded = false;
@@ -149,8 +162,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _restoreBaseUrlDraft(ref.read(loginBaseUrlDraftProvider));
-    _selectedServerVersion = _resolveInitialServerVersion();
+    final signInAgainUrl = widget.signInAgainServerUrl;
+    _restoreBaseUrlDraft(
+      signInAgainUrl?.toString() ?? ref.read(loginBaseUrlDraftProvider),
+    );
   }
 
   @override
@@ -610,17 +625,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _attemptMayUseCalendarFamily() {
     if (_selectedServerVersion == _automaticVersion) return true;
     return _selectedProbeVersion()?.isCalendarTextPilot ?? false;
-  }
-
-  String _resolveInitialServerVersion() {
-    final account = ref.read(appSessionProvider).valueOrNull?.currentAccount;
-    final normalized = _normalizeServerVersion(
-      account?.serverVersionOverride ?? account?.instanceProfile.version ?? '',
-    );
-    if (normalized.isNotEmpty) {
-      return normalized;
-    }
-    return _automaticVersion;
   }
 
   String _normalizeServerVersion(String raw) {
@@ -1574,9 +1578,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         title: showSaving
             ? Semantics(
                 liveRegion: true,
-                child: Text(
-                  context.tr(zh: '正在儲存帳號…', en: 'Saving your account…'),
-                ),
+                child: Text(context.t.strings.legacy.msg_saving_account),
               )
             : Text(context.t.strings.login.title),
         centerTitle: false,

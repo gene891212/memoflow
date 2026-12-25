@@ -144,7 +144,6 @@ class MemosListScreen extends ConsumerStatefulWidget {
     this.embeddedNavigationHost,
     this.hidePrimaryComposeFab = false,
     this.enableDesktopResizableHomeInlineCompose = false,
-    this.enableDrawerOpenDragGesture = true,
     this.initialDesktopUtilityView = DesktopHomeUtilityView.none,
     this.initialDesktopHomeDayFilter,
     this.initialDesktopCreateEditor = false,
@@ -198,7 +197,6 @@ class MemosListScreen extends ConsumerStatefulWidget {
   final HomeEmbeddedNavigationHost? embeddedNavigationHost;
   final bool hidePrimaryComposeFab;
   final bool enableDesktopResizableHomeInlineCompose;
-  final bool enableDrawerOpenDragGesture;
   final DesktopHomeUtilityView initialDesktopUtilityView;
   final DateTime? initialDesktopHomeDayFilter;
   final bool initialDesktopCreateEditor;
@@ -339,7 +337,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
 
   @visibleForTesting
   MemosListScreenLayoutState debugBuildCurrentLayoutState() {
-    final mediaQuery = MediaQuery.of(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
     final queryState = buildMemosListScreenQueryState(
       searchQuery: _searchController.text,
       filterDay: _effectiveDayFilter,
@@ -358,7 +356,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     return buildMemosListScreenLayoutState(
       query: queryState,
       desktopPresentation: _resolveCurrentMemosListDesktopPresentation(
-        screenWidth: mediaQuery.size.width,
+        screenWidth: screenWidth,
       ),
       state: widget.state,
       showDrawer: widget.showDrawer,
@@ -493,7 +491,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
   MemosListDesktopPresentation _resolveCurrentMemosListDesktopPresentation({
     double? screenWidth,
   }) {
-    final width = screenWidth ?? MediaQuery.maybeOf(context)?.size.width ?? 0;
+    final width = screenWidth ?? MediaQuery.maybeSizeOf(context)?.width ?? 0;
     return resolveMemosListDesktopPresentation(
       screenWidth: width,
       showDrawer: widget.showDrawer,
@@ -502,7 +500,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
   }
 
   DesktopLayoutSpec _resolveCurrentDesktopLayout() {
-    final width = MediaQuery.maybeOf(context)?.size.width ?? 0;
+    final width = MediaQuery.maybeSizeOf(context)?.width ?? 0;
     return resolveDesktopLayoutPolicy(width, platform: defaultTargetPlatform);
   }
 
@@ -1080,24 +1078,31 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
   }
 
   void _openMemoDetailRoute(LocalMemo memo, {Object? heroTag}) {
+    // A hero-tagged open expands the card into the page. Apple targets keep
+    // the Cupertino route so the edge swipe-back gesture still works.
+    final target = resolvePlatformTarget(context);
+    final useCardExpansion =
+        heroTag != null &&
+        target != PlatformTarget.iPhone &&
+        target != PlatformTarget.iPad;
+    Widget builder(BuildContext _) => MemoDetailScreen(
+      initialMemo: memo,
+      heroTag: heroTag,
+      onRequestEditExisting: (detailMemo) async {
+        final shouldReturnToPreviewAfterEdit =
+            _resolveCurrentMemosListDesktopPresentation()
+                .previewPanePolicy
+                .defaultMemoClickOpensPreview;
+        await _openMemoEditor(detailMemo);
+        if (shouldReturnToPreviewAfterEdit && mounted) {
+          Navigator.of(context).pop();
+        }
+      },
+    );
     Navigator.of(context).push(
-      buildPlatformPageRoute<void>(
-        context: context,
-        builder: (_) => MemoDetailScreen(
-          initialMemo: memo,
-          heroTag: heroTag,
-          onRequestEditExisting: (detailMemo) async {
-            final shouldReturnToPreviewAfterEdit =
-                _resolveCurrentMemosListDesktopPresentation()
-                    .previewPanePolicy
-                    .defaultMemoClickOpensPreview;
-            await _openMemoEditor(detailMemo);
-            if (shouldReturnToPreviewAfterEdit && mounted) {
-              Navigator.of(context).pop();
-            }
-          },
-        ),
-      ),
+      useCardExpansion
+          ? buildMemoHeroPageRoute<void>(builder: builder)
+          : buildPlatformPageRoute<void>(context: context, builder: builder),
     );
   }
 
@@ -1995,7 +2000,6 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       presentation: widget.presentation,
       embeddedNavigationHost: widget.embeddedNavigationHost,
       hidePrimaryComposeFab: widget.hidePrimaryComposeFab,
-      enableDrawerOpenDragGesture: true,
     );
   }
 
@@ -2007,8 +2011,6 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       presentation: widget.presentation,
       embeddedNavigationHost: widget.embeddedNavigationHost,
       hidePrimaryComposeFab: widget.hidePrimaryComposeFab,
-      enableDrawerOpenDragGesture:
-          widget.presentation != HomeScreenPresentation.embeddedBottomNav,
     );
   }
 
@@ -2463,6 +2465,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     if (memoState == null) return;
     final cardTopScrollOffset = memoState.currentCardTopScrollOffset();
     memoState.collapseFromFloating();
+    _floatingCollapseController.removeGeometry(memoUid);
     _restoreFloatingCollapseScrollAnchor(cardTopScrollOffset);
   }
 
@@ -2543,8 +2546,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
 
   bool _isKeyboardVisibleForResume() {
     if (!mounted) return false;
-    final mediaQuery = MediaQuery.maybeOf(context);
-    return (mediaQuery?.viewInsets.bottom ?? 0) > 0;
+    return View.of(context).viewInsets.bottom > 0;
   }
 
   bool _isDesktopShortcutRouteActive() {
@@ -2977,13 +2979,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
       return;
     }
     if (selection != null && selection.isEditMemoDraft) {
-      showTopToast(
-        context,
-        context.tr(
-          zh: '请从草稿箱页面打开编辑草稿',
-          en: 'Open edit drafts from the Draft Box page.',
-        ),
-      );
+      showTopToast(context, context.t.strings.memosList.openEditDraftsFromThe);
       return;
     }
 
@@ -3046,13 +3042,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
   }
 
   void _showDraftBoxEditTargetUnavailable() {
-    showTopToast(
-      context,
-      context.tr(
-        zh: '原笔记暂时无法打开，编辑草稿仍保留在草稿箱',
-        en: 'The original memo cannot be opened right now. The edit draft remains in Draft Box.',
-      ),
-    );
+    showTopToast(context, context.t.strings.memosList.theOriginalMemoCannotBe);
   }
 
   Future<bool> _confirmDeleteMemo(LocalMemo memo) async {
@@ -3539,7 +3529,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
           _memoActionDelegate.toggleMemoCheckbox(
             memo,
             index,
-            skipQuotedLines: prefs.collapseReferences,
+            skipQuotedLines: false,
           ),
         ),
         onTap: () {},
@@ -3594,9 +3584,8 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
         (!created.isMemoView || selectedViewList?.isLoading == true) &&
         !shortcuts.any((shortcut) => shortcut.selectionKey == selection);
     if (created != null && !waitingForCreatedShortcut) _createdShortcut = null;
-    final mediaQuery = MediaQuery.of(context);
-    final bottomInset = mediaQuery.padding.bottom;
-    final screenWidth = mediaQuery.size.width;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final screenWidth = MediaQuery.sizeOf(context).width;
 
     final queryState = buildMemosListScreenQueryState(
       searchQuery: searchQuery,
@@ -4144,9 +4133,8 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
     final localDayFilter = _desktopHomeDayFilter;
     final resolvedFilterChip = localDayFilter != null
         ? MemosListFilterTagChip(
-            label: context.tr(
-              zh: '\u65e5\u671f: ${_dayDateFmt.format(localDayFilter)}',
-              en: 'Date: ${_dayDateFmt.format(localDayFilter)}',
+            label: context.t.strings.memosList.dayFilterLabel(
+              date: _dayDateFmt.format(localDayFilter),
             ),
             onClear: _clearDesktopHomeDayFilter,
           )
@@ -4627,7 +4615,6 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
           bottomInset: bottomInset,
           hapticsEnabled: hapticsEnabled,
           desktopPreviewVisible: desktopSecondaryPaneVisible,
-          enableDrawerOpenDragGesture: widget.enableDrawerOpenDragGesture,
         ),
         drawerPanel: drawerPanel,
         titleChild: titleChild,
@@ -4733,7 +4720,7 @@ class _MemosListScreenState extends ConsumerState<MemosListScreen>
               _memoActionDelegate.toggleMemoCheckbox(
                 memo,
                 index,
-                skipQuotedLines: prefs.collapseReferences,
+                skipQuotedLines: false,
               ),
             ),
             onTap: () {

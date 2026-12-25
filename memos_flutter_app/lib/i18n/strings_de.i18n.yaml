@@ -15,7 +15,7 @@ common:
 languages:
   system: "System folgen"
   zhHans: "Chinesisch (Vereinfacht)"
-  zhHantTw: "Chinesisch (Traditionell, China Taiwan)"
+  zhHantTw: "Chinesisch (Traditionell)"
   en: "Englisch"
   ja: "Japanisch"
   de: "Deutsch"
@@ -24,7 +24,7 @@ languages:
 languagesNative:
   system: "System"
   zhHans: "简体中文"
-  zhHantTw: "繁體中文（中國台灣）"
+  zhHantTw: "繁體中文"
   en: "English"
   ja: "日本語"
   de: "Deutsch"
@@ -202,6 +202,18 @@ locationPicker:
   providerMissingBaiduKey: "Vor der Standortauswahl wird der Baidu AK benötigt."
   providerMissingGoogleKey: "Vor der Standortauswahl wird der Google Maps API Key benötigt."
   providerUnsupportedPlatform: "Der eingebettete Kartenwähler ist nur auf Android und Windows verfügbar."
+  systemProviderLabel: "Systemstandort (ohne API-Schlüssel)"
+  systemProviderFooter: "MemoFlow ermittelt die Koordinaten über die Standortberechtigung des Systems und sucht die Adresse mit dem Geocoder des Systems. Ein API-Schlüssel ist nicht nötig. Die Adresssuche hängt vom Gerät ab und funktioniert nicht auf jedem Telefon; den Ortsnamen kannst du jederzeit selbst eingeben."
+  systemPlaceName: "Ortsname"
+  systemPlaceNameHint: "Der Name, der am Memo angezeigt wird"
+  systemRelocate: "Erneut orten"
+  systemNoAddress: "Das System hat hier keine Adresse gefunden. Du kannst selbst einen Namen eingeben."
+  baiduProviderLabel: "Baidu Map API"
+  baiduKeyLabel: "Baidu AK"
+  baiduKeyHint: "Baidu AK eingeben"
+  googleProviderLabel: "Google Maps API"
+  googleKeyLabel: "Google-API-Schlüssel"
+  googleKeyHint: "Google-Maps-API-Schlüssel eingeben"
 
 aiInsight:
   cards:
@@ -1374,7 +1386,7 @@ legacy:
   msg_keeping_more_versions_uses_more_storage: "Das Beibehalten mehrerer Versionen benötigt mehr Speicherplatz. Erwäge, alte Versionen zu bereinigen."
   msg_delete_webhook: "Webhook löschen"
   msg_prompt: "Eingabeaufforderung"
-  msg_location_precision: "Standortgenauigkeit"
+  msg_location_precision: "Adressdetail"
   msg_password_required: "Passwort erforderlich"
   msg_exit_app: "App beenden"
   msg_thanks_energy_fully_restored: "Danke! Energie vollständig wiederhergestellt ⚡"
@@ -1422,7 +1434,7 @@ legacy:
   app_language:
     system: "System"
     zh_hans: "Chinesisch (Vereinfacht)"
-    zh_hant_tw: "Chinesisch (Traditionell, China Taiwan)"
+    zh_hant_tw: "Chinesisch (Traditionell)"
     en: "Englisch"
     ja: "Japanisch"
     de: "Deutsch"

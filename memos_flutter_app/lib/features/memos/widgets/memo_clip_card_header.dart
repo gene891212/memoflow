@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/memoflow_palette.dart';
 import '../../../data/models/memo_clip_card_metadata.dart';
+import '../../../core/app_localization.dart';
 
 const String _coolapkLogoAsset = 'assets/images/coolapk_logo.png';
 
@@ -408,14 +409,13 @@ Color _platformColor(MemoClipPlatform platform) {
 }
 
 String _platformLabel(MemoClipPlatform platform, Locale locale) {
-  final isZh = locale.languageCode.toLowerCase().startsWith('zh');
+  final t = appLocaleForDeviceLocale(locale).build();
   return switch (platform) {
-    MemoClipPlatform.wechat =>
-      isZh ? '\u5fae\u4fe1\u516c\u4f17\u53f7' : 'WeChat',
-    MemoClipPlatform.xiaohongshu => isZh ? '\u5c0f\u7ea2\u4e66' : 'Xiaohongshu',
+    MemoClipPlatform.wechat => t.strings.memoClipCard.wechat,
+    MemoClipPlatform.xiaohongshu => t.strings.memoClipCard.xiaohongshu,
     MemoClipPlatform.bilibili => 'Bilibili',
-    MemoClipPlatform.coolapk => isZh ? '\u9177\u5b89' : 'CoolApk',
-    MemoClipPlatform.web => isZh ? '\u7f51\u9875' : 'Web',
+    MemoClipPlatform.coolapk => t.strings.memoClipCard.coolapk,
+    MemoClipPlatform.web => t.strings.memoClipCard.web,
   };
 }
 

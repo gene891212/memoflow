@@ -14,8 +14,10 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/app_localization.dart';
+import '../../core/memoflow_palette.dart';
+import '../../application/reminders/daily_writing_schedule.dart';
+import '../../application/reminders/reminder_reconciler.dart';
 import '../../application/desktop/desktop_tray_controller.dart';
-import '../../core/system_settings_launcher.dart';
 import '../../data/models/local_memo.dart';
 import '../../data/models/memo_reminder.dart';
 import 'reminder_utils.dart';
@@ -32,11 +34,11 @@ final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) {
   return scheduler;
 });
 
-enum ReminderTapTarget { memoDetail, memosList }
+enum ReminderTapTarget { memoDetail, memosList, home }
 
 class ReminderTapPayload {
   const ReminderTapPayload({
-    required this.memoUid,
+    this.memoUid = '',
     required this.target,
     this.memo,
   });
@@ -49,7 +51,8 @@ class ReminderTapPayload {
 typedef ReminderTapHandler = Future<void> Function(ReminderTapPayload payload);
 
 class ReminderScheduler {
-  ReminderScheduler(this._ref);
+  ReminderScheduler(this._ref, {int? androidSdkInt})
+    : _androidSdkInt = androidSdkInt;
 
   final Ref _ref;
   final FlutterLocalNotificationsPlugin _plugin =
@@ -58,7 +61,12 @@ class ReminderScheduler {
   bool _initialized = false;
   bool _initLogEmitted = false;
   Completer<void>? _initCompleter;
-  DateTime? _lastRescheduleAt;
+  late final _reconciler = ReminderReconciler(_rescheduleAll);
+  bool _cancelRequested = false;
+  final List<_WritingTestRequest> _writingTestRequests = [];
+  static const writingReminderId = 0x7ffffffe;
+  static const writingTestReminderId = 0x7ffffffd;
+  static const writingChannelId = 'daily_writing_reminder';
   int? _androidSdkInt;
   Timer? _windowsReminderTicker;
   Timer? _windowsTestReminderTimer;
@@ -69,8 +77,11 @@ class ReminderScheduler {
   bool _windowsNotifierReady = false;
   bool _windowsReminderTicking = false;
 
-  bool get _supportsReminderNotifications =>
-      Platform.isAndroid || Platform.isWindows;
+  bool get _supportsReminderNotifications => _isAndroid || _isWindows;
+  bool get _isAndroid =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get _isWindows =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
 
   void setTapHandler(ReminderTapHandler? handler) {
     _tapHandler = handler;
@@ -138,7 +149,7 @@ class ReminderScheduler {
       return;
     }
 
-    if (Platform.isWindows) {
+    if (_isWindows) {
       try {
         await localNotifier.setup(
           appName: 'MemoFlow',
@@ -167,7 +178,7 @@ class ReminderScheduler {
     }
 
     const initializationSettings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      android: AndroidInitializationSettings('@drawable/ic_stat_notification'),
     );
     await _plugin.initialize(
       initializationSettings,
@@ -192,24 +203,38 @@ class ReminderScheduler {
   }
 
   Future<void> rescheduleAll({bool force = false, String? caller}) async {
-    await initialize(caller: caller ?? 'reschedule_all');
-    if (!_supportsReminderNotifications) return;
-    _logInfo('reschedule_start', context: {'force': force});
+    _cancelRequested = false;
+    await _reconciler.run();
+  }
 
-    if (!force && _lastRescheduleAt != null) {
-      final last = _lastRescheduleAt!;
-      final elapsed = DateTime.now().difference(last);
-      if (elapsed < const Duration(seconds: 3)) {
-        _logInfo(
-          'reschedule_skip_recent',
-          context: {'elapsedMs': elapsed.inMilliseconds},
-        );
-        return;
-      }
+  Future<void> _refreshTimezone() async {
+    final timezone = await FlutterTimezone.getLocalTimezone();
+    tz.setLocalLocation(tz.getLocation(timezone.identifier));
+  }
+
+  Future<void> _rescheduleAll() async {
+    final tests = List<_WritingTestRequest>.of(_writingTestRequests);
+    _writingTestRequests.clear();
+    await _rebuildReminders();
+    for (final test in tests) {
+      test.result = await _scheduleWritingTest(test.accountKey);
     }
-    _lastRescheduleAt = DateTime.now();
+  }
 
-    if (Platform.isWindows) {
+  Future<void> _rebuildReminders() async {
+    await initialize(caller: 'reschedule_all');
+    if (!_supportsReminderNotifications) return;
+    if (_cancelRequested) {
+      if (_isWindows) {
+        await _clearWindowsSchedules();
+      } else {
+        await _plugin.cancelAll();
+      }
+      return;
+    }
+    _logInfo('reschedule_start');
+
+    if (_isWindows) {
       await _rescheduleAllForWindows();
       return;
     }
@@ -221,13 +246,12 @@ class ReminderScheduler {
       return;
     }
 
-    final settings = _ref.read(reminderSettingsProvider);
-    if (!settings.enabled) {
-      _logInfo('reschedule_skip', context: {'reason': 'disabled'});
-      await _plugin.cancelAll();
+    if (!_ref.read(reminderSettingsLoadedProvider)) {
+      await _clearAndroidSchedules(session!.currentAccount!.key);
       return;
     }
 
+    final settings = _ref.read(reminderSettingsProvider);
     final permissions = await _checkPermissions();
     if (!permissions.notificationsGranted) {
       _logWarn(
@@ -241,9 +265,66 @@ class ReminderScheduler {
       return;
     }
 
-    await _plugin.cancelAll();
-    _logInfo('reschedule_cancel_all');
+    await _refreshTimezone();
+    await _clearAndroidSchedules(session!.currentAccount!.key);
+    if (!settings.enabled && !settings.writingReminderEnabled) {
+      _logInfo('reschedule_skip', context: {'reason': 'disabled'});
+      return;
+    }
+    Object? writingError;
+    StackTrace? writingStack;
+    if (settings.writingReminderEnabled) {
+      try {
+        await _scheduleWritingReminder(
+          when: nextDailyWritingReminder(
+            tz.TZDateTime.now(tz.local),
+            settings.writingReminderMinutes,
+          ),
+          repeat: true,
+          preferExact: permissions.exactAlarmGranted,
+        );
+      } catch (error, stack) {
+        writingError = error;
+        writingStack = stack;
+      }
+    }
+    if (settings.enabled) await _rescheduleMemoReminders(settings);
+    if (writingError != null) {
+      Error.throwWithStackTrace(writingError, writingStack!);
+    }
+  }
 
+  Future<void> _clearAndroidSchedules(String accountKey) async {
+    final pending = await _plugin.pendingNotificationRequests();
+    var preserveTest = false;
+    for (final notification in pending) {
+      if (notification.id != writingTestReminderId) continue;
+      try {
+        final payload = jsonDecode(notification.payload ?? '');
+        preserveTest =
+            payload is Map &&
+            payload['type'] == 'writing' &&
+            payload['account_key'] == accountKey;
+      } on FormatException {
+        // Older or invalid test payloads have no reliable account owner.
+      }
+    }
+    if (!preserveTest) {
+      await _plugin.cancelAll();
+    } else {
+      for (final notification in pending) {
+        if (notification.id != writingTestReminderId) {
+          await _plugin.cancel(notification.id);
+        }
+      }
+    }
+    _logInfo(
+      'reschedule_clear',
+      context: {'preservedWritingTest': preserveTest},
+    );
+  }
+
+  Future<void> _rescheduleMemoReminders(ReminderSettings settings) async {
     final db = _ref.read(databaseProvider);
     final reminderMutations = _ref.read(reminderMutationServiceProvider);
     final rows = await db.listMemoReminders();
@@ -378,6 +459,79 @@ class ReminderScheduler {
     );
     final pending = await _plugin.pendingNotificationRequests();
     _logInfo('reschedule_pending', context: {'pending': pending.length});
+  }
+
+  Future<bool> _scheduleWritingReminder({
+    required tz.TZDateTime when,
+    required bool repeat,
+    required bool preferExact,
+    String? testAccountKey,
+  }) async {
+    final tr = translationsFor(
+      _ref.read(devicePreferencesProvider).language,
+    ).strings.writingReminder;
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        writingChannelId,
+        tr.title,
+        importance: Importance.high,
+        priority: Priority.high,
+        playSound: true,
+        color: MemoFlowPalette.primary,
+      ),
+    );
+    return _scheduleZoned(
+      id: repeat ? writingReminderId : writingTestReminderId,
+      title: tr.notificationTitle,
+      body: tr.notificationBody,
+      when: when,
+      details: details,
+      payload: jsonEncode({
+        'type': 'writing',
+        if (testAccountKey != null) 'account_key': testAccountKey,
+      }),
+      preferExact: preferExact,
+      matchDateTimeComponents: repeat ? DateTimeComponents.time : null,
+      logTag: 'writing',
+    );
+  }
+
+  Future<({bool ok, bool exactUsed})> scheduleWritingTestReminder() async {
+    if (!_isAndroid) return (ok: false, exactUsed: false);
+    final account = _ref.read(appSessionProvider).valueOrNull?.currentAccount;
+    if (account == null) return (ok: false, exactUsed: false);
+    final request = _WritingTestRequest(account.key);
+    _writingTestRequests.add(request);
+    _cancelRequested = false;
+    await _reconciler.run();
+    if (_cancelRequested ||
+        _ref.read(appSessionProvider).valueOrNull?.currentAccount?.key !=
+            account.key) {
+      return (ok: false, exactUsed: false);
+    }
+    return request.result;
+  }
+
+  Future<({bool ok, bool exactUsed})> _scheduleWritingTest(
+    String accountKey,
+  ) async {
+    if (_cancelRequested ||
+        _ref.read(appSessionProvider).valueOrNull?.currentAccount?.key !=
+            accountKey) {
+      return (ok: false, exactUsed: false);
+    }
+    final permissions = await _checkPermissions();
+    if (!permissions.notificationsGranted) {
+      return (ok: false, exactUsed: false);
+    }
+    await _refreshTimezone();
+    final exactUsed = await _scheduleWritingReminder(
+      when: tz.TZDateTime.now(tz.local).add(const Duration(minutes: 1)),
+      repeat: false,
+      preferExact: permissions.exactAlarmGranted,
+      testAccountKey: accountKey,
+    );
+    return (ok: true, exactUsed: exactUsed);
   }
 
   Future<void> _rescheduleAllForWindows() async {
@@ -653,7 +807,7 @@ class ReminderScheduler {
   }
 
   Future<void> _handleWindowsNotificationTap(String memoUid) async {
-    if (Platform.isWindows && DesktopTrayController.instance.supported) {
+    if (_isWindows && DesktopTrayController.instance.supported) {
       try {
         await DesktopTrayController.instance.showFromTray();
       } catch (_) {}
@@ -721,7 +875,7 @@ class ReminderScheduler {
     _logInfo('test_immediate_start');
     final settings = _ref.read(reminderSettingsProvider);
 
-    if (Platform.isWindows) {
+    if (_isWindows) {
       if (!_windowsNotifierReady) return false;
       try {
         final test = _buildWindowsTestNotification(settings);
@@ -783,7 +937,7 @@ class ReminderScheduler {
     _logInfo('test_schedule_start', context: {'delayMs': delay.inMilliseconds});
     final settings = _ref.read(reminderSettingsProvider);
 
-    if (Platform.isWindows) {
+    if (_isWindows) {
       if (!_windowsNotifierReady) {
         return (
           ok: false,
@@ -863,15 +1017,8 @@ class ReminderScheduler {
   }
 
   Future<void> cancelAll() async {
-    await initialize();
-    if (!_supportsReminderNotifications) return;
-    if (Platform.isWindows) {
-      await _clearWindowsSchedules();
-      _logInfo('cancel_all');
-      return;
-    }
-    await _plugin.cancelAll();
-    _logInfo('cancel_all');
+    _cancelRequested = true;
+    await _reconciler.run();
   }
 
   Future<void> dispose() async {
@@ -880,7 +1027,7 @@ class ReminderScheduler {
   }
 
   Future<_ReminderPermissionStatus> _checkPermissions() async {
-    if (!Platform.isAndroid) {
+    if (!_isAndroid) {
       return const _ReminderPermissionStatus(
         notificationsGranted: true,
         exactAlarmGranted: true,
@@ -895,7 +1042,11 @@ class ReminderScheduler {
     }
     if (sdkInt >= 31) {
       exactAlarmGranted = await Permission.scheduleExactAlarm.isGranted;
-      canScheduleExact = await SystemSettingsLauncher.canScheduleExactAlarms();
+      canScheduleExact = await _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.canScheduleExactNotifications();
     }
     final context = <String, Object?>{
       'sdk': sdkInt,
@@ -910,7 +1061,7 @@ class ReminderScheduler {
     }
     return _ReminderPermissionStatus(
       notificationsGranted: notificationsGranted,
-      exactAlarmGranted: exactAlarmGranted,
+      exactAlarmGranted: canScheduleExact ?? exactAlarmGranted,
     );
   }
 
@@ -947,6 +1098,7 @@ class ReminderScheduler {
       vibrationPattern: vibrationPattern,
       category: AndroidNotificationCategory.reminder,
       visibility: NotificationVisibility.private,
+      color: MemoFlowPalette.primary,
     );
   }
 
@@ -1019,6 +1171,7 @@ class ReminderScheduler {
     required bool preferExact,
     String? logTag,
     Map<String, Object?>? logContext,
+    DateTimeComponents? matchDateTimeComponents,
   }) async {
     final scheduleTime = tz.TZDateTime.from(when, tz.local);
     final context = <String, Object?>{
@@ -1037,6 +1190,7 @@ class ReminderScheduler {
         scheduleTime,
         details,
         payload: payload,
+        matchDateTimeComponents: matchDateTimeComponents,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
@@ -1053,6 +1207,7 @@ class ReminderScheduler {
         scheduleTime,
         details,
         payload: payload,
+        matchDateTimeComponents: matchDateTimeComponents,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
@@ -1073,6 +1228,7 @@ class ReminderScheduler {
         scheduleTime,
         details,
         payload: payload,
+        matchDateTimeComponents: matchDateTimeComponents,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
@@ -1107,6 +1263,13 @@ class ReminderScheduler {
       }
     } catch (e, st) {
       _logWarn('tap_invalid_payload', error: e, stackTrace: st);
+    }
+    if (data?['type'] == 'writing') {
+      final handler = _tapHandler;
+      if (handler != null) {
+        await handler(const ReminderTapPayload(target: ReminderTapTarget.home));
+      }
+      return;
     }
     final memoUid = (data?['memo_uid'] as String?)?.trim() ?? '';
     if (memoUid.isEmpty) {
@@ -1166,7 +1329,8 @@ class ReminderScheduler {
   }
 
   int _notificationId(String memoUid, String key) {
-    return _stableHash('$memoUid|$key');
+    final id = _stableHash('$memoUid|$key');
+    return id >= writingTestReminderId ? id - 3 : id;
   }
 
   static String _timeKey(DateTime time) {
@@ -1219,6 +1383,13 @@ class _ReminderPermissionStatus {
 
   final bool notificationsGranted;
   final bool exactAlarmGranted;
+}
+
+class _WritingTestRequest {
+  _WritingTestRequest(this.accountKey);
+
+  final String accountKey;
+  ({bool ok, bool exactUsed}) result = (ok: false, exactUsed: false);
 }
 
 class _WindowsPendingReminder {

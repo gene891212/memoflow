@@ -11,7 +11,8 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:video_thumbnail/video_thumbnail.dart';
+import 'package:get_thumbnail_video/index.dart';
+import 'package:get_thumbnail_video/video_thumbnail.dart';
 
 import 'debug_ephemeral_storage.dart';
 import '../data/logs/log_manager.dart';
@@ -804,7 +805,7 @@ class VideoThumbnailCache {
           timeMs: timeMs,
           headers: headers,
         );
-        if (data != null && data.isNotEmpty) {
+        if (data.isNotEmpty) {
           final stats = await _analyzeFrame(data);
           if (stats == null) {
             LogManager.instance.debug(
@@ -857,7 +858,7 @@ class VideoThumbnailCache {
             bestStats = stats;
           }
         }
-        if (data == null || data.isEmpty) {
+        if (data.isEmpty) {
           LogManager.instance.debug(
             'Video thumbnail capture empty',
             context: {'timeMs': timeMs, 'source': source},

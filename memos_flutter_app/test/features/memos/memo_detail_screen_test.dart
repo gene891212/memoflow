@@ -29,6 +29,7 @@ import 'package:memos_flutter_app/features/memos/memo_card_action.dart';
 import 'package:memos_flutter_app/features/memos/memo_hero_flight.dart';
 import 'package:memos_flutter_app/features/memos/memo_inline_image_syntax.dart';
 import 'package:memos_flutter_app/features/memos/memo_markdown.dart';
+import 'package:memos_flutter_app/features/memos/memo_media_grid.dart';
 import 'package:memos_flutter_app/features/memos/memo_time_adjustment_sheet.dart';
 import 'package:memos_flutter_app/features/memos/widgets/memo_card_action_menu.dart';
 import 'package:memos_flutter_app/features/memos/widgets/memo_engagement_surface.dart';
@@ -178,6 +179,46 @@ void main() {
     expect(request?.headers, {'Authorization': authHeader});
   });
 
+  testWidgets('detail shows all media beyond the old reader limits', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(600, 2200));
+    final memo = _buildMemo(
+      content: 'All detail images.',
+      attachments: List<Attachment>.generate(
+        20,
+        (index) => Attachment(
+          name: 'attachments/detail-$index',
+          filename: 'detail-$index.jpg',
+          type: 'image/jpeg',
+          size: 12,
+          externalLink: 'https://example.com/detail-$index.jpg',
+        ),
+      ),
+    );
+    final resolvedData = buildMemoDocumentResolvedData(
+      memo: memo,
+      appLanguage: AppLanguage.en,
+      clipCard: null,
+      baseUrl: null,
+      authHeader: null,
+      rebaseAbsoluteFileUrlForV024: false,
+      attachAuthForSameOriginAbsolute: false,
+      richContentEnabled: true,
+    );
+    await tester.pumpWidget(
+      _buildPrimaryContentTestApp(resolvedData: resolvedData),
+    );
+    await tester.pumpAndSettle();
+    final grid = tester.widget<MemoMediaGrid>(find.byType(MemoMediaGrid));
+    expect(grid.entries, hasLength(20));
+    expect(grid.maxCount, isNull);
+    expect(grid.maxHeight, isNull);
+    expect(grid.fullWidthImages, isTrue);
+    expect(find.text('+11'), findsNothing);
+  });
+
   testWidgets('detail renders ordinary markdown images inline when expanded', (
     tester,
   ) async {
@@ -239,43 +280,41 @@ void main() {
     );
   });
 
-  testWidgets('detail collapsed body keeps markdown images disabled', (
-    tester,
-  ) async {
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.binding.setSurfaceSize(const Size(900, 2400));
-    final content =
-        'Article body\n\n'
-        '![inline](https://example.com/detail-inline.png)\n\n'
-        '${'Long detail paragraph. ' * 80}';
-    final memo = _buildMemo(content: content);
-    final resolvedData = buildMemoDocumentResolvedData(
-      memo: memo,
-      appLanguage: AppLanguage.en,
-      clipCard: null,
-      baseUrl: null,
-      authHeader: null,
-      rebaseAbsoluteFileUrlForV024: false,
-      attachAuthForSameOriginAbsolute: false,
-      richContentEnabled: true,
-    );
+  testWidgets(
+    'long detail body keeps markdown images visible without collapse',
+    (tester) async {
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.binding.setSurfaceSize(const Size(900, 2400));
+      final content =
+          'Article body\n\n'
+          '![inline](https://example.com/detail-inline.png)\n\n'
+          '${'Long detail paragraph. ' * 80}';
+      final memo = _buildMemo(content: content);
+      final resolvedData = buildMemoDocumentResolvedData(
+        memo: memo,
+        appLanguage: AppLanguage.en,
+        clipCard: null,
+        baseUrl: null,
+        authHeader: null,
+        rebaseAbsoluteFileUrlForV024: false,
+        attachAuthForSameOriginAbsolute: false,
+        richContentEnabled: true,
+      );
 
-    await tester.pumpWidget(
-      _buildPrimaryContentTestApp(resolvedData: resolvedData),
-    );
-    await tester.pump();
+      await tester.pumpWidget(
+        _buildPrimaryContentTestApp(resolvedData: resolvedData),
+      );
+      await tester.pump();
 
-    var markdown = tester.widget<MemoMarkdown>(find.byType(MemoMarkdown));
-    expect(markdown.renderImages, isTrue);
-    expect(find.text('Collapse'), findsOneWidget);
-
-    await tester.tap(find.text('Collapse'));
-    await tester.pump();
-
-    markdown = tester.widget<MemoMarkdown>(find.byType(MemoMarkdown));
-    expect(markdown.renderImages, isFalse);
-    expect(markdown.imageSyntax, MemoInlineImageSyntax.none);
-  });
+      final markdown = tester.widget<MemoMarkdown>(find.byType(MemoMarkdown));
+      expect(markdown.renderImages, isTrue);
+      expect(markdown.data.trim(), content.trim());
+      expect(markdown.maxLines, isNull);
+      expect(markdown.imageSyntax, MemoInlineImageSyntax.markdownOnly);
+      expect(find.text('Collapse'), findsNothing);
+      expect(find.text('Expand'), findsNothing);
+    },
+  );
 
   test(
     'detail keeps unreferenced attachments after inline duplicate removal',

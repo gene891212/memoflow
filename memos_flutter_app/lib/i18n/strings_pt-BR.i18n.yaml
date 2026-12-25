@@ -15,7 +15,7 @@ common:
 languages:
   system: Seguir sistema
   zhHans: Chinês (simplificado)
-  zhHantTw: Chinês (tradicional, Taiwan)
+  zhHantTw: Chinês (tradicional)
   en: Inglês
   ja: Japonês
   de: Alemão
@@ -24,7 +24,7 @@ languages:
 languagesNative:
   system: Sistema
   zhHans: 简体中文
-  zhHantTw: 繁體中文（中國台灣）
+  zhHantTw: 繁體中文
   en: English
   ja: 日本語
   de: Deutsch
@@ -201,8 +201,20 @@ locationPicker:
   providerMissingBaiduKey: Baidu AK é necessário antes de selecionar um local.
   providerMissingGoogleKey: Mapas Google A chave API é necessária antes de selecionar um local.
   providerUnsupportedPlatform: O seletor de mapa incorporado está disponível apenas em Android e Windows.
+  systemProviderLabel: "Localização do sistema (sem chave de API)"
+  systemProviderFooter: "O MemoFlow obtém as coordenadas com a permissão de localização do sistema e busca o endereço com o geocodificador do sistema. Não é preciso chave de API. A busca de endereço depende do aparelho e pode não funcionar em todos os celulares; você sempre pode digitar o nome do lugar."
+  systemPlaceName: "Nome do lugar"
+  systemPlaceNameHint: "O nome exibido no memo"
+  systemRelocate: "Localizar novamente"
+  systemNoAddress: "O sistema não encontrou um endereço aqui. Você pode digitar um nome."
+  baiduProviderLabel: "Baidu Map API"
+  baiduKeyLabel: "Baidu AK"
+  baiduKeyHint: "Digite sua Baidu AK"
+  googleProviderLabel: "Google Maps API"
+  googleKeyLabel: "Chave de API do Google"
+  googleKeyHint: "Digite sua chave de API do Google Maps"
 aiInsight:
-  title: AI Insight Studio
+  title: Resumo AI
   subtitle: Deixe o AI ajudá-lo a entender suas anotações de diferentes ângulos.
   settingsTitle: Configurações de análise AI
   startAnalysis: Iniciar análise
@@ -250,7 +262,7 @@ aiInsight:
     customSubtitle: Crie até 10 modelos para diferentes objetivos de análise.
     newTemplate: Novo modelo
     emptyTitle: Ainda não há modelos personalizados
-    emptyDescription: Crie até 10 modelos para diferentes ângulos de visão.
+    emptyDescription: "Crie até $max modelos para diferentes ângulos de visão."
     maxTemplatesReached: Você pode adicionar até modelos $max.
     deleteDialogTitle: Excluir modelo personalizado
     deleteDialogDescription: Excluir este modelo não removerá o histórico existente.
@@ -1388,7 +1400,7 @@ legacy:
   msg_keeping_more_versions_uses_more_storage: Manter mais versões consome mais armazenamento. Considere limpar versões antigas.
   msg_delete_webhook: Excluir webhook
   msg_prompt: Alerta
-  msg_location_precision: Precisão de localização
+  msg_location_precision: Detalhe do endereço
   msg_password_required: Senha necessária
   msg_exit_app: Sair do aplicativo
   msg_thanks_energy_fully_restored: Obrigado! Energia totalmente restaurada ⚡
@@ -1488,7 +1500,7 @@ legacy:
   app_language:
     system: Seguir sistema
     zh_hans: Chinês (simplificado)
-    zh_hant_tw: Chinês (tradicional, Taiwan)
+    zh_hant_tw: Chinês (tradicional)
     en: Inglês
     ja: Japonês
     de: Alemão

@@ -90,7 +90,7 @@ void main() {
     final dashboard = find.byKey(statsDesktopDashboardKey);
     expect(dashboard, findsOneWidget);
     expect(tester.getSize(dashboard).width, lessThanOrEqualTo(1180));
-    expect(find.text('Memo stats'), findsOneWidget);
+    expect(find.text('Monthly stats'), findsOneWidget);
   });
 
   testWidgets('desktop stats calendar uses split layout', (tester) async {

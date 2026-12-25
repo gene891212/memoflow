@@ -54,6 +54,20 @@ void main() {
     );
   });
 
+  test('system provider needs no API key', () {
+    final validator = LocationProviderRequirementsValidator(
+      isSupportedPlatform: () => true,
+    );
+
+    final result = validator.validate(
+      LocationSettings.defaults.copyWith(enabled: true),
+    );
+
+    expect(LocationSettings.defaults.provider, LocationServiceProvider.system);
+    expect(result.isReady, isTrue);
+    expect(result.failure, isNull);
+  });
+
   test('passes when settings and platform are ready', () {
     final validator = LocationProviderRequirementsValidator(
       isSupportedPlatform: () => true,

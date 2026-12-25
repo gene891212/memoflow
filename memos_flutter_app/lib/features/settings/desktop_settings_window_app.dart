@@ -778,10 +778,7 @@ class _DesktopSettingsWindowScreenState
     _setWorkspaceSnapshotState(
       loading: false,
       error: showErrorOnFailure
-          ? context.tr(
-              zh: '主窗口不可用，请从主窗口重新打开设置窗口。',
-              en: 'Main window unavailable. Please reopen settings from the main window.',
-            )
+          ? context.t.strings.desktopSettingsWindow.mainWindowUnavailablePleaseReopen
           : null,
     );
   }
@@ -893,12 +890,12 @@ class _DesktopSettingsWindowErrorState extends StatelessWidget {
                 children: [
                   FilledButton(
                     onPressed: onRetry,
-                    child: Text(context.tr(zh: '重试', en: 'Retry')),
+                    child: Text(context.t.strings.desktopSettingsWindow.retry),
                   ),
                   const SizedBox(width: 12),
                   OutlinedButton(
                     onPressed: onClose,
-                    child: Text(context.tr(zh: '关闭', en: 'Close')),
+                    child: Text(context.t.strings.desktopSettingsWindow.close),
                   ),
                 ],
               ),
@@ -1240,7 +1237,7 @@ class _DesktopSettingsWorkbenchState extends State<_DesktopSettingsWorkbench> {
         _DesktopPaneItem(
           pane: _DesktopSettingsPane.supportMemoFlow,
           icon: Icons.favorite_border,
-          label: context.tr(zh: '支持 MemoFlow', en: 'Support MemoFlow'),
+          label: context.t.strings.desktopSettingsWindow.supportMemoflow,
         ),
       _DesktopPaneItem(
         pane: _DesktopSettingsPane.importExport,

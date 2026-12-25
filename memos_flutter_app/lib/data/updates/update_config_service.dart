@@ -6,16 +6,15 @@ import 'update_config.dart';
 
 const Duration kUpdateConfigTimeout = Duration(seconds: 3);
 const List<String> kUpdateConfigUrls = [
-  'https://juanzeng.hzc073.com/memoflow/update/latest.json',
-  'https://hzc073.github.io/memoflow_config/update/latest.json',
-  'https://raw.githubusercontent.com/hzc073/memoflow_config/gh-pages/update/latest.json',
-  'https://raw.githubusercontent.com/hzc073/memoflow_config/main/memoflow_update.json',
+  'https://gene891212.github.io/memosflow_config/update/latest.json',
+  'https://raw.githubusercontent.com/gene891212/memosflow_config/gh-pages/update/latest.json',
+  'https://raw.githubusercontent.com/gene891212/memosflow_config/main/memosflow_update.json',
 ];
 
 const List<String> kPreviewUpdateConfigUrls = [
-  'https://hzc073.github.io/memoflow_config/update/latest.preview.json',
-  'https://raw.githubusercontent.com/hzc073/memoflow_config/gh-pages/update/latest.preview.json',
-  'https://raw.githubusercontent.com/hzc073/memoflow_config/main/memoflow_update.preview.json',
+  'https://gene891212.github.io/memosflow_config/update/latest.preview.json',
+  'https://raw.githubusercontent.com/gene891212/memosflow_config/gh-pages/update/latest.preview.json',
+  'https://raw.githubusercontent.com/gene891212/memosflow_config/main/memosflow_update.preview.json',
 ];
 const String kUpdateConfigFallbackLocale = 'en';
 const Set<String> kSupportedUpdateConfigLocales = {

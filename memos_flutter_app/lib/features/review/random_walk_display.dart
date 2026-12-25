@@ -39,8 +39,9 @@ String resolveDayPeriod(DateTime dt, BuildContext context) {
 
 String buildAiHistoryFullBodyText(
   AiSavedAnalysisReport report, {
-  required bool isZh,
+  required AppLanguage language,
 }) {
+  final t = appLocaleForLanguage(language).build();
   final buffer = StringBuffer();
   final summaryText = report.summary.trim();
   if (summaryText.isNotEmpty) {
@@ -73,11 +74,7 @@ String buildAiHistoryFullBodyText(
     if (buffer.isNotEmpty) {
       buffer.writeln();
     }
-    buffer.writeln(
-      isZh
-          ? '\u8fd9\u6b21\u6d1e\u5bdf\u53c2\u8003\u4e86\u8fd9\u4e9b\u7b14\u8bb0\u7247\u6bb5\uff1a'
-          : 'This insight drew on these note fragments:',
-    );
+    buffer.writeln(t.strings.randomWalk.thisInsightDrewOnThese);
     for (final evidence in references) {
       buffer.writeln('- "${evidence.quoteText.trim()}"');
     }

@@ -1,7 +1,10 @@
 import '../../data/ai/ai_settings_models.dart';
 
+/// How many custom AI templates can be used. The community build allows the
+/// full [AiSettings.maxCustomInsightTemplateCount]; the single-template limit
+/// only applies when a caller passes `canUseMultipleTemplates: false`.
 class AiCustomTemplateAccess {
-  const AiCustomTemplateAccess({required this.canUseMultipleTemplates});
+  const AiCustomTemplateAccess({this.canUseMultipleTemplates = true});
 
   static const int freeTemplateLimit = 1;
 

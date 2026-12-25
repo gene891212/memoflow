@@ -13,15 +13,10 @@ class LocationException implements Exception {
 }
 
 class DeviceLocationService {
-  Future<Position> getCurrentPosition() async {
-    _logInfo('request_start');
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    _logInfo('service_checked', context: {'enabled': serviceEnabled});
-    if (!serviceEnabled) {
-      _logWarn('service_disabled');
-      throw LocationException('service_disabled');
-    }
-
+  /// Asks the OS for location permission (the system dialog) when it has not
+  /// been granted yet. Throws [LocationException] with `permission_denied` or
+  /// `permission_denied_forever`; it does not need location services on.
+  Future<void> ensurePermission() async {
     var permission = await Geolocator.checkPermission();
     _logInfo('permission_checked', context: {'permission': permission.name});
     if (permission == LocationPermission.denied) {
@@ -36,6 +31,20 @@ class DeviceLocationService {
     if (permission == LocationPermission.deniedForever) {
       _logWarn('permission_denied_forever');
       throw LocationException('permission_denied_forever');
+    }
+  }
+
+  Future<Position> getCurrentPosition() async {
+    _logInfo('request_start');
+    // Ask for permission first so the system dialog shows up even when
+    // location services are off; the service check comes after.
+    await ensurePermission();
+
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    _logInfo('service_checked', context: {'enabled': serviceEnabled});
+    if (!serviceEnabled) {
+      _logWarn('service_disabled');
+      throw LocationException('service_disabled');
     }
 
     Position? lastKnownPosition;

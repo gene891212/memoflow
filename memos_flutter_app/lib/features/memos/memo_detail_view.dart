@@ -13,9 +13,13 @@ class MemoDetailView extends StatelessWidget {
     this.title,
     this.actions,
     this.backgroundChild,
+    this.foregroundColor,
   });
 
   final Color backgroundColor;
+
+  /// Color of the app bar's icons and title; falls back to the theme's.
+  final Color? foregroundColor;
   final Widget child;
   final bool embedded;
   final Widget? embeddedHeader;
@@ -76,6 +80,7 @@ class MemoDetailView extends StatelessWidget {
       backgroundColor: backgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
+        foregroundColor: foregroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,

@@ -10,6 +10,7 @@ import '../notifications/notifications_screen.dart';
 import 'app_drawer.dart';
 import 'app_drawer_destination_builder.dart';
 import 'home_bottom_nav_shell.dart';
+import 'home_destination_activity.dart';
 import 'home_navigation_host.dart';
 import 'home_navigation_resolver.dart';
 import 'home_root_destination_registry.dart';
@@ -248,14 +249,17 @@ class _AppleTabletSplitView extends StatelessWidget {
                 index: resolved.visibleTabs.indexOf(activeDestination),
                 children: [
                   for (final destination in resolved.visibleTabs)
-                    buildHomeRootScreen(
-                      context: context,
-                      destination: destination,
-                      presentation: HomeScreenPresentation.embeddedBottomNav,
-                      navigationHost: navigationHost,
-                      memosTag: destination == HomeRootDestination.memos
-                          ? activeMemosTag
-                          : null,
+                    HomeDestinationActivity(
+                      isActive: destination == activeDestination,
+                      child: buildHomeRootScreen(
+                        context: context,
+                        destination: destination,
+                        presentation: HomeScreenPresentation.embeddedBottomNav,
+                        navigationHost: navigationHost,
+                        memosTag: destination == HomeRootDestination.memos
+                            ? activeMemosTag
+                            : null,
+                      ),
                     ),
                 ],
               ),

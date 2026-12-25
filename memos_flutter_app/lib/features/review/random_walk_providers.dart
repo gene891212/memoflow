@@ -17,7 +17,6 @@ import 'random_walk_display.dart';
 import 'random_walk_models.dart';
 import 'random_walk_sampling.dart';
 
-const randomWalkSampleLimit = 200;
 const _exploreFetchPageSize = 200;
 const _exploreOrderBy = 'display_time desc';
 
@@ -62,7 +61,12 @@ List<RandomWalkDeckEntry> buildRandomWalkEntriesFromLocalRows(
           creatorFallback: '',
         ),
       );
-  return sampleUpTo(filtered, query.sampleLimit, random);
+  return _sampleOrAll(filtered, query.sampleLimit, random);
+}
+
+List<T> _sampleOrAll<T>(Iterable<T> items, int? limit, math.Random random) {
+  if (limit == null) return items.toList(growable: false);
+  return sampleUpTo(items, limit, random);
 }
 
 Future<List<RandomWalkDeckEntry>> loadExploreRandomWalkEntries(
@@ -90,11 +94,7 @@ Future<List<RandomWalkDeckEntry>> collectExploreRandomWalkEntries({
   required TagColorLookup tagColors,
   required bool includeProtected,
 }) async {
-  final random = math.Random(query.sampleSeed);
-  final sampler = ReservoirSampler<RandomWalkDeckEntry>(
-    query.sampleLimit,
-    random,
-  );
+  final matches = <RandomWalkDeckEntry>[];
   final seenMemoUids = <String>{};
   String? pageToken;
   do {
@@ -110,7 +110,7 @@ Future<List<RandomWalkDeckEntry>> collectExploreRandomWalkEntries({
       if (uid.isEmpty || !seenMemoUids.add(uid)) continue;
       final localMemo = LocalMemo.fromRemote(memo);
       if (!_memoMatchesQuery(localMemo, query, tagColors)) continue;
-      sampler.add(
+      matches.add(
         RandomWalkDeckEntry.memo(
           memo: localMemo,
           memoOrigin: RandomWalkMemoOrigin.explore,
@@ -123,7 +123,7 @@ Future<List<RandomWalkDeckEntry>> collectExploreRandomWalkEntries({
         ? null
         : result.nextPageToken;
   } while (pageToken != null);
-  return sampler.take();
+  return _sampleOrAll(matches, query.sampleLimit, math.Random(query.sampleSeed));
 }
 
 Future<List<RandomWalkDeckEntry>> loadAiHistoryRandomWalkEntries(
@@ -153,14 +153,13 @@ Future<List<RandomWalkDeckEntry>> loadAiHistoryRandomWalkEntries(
   );
 
   final language = ref.read(devicePreferencesProvider).language;
-  final isZh = isZhLanguage(language);
   return selected
       .map((entry) {
         final historyEntry = entry.historyEntry!;
         final report = reports[historyEntry.taskId];
         final fullBodyText = report == null
             ? historyEntry.summary.trim()
-            : buildAiHistoryFullBodyText(report, isZh: isZh);
+            : buildAiHistoryFullBodyText(report, language: language);
         return RandomWalkDeckEntry.aiHistory(
           historyEntry: historyEntry,
           fullBodyText: fullBodyText,
@@ -189,7 +188,7 @@ List<RandomWalkDeckEntry> buildRandomWalkEntriesFromAiHistory(
           fullBodyText: entry.summary.trim(),
         ),
       );
-  return sampleUpTo(filtered, query.sampleLimit, random);
+  return _sampleOrAll(filtered, query.sampleLimit, random);
 }
 
 String _buildExploreFilter({required bool includeProtected}) {

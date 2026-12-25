@@ -215,7 +215,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text(pick(('Retry', '重试'))), findsOneWidget);
+      expect(find.text(pick(('Retry', '重試'))), findsOneWidget);
       expect(find.text(pick(('View saved text', '檢視已儲存的內文'))), findsNothing);
     });
   }

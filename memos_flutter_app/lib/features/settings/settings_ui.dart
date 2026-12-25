@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/memoflow_palette.dart';
+import '../../i18n/strings.g.dart';
 import '../../platform/platform_experience.dart';
 import '../../platform/platform_icons.dart';
 import '../../platform/widgets/platform_adaptive_layout.dart';
@@ -46,16 +47,19 @@ class SettingsPageTokens {
   final bool isDark;
 
   PlatformListSectionStyle get listSectionStyle {
+    final home = homeHierarchy;
     return PlatformListSectionStyle(
       sectionColor: sectionBackground,
       rowColor: rowBackground,
-      borderColor: border,
-      dividerColor: divider,
+      borderColor: home.border,
+      dividerColor: home.divider,
       hoverColor: rowHover,
       focusColor: rowHover,
       pressedColor: rowPressed,
       selectedRowColor: rowSelected,
       cupertinoBackgroundColor: background,
+      borderRadius: BorderRadius.circular(home.sectionRadius),
+      boxShadow: home.sectionShadow,
     );
   }
 
@@ -833,24 +837,28 @@ class SettingsMenuRow<T> extends StatelessWidget {
       opacity: enabled ? 1 : 0.55,
       child: PlatformListSectionRow(
         title: SettingsRowTitle(label),
-        trailing: DropdownButtonHideUnderline(
-          child: DropdownButton<T>(
-            value: value,
-            items: [
-              for (final option in values)
-                DropdownMenuItem<T>(
-                  value: option,
-                  child: Text(labelFor(option)),
-                ),
-            ],
-            onChanged: enabled
-                ? (next) {
-                    if (next != null) onChanged(next);
-                  }
-                : null,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: tokens.textMain,
+        // DropdownButton replaces the inherited text style, so read the row's
+        // trailing style from inside the tile to keep its size.
+        trailing: Builder(
+          builder: (context) => DropdownButtonHideUnderline(
+            child: DropdownButton<T>(
+              value: value,
+              items: [
+                for (final option in values)
+                  DropdownMenuItem<T>(
+                    value: option,
+                    child: Text(labelFor(option)),
+                  ),
+              ],
+              onChanged: enabled
+                  ? (next) {
+                      if (next != null) onChanged(next);
+                    }
+                  : null,
+              style: DefaultTextStyle.of(context).style.copyWith(
+                fontWeight: FontWeight.w600,
+                color: tokens.textMain,
+              ),
             ),
           ),
         ),
@@ -995,17 +1003,20 @@ class SettingsHomeProfileEntry extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Larger than the 16sp list rows below, smaller than the
+                    // 22sp page title; without it the name inherits 14sp.
                     SettingsRowTitle(
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      fontSize: 18,
                     ),
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: tokens.textMuted),
+                      style: TextStyle(fontSize: 13, color: tokens.textMuted),
                     ),
                   ],
                 ),
@@ -1110,16 +1121,20 @@ class SettingsFeatureModule extends StatelessWidget {
   Widget build(BuildContext context) {
     final experience = resolvePlatformExperience(context);
     final isDesktop = experience.formFactor == PlatformFormFactor.desktop;
-    final radius = BorderRadius.circular(isDesktop ? 10 : 14);
     final tokens = settingsPageTokens(context);
+    final home = tokens.homeHierarchy;
+    final radius = BorderRadius.circular(home.shortcutRadius);
 
     return Padding(
-      padding: EdgeInsets.only(bottom: isDesktop ? 6 : 8),
+      padding: EdgeInsets.only(bottom: home.shortcutSpacing),
       child: Material(
-        color: tokens.rowBackground,
+        color: home.cardBackground,
+        elevation: home.cardElevation,
+        shadowColor: home.shadowColor,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(color: tokens.border),
+          side: BorderSide(color: home.border),
         ),
         clipBehavior: Clip.antiAlias,
         child: IntrinsicHeight(
@@ -1213,10 +1228,19 @@ class _SettingsFeatureOpenArea extends StatelessWidget {
                   child: Text(
                     label,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: tokens.textMain,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    // Match the title size of regular settings rows
+                    // (ListTile title), not the smaller ambient default.
+                    style:
+                        (ListTileTheme.of(context).titleTextStyle ??
+                                Theme.of(context).textTheme.bodyLarge)
+                            ?.copyWith(
+                              color: tokens.textMain,
+                              fontWeight: FontWeight.w600,
+                            ) ??
+                        TextStyle(
+                          color: tokens.textMain,
+                          fontWeight: FontWeight.w600,
+                        ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1386,32 +1410,32 @@ _SettingsFeatureStatusData _statusData(
     SettingsFeatureStatus.notConfigured => _SettingsFeatureStatusData(
       icon: Icons.radio_button_unchecked,
       color: muted,
-      label: 'Not configured',
+      label: context.t.strings.componentsSettings.status.notConfigured,
     ),
     SettingsFeatureStatus.disabledConfigured => _SettingsFeatureStatusData(
       icon: Icons.circle,
       color: muted,
-      label: 'Configured but disabled',
+      label: context.t.strings.componentsSettings.status.disabledConfigured,
     ),
     SettingsFeatureStatus.error => _SettingsFeatureStatusData(
       icon: Icons.circle,
       color: colorScheme.error,
-      label: 'Error',
+      label: context.t.strings.componentsSettings.status.error,
     ),
     SettingsFeatureStatus.permissionMissing => _SettingsFeatureStatusData(
       icon: Icons.circle,
       color: tokens.isDark ? const Color(0xFFFFD54F) : const Color(0xFFF9A825),
-      label: 'Permission missing',
+      label: context.t.strings.componentsSettings.status.permissionMissing,
     ),
     SettingsFeatureStatus.enabledHealthy => _SettingsFeatureStatusData(
       icon: Icons.circle,
       color: tokens.isDark ? const Color(0xFF66BB6A) : const Color(0xFF2E7D32),
-      label: 'Enabled',
+      label: context.t.strings.componentsSettings.status.enabled,
     ),
     SettingsFeatureStatus.working => _SettingsFeatureStatusData(
       icon: Icons.circle,
       color: tokens.isDark ? const Color(0xFF66BB6A) : const Color(0xFF2E7D32),
-      label: 'Working',
+      label: context.t.strings.componentsSettings.status.working,
     ),
   };
 }
@@ -1423,12 +1447,16 @@ class SettingsRowTitle extends StatelessWidget {
     this.color,
     this.maxLines,
     this.overflow,
+    this.fontSize,
   });
 
   final String label;
   final Color? color;
   final int? maxLines;
   final TextOverflow? overflow;
+
+  /// Overrides the inherited font size; null keeps the surrounding default.
+  final double? fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -1438,6 +1466,7 @@ class SettingsRowTitle extends StatelessWidget {
       maxLines: maxLines,
       overflow: overflow,
       style: TextStyle(
+        fontSize: fontSize,
         fontWeight: FontWeight.w600,
         color: color ?? tokens.textMain,
       ),

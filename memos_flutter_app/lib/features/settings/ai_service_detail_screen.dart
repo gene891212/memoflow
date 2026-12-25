@@ -193,24 +193,22 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     final settings = ref.watch(aiSettingsProvider);
     final service = settings.services.firstById(widget.serviceId);
     final tokens = settingsPageTokens(context);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final bg = tokens.background;
     final textMain = tokens.textMain;
     final textMuted = tokens.textMuted;
 
     if (service == null) {
       final missingBody = Center(
-        child: Text(isZh ? '服务不存在。' : 'Service not found.'),
+        child: Text(context.t.strings.aiServiceDetail.serviceNotFound),
       );
       if (!widget.embeddedTaskSurface) {
         return SettingsPage(
-          title: Text(isZh ? '服务详情' : 'Service Details'),
+          title: Text(context.t.strings.aiServiceDetail.serviceDetails),
           children: [missingBody],
         );
       }
       return PlatformSecondaryTaskFrame(
-        title: Text(isZh ? '服务详情' : 'Service Details'),
+        title: Text(context.t.strings.aiServiceDetail.serviceDetails),
         closeTooltip: context.t.strings.legacy.msg_close,
         onClose: () => context.safePop(),
         backgroundColor: bg,
@@ -221,11 +219,11 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     final template = findAiProviderTemplate(service.templateId);
     final impactedRoutes = settings.taskRouteBindings
         .where((binding) => binding.serviceId == widget.serviceId)
-        .map((binding) => _routeLabel(binding.routeId, isZh))
+        .map((binding) => _routeLabel(binding.routeId))
         .toList(growable: false);
     final proxyConfigured = settings.proxySettings.isConfigured;
 
-    final titleText = isZh ? '服务详情' : 'Service Details';
+    final titleText = context.t.strings.aiServiceDetail.serviceDetails;
     final bodyChildren = <Widget>[
       _SectionCard(
         child: Form(
@@ -248,7 +246,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                               ? service.templateId
                               : localizedAiProviderTemplateDisplayName(
                                   template,
-                                  isZh: isZh,
+                                  t: context.t,
                                 ),
                           style: TextStyle(color: textMuted),
                         ),
@@ -256,7 +254,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                     ),
                   ),
                   _StatusBadge(
-                    label: _validationLabel(service.lastValidationStatus, isZh),
+                    label: _validationLabel(service.lastValidationStatus),
                     status: service.lastValidationStatus,
                   ),
                 ],
@@ -265,7 +263,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
               TextFormField(
                 controller: _nameController,
                 decoration: InputDecoration(
-                  labelText: isZh ? '服务名称' : 'Service Name',
+                  labelText: context.t.strings.aiServiceDetail.serviceName,
                 ),
               ),
               const SizedBox(height: 12),
@@ -334,8 +332,8 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                               ),
                         label: Text(
                           _isCheckingConnection
-                              ? (isZh ? '检查中' : 'Checking')
-                              : (isZh ? '检查' : 'Check'),
+                              ? (context.t.strings.aiServiceDetail.checking)
+                              : (context.t.strings.aiServiceDetail.check),
                         ),
                       ),
                     ),
@@ -346,9 +344,11 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        isZh
-                            ? '该服务通常不需要 API Key。'
-                            : 'This service usually does not require an API key.',
+                        context
+                            .t
+                            .strings
+                            .aiServiceDetail
+                            .thisServiceUsuallyDoesNot,
                         style: TextStyle(color: textMuted),
                       ),
                     ),
@@ -368,7 +368,9 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                                   ? Icons.check_circle_outline_rounded
                                   : Icons.bolt_rounded,
                             ),
-                      label: Text(isZh ? '检查连接' : 'Check Connection'),
+                      label: Text(
+                        context.t.strings.aiServiceDetail.checkConnection,
+                      ),
                     ),
                   ],
                 ),
@@ -378,10 +380,12 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                 minLines: 3,
                 maxLines: 6,
                 decoration: InputDecoration(
-                  labelText: isZh ? '额外 Headers' : 'Extra Headers',
-                  helperText: isZh
-                      ? '\u6bcf\u884c\u4e00\u4e2a\uff0c\u683c\u5f0f key:value\uff0c\u9ed8\u8ba4\u4e3a\u7a7a\u53ef\u4e0d\u586b\u5199'
-                      : 'One header per line, formatted as key:value. Optional; leave empty if unused.',
+                  labelText: context.t.strings.aiServiceDetail.extraHeaders,
+                  helperText: context
+                      .t
+                      .strings
+                      .aiServiceDetail
+                      .oneHeaderPerLineFormatted,
                 ),
               ),
               const SizedBox(height: 12),
@@ -389,7 +393,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                 contentPadding: EdgeInsets.zero,
                 value: _enabled,
                 onChanged: (value) => setState(() => _enabled = value),
-                title: Text(isZh ? '启用服务' : 'Enable Service'),
+                title: Text(context.t.strings.aiServiceDetail.enableService),
               ),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
@@ -423,7 +427,9 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                   child: TextButton.icon(
                     onPressed: () => _openDocs(template!.docsUrl),
                     icon: const Icon(Icons.open_in_new_rounded),
-                    label: Text(isZh ? '打开官方文档' : 'Open documentation'),
+                    label: Text(
+                      context.t.strings.aiServiceDetail.openDocumentation,
+                    ),
                   ),
                 ),
               ],
@@ -438,7 +444,9 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SettingsContentHeader(title: isZh ? '连接状态' : 'Connection Status'),
+              SettingsContentHeader(
+                title: context.t.strings.aiServiceDetail.connectionStatus,
+              ),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -454,7 +462,6 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                           ? service.lastValidationMessage!.trim()
                           : _validationDescription(
                               service.lastValidationStatus,
-                              isZh,
                             ),
                       style: TextStyle(color: textMain),
                     ),
@@ -464,8 +471,8 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
               const SizedBox(height: 8),
               Text(
                 service.lastValidatedAt == null
-                    ? (isZh ? '最近校验：从未检查' : 'Last checked: never')
-                    : '${isZh ? '最近校验' : 'Last checked'}: ${service.lastValidatedAt}',
+                    ? (context.t.strings.aiServiceDetail.lastCheckedNever)
+                    : '${context.t.strings.aiServiceDetail.lastChecked}: ${service.lastValidatedAt}',
                 style: TextStyle(fontSize: 12, color: textMuted),
               ),
             ],
@@ -476,26 +483,29 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
       AiServiceModelScreen(serviceId: service.serviceId, embedded: true),
       const SizedBox(height: 12),
       _ActionTile(
-        title: isZh ? '复制服务' : 'Duplicate Service',
-        subtitle: isZh
-            ? '复制配置和模型，不会改动默认用途绑定。'
-            : 'Copy the service and models without changing route bindings.',
+        title: context.t.strings.aiServiceDetail.duplicateService,
+        subtitle: context.t.strings.aiServiceDetail.copyTheServiceAndModels,
         onTap: () async {
           await ref
               .read(aiSettingsProvider.notifier)
               .duplicateService(service.serviceId);
           if (!context.mounted) return;
-          showTopToast(context, isZh ? '服务已复制。' : 'Service duplicated.');
+          showTopToast(
+            context,
+            context.t.strings.aiServiceDetail.serviceDuplicated,
+          );
         },
       ),
       const SizedBox(height: 12),
       _ActionTile(
-        title: isZh ? '删除服务' : 'Delete Service',
+        title: context.t.strings.aiServiceDetail.deleteService,
         subtitle: impactedRoutes.isEmpty
-            ? (isZh ? '此操作不可撤销。' : 'This cannot be undone.')
-            : (isZh
-                  ? '会影响：${impactedRoutes.join('、')}'
-                  : 'Impacts: ${impactedRoutes.join(', ')}'),
+            ? (context.t.strings.aiServiceDetail.thisCannotBeUndone)
+            : context.t.strings.aiServiceDetail.impactsRoutes(
+                routes: impactedRoutes.join(
+                  context.t.strings.aiServiceDetail.routeSeparator,
+                ),
+              ),
         destructive: true,
         onTap: _delete,
       ),
@@ -512,7 +522,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
       actions: [
         TextButton(
           onPressed: _isSaving ? null : () => _save(showSavedToast: true),
-          child: Text(isZh ? '保存' : 'Save'),
+          child: Text(context.t.strings.aiServiceDetail.save),
         ),
       ],
       children: bodyChildren,
@@ -536,7 +546,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
                   onPressed: _isSaving
                       ? null
                       : () => _save(showSavedToast: true),
-                  child: Text(isZh ? '保存' : 'Save'),
+                  child: Text(context.t.strings.aiServiceDetail.save),
                 ),
               ],
               body: body,
@@ -572,12 +582,10 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     AiProviderTemplate? template,
   ) {
     if (current == null) return null;
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final displayName = _nameController.text.trim().isEmpty
         ? (template == null
               ? current.displayName
-              : localizedAiProviderTemplateDisplayName(template, isZh: isZh))
+              : localizedAiProviderTemplateDisplayName(template, t: context.t))
         : _nameController.text.trim();
     final mergedHeaders = <String, String>{
       ...?template?.defaultHeaders,
@@ -655,35 +663,31 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
   }
 
   Future<_AiServiceUnsavedCloseAction?> _confirmUnsavedClose() {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     return showDialog<_AiServiceUnsavedCloseAction>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(isZh ? '保存更改？' : 'Save changes?'),
+        title: Text(context.t.strings.aiServiceDetail.saveChanges),
         content: Text(
-          isZh
-              ? '此 AI 服务有未保存的修改。你可以保存后关闭、放弃修改，或继续编辑。'
-              : 'This AI service has unsaved changes. Save before closing, discard them, or continue editing.',
+          context.t.strings.aiServiceDetail.thisAiServiceHasUnsaved,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(
               dialogContext,
             ).pop(_AiServiceUnsavedCloseAction.continueEditing),
-            child: Text(isZh ? '继续编辑' : 'Continue editing'),
+            child: Text(context.t.strings.aiServiceDetail.continueEditing),
           ),
           TextButton(
             onPressed: () => Navigator.of(
               dialogContext,
             ).pop(_AiServiceUnsavedCloseAction.discard),
-            child: Text(isZh ? '放弃修改' : 'Discard'),
+            child: Text(context.t.strings.aiServiceDetail.discard),
           ),
           FilledButton(
             onPressed: () => Navigator.of(
               dialogContext,
             ).pop(_AiServiceUnsavedCloseAction.save),
-            child: Text(isZh ? '保存并关闭' : 'Save and close'),
+            child: Text(context.t.strings.aiServiceDetail.saveAndClose),
           ),
         ],
       ),
@@ -701,8 +705,6 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     final draft = _buildDraftService(current, template);
     if (draft == null) return;
 
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final stopwatch = Stopwatch()..start();
     LogManager.instance.info(
       'AI settings connection check started',
@@ -740,10 +742,10 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
       showTopToast(
         context,
         result.status == AiValidationStatus.success
-            ? (isZh ? '连接检查成功。' : 'Connection check succeeded.')
+            ? (context.t.strings.aiServiceDetail.connectionCheckSucceeded)
             : (result.message?.trim().isNotEmpty == true
                   ? result.message!.trim()
-                  : (isZh ? '连接检查失败。' : 'Connection check failed.')),
+                  : (context.t.strings.aiServiceDetail.connectionCheckFailed)),
       );
     } catch (error, stackTrace) {
       LogManager.instance.warn(
@@ -756,7 +758,10 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
         },
       );
       if (!mounted) return;
-      showTopToast(context, isZh ? '连接检查失败。' : 'Connection check failed.');
+      showTopToast(
+        context,
+        context.t.strings.aiServiceDetail.connectionCheckFailed,
+      );
     } finally {
       stopwatch.stop();
       if (mounted) {
@@ -770,9 +775,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     if (uri == null) return;
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && mounted) {
-      final isZh =
-          Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-      showTopToast(context, isZh ? '无法打开链接。' : 'Unable to open link.');
+      showTopToast(context, context.t.strings.aiServiceDetail.unableToOpenLink);
     }
   }
 
@@ -799,9 +802,10 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
         context: buildAiServiceLogContext(draft, template: template),
       );
       if (mounted) {
-        final isZh =
-            Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-        showTopToast(context, isZh ? '服务保存失败。' : 'Failed to save service.');
+        showTopToast(
+          context,
+          context.t.strings.aiServiceDetail.failedToSaveService,
+        );
       }
       return false;
     } finally {
@@ -809,9 +813,7 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     }
     if (!mounted) return true;
     if (!showSavedToast) return true;
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    showTopToast(context, isZh ? '服务已保存。' : 'Service saved.');
+    showTopToast(context, context.t.strings.aiServiceDetail.serviceSaved);
     return true;
   }
 
@@ -819,34 +821,29 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     final settings = ref.read(aiSettingsProvider);
     final impactedRoutes = settings.taskRouteBindings
         .where((binding) => binding.serviceId == widget.serviceId)
-        .map(
-          (binding) => _routeLabel(
-            binding.routeId,
-            Localizations.localeOf(context).languageCode.toLowerCase() == 'zh',
-          ),
-        )
+        .map((binding) => _routeLabel(binding.routeId))
         .toList(growable: false);
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(isZh ? '删除服务？' : 'Delete service?'),
+        title: Text(context.t.strings.aiServiceDetail.deleteService2),
         content: Text(
           impactedRoutes.isEmpty
-              ? (isZh ? '此操作不可撤销。' : 'This cannot be undone.')
-              : (isZh
-                    ? '会影响以下默认用途：${impactedRoutes.join('、')}'
-                    : 'This will affect routes: ${impactedRoutes.join(', ')}'),
+              ? (context.t.strings.aiServiceDetail.thisCannotBeUndone)
+              : context.t.strings.aiServiceDetail.willAffectRoutes(
+                  routes: impactedRoutes.join(
+                    context.t.strings.aiServiceDetail.routeSeparator,
+                  ),
+                ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(isZh ? '取消' : 'Cancel'),
+            child: Text(context.t.strings.aiServiceDetail.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(isZh ? '删除' : 'Delete'),
+            child: Text(context.t.strings.aiServiceDetail.delete),
           ),
         ],
       ),
@@ -857,34 +854,35 @@ class _AiServiceDetailScreenState extends ConsumerState<AiServiceDetailScreen> {
     context.safePop();
   }
 
-  String _routeLabel(AiTaskRouteId routeId, bool isZh) {
+  String _routeLabel(AiTaskRouteId routeId) {
     return switch (routeId) {
-      AiTaskRouteId.summary => isZh ? 'AI 总结' : 'AI Summary',
-      AiTaskRouteId.analysisReport => isZh ? '分析报告' : 'Analysis Report',
-      AiTaskRouteId.quickPrompt => isZh ? '快速提示词' : 'Quick Prompt',
+      AiTaskRouteId.summary => context.t.strings.aiServiceDetail.aiSummary,
+      AiTaskRouteId.analysisReport =>
+        context.t.strings.aiServiceDetail.analysisReport,
+      AiTaskRouteId.quickPrompt =>
+        context.t.strings.aiServiceDetail.quickPrompt,
       AiTaskRouteId.embeddingRetrieval =>
-        isZh ? 'Embedding 检索' : 'Embedding Retrieval',
+        context.t.strings.aiServiceDetail.embeddingRetrieval,
     };
   }
 
-  String _validationLabel(AiValidationStatus status, bool isZh) {
+  String _validationLabel(AiValidationStatus status) {
     return switch (status) {
-      AiValidationStatus.success => isZh ? '可用' : 'Ready',
-      AiValidationStatus.failed => isZh ? '失败' : 'Failed',
-      AiValidationStatus.unknown => isZh ? '未检查' : 'Not checked',
+      AiValidationStatus.success => context.t.strings.aiServiceDetail.ready,
+      AiValidationStatus.failed => context.t.strings.aiServiceDetail.failed,
+      AiValidationStatus.unknown =>
+        context.t.strings.aiServiceDetail.notChecked,
     };
   }
 
-  String _validationDescription(AiValidationStatus status, bool isZh) {
+  String _validationDescription(AiValidationStatus status) {
     return switch (status) {
       AiValidationStatus.success =>
-        isZh ? '最近一次检查通过，服务可正常访问。' : 'The last connectivity check passed.',
+        context.t.strings.aiServiceDetail.theLastConnectivityCheckPassed,
       AiValidationStatus.failed =>
-        isZh
-            ? '最近一次检查失败，请确认地址、密钥和模型。'
-            : 'The last connectivity check failed. Verify the URL, key, and model.',
+        context.t.strings.aiServiceDetail.theLastConnectivityCheckFailed,
       AiValidationStatus.unknown =>
-        isZh ? '还没有执行过检查。' : 'Connection has not been checked yet.',
+        context.t.strings.aiServiceDetail.connectionHasNotBeenChecked,
     };
   }
 

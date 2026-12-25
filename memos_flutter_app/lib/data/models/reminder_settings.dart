@@ -19,6 +19,8 @@ class ReminderSettings {
     required this.dndEnabled,
     required this.dndStartMinutes,
     required this.dndEndMinutes,
+    this.writingReminderEnabled = false,
+    this.writingReminderMinutes = 20 * 60,
   });
 
   final bool enabled;
@@ -31,6 +33,8 @@ class ReminderSettings {
   final bool dndEnabled;
   final int dndStartMinutes;
   final int dndEndMinutes;
+  final bool writingReminderEnabled;
+  final int writingReminderMinutes;
 
   static ReminderSettings defaultsFor(AppLanguage language) {
     final title = trByLanguageKey(
@@ -56,17 +60,19 @@ class ReminderSettings {
   }
 
   Map<String, dynamic> toJson() => {
-        'enabled': enabled,
-        'notificationTitle': notificationTitle,
-        'notificationBody': notificationBody,
-        'soundMode': soundMode.name,
-        'soundUri': soundUri,
-        'soundTitle': soundTitle,
-        'vibrationEnabled': vibrationEnabled,
-        'dndEnabled': dndEnabled,
-        'dndStartMinutes': dndStartMinutes,
-        'dndEndMinutes': dndEndMinutes,
-      };
+    'enabled': enabled,
+    'writingReminderEnabled': writingReminderEnabled,
+    'writingReminderMinutes': writingReminderMinutes,
+    'notificationTitle': notificationTitle,
+    'notificationBody': notificationBody,
+    'soundMode': soundMode.name,
+    'soundUri': soundUri,
+    'soundTitle': soundTitle,
+    'vibrationEnabled': vibrationEnabled,
+    'dndEnabled': dndEnabled,
+    'dndStartMinutes': dndStartMinutes,
+    'dndEndMinutes': dndEndMinutes,
+  };
 
   factory ReminderSettings.fromJson(
     Map<String, dynamic> json, {
@@ -117,14 +123,28 @@ class ReminderSettings {
 
     return ReminderSettings(
       enabled: parseBool('enabled', fallback.enabled),
-      notificationTitle: parseString('notificationTitle', fallback.notificationTitle),
-      notificationBody: parseString('notificationBody', fallback.notificationBody),
+      writingReminderEnabled: parseBool('writingReminderEnabled', false),
+      writingReminderMinutes: parseMinutes('writingReminderMinutes', 20 * 60),
+      notificationTitle: parseString(
+        'notificationTitle',
+        fallback.notificationTitle,
+      ),
+      notificationBody: parseString(
+        'notificationBody',
+        fallback.notificationBody,
+      ),
       soundMode: soundMode,
       soundUri: soundUri,
       soundTitle: parseNullableString('soundTitle') ?? fallback.soundTitle,
-      vibrationEnabled: parseBool('vibrationEnabled', fallback.vibrationEnabled),
+      vibrationEnabled: parseBool(
+        'vibrationEnabled',
+        fallback.vibrationEnabled,
+      ),
       dndEnabled: parseBool('dndEnabled', fallback.dndEnabled),
-      dndStartMinutes: parseMinutes('dndStartMinutes', fallback.dndStartMinutes),
+      dndStartMinutes: parseMinutes(
+        'dndStartMinutes',
+        fallback.dndStartMinutes,
+      ),
       dndEndMinutes: parseMinutes('dndEndMinutes', fallback.dndEndMinutes),
     );
   }
@@ -140,14 +160,27 @@ class ReminderSettings {
     bool? dndEnabled,
     int? dndStartMinutes,
     int? dndEndMinutes,
+    bool? writingReminderEnabled,
+    int? writingReminderMinutes,
   }) {
     return ReminderSettings(
       enabled: enabled ?? this.enabled,
+      writingReminderEnabled:
+          writingReminderEnabled ?? this.writingReminderEnabled,
+      writingReminderMinutes:
+          (writingReminderMinutes ?? this.writingReminderMinutes).clamp(
+            0,
+            1439,
+          ),
       notificationTitle: notificationTitle ?? this.notificationTitle,
       notificationBody: notificationBody ?? this.notificationBody,
       soundMode: soundMode ?? this.soundMode,
-      soundUri: identical(soundUri, _unset) ? this.soundUri : soundUri as String?,
-      soundTitle: identical(soundTitle, _unset) ? this.soundTitle : soundTitle as String?,
+      soundUri: identical(soundUri, _unset)
+          ? this.soundUri
+          : soundUri as String?,
+      soundTitle: identical(soundTitle, _unset)
+          ? this.soundTitle
+          : soundTitle as String?,
       vibrationEnabled: vibrationEnabled ?? this.vibrationEnabled,
       dndEnabled: dndEnabled ?? this.dndEnabled,
       dndStartMinutes: dndStartMinutes ?? this.dndStartMinutes,

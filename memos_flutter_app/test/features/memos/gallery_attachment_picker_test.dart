@@ -159,10 +159,12 @@ void main() {
           await tempDir.delete(recursive: true);
         }
       });
-      final imageFile = File('${tempDir.path}${Platform.pathSeparator}picked.png')
-        ..writeAsBytesSync(const [1, 2, 3, 4]);
-      final videoFile = File('${tempDir.path}${Platform.pathSeparator}picked.mp4')
-        ..writeAsBytesSync(const [1, 2, 3]);
+      final imageFile = File(
+        '${tempDir.path}${Platform.pathSeparator}picked.png',
+      )..writeAsBytesSync(const [1, 2, 3, 4]);
+      final videoFile = File(
+        '${tempDir.path}${Platform.pathSeparator}picked.mp4',
+      )..writeAsBytesSync(const [1, 2, 3]);
 
       final result = buildGalleryAttachmentPickResultFromSystemPickerFiles(
         files: [
@@ -226,6 +228,7 @@ void main() {
     () {
       final image = _asset(id: 'img-1', type: AssetType.image);
       final provider = OriginalToggleAssetPickerProvider(maxAssets: 10);
+      addTearDown(provider.dispose);
 
       provider.selectedAssets = [image];
       provider.toggleOriginalForAsset(image);
@@ -241,6 +244,7 @@ void main() {
     () {
       final video = _asset(id: 'video-1', type: AssetType.video);
       final provider = OriginalToggleAssetPickerProvider(maxAssets: 10);
+      addTearDown(provider.dispose);
 
       provider.selectedAssets = [video];
       provider.toggleOriginalForAsset(video);
@@ -256,6 +260,7 @@ void main() {
       final image2 = _asset(id: 'img-2', type: AssetType.image);
       final video = _asset(id: 'video-1', type: AssetType.video);
       final provider = OriginalToggleAssetPickerProvider(maxAssets: 10);
+      addTearDown(provider.dispose);
 
       provider.selectedAssets = [image1, video, image2];
       provider.toggleOriginalForCurrentSelectedImage();
@@ -271,6 +276,7 @@ void main() {
       final image1 = _asset(id: 'img-1', type: AssetType.image);
       final image2 = _asset(id: 'img-2', type: AssetType.image);
       final provider = OriginalToggleAssetPickerProvider(maxAssets: 10);
+      addTearDown(provider.dispose);
 
       provider.selectedAssets = [image1];
       provider.toggleOriginalForCurrentSelectedImage();
@@ -284,6 +290,7 @@ void main() {
   test('buildOriginalTogglePickResult preserves assets and original ids', () {
     final image = _asset(id: 'img-1', type: AssetType.image);
     final provider = OriginalToggleAssetPickerProvider(maxAssets: 10);
+    addTearDown(provider.dispose);
 
     provider.selectedAssets = [image];
     provider.toggleOriginalForAsset(image);

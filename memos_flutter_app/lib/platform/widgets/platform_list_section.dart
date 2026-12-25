@@ -99,16 +99,19 @@ class PlatformListSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (header != null) _PlatformSectionLabel(child: header!),
-              DecoratedBox(
+              Container(
                 decoration: BoxDecoration(
                   color: style?.sectionColor ?? colorScheme.surface,
+                  borderRadius: borderRadius,
+                  boxShadow: style?.boxShadow,
+                ),
+                foregroundDecoration: BoxDecoration(
                   border: Border.all(
                     color:
                         style?.borderColor ??
                         colorScheme.outlineVariant.withValues(alpha: 0.65),
                   ),
                   borderRadius: borderRadius,
-                  boxShadow: style?.boxShadow,
                 ),
                 child: ClipRRect(
                   borderRadius: borderRadius,
@@ -135,22 +138,32 @@ class PlatformListSection extends StatelessWidget {
         style: style,
         child: Padding(
           padding: padding ?? EdgeInsets.zero,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: style?.sectionColor ?? colorScheme.surface,
-              borderRadius: borderRadius,
-              border: style?.borderColor == null
-                  ? null
-                  : Border.all(color: style!.borderColor!),
-              boxShadow: style?.boxShadow,
-            ),
-            child: ClipRRect(
-              borderRadius: borderRadius,
-              child: Material(
-                color: Colors.transparent,
-                child: Column(children: _decoratedChildren(context)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (header != null) _PlatformSectionLabel(child: header!),
+              Container(
+                decoration: BoxDecoration(
+                  color: style?.sectionColor ?? colorScheme.surface,
+                  borderRadius: borderRadius,
+                  boxShadow: style?.boxShadow,
+                ),
+                foregroundDecoration: style?.borderColor == null
+                    ? null
+                    : BoxDecoration(
+                        borderRadius: borderRadius,
+                        border: Border.all(color: style!.borderColor!),
+                      ),
+                child: ClipRRect(
+                  borderRadius: borderRadius,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Column(children: _decoratedChildren(context)),
+                  ),
+                ),
               ),
-            ),
+              if (footer != null) _PlatformSectionLabel(child: footer!),
+            ],
           ),
         ),
       );
@@ -197,6 +210,9 @@ class PlatformListSection extends StatelessWidget {
     return separated;
   }
 }
+
+/// Font size of the value text shown at the trailing side of a list row.
+const double kPlatformListRowValueFontSize = 12;
 
 class PlatformListSectionRow extends StatelessWidget {
   const PlatformListSectionRow({
@@ -246,11 +262,22 @@ class PlatformListSectionRow extends StatelessWidget {
         target == PlatformTarget.windows ||
         target == PlatformTarget.linux;
     final compact = isDesktop && denseOnDesktop;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final materialTrailing = _materialTrailing();
+    // Material 3 renders ListTile leading/trailing text with labelSmall
+    // (11sp), which made row values hard to read. Use a fixed 12sp so values
+    // stay legible but remain secondary to the row title.
+    final rowTextStyle =
+        (ListTileTheme.of(context).titleTextStyle ?? theme.textTheme.bodyLarge)
+            ?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontSize: kPlatformListRowValueFontSize,
+            );
 
     return ListTile(
       dense: compact,
+      leadingAndTrailingTextStyle: rowTextStyle,
       visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
       minLeadingWidth: compact ? 24 : null,
       minVerticalPadding: compact ? 8 : null,

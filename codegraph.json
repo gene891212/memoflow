@@ -1,0 +1,17 @@
+{
+  "exclude": [
+    "**/.dart_tool/**",
+    "**/.pub/**",
+    "**/.pub-cache/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/Pods/**",
+    "**/.symlinks/**",
+    "**/ephemeral/**",
+    "**/generated_plugin_registrant.*",
+    "**/GeneratedPluginRegistrant.*",
+    "**/*.g.dart",
+    "**/*.freezed.dart",
+    "memos_flutter_app/third_party/**"
+  ]
+}

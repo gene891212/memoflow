@@ -3,12 +3,19 @@ import 'location_provider_bundle.dart';
 import 'providers/amap_location_provider_adapter.dart';
 import 'providers/baidu_location_provider_adapter.dart';
 import 'providers/google_location_provider_adapter.dart';
+import 'providers/system_location_provider_adapter.dart';
 
 class LocationProviderBundleFactory {
   const LocationProviderBundleFactory();
 
   LocationProviderBundle create(LocationSettings settings) {
     return switch (settings.provider) {
+      LocationServiceProvider.system => LocationProviderBundle(
+        provider: settings.provider,
+        adapter: SystemLocationProviderAdapter(),
+        displayName: 'System',
+        apiKey: '',
+      ),
       LocationServiceProvider.amap => LocationProviderBundle(
         provider: settings.provider,
         adapter: AmapLocationProviderAdapter(),

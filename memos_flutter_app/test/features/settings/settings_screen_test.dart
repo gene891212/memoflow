@@ -158,7 +158,7 @@ void main() {
     expect(find.byType(SettingsHomeProfileEntry), findsOneWidget);
     expect(find.byType(SettingsHomeShortcutTile), findsNWidgets(3));
     expect(find.byType(SettingsNavigationRow), findsWidgets);
-    expect(find.text('Stats'), findsOneWidget);
+    expect(find.text('Monthly stats'), findsOneWidget);
     expect(find.text('Widgets'), findsOneWidget);
     expect(find.text('API & Plugins'), findsOneWidget);
     expect(find.text('Preferences'), findsOneWidget);
@@ -231,7 +231,7 @@ void main() {
     expect(firstHomeSectionRows, hasLength(1));
     expect(firstHomeSectionRows.single.minTileHeight, 48);
 
-    expect(find.text('Stats'), findsOneWidget);
+    expect(find.text('Monthly stats'), findsOneWidget);
     expect(find.text('Widgets'), findsOneWidget);
     expect(find.text('API & Plugins'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
@@ -538,7 +538,7 @@ void main() {
       );
       final dialogFinder = find.byType(AlertDialog);
       expect(
-        find.descendant(of: dialogFinder, matching: find.text('AI Summary')),
+        find.descendant(of: dialogFinder, matching: find.text('AI Insight')),
         findsOneWidget,
       );
       expect(
@@ -551,7 +551,7 @@ void main() {
       );
 
       await tester.tap(
-        find.descendant(of: dialogFinder, matching: find.text('AI Summary')),
+        find.descendant(of: dialogFinder, matching: find.text('AI Insight')),
       );
       await tester.pumpAndSettle();
 

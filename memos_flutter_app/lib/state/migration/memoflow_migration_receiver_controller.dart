@@ -8,6 +8,7 @@ import '../../application/sync/migration/memoflow_migration_protocol.dart';
 import '../../application/sync/migration/memoflow_migration_server.dart';
 import '../../data/models/local_library.dart';
 import 'memoflow_migration_state.dart';
+import '../../i18n/strings.g.dart';
 
 class MemoFlowMigrationReceiverController
     extends StateNotifier<MemoFlowMigrationReceiverState> {
@@ -26,7 +27,7 @@ class MemoFlowMigrationReceiverController
   Future<void> startSession() async {
     state = state.copyWith(
       phase: MemoFlowMigrationReceiverPhase.startingSession,
-      statusMessage: '正在创建接收会话…',
+      statusMessage: t.strings.memoflowMigrationRuntime.creatingSession,
       errorMessage: null,
       result: null,
     );
@@ -44,7 +45,7 @@ class MemoFlowMigrationReceiverController
         phase: MemoFlowMigrationReceiverPhase.waitingProposal,
         sessionDescriptor: descriptor,
         qrPayload: buildMemoFlowMigrationConnectUri(descriptor).toString(),
-        statusMessage: '等待发送方连接…',
+        statusMessage: t.strings.memoflowMigrationRuntime.waitingForSender,
         canOverwriteCurrentWorkspace: currentLibrary() != null,
         acceptedSensitiveConfigTypes: const <MemoFlowMigrationConfigType>{},
       );
@@ -91,7 +92,9 @@ class MemoFlowMigrationReceiverController
   }
 
   Future<void> rejectProposal() async {
-    await server.cancelCurrentProposal(message: '接收方已拒绝本次迁移。');
+    await server.cancelCurrentProposal(
+      message: t.strings.memoflowMigrationRuntime.proposalRejected,
+    );
   }
 
   Future<void> stopSession() async {
@@ -125,7 +128,7 @@ class MemoFlowMigrationReceiverController
               : buildMemoFlowMigrationConnectUri(descriptor).toString(),
           proposal: null,
           latestStatus: status,
-          statusMessage: '等待发送方连接…',
+          statusMessage: t.strings.memoflowMigrationRuntime.waitingForSender,
           canOverwriteCurrentWorkspace: canOverwrite,
           acceptedSensitiveConfigTypes: const <MemoFlowMigrationConfigType>{},
         );
@@ -138,7 +141,7 @@ class MemoFlowMigrationReceiverController
           sessionDescriptor: descriptor,
           proposal: proposal,
           latestStatus: status,
-          statusMessage: '已收到迁移提案，请确认导入方式。',
+          statusMessage: t.strings.memoflowMigrationRuntime.proposalReceived,
           canOverwriteCurrentWorkspace: canOverwrite,
           selectedReceiveMode: defaultMode,
           acceptedSensitiveConfigTypes: const <MemoFlowMigrationConfigType>{},

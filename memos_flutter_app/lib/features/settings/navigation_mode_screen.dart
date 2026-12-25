@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/app_localization.dart';
 import '../../data/models/home_navigation_preferences.dart';
 import '../../i18n/strings.g.dart';
 import '../../platform/platform_route.dart';
@@ -54,39 +53,27 @@ class NavigationModeScreen extends ConsumerWidget {
       children: [
         SettingsSection(
           footer: Text(
-            context.tr(
-              zh: '\u6B64\u8BBE\u7F6E\u4F1A\u5F71\u54CD\u9996\u9875\u5BFC\u822A\u6837\u5F0F\uFF1B\u8FD4\u56DE\u9996\u9875\u540E\u53EF\u770B\u5230\u5B9E\u9645\u6548\u679C\u3002',
-              en: 'This changes the Home screen navigation style; go back to Home to preview it.',
-            ),
+            context.t.strings.navigationMode.thisChangesTheHomeScreen,
           ),
           children: [
             SettingsSelectableItemRow(
               key: classicOptionKey,
               selected: navigationPrefs.mode == HomeNavigationMode.classic,
               title: context.t.strings.legacy.msg_navigation_mode_classic,
-              subtitle: context.tr(
-                zh: '\u4F7F\u7528\u7ECF\u5178\u9996\u9875\u5BFC\u822A\u5E03\u5C40\u3002',
-                en: 'Use the classic Home navigation layout.',
-              ),
+              subtitle: context.t.strings.navigationMode.useTheClassicHomeNavigation,
               onTap: () => selectMode(HomeNavigationMode.classic),
             ),
             SettingsSelectableItemRow(
               key: bottomSelectKey,
               selected: bottomBarSelected,
               title: context.t.strings.legacy.msg_navigation_mode_bottom_bar,
-              subtitle: context.tr(
-                zh: '\u4F7F\u7528\u5E95\u90E8\u5BFC\u822A\u680F\uFF0C\u5E76\u53EF\u81EA\u5B9A\u4E49\u5DE6\u53F3\u5165\u53E3\u3002',
-                en: 'Use the bottom navigation bar and customize the side entries.',
-              ),
+              subtitle: context.t.strings.navigationMode.useTheBottomNavigationBar,
               onTap: () => selectMode(HomeNavigationMode.bottomBar),
             ),
             SettingsNavigationRow(
               key: bottomSettingsKey,
               label: context.t.strings.legacy.msg_settings,
-              description: context.tr(
-                zh: '\u9009\u4E2D\u5E95\u90E8\u5BFC\u822A\u680F\u540E\u53EF\u81EA\u5B9A\u4E49\u5165\u53E3\u3002',
-                en: 'Select bottom bar mode before customizing entries.',
-              ),
+              description: context.t.strings.navigationMode.selectBottomBarModeBefore,
               enabled: bottomBarSelected,
               leading: const Icon(Icons.tune_rounded),
               onTap: openBottomSettings,

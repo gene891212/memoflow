@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../access_boundary/app_capability.dart';
-import '../../access_boundary/app_capability_provider.dart';
 import '../../core/log_sanitizer.dart';
 import '../../core/memoflow_palette.dart';
 import '../../data/ai/ai_settings_models.dart';
@@ -56,11 +54,7 @@ class _AiInsightPromptEditorScreenState
   bool get _isLockedCustomTemplate {
     if (!_isCustomMode || _isCreatingCustomTemplate) return false;
     final settings = ref.read(aiSettingsProvider);
-    final access = AiCustomTemplateAccess(
-      canUseMultipleTemplates: ref.read(
-        appCapabilityEnabledProvider(AppCapability.aiCustomSummaryTemplates),
-      ),
-    );
+    final access = const AiCustomTemplateAccess();
     return access.isTemplateLocked(
       settings.customInsightTemplates,
       widget.templateId ?? '',
@@ -242,67 +236,45 @@ class _AiInsightPromptEditorScreenState
   }
 
   String _pageTitle() {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     if (_isCustomMode) {
       if (_isCreatingCustomTemplate) {
-        return isZh
-            ? '\u65b0\u5efa\u81ea\u5b9a\u4e49\u6a21\u677f'
-            : 'New Custom Template';
+        return context.t.strings.aiInsightPromptEditor.newCustomTemplate;
       }
-      return isZh
-          ? '\u7f16\u8f91\u81ea\u5b9a\u4e49\u6a21\u677f'
-          : 'Edit Custom Template';
+      return context.t.strings.aiInsightPromptEditor.editCustomTemplate;
     }
     return context.t.strings.aiInsight.promptSettings.editPromptTemplate;
   }
 
   String _customDescription() {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    return isZh
-        ? '\u8bbe\u7f6e\u6807\u9898\u3001\u8bf4\u660e\u3001\u56fe\u6807\u548c\u63d0\u793a\u8bcd\uff0c\u65b9\u4fbf\u4f60\u533a\u5206\u8fd9\u4e2a\u6a21\u677f\u7684\u7528\u9014\u3002'
-        : 'Set the title, note, icon, and prompt so you can quickly recognize this template.';
+    return context.t.strings.aiInsightPromptEditor.setTheTitleNoteIcon;
   }
 
   String _titleLabel() {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    return isZh ? '\u6807\u9898' : 'Title';
+    return context.t.strings.aiInsightPromptEditor.title;
   }
 
   String _titleHint() {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    return isZh
-        ? '\u6bd4\u5982\uff1a\u6211\u6700\u8fd1\u7684\u80fd\u91cf\u6f0f\u53e3'
-        : 'For example: My Recent Energy Drains';
+    return context.t.strings.aiInsightPromptEditor.forExampleMyRecentEnergy;
   }
 
   String _descriptionLabel() {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    return isZh ? '\u8bf4\u660e' : 'Description';
+    return context.t.strings.aiInsightPromptEditor.description;
   }
 
   String _descriptionHint() {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    return isZh
-        ? '\u7528\u6765\u6982\u62ec\u8fd9\u4e2a\u6a21\u677f\u7684\u5206\u6790\u89d2\u5ea6\uff0c\u65b9\u4fbf\u4f60\u81ea\u5df1\u8bc6\u522b'
-        : 'Summarize this template\'s analysis angle for your own reference';
+    return context
+        .t
+        .strings
+        .aiInsightPromptEditor
+        .summarizeThisTemplateSAnalysis;
   }
 
   String _promptLabel() {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    return isZh ? '\u63d0\u793a\u8bcd' : 'Prompt';
+    return context.t.strings.aiInsightPromptEditor.prompt;
   }
 
   String _iconLabel() {
-    final isZh =
-        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-    return isZh ? '\u56fe\u6807' : 'Icon';
+    return context.t.strings.aiInsightPromptEditor.icon;
   }
 
   @override
@@ -533,11 +505,7 @@ class _AiInsightPromptEditorScreenState
       actions: [
         TextButton(
           onPressed: _restoreDefaultPlaceholder,
-          child: Text(
-            Localizations.localeOf(context).languageCode.toLowerCase() == 'zh'
-                ? '\u6062\u590d\u9ed8\u8ba4'
-                : 'Restore Default',
-          ),
+          child: Text(context.t.strings.aiInsightPromptEditor.restoreDefault),
         ),
       ],
       body: SafeArea(

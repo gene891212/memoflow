@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/app_localization.dart';
 import '../../data/ai/ai_analysis_models.dart'
     show
         AiAnalysisTemplateSnapshot,
         AiRetrievalPreviewItem,
         AiRetrievalPreviewPayload;
 import '../../i18n/strings.g.dart';
+import 'ai_insight_default_prompts_zh_hant.dart';
 
 enum AiInsightId {
   todayClues,
@@ -276,8 +278,14 @@ bool _isBuiltinInsightPromptTemplate(
   if (normalized.isEmpty) {
     return false;
   }
-  if (normalized == defaultInsightPromptTemplate(context, insightId).trim()) {
-    return true;
+  // Any language's built-in default counts, so switching between Simplified
+  // and Traditional Chinese (or English) still picks up the new default
+  // instead of treating the old one as a user customization.
+  for (final language in _PromptLanguage.values) {
+    final builtin = _builtinInsightPromptTemplate(context, insightId, language);
+    if (normalized == builtin.trim()) {
+      return true;
+    }
   }
   final legacy = _legacyInsightPromptTemplate(context, insightId)?.trim();
   return legacy != null && legacy.isNotEmpty && normalized == legacy;
@@ -323,18 +331,41 @@ String? _legacyInsightPromptTemplate(
           ? '\u8bf7\u628a\u8fd9\u4e9b\u8bb0\u5f55\u653e\u56de\u66f4\u957f\u7684\u65f6\u95f4\u7ebf\u4e0a\uff0c\u89c2\u5bdf\u9636\u6bb5\u6027\u7684\u53d8\u5316\u3001\u5faa\u73af\u548c\u8d8b\u52bf\u3002\u5199\u51fa\u4ec0\u4e48\u5728\u6162\u6162\u79ef\u7d2f\uff0c\u4ec0\u4e48\u5728\u53cd\u590d\u56de\u5230\u539f\u70b9\uff0c\u4ee5\u53ca\u8fd9\u6bb5\u65f6\u95f4\u76f8\u6bd4\u66f4\u65e9\u4ee5\u524d\u6700\u660e\u663e\u7684\u53d8\u5316\u3002'
           : null,
     AiInsightId.customTemplate =>
-      isZh
-          ? '\u8bf7\u6839\u636e\u6211\u81ea\u5b9a\u4e49\u7684\u6a21\u677f\u6807\u9898\u3001\u8bf4\u660e\u548c\u63d0\u793a\u8bcd\uff0c\u7ed3\u5408\u8fd9\u4e9b\u8bb0\u5f55\u5c55\u5f00\u5206\u6790\u3002'
-          : 'Analyze these notes using the custom title, description, and prompt I provided.',
+      context.t.strings.aiInsightScreen.analyzeTheseNotesUsingThe,
   };
+}
+
+enum _PromptLanguage { en, zhHans, zhHant }
+
+_PromptLanguage _promptLanguageOf(BuildContext context) {
+  final locale = Localizations.localeOf(context);
+  if (locale.languageCode.toLowerCase() != 'zh') return _PromptLanguage.en;
+  return isTraditionalChineseLocale(locale)
+      ? _PromptLanguage.zhHant
+      : _PromptLanguage.zhHans;
 }
 
 String defaultInsightPromptTemplate(
   BuildContext context,
   AiInsightId insightId,
 ) {
-  final isZh =
-      Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
+  return _builtinInsightPromptTemplate(
+    context,
+    insightId,
+    _promptLanguageOf(context),
+  );
+}
+
+String _builtinInsightPromptTemplate(
+  BuildContext context,
+  AiInsightId insightId,
+  _PromptLanguage language,
+) {
+  if (language == _PromptLanguage.zhHant) {
+    final zhHant = zhHantDefaultInsightPrompt(insightId);
+    if (zhHant != null) return zhHant;
+  }
+  final isZh = language != _PromptLanguage.en;
   return switch (insightId) {
     AiInsightId.todayClues =>
       isZh
@@ -555,38 +586,24 @@ String defaultInsightPromptTemplate(
 请把它写得像一个真正陪我走过一段时间的人，在回望我身上的那些缓慢变化。'''
           : 'Place these notes back on a longer timeline and look for phase changes, cycles, and trends. Describe what has been slowly accumulating, what keeps looping back, and what feels most noticeably different from earlier periods.',
     AiInsightId.customTemplate =>
-      isZh
-          ? '\u8bf7\u6839\u636e\u6211\u81ea\u5b9a\u4e49\u7684\u6807\u9898\u3001\u8bf4\u660e\u548c\u63d0\u793a\u8bcd\uff0c\u56f4\u7ed5\u8fd9\u4e9b\u8bb0\u5f55\u505a\u4e00\u6b21\u6709\u6df1\u5ea6\u3001\u6709\u7ebf\u7d22\u7684\u5206\u6790\u3002'
-          : 'Use my custom title, description, and prompt to analyze these notes in a focused and thoughtful way.',
+      context.t.strings.aiInsightScreen.useMyCustomTitleDescription,
   };
 }
 
 String _emotionMapTitle(BuildContext context) {
-  final isZh =
-      Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-  return isZh ? '\u60c5\u7eea\u5730\u56fe' : 'Letter Back';
+  return context.t.strings.aiInsightScreen.letterBack;
 }
 
 String _emotionMapDescription(BuildContext context) {
-  final isZh =
-      Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-  return isZh
-      ? '\u5206\u6790\u8bb0\u5f55\u4e2d\u7684\u60c5\u7eea\u6d41\u52a8\uff0c\u770b\u770b\u6700\u8fd1\u4ec0\u4e48\u5728\u6301\u7eed\u5f71\u54cd\u4f60\u7684\u72b6\u6001\u3002'
-      : 'Read this stretch of notes back as a gentle reply instead of a report.';
+  return context.t.strings.aiInsightScreen.readThisStretchOfNotes;
 }
 
 String _customTemplateTitle(BuildContext context) {
-  final isZh =
-      Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-  return isZh ? '\u81ea\u5b9a\u4e49\u6a21\u677f' : 'Custom Template';
+  return context.t.strings.aiInsightScreen.customTemplate;
 }
 
 String _customTemplateDescription(BuildContext context) {
-  final isZh =
-      Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-  return isZh
-      ? '\u521b\u5efa\u4e00\u4e2a\u5c5e\u4e8e\u4f60\u7684 AI \u5206\u6790\u89c6\u89d2\u3002'
-      : 'Create an AI analysis perspective that fits you.';
+  return context.t.strings.aiInsightScreen.createAnAiAnalysisPerspective;
 }
 
 class AiInsightSettingsResult {

@@ -7,6 +7,7 @@ import '../../data/ai/ai_settings_models.dart';
 import '../../state/settings/ai_settings_provider.dart';
 import 'ai_insight_models.dart';
 import 'quick_prompt_editor_screen.dart';
+import '../../i18n/strings.g.dart';
 
 class AiInsightHistorySelection {
   const AiInsightHistorySelection({
@@ -153,17 +154,15 @@ AiInsightHistoryDescriptor resolveAiInsightHistoryDescriptorWithSettings(
 }
 
 String aiInsightHistoryTitle(BuildContext context) {
-  return _isZhLocale(context) ? '历史思考' : 'Insight History';
+  return context.t.strings.aiInsightHistory.title;
 }
 
 String aiInsightHistoryOpenFailedText(BuildContext context) {
-  return _isZhLocale(context)
-      ? '这条历史暂时打不开。'
-      : 'This history entry cannot be opened right now.';
+  return context.t.strings.aiInsightHistory.openFailed;
 }
 
 String aiInsightHistoryStaleLabel(BuildContext context) {
-  return _isZhLocale(context) ? '笔记已更新' : 'Notes updated';
+  return context.t.strings.aiInsightHistory.staleLabel;
 }
 
 String aiInsightHistoryVisibilityLabel(
@@ -171,13 +170,12 @@ String aiInsightHistoryVisibilityLabel(
   AiSavedAnalysisHistoryEntry entry,
 ) {
   final labels = <String>[
-    if (entry.includePublic) (_isZhLocale(context) ? '公开' : 'Public'),
-    if (entry.includePrivate) (_isZhLocale(context) ? '私密' : 'Private'),
-    if (entry.includeProtected) (_isZhLocale(context) ? '受保护' : 'Protected'),
+    if (entry.includePublic)
+      context.t.strings.aiInsightHistory.visibilityPublic,
+    if (entry.includePrivate)
+      context.t.strings.aiInsightHistory.visibilityPrivate,
+    if (entry.includeProtected)
+      context.t.strings.aiInsightHistory.visibilityProtected,
   ];
   return labels.join(' / ');
-}
-
-bool _isZhLocale(BuildContext context) {
-  return Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
 }

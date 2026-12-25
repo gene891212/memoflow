@@ -45,6 +45,9 @@ ThemeData buildAppTheme(Brightness brightness) {
     primary: seedColor,
     onPrimary: onPrimary,
   );
+  final neutralTextColor = brightness == Brightness.dark
+      ? MemoFlowPalette.textDark
+      : MemoFlowPalette.textLight;
 
   return ThemeData(
     colorScheme: colorScheme,
@@ -56,6 +59,18 @@ ThemeData buildAppTheme(Brightness brightness) {
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
+      // Material 3 colors leading icons with onSurface and action icons with
+      // onSurfaceVariant, both tinted by the seed. Use the neutral palette
+      // text color for both so header icons match each other and the title.
+      iconTheme: IconThemeData(color: neutralTextColor),
+      actionsIconTheme: IconThemeData(color: neutralTextColor),
+      // Single source of truth for page header titles. 22 matches the
+      // Material 3 titleLarge size that AppBar used before.
+      titleTextStyle: TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: neutralTextColor,
+      ),
     ),
     cardTheme: CardThemeData(
       color: brightness == Brightness.dark

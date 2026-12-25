@@ -803,10 +803,7 @@ class _CollectionEditorScreenState
                           ? _smartRuleSummary(context)
                           : _type == MemoCollectionType.rss
                           ? context.t.strings.collections.rss.draftHelp
-                          : context.tr(
-                              zh: '从这里直接添加 memo，创建后不用再跳去别处维护。',
-                              en: 'Add memos here first, then finish creating in one go.',
-                            ),
+                          : context.t.strings.collectionEditor.addMemosHereFirstThen,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(
@@ -879,7 +876,7 @@ class _CollectionEditorScreenState
             Expanded(
               child: _CollectionTypeCard(
                 label: collectionTypeLabel(context, MemoCollectionType.smart),
-                description: context.tr(zh: '自动收录', en: 'Auto match'),
+                description: context.t.strings.collectionEditor.autoMatch,
                 icon: Icons.auto_awesome_rounded,
                 selected: _type == MemoCollectionType.smart,
                 colors: colors,
@@ -890,7 +887,7 @@ class _CollectionEditorScreenState
             Expanded(
               child: _CollectionTypeCard(
                 label: collectionTypeLabel(context, MemoCollectionType.manual),
-                description: context.tr(zh: '手动挑选', en: 'Pick manually'),
+                description: context.t.strings.collectionEditor.pickManually,
                 icon: Icons.playlist_add_check_rounded,
                 selected: _type == MemoCollectionType.manual,
                 colors: colors,
@@ -920,7 +917,7 @@ class _CollectionEditorScreenState
             decoration: InputDecoration(
               border: InputBorder.none,
               isCollapsed: true,
-              hintText: context.tr(zh: '给它起个名字', en: 'Give it a name'),
+              hintText: context.t.strings.collectionEditor.giveItAName,
             ),
             onChanged: (_) => _markChanged(),
           ),
@@ -936,10 +933,7 @@ class _CollectionEditorScreenState
             decoration: InputDecoration(
               border: InputBorder.none,
               isCollapsed: true,
-              hintText: context.tr(
-                zh: '可选：写一句这个合集要收什么',
-                en: 'Optional: add a short note',
-              ),
+              hintText: context.t.strings.collectionEditor.optionalAddAShortNote,
             ),
             onChanged: (_) => _markChanged(),
           ),
@@ -958,7 +952,7 @@ class _CollectionEditorScreenState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionHeader(
-          title: context.tr(zh: '内容来源', en: 'Content source'),
+          title: context.t.strings.collectionEditor.contentSource,
           mutedColor: colors.textMuted,
           trailing: _draftRules.hasAnyConstraint
               ? Text(
@@ -1098,7 +1092,7 @@ class _CollectionEditorScreenState
         ),
         const SizedBox(height: 12),
         _ChipGroupField(
-          label: context.tr(zh: '内容类型', en: 'Content type'),
+          label: context.t.strings.collectionEditor.contentType,
           colors: colors,
           children: [
             _buildChoiceChip(
@@ -1146,17 +1140,14 @@ class _CollectionEditorScreenState
               tilePadding: EdgeInsets.zero,
               childrenPadding: EdgeInsets.zero,
               title: Text(
-                context.tr(zh: '更多条件', en: 'More filters'),
+                context.t.strings.collectionEditor.moreFilters,
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: colors.textPrimary,
                 ),
               ),
               subtitle: Text(
-                context.tr(
-                  zh: '匹配方式、公开范围、子标签、置顶',
-                  en: 'Match mode, visibility, descendants, pinned',
-                ),
+                context.t.strings.collectionEditor.matchModeVisibilityDescendantsPinned,
                 style: TextStyle(color: colors.textMuted),
               ),
               children: [
@@ -1240,13 +1231,10 @@ class _CollectionEditorScreenState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionHeader(
-          title: context.tr(zh: '内容来源', en: 'Content source'),
+          title: context.t.strings.collectionEditor.contentSource,
           mutedColor: colors.textMuted,
           trailing: Text(
-            context.tr(
-              zh: '已选 ${selectedMemoUids.length} 条',
-              en: '${selectedMemoUids.length} selected',
-            ),
+            context.t.strings.collectionEditor.selectedCount(count: selectedMemoUids.length),
             style: TextStyle(fontSize: 12, color: colors.textMuted),
           ),
         ),
@@ -1279,10 +1267,7 @@ class _CollectionEditorScreenState
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
-              context.tr(
-                zh: '还没有添加 memo，先挑几条内容吧。',
-                en: 'No memos yet. Pick a few to start this collection.',
-              ),
+              context.t.strings.collectionEditor.noMemosYetPickA,
               style: TextStyle(color: colors.textMuted),
             ),
           )
@@ -1506,7 +1491,7 @@ class _CollectionEditorScreenState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionHeader(
-          title: context.tr(zh: '实时预览', en: 'Live preview'),
+          title: context.t.strings.collectionEditor.livePreview,
           mutedColor: colors.textMuted,
         ),
         const SizedBox(height: 12),
@@ -1573,7 +1558,7 @@ class _CollectionEditorScreenState
           tilePadding: EdgeInsets.zero,
           childrenPadding: EdgeInsets.zero,
           title: Text(
-            context.tr(zh: '个性化与展示设置', en: 'Personalize & display'),
+            context.t.strings.collectionEditor.personalizeDisplay,
             style: TextStyle(
               fontWeight: FontWeight.w700,
               color: colors.textPrimary,
@@ -1936,7 +1921,7 @@ class _CollectionEditorScreenState
       segments.add(context.t.strings.collections.pinnedOnly);
     }
     if (segments.isEmpty) {
-      return context.tr(zh: '尚未设置条件', en: 'No rules yet');
+      return context.t.strings.collectionEditor.noRulesYet;
     }
     return segments.join(' · ');
   }
@@ -1955,9 +1940,9 @@ class _CollectionEditorScreenState
     if (!_showStats) count += 1;
     if (_hideWhenEmpty) count += 1;
     if (count == 0) {
-      return context.tr(zh: '可选，不影响创建', en: 'Optional');
+      return context.t.strings.collectionEditor.optional;
     }
-    return context.tr(zh: '已设置 $count 项', en: '$count set');
+    return context.t.strings.collectionEditor.setCount(count: count);
   }
 
   List<String> _normalizeMemoUids(Iterable<String> memoUids) {
@@ -2001,18 +1986,17 @@ class _CollectionEditorScreenState
     List<CollectionRssSourceWithFeed> persistedRssSources,
   ) {
     if (_isEditing) {
-      return context.tr(zh: '保存修改', en: 'Save changes');
+      return context.t.strings.collectionEditor.saveChanges;
     }
     final manualCount = _effectiveManualMemoUidsFromPersisted(
       persistedManualMemoUids,
     ).length;
     if (_type == MemoCollectionType.manual && manualCount > 0) {
-      return context.tr(
-        zh: '创建并加入 $manualCount 条 memo',
-        en: manualCount == 1
-            ? 'Create and add 1 memo'
-            : 'Create and add $manualCount memos',
-      );
+      return manualCount == 1
+          ? context.t.strings.collectionEditor.createAndAddMemoOne
+          : context.t.strings.collectionEditor.createAndAddMemos(
+              count: manualCount,
+            );
     }
     if (_type == MemoCollectionType.rss) {
       final feedCount = persistedRssSources.length + _draftRssPreviews.length;
@@ -2033,17 +2017,14 @@ class _CollectionEditorScreenState
       final count = _effectiveManualMemoUidsFromPersisted(
         persistedManualMemoUids,
       ).length;
-      return context.tr(zh: '已选 $count 条', en: '$count selected');
+      return context.t.strings.collectionEditor.selectedCount(count: count);
     }
     if (_type == MemoCollectionType.rss) {
       return context.t.strings.collections.rss.addedFeeds(
         count: persistedRssSources.length + _draftRssPreviews.length,
       );
     }
-    return context.tr(
-      zh: '已命中 ${preview.itemCount} 条',
-      en: '${preview.itemCount} matched',
-    );
+    return context.t.strings.collectionEditor.matchedCount(count: preview.itemCount);
   }
 
   Future<void> _openManualMemoPicker(
@@ -2097,7 +2078,7 @@ class _CollectionEditorScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  context.tr(zh: '已选内容', en: 'Selected memos'),
+                  context.t.strings.collectionEditor.selectedMemos,
                   style: Theme.of(
                     context,
                   ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
@@ -2129,12 +2110,9 @@ class _CollectionEditorScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr(zh: '空手动合集', en: 'Empty manual collection')),
+        title: Text(context.t.strings.collectionEditor.emptyManualCollection),
         content: Text(
-          context.tr(
-            zh: '当前还没有添加 memo，仍然保存这个合集吗？',
-            en: 'This manual collection has no memos yet. Save it anyway?',
-          ),
+          context.t.strings.collectionEditor.thisManualCollectionHasNo,
         ),
         actions: [
           TextButton(
@@ -2156,13 +2134,10 @@ class _CollectionEditorScreenState
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(
-          context.tr(zh: '放弃未保存的修改？', en: 'Discard unsaved changes?'),
+          context.t.strings.collectionEditor.discardUnsavedChanges,
         ),
         content: Text(
-          context.tr(
-            zh: '返回后，本页刚才的修改不会保留。',
-            en: 'If you leave now, the changes on this screen will be lost.',
-          ),
+          context.t.strings.collectionEditor.ifYouLeaveNowThe,
         ),
         actions: [
           TextButton(
@@ -2171,7 +2146,7 @@ class _CollectionEditorScreenState
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(context.tr(zh: '放弃', en: 'Discard')),
+            child: Text(context.t.strings.collectionEditor.discard),
           ),
         ],
       ),
@@ -3085,7 +3060,7 @@ class _ManualMemoPickerScreenState
     final colors = _CollectionEditorColors.fromTheme(context);
     final candidatesAsync = ref.watch(collectionCandidateMemosProvider);
     final query = _searchController.text.trim().toLowerCase();
-    final title = Text(context.tr(zh: '选择 memo', en: 'Select memos'));
+    final title = Text(context.t.strings.collectionEditor.selectMemos);
     final bottomBar = SafeArea(
       top: false,
       child: Padding(
@@ -3094,10 +3069,7 @@ class _ManualMemoPickerScreenState
           children: [
             Expanded(
               child: Text(
-                context.tr(
-                  zh: '已选 ${_selectedMemoUids.length} 条',
-                  en: '${_selectedMemoUids.length} selected',
-                ),
+                context.t.strings.collectionEditor.selectedCount(count: _selectedMemoUids.length),
                 style: TextStyle(color: colors.textMuted),
               ),
             ),
@@ -3189,11 +3161,8 @@ class _ManualMemoPickerScreenState
                 if (filtered.isEmpty) {
                   return CollectionStatusView(
                     icon: Icons.search_off_rounded,
-                    title: context.tr(zh: '没有可添加的 memo', en: 'No memos found'),
-                    description: context.tr(
-                      zh: '试试换个关键词或放宽筛选条件。',
-                      en: 'Try another keyword or relax the filters.',
-                    ),
+                    title: context.t.strings.collectionEditor.noMemosFound,
+                    description: context.t.strings.collectionEditor.tryAnotherKeywordOrRelax,
                     centered: false,
                     compact: true,
                   );
@@ -3284,7 +3253,7 @@ class _ManualMemoPickerScreenState
 
   String _buildSelectedSummary(List<LocalMemo> candidates) {
     if (_selectedMemoUids.isEmpty) {
-      return context.tr(zh: '还没有选择内容', en: 'No memos selected yet');
+      return context.t.strings.collectionEditor.noMemosSelectedYet;
     }
     final selectedSet = _selectedMemoUids.toSet();
     final previews = candidates
@@ -3298,10 +3267,7 @@ class _ManualMemoPickerScreenState
         })
         .toList(growable: false);
     final suffix = _selectedMemoUids.length > previews.length ? '…' : '';
-    return context.tr(
-      zh: '已选：${previews.join('、')}$suffix',
-      en: 'Selected: ${previews.join(', ')}$suffix',
-    );
+    return context.t.strings.collectionEditor.selectedPreview(items: previews.join(context.t.strings.collectionEditor.listSeparator), suffix: suffix);
   }
 }
 
