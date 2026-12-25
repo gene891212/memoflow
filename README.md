@@ -62,13 +62,11 @@ pwsh .\tool\build_windows.ps1   # Windows
 
 ## 截圖
 
-以下為原版的簡體中文畫面，社群版的介面可能略有不同。
-
 <p align="center">
-  <img src="docs/登录.png" alt="登入" width="24%">
-  <img src="docs/首页.png" alt="首頁" width="24%">
-  <img src="docs/导航栏.png" alt="導覽列" width="24%">
-  <img src="docs/设置.png" alt="設定" width="24%">
+  <img src="docs/screenshots/zh-Hant-login.png" alt="登入" width="24%">
+  <img src="docs/screenshots/zh-Hant-home.png" alt="首頁" width="24%">
+  <img src="docs/screenshots/zh-Hant-drawer.png" alt="側邊欄" width="24%">
+  <img src="docs/screenshots/zh-Hant-settings.png" alt="設定" width="24%">
 </p>
 
 ## 問題回報

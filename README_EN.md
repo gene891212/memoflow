@@ -62,13 +62,11 @@ The community edition is signed differently and cannot be installed over the off
 
 ## Screenshots
 
-These show the original version. The community edition may look slightly different.
-
 <p align="center">
-  <img src="docs/登录en.png" alt="Sign-in" width="24%">
-  <img src="docs/首页en.png" alt="Home" width="24%">
-  <img src="docs/导航栏en.png" alt="Navigation" width="24%">
-  <img src="docs/设置en.png" alt="Settings" width="24%">
+  <img src="docs/screenshots/en-login.png" alt="Sign-in" width="24%">
+  <img src="docs/screenshots/en-home.png" alt="Home" width="24%">
+  <img src="docs/screenshots/en-drawer.png" alt="Sidebar" width="24%">
+  <img src="docs/screenshots/en-settings.png" alt="Settings" width="24%">
 </p>
 
 ## Reporting problems
