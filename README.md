@@ -1,135 +1,82 @@
-# MemoFlow
+# MemoFlow 社群版
 
 <p align="center">
-  <img src="docs/memoflow-logo.png" alt="MemoFlow Logo" width="120">
+  <img src="docs/memoflow-logo.png" alt="MemoFlow 標誌" width="120">
 </p>
 
 <p align="center">
-  <a href="README_EN.md">English</a> |
-  <a href="https://memoflow.hzc073.com/">官网</a> |
-  <a href="https://memoflow.hzc073.com/help/">帮助中心</a>
+  <b>繁體中文</b> | <a href="README_EN.md">English</a>
 </p>
 
-MemoFlow 是一个面向 [memos](https://github.com/usememos/memos) 后端的 多功能 移动端客户端。
+MemoFlow 是 [Memos](https://github.com/usememos/memos) 筆記伺服器的第三方用戶端，以 Flutter 開發，支援 Android 與 Windows，可離線使用。
 
->本项目为独立的第三方客户端，
-与 Memos 官方项目没有任何关系。
+> 本專案是獨立的第三方用戶端，與 Memos 官方沒有任何關係。
 
-## 维护说明
-由于 MemoFlow 已适配 Apple 平台，并加入应用内购买（IAP）授权相关能力，后续功能开发与代码维护将转入私有仓库。本仓库将继续作为公开发布渠道保留，后续仅同步 Release 安装包及必要说明，不再同步新的应用源码。
+## 關於這個版本
 
-## 下载
+這是 MemoFlow 的社群分支，由 [gene891212](https://github.com/gene891212) 維護，以原作者 [hzc073](https://github.com/hzc073/memoflow) 最後公開的原始碼為基礎，依 GPL-3.0 授權繼續開發。
 
-<p align="center">
-  <a href="https://play.google.com/store/apps/details?id=com.memoflow.hzc073"><img src="docs/google-play-download-zh.svg" alt="Google Play 下载" height="40"></a>&nbsp;
-  <a href="https://github.com/hzc073/memoflow/releases/latest"><img src="docs/github-release-download-zh.svg" alt="GitHub Release 下载" height="40"></a>&nbsp;
-  <a href="https://gemmm.lanzoum.com/b02vri6w2f"><img src="docs/cloud-drive-download-zh.svg" alt="网盘下载，提取码 2nor" height="40"></a>
-</p>
+原作者之後的開發已轉為不公開。官方網站、Google Play 與官方安裝檔屬於原作者的版本，與本專案無關。
 
-## 交流
-- QQ 交流群：`860438102`
+社群版主要增加：
 
-<p align="center">
-  <img src="docs/qq-group.png" alt="MemoFlow QQ 交流群二维码" width="260">
-</p>
+- **支援新版 Memos**：可用於 0.21 到 26.11.x，登入時會自動偵測伺服器版本。
+- **繁體中文介面**：完整的台灣繁體中文翻譯。
+- **伺服器升級提示**：伺服器升級後若需要重新登入，App 會主動提示，裝置上的筆記會保留。
+- **多裝置編輯保護**：離線修改的文字與另一台裝置的修改衝突時，兩份內容都會保留。
+
+## 安裝
+
+社群版目前還沒有提供安裝檔，請自行建置。需要 Flutter `3.41.9`（stable）。
+
+```powershell
+cd memos_flutter_app
+flutter pub get
+pwsh .\tool\build_apk.ps1       # Android
+pwsh .\tool\build_windows.ps1   # Windows
+```
+
+社群版與官方版的簽章不同，不能直接覆蓋安裝官方版。更換前請先確認筆記都已同步到伺服器，或已匯出備份。
 
 ## 功能
-- 登录与版本适配：支持账号密码/PAT 两种登录方式，登录前可选择并探测 Memos API 版本（0.21~0.29）。
-- 离线优先：本地 SQLite 缓存 + Outbox 重试队列，支持同步队列查看与重试。
-- Memo 全流程：新建、编辑、搜索、置顶、归档、删除、标签过滤、Explore 浏览。
-- Markdown 与任务清单：支持常用 Markdown 渲染、任务列表进度展示、双链引用与关联跳转。
-- 多媒体输入与预览：支持附件上传、拍照、语音录制、图片/音频/视频预览与下载。
-- 版本历史与回收站：支持 Memo 历史版本查看/恢复，回收站恢复或永久删除。
-- 提醒系统：支持 Memo 提醒、测试提醒、勿扰时段、铃声/震动等提醒配置。
-- 导入导出：支持 Markdown+ZIP 导出，支持 flomo/Markdown ZIP 导入。
-- 本地库模式：支持添加并扫描本地库，与服务器模式共存切换。
-- WebDAV 能力：支持 WebDAV 同步、备份/恢复、保留策略与恢复码流程。
-- AI 与复盘统计：支持 AI 总结、随机复盘、统计与热力图展示。
-- 体验与个性化：支持通知中心、小组件、应用锁、主题/语言/字体等偏好设置。
 
-## 待办事项
-- 用户
-  - 认证
-    - [x] PAT 登录
-  - 账号信息
-    - [x] 查看账号信息
-    - [x] 编辑账号信息
-    - [x] Webhook 管理
-- Memo
-  - 基础
-    - [x] 新建/编辑/搜索/置顶/归档/删除
-  - Markdown
-    - [x] 基础渲染:标题、引用、分割线、加粗、斜体、行内代码、代码块、无序/有序列表、链接、图片
-    - [x] 自定义扩展渲染：删除线、任务列表、表格、脚注、高亮、下划线用内联 HTML
-    - [x] LaTeX公式
-  - 附件
-    - [x] 附件浏览
-    - [x] 图片预览
-    - [x] 音频播放
-    - [x] 附件编辑
-  - 互动
-    - [x] 点赞/评论
-- 其他
-  - [x] 离线优先同步
-  - [x] 草稿箱
-  - [x] 单机模式
-  - [x] AI 总结
-  - [ ] 语音转文字
-  - [x] 自定义快速工具
-  - [x] 任务事项进度条
-  - [ ] 多语言
-    <details>
-    <summary>语言列表（点击展开）</summary>
+- **登入**：支援帳號密碼與存取權杖（PAT），可自動偵測或手動選擇伺服器版本。
+- **離線優先**：筆記存在本機，連線後自動同步，可查看與重試同步佇列。
+- **筆記**：新增、編輯、搜尋、置頂、封存、刪除、標籤篩選、留言、按讚與探索。
+- **Markdown**：任務清單與進度、表格、註腳、LaTeX 公式、雙向連結。
+- **附件**：上傳、拍照、錄音，以及圖片、音訊、影片的預覽與下載。
+- **歷史版本與回收桶**：查看並還原舊版本，還原或永久刪除筆記。
+- **提醒**：筆記提醒、勿擾時段、鈴聲與震動設定。
+- **匯入與匯出**：匯出 Markdown ZIP，匯入 flomo 或 Markdown ZIP。
+- **本機資料庫**：不連伺服器也能使用，並可與伺服器帳號切換。
+- **WebDAV**：同步、備份與還原。
+- **AI 與回顧**：AI 摘要、隨機回顧、統計與熱力圖。
+- **個人化**：小工具、應用程式鎖、主題、字型與語言。
 
-    - [ ] `ar` 阿拉伯语
-    - [ ] `ca` 加泰罗尼亚语
-    - [ ] `cs` 捷克语
-    - [x] `de` 德语
-    - [x] `en` 英语
-    - [ ] `en-GB` 英式英语
-    - [ ] `es` 西班牙语
-    - [ ] `fa` 波斯语
-    - [ ] `fr` 法语
-    - [ ] `gl` 加利西亚语
-    - [ ] `hi` 印地语
-    - [ ] `hr` 克罗地亚语
-    - [ ] `hu` 匈牙利语
-    - [ ] `id` 印度尼西亚语
-    - [ ] `it` 意大利语
-    - [x] `ja` 日语
-    - [ ] `ka-GE` 格鲁吉亚语
-    - [ ] `ko` 韩语
-    - [ ] `mr` 马拉地语
-    - [ ] `nb` 挪威博克马尔语
-    - [ ] `nl` 荷兰语
-    - [ ] `pl` 波兰语
-    - [ ] `pt-PT` 葡萄牙语（葡萄牙）
-    - [x] `pt-BR` 葡萄牙语（巴西）
-    - [ ] `ru` 俄语
-    - [ ] `sl` 斯洛文尼亚语
-    - [ ] `sv` 瑞典语
-    - [ ] `th` 泰语
-    - [ ] `tr` 土耳其语
-    - [ ] `uk` 乌克兰语
-    - [ ] `vi` 越南语
-    - [x] `zh-Hans` 简体中文
-    - [x] `zh-Hant` 繁体中文（当前实现：`zh-Hant-TW`）
+## 介面語言
 
-    </details>
+| 語言 | 狀態 |
+| --- | --- |
+| 繁體中文、简体中文、English | 完整 |
+| Deutsch、日本語、한국어、Português (Brasil) | 部分翻譯，其餘顯示英文 |
 
-## 截图
+## 截圖
 
 <p align="center">
-  <img src="docs/登录.png" alt="登录" width="24%">
-  <img src="docs/首页.png" alt="首页" width="24%">
-  <img src="docs/导航栏.png" alt="导航栏" width="24%">
-  <img src="docs/设置.png" alt="设置" width="24%">
+  <img src="docs/screenshots/zh-Hant-login.png" alt="登入" width="24%">
+  <img src="docs/screenshots/zh-Hant-home.png" alt="首頁" width="24%">
+  <img src="docs/screenshots/zh-Hant-drawer.png" alt="側邊欄" width="24%">
+  <img src="docs/screenshots/zh-Hant-settings.png" alt="設定" width="24%">
 </p>
 
-## Star History
+## 問題回報
 
-[![Star History Chart](https://api.star-history.com/svg?repos=hzc073/memoflow&type=Date)](https://www.star-history.com/#hzc073/memoflow&Date)
+請到 [Issues](https://github.com/gene891212/memoflow/issues) 回報，並附上 App 版本、Memos 伺服器版本與重現步驟。請勿貼上密碼或存取權杖。
 
-# 致谢
+## 授權與致謝
+
+本專案採用 [GPL-3.0](LICENSE) 授權。
+
+- [MemoFlow](https://github.com/hzc073/memoflow)：原作者 hzc073 的專案
 - [Memos](https://github.com/usememos/memos)
 - [MoeMemos](https://github.com/mudkipme/MoeMemos)

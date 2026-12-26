@@ -1,135 +1,82 @@
-# MemoFlow
+# MemoFlow Community Edition
 
 <p align="center">
-  <img src="docs/memoflow-logo.png" alt="MemoFlow Logo" width="120">
+  <img src="docs/memoflow-logo.png" alt="MemoFlow logo" width="120">
 </p>
 
 <p align="center">
-  <a href="README.md">Chinese</a> |
-  <a href="https://memoflow.hzc073.com/">Official website</a> |
-  <a href="https://memoflow.hzc073.com/help/">Help Center</a>
+  <a href="README.md">繁體中文</a> | <b>English</b>
 </p>
 
-MemoFlow is a Flutter mobile client for the [memos](https://github.com/usememos/memos) backend.
+MemoFlow is a third-party client for the [Memos](https://github.com/usememos/memos) note server. It is built with Flutter, runs on Android and Windows, and works offline.
 
-> This project is an independent third-party client
-> and has no affiliation with the official Memos project.
+> This is an independent third-party client with no affiliation with the official Memos project.
 
-## Maintenance Notice
-MemoFlow has been adapted for Apple platforms and now includes in-app purchase (IAP) authorization capabilities. Future feature development and source-code maintenance will move to a private repository. This repository will remain available as a public release channel, and future updates here will only include Release packages and necessary documentation updates, not new application source code.
+## About this edition
 
-## Download
+This is a community fork of MemoFlow, maintained by [gene891212](https://github.com/gene891212). It continues from the last source code published by the original author, [hzc073](https://github.com/hzc073/memoflow), under GPL-3.0.
 
-<p align="center">
-  <a href="https://play.google.com/store/apps/details?id=com.memoflow.hzc073"><img src="docs/google-play-download-en.svg" alt="Download on Google Play" height="40"></a>&nbsp;
-  <a href="https://github.com/hzc073/memoflow/releases/latest"><img src="docs/github-release-download-en.svg" alt="Download from GitHub Releases" height="40"></a>&nbsp;
-  <a href="https://gemmm.lanzoum.com/b02vri6w2f"><img src="docs/cloud-drive-download-en.svg" alt="Download from cloud drive, password 2nor" height="40"></a>
-</p>
+The original author now develops MemoFlow privately. The official website, the Google Play listing and the official installers belong to that version, not to this project.
 
-## Community
-- QQ group: `860438102`
+The community edition mainly adds:
 
-<p align="center">
-  <img src="docs/qq-group.png" alt="MemoFlow QQ group QR code" width="260">
-</p>
+- **Newer Memos servers**: works with 0.21 to 26.11.x and detects the server version at sign-in.
+- **Traditional Chinese**: a complete translation for Taiwan.
+- **Server upgrade prompt**: the app tells you when an upgraded server needs you to sign in again. Memos on the device are kept.
+- **Protection for edits on several devices**: when text you edited offline conflicts with a change from another device, both are kept.
+
+## Installation
+
+There are no community installers yet, so please build the app yourself. Flutter `3.41.9` (stable) is required.
+
+```powershell
+cd memos_flutter_app
+flutter pub get
+pwsh .\tool\build_apk.ps1       # Android
+pwsh .\tool\build_windows.ps1   # Windows
+```
+
+The community edition is signed differently and cannot be installed over the official app. Before switching, make sure your memos are synced to the server or exported.
 
 ## Features
-- Login and version compatibility: supports username/password and PAT login, with Memos API version selection and probing before login (0.21-0.29).
-- Offline-first: local SQLite cache + outbox retry queue, with sync queue viewing and retry support.
-- Complete memo workflow: create, edit, search, pin, archive, delete, filter by tags, and browse Explore.
-- Markdown and task lists: supports common Markdown rendering, task list progress display, backlinks, and linked navigation.
-- Multimedia input and preview: supports attachment upload, camera capture, voice recording, image/audio/video preview, and downloads.
-- Version history and trash: supports viewing/restoring memo history versions, plus restoring or permanently deleting from trash.
-- Reminder system: supports memo reminders, test reminders, do-not-disturb windows, ringtone/vibration, and other reminder settings.
-- Import and export: supports Markdown+ZIP export and flomo/Markdown ZIP import.
-- Local library mode: supports adding and scanning local libraries, with coexistence and switching alongside server mode.
-- WebDAV capabilities: supports WebDAV sync, backup/restore, retention policies, and recovery code flow.
-- AI and review statistics: supports AI summaries, random reviews, statistics, and heatmap display.
-- Experience and personalization: supports notification center, widgets, app lock, theme/language/font preferences, and more.
 
-## TODO
-- User
-  - Authentication
-    - [x] PAT login
-  - Account info
-    - [x] View account info
-    - [x] Edit account info
-    - [x] Webhook management
-- Memo
-  - Basics
-    - [x] Create/edit/search/pin/archive/delete
-  - Markdown
-    - [x] Basic rendering: headings, quotes, horizontal rules, bold, italic, inline code, code blocks, unordered/ordered lists, links, images
-    - [x] Custom extensions: strikethrough, task lists, tables, footnotes, highlight, underline via inline HTML
-    - [x] LaTeX formulas
-  - Attachments
-    - [x] Browse attachments
-    - [x] Image preview
-    - [x] Audio playback
-    - [x] Edit attachments
-  - Interaction
-    - [x] Likes/comments
-- Other
-  - [x] Offline-first sync
-  - [x] Draft box
-  - [x] Standalone mode
-  - [x] AI summary
-  - [ ] Speech-to-text
-  - [x] Custom quick tools
-  - [x] Task progress bar
-  - [ ] Multi-language
-    <details>
-    <summary>Language list (click to expand)</summary>
+- **Sign-in**: password or personal access token (PAT), with automatic or manual server version selection.
+- **Offline first**: memos are stored locally and sync when you are online. The sync queue can be viewed and retried.
+- **Memos**: create, edit, search, pin, archive, delete, filter by tag, comment, react and explore.
+- **Markdown**: task lists with progress, tables, footnotes, LaTeX and backlinks.
+- **Attachments**: upload, camera, voice recording, and preview and download of images, audio and video.
+- **History and recycle bin**: view and restore earlier versions, restore or permanently delete memos.
+- **Reminders**: memo reminders, do-not-disturb hours, ringtone and vibration.
+- **Import and export**: export Markdown ZIP, import flomo or Markdown ZIP.
+- **Local library**: use the app without a server, and switch between local and server accounts.
+- **WebDAV**: sync, backup and restore.
+- **AI and review**: AI summaries, random review, statistics and heatmap.
+- **Personalization**: widgets, app lock, themes, fonts and languages.
 
-    - [ ] `ar` Arabic
-    - [ ] `ca` Catalan
-    - [ ] `cs` Czech
-    - [x] `de` German
-    - [x] `en` English
-    - [ ] `en-GB` English (UK)
-    - [ ] `es` Spanish
-    - [ ] `fa` Persian
-    - [ ] `fr` French
-    - [ ] `gl` Galician
-    - [ ] `hi` Hindi
-    - [ ] `hr` Croatian
-    - [ ] `hu` Hungarian
-    - [ ] `id` Indonesian
-    - [ ] `it` Italian
-    - [x] `ja` Japanese
-    - [ ] `ka-GE` Georgian
-    - [ ] `ko` Korean
-    - [ ] `mr` Marathi
-    - [ ] `nb` Norwegian Bokmål
-    - [ ] `nl` Dutch
-    - [ ] `pl` Polish
-    - [ ] `pt-PT` Portuguese (Portugal)
-    - [x] `pt-BR` Portuguese (Brazil)
-    - [ ] `ru` Russian
-    - [ ] `sl` Slovenian
-    - [ ] `sv` Swedish
-    - [ ] `th` Thai
-    - [ ] `tr` Turkish
-    - [ ] `uk` Ukrainian
-    - [ ] `vi` Vietnamese
-    - [x] `zh-Hans` Chinese (Simplified)
-    - [x] `zh-Hant` Chinese (Traditional, current app locale: `zh-Hant-TW`)
+## Interface languages
 
-    </details>
+| Language | Status |
+| --- | --- |
+| Traditional Chinese, Simplified Chinese, English | Complete |
+| German, Japanese, Korean, Brazilian Portuguese | Partial, the rest is shown in English |
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/登录en.png" alt="Login" width="24%">
-  <img src="docs/首页en.png" alt="Home" width="24%">
-  <img src="docs/导航栏en.png" alt="Navigation" width="24%">
-  <img src="docs/设置en.png" alt="Settings" width="24%">
+  <img src="docs/screenshots/en-login.png" alt="Sign-in" width="24%">
+  <img src="docs/screenshots/en-home.png" alt="Home" width="24%">
+  <img src="docs/screenshots/en-drawer.png" alt="Sidebar" width="24%">
+  <img src="docs/screenshots/en-settings.png" alt="Settings" width="24%">
 </p>
 
-## Star History
+## Reporting problems
 
-[![Star History Chart](https://api.star-history.com/svg?repos=hzc073/memoflow&type=Date)](https://www.star-history.com/#hzc073/memoflow&Date)
+Please use [Issues](https://github.com/gene891212/memoflow/issues) and include the app version, the Memos server version and steps to reproduce. Do not post passwords or access tokens.
 
-# Acknowledgments
+## License and credits
+
+Licensed under [GPL-3.0](LICENSE).
+
+- [MemoFlow](https://github.com/hzc073/memoflow) by the original author, hzc073
 - [Memos](https://github.com/usememos/memos)
 - [MoeMemos](https://github.com/mudkipme/MoeMemos)
